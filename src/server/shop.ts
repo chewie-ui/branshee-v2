@@ -30,6 +30,11 @@ export async function stripeDestination(businessId: string) {
   return ps?.status === "active" && ps.acct ? ps.acct : null;
 }
 
+/** Boutique activée et compte non bloqué : la boutique publique répond (sert aux onglets et au site). */
+export async function shopIsOnline(businessId: string) {
+  return (await shopSettingsOf(businessId)).enabled && !(await isLocked(businessId));
+}
+
 /** Boutique publique : établissement visible, boutique activée, produits en ligne. */
 export async function publicShop(slug: string, opts: { preview?: boolean } = {}) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;

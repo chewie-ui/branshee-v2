@@ -100,6 +100,16 @@ function SectionFields({ sec, set }: { sec: SiteSection; set: (data: Record<stri
           <Field label="Affichage" htmlFor={id("mode")}><Select id={id("mode")} value={v("embedMode") || "full"} onChange={up("embedMode")}><option value="full">{t("Calendrier avec présentation")}</option><option value="compact">{t("Calendrier seul")}</option></Select></Field>
         </>
       );
+    case "shop":
+      return (
+        <>
+          {T("title", "Titre")}
+          {T("subtitle", "Sous-titre", 300)}
+          {T("buttonText", t("Texte du bouton"), 60)}
+          <Field label={t("Produits affichés")} htmlFor={id("max")}><Select id={id("max")} value={v("max") || "6"} onChange={up("max")}>{["3", "6", "9", "12"].map((n) => <option key={n} value={n}>{n}</option>)}</Select></Field>
+          <p className="text-sm text-muted">{t("Vos produits en vente sur la boutique s'affichent automatiquement, avec un bouton pour commander. La section n'apparaît que si la boutique en ligne est activée.")}</p>
+        </>
+      );
     case "about":
       return (
         <>
@@ -266,7 +276,7 @@ export function SiteEditor({ initial, published: initialPublished, publicUrl, vi
                 ))}
                 {adding ? (
                   <div className="grid grid-cols-2 gap-2 rounded-lg border border-dashed border-border-strong p-3">
-                    {(Object.keys(SECTION_LABELS) as SiteSection["type"][]).filter((ty) => ty !== "booking" || !st.sections.some((x) => x.type === "booking")).map((ty) => (
+                    {(Object.keys(SECTION_LABELS) as SiteSection["type"][]).filter((ty) => (ty !== "booking" && ty !== "shop") || !st.sections.some((x) => x.type === ty)).map((ty) => (
                       <button key={ty} type="button" className="rounded-lg border border-border px-3 py-2 text-left text-sm hover:border-accent" onClick={() => { const id = `${ty}-${Date.now().toString(36)}`; setSections((l) => [...l, { id, type: ty, enabled: true, data: { title: SECTION_LABELS[ty] } }]); setOpen(id); setAdding(false); }}>{SECTION_LABELS[ty]}</button>
                     ))}
                   </div>

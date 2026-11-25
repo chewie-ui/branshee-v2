@@ -618,6 +618,7 @@ export const SECTION_LABELS: Record<SiteSectionType, string> = {
   contact: "Contact",
   stats: "Chiffres clés",
   cta: "Appel à l’action",
+  shop: "Boutique",
 };
 
 /** Sections d’un site neuf, pré-remplies avec les infos de l’établissement. */

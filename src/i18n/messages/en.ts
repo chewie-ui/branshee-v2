@@ -29,6 +29,8 @@ const en: Messages = {
   },
   page: {
     bookingLabel: "Booking",
+    tabBook: "Appointments",
+    tabShop: "Shop",
     reviewsCount: "({n} reviews)",
     openToday: "Open today · {hours}",
     closedToday: "Closed today",

@@ -2,7 +2,7 @@ import { mix, muted, readable } from "@/lib/booking-theme";
 import type { ContactMode } from "@/lib/contact-mode";
 import { ContactBlock, type ContactStyle } from "@/components/contact/contact-block";
 import type { CSSProperties } from "react";
-import { Check, Clock, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, Star, Youtube } from "lucide-react";
+import { Check, Clock, Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, Star, Youtube , ShoppingBag } from "lucide-react";
 import type { SocialLinks } from "@/db/schema";
 import type { SiteSection, SiteTheme } from "@/lib/site-templates";
 import { sanitizeArticleHtml } from "@/server/rich-text";
@@ -31,18 +31,19 @@ const fontUrl = (fonts: string[]) => {
 };
 
 type Service = { id: string; name: string; description: string | null; durationMin: number; durationMaxMin: number | null; priceCents: number | null; imageUrl: string | null };
+type ShopItem = { id: string; name: string; priceCents: number; regularCents: number | null; photoUrl: string | null };
 type Reviews = { count: number; average: number | null; items: { id: string; author: string; rating: number; comment: string | null }[] };
 type Props = {
   site: { sections: SiteSection[]; theme: SiteTheme; logoUrl: string | null; social: SocialLinks };
   business: { id: string; name: string; slug: string; noBranding: boolean; poweredBy?: { name: string; url: string }; contact?: { mode: ContactMode; phone: string | null; note: string | null } };
-  content: { services: Service[]; reviews: Reviews; business?: { aboutHtml: string; address: string; city: string } };
+  content: { services: Service[]; reviews: Reviews; business?: { aboutHtml: string; address: string; city: string }; shop?: { online: boolean; items: ShopItem[] } };
   preview?: boolean;
 };
 
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
 const eur = (c: number | null) => (c == null ? null : `${(c / 100).toFixed(2).replace(".", ",").replace(",00", "")} €`);
-const NAV: Partial<Record<SiteSection["type"], string>> = { services: "Prestations", about: "À propos", gallery: "Galerie", testimonials: "Avis", faq: "FAQ", contact: "Contact" };
+const NAV: Partial<Record<SiteSection["type"], string>> = { services: "Prestations", about: "À propos", gallery: "Galerie", testimonials: "Avis", faq: "FAQ", contact: "Contact", shop: "Boutique" };
 
 /** Rendu public d'un site « Mon site » (aussi utilisé pour l'aperçu de l'éditeur). */
 export function MiniSite({ site, business, content, preview = false }: Props) {
@@ -72,7 +73,11 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
   const hasReviews = (d: Record<string, unknown>) => (d.source === "manual" ? Array.isArray(d.items) && (d.items as { text?: string }[]).some((i) => i?.text) : content.reviews.items.length > 0);
   // Adresse figée à la création du site (souvent la ville seule) : on prend l'adresse complète de l'établissement.
   const addr = (d: Record<string, unknown>) => { const a = typeof d.address === "string" ? d.address.trim() : ""; const full = content.business?.address ?? ""; return full && (!a || a.toLowerCase() === (content.business?.city ?? "").toLowerCase()) ? full : a; };
-  const links = sections.filter((x) => NAV[x.type] && (x.type !== "testimonials" || hasReviews(x.data as Record<string, unknown>))).map((x) => ({ href: `#${x.id}`, label: NAV[x.type]! }));
+  const shopOn = !!content.shop?.online;
+  const shopHref = `/boutique/${business.slug}`;
+  const links = sections.filter((x) => NAV[x.type] && (x.type !== "testimonials" || hasReviews(x.data as Record<string, unknown>)) && (x.type !== "shop" || shopOn)).map((x) => ({ href: `#${x.id}`, label: NAV[x.type]! }));
+  // Boutique en ligne activée sans section « Boutique » sur le site : lien direct vers la boutique dans le menu.
+  if (shopOn && !sections.some((x) => x.type === "shop")) links.push({ href: shopHref, label: "Boutique" });
   const hasBooking = sections.some((x) => x.type === "booking");
   const bookHref = hasBooking ? "#booking" : `/${business.slug}?reserver=1`;
   const fonts = fontUrl([t.fontFamily, t.headingFont ?? ""]);
@@ -169,6 +174,46 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
                   </div>
                 </section>
               );
+            case "shop": {
+              // Boutique coupée : section masquée pour les visiteurs, message dans l'aperçu de l'éditeur.
+              if (!shopOn) return preview ? (
+                <section key={sec.id} id={sec.id} className="py-12"><div className="mx-auto max-w-3xl rounded-[var(--s-radius-sm)] border border-dashed border-[var(--s-border)] p-6 text-center text-sm text-[var(--s-muted)]">Section Boutique : activez la boutique en ligne (app Boutique) pour l’afficher sur votre site.</div></section>
+              ) : null;
+              const goods = (content.shop?.items ?? []).slice(0, Number(s(d.max) || 6));
+              return (
+                <section key={sec.id} id={sec.id} className="scroll-mt-16 py-20">
+                  <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                    <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+                      <div className="max-w-2xl"><H2>{s(d.title) || "Notre boutique"}</H2>{s(d.subtitle) ? <p className="mt-3 text-[var(--s-muted)]">{s(d.subtitle)}</p> : null}</div>
+                      <Btn href={shopHref}>{s(d.buttonText) || "Commander en ligne"}</Btn>
+                    </div>
+                    {goods.length ? (
+                      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                        {goods.map((g) => (
+                          <li key={g.id}>
+                            <a href={shopHref} className="flex h-full flex-col overflow-hidden rounded-[var(--s-radius-sm)] border border-[var(--s-border)] bg-[var(--s-surface)] transition-opacity hover:opacity-90">
+                              {g.photoUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={g.photoUrl} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+                              ) : <span className="flex aspect-square w-full items-center justify-center text-[var(--s-muted)]" aria-hidden="true"><ShoppingBag className="size-8" /></span>}
+                              <span className="flex flex-1 flex-col gap-1 p-4">
+                                <span className="font-semibold">{g.name}</span>
+                                <span className="mt-auto text-sm">
+                                  {g.regularCents ? <s className="mr-1.5 text-[var(--s-muted)]">{eur(g.regularCents)}</s> : null}
+                                  <span className="font-semibold">{eur(g.priceCents)}</span>
+                                </span>
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[var(--s-muted)]">Les produits seront bientôt affichés ici.</p>
+                    )}
+                  </div>
+                </section>
+              );
+            }
             case "about": {
               const img = s(d.image);
               const values = arr<{ title: string; desc: string }>(d.values).filter((v) => v.title);

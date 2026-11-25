@@ -1,7 +1,9 @@
 import "server-only";
-import { and, asc, avg, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, avg, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, reviews, services, sites } from "@/db/schema";
+import { businesses, products, reviews, services, sites } from "@/db/schema";
+import { shopIsOnline } from "@/server/shop";
+import { promoPrice } from "@/lib/product-options";
 import { defaultSections } from "@/lib/site-templates";
 import { slugify } from "@/lib/slug";
 import { businessHas } from "@/server/plan";
@@ -24,7 +26,7 @@ export async function getOrCreateSite(businessId: string) {
 
 /** Contenu nécessaire au rendu du site : prestations actives et avis réels. */
 export async function siteContent(businessId: string) {
-  const [svc, [stats], list, [biz]] = await Promise.all([
+  const [svc, [stats], list, [biz], shopOn, goods] = await Promise.all([
     db
       .select({ id: services.id, name: services.name, description: services.description, durationMin: services.durationMin, durationMaxMin: services.durationMaxMin, priceCents: services.priceCents, imageUrl: services.imageUrl })
       .from(services)
@@ -33,10 +35,13 @@ export async function siteContent(businessId: string) {
     db.select({ n: count(), avg: avg(reviews.rating) }).from(reviews).where(eq(reviews.businessId, businessId)),
     db.select({ id: reviews.id, author: reviews.authorName, rating: reviews.rating, comment: reviews.comment }).from(reviews).where(and(eq(reviews.businessId, businessId), sql`coalesce(${reviews.comment}, '') <> ''`)).orderBy(desc(reviews.rating), desc(reviews.createdAt)).limit(6),
     db.select({ aboutHtml: businesses.aboutHtml, address: businesses.address, postalCode: businesses.postalCode, city: businesses.city }).from(businesses).where(eq(businesses.id, businessId)),
+    shopIsOnline(businessId),
+    // Produits en vente sur la boutique (fiches principales, pas les déclinaisons) pour la section « Boutique » du site.
+    db.select({ id: products.id, name: products.name, priceCents: products.priceCents, promoCents: products.promoCents, promoUntil: products.promoUntil, photoUrl: products.photoUrl }).from(products).where(and(eq(products.businessId, businessId), eq(products.active, true), eq(products.onlineEnabled, true), isNull(products.parentId))).orderBy(asc(products.category), asc(products.name)).limit(12),
   ]);
   // Infos à jour de l'établissement : remplacent le texte d'exemple et une adresse incomplète figés à la création du site.
   const fullAddress = [biz?.address, [biz?.postalCode, biz?.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  return { services: svc, reviews: { count: stats?.n ?? 0, average: stats?.avg ? Math.round(Number(stats.avg) * 10) / 10 : null, items: list }, business: { aboutHtml: biz?.aboutHtml ?? "", address: fullAddress, city: biz?.city ?? "" } };
+  return { services: svc, reviews: { count: stats?.n ?? 0, average: stats?.avg ? Math.round(Number(stats.avg) * 10) / 10 : null, items: list }, business: { aboutHtml: biz?.aboutHtml ?? "", address: fullAddress, city: biz?.city ?? "" }, shop: { online: shopOn, items: goods.map(({ promoCents, promoUntil, ...g }) => { const promo = promoPrice({ priceCents: g.priceCents, promoCents, promoUntil }); return { ...g, priceCents: promo ?? g.priceCents, regularCents: promo != null ? g.priceCents : null }; }) } };
 }
 
 /** Site publié à afficher à l'adresse de l'établissement (forfait Pro+ requis), sinon null. */

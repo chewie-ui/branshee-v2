@@ -12,6 +12,10 @@ import { getSessionUser } from "@/server/auth/session";
 import { decodeShopTheme, resolveShopTheme, shopFont, shopVars } from "@/lib/shop-theme";
 import { poweredByForPublic } from "@/server/referral";
 import { PoweredBy } from "@/components/public/powered-by";
+import { PageTabs } from "@/components/public/page-tabs";
+import { getPublicBusiness } from "@/server/public";
+import { publicPagePath } from "@/server/brand";
+import { createT, getMessages } from "@/i18n";
 
 export const dynamic = "force-dynamic";
 type Params = Promise<{ slug: string }>;
@@ -38,6 +42,10 @@ export default async function ShopFrontPage({ params, searchParams }: { params: 
   const theme = (preview ? decodeShopTheme(sp.theme) : null) ?? resolveShopTheme(s.settings.theme);
   const font = shopFont(theme);
   const by = await poweredByForPublic(s.business.id);
+  // Réservation en ligne aussi active (page ouverte avec au moins une prestation) : onglets Rendez-vous / Boutique.
+  const pro = await getPublicBusiness(slug);
+  const t = createT(getMessages(locale));
+  const tabs = pro && !pro.closed && pro.services.length ? <PageTabs className="pb-4 sm:px-4" active="shop" bookHref={`${await publicPagePath(slug)}${locale !== "fr" ? `?lang=${locale}` : ""}`} shopHref={`/boutique/${slug}${locale !== "fr" ? `?lang=${locale}` : ""}`} labels={{ book: t("page.tabBook"), shop: t("page.tabShop"), nav: s.business.name }} /> : null;
   return (
     <>
     {font ? <link rel="stylesheet" href={font} /> : null}
@@ -50,6 +58,7 @@ export default async function ShopFrontPage({ params, searchParams }: { params: 
       items={s.items}
       deals={s.deals}
       seller={s.seller}
+      nav={tabs}
       tx={publicTexts(locale).shop}
       intl={intlLocale(locale)}
     />

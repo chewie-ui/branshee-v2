@@ -17,7 +17,7 @@ type Seller = { iban: string; legalName: string; street: string; zip: string; ci
 const input = "h-11 w-full rounded-lg border border-border bg-surface px-3";
 
 /** Vitrine, panier et commande (sans compte). */
-export function ShopFront({ deals = [], me = null, look, slug, business, settings: s, items, seller, tx, intl }: { slug: string; business: { name: string; photoUrl: string | null; city: string | null }; settings: Settings; items: Item[]; seller: Seller; tx: PublicTexts["shop"]; intl: string; deals?: Deal[]; me?: { name: string; email: string; phone: string } | null; look?: { vars: Record<string, string>; layout: "grid" | "list"; bannerUrl: string | null; title: string | null } }) {
+export function ShopFront({ deals = [], me = null, look, nav, slug, business, settings: s, items, seller, tx, intl }: { slug: string; business: { name: string; photoUrl: string | null; city: string | null }; settings: Settings; items: Item[]; seller: Seller; tx: PublicTexts["shop"]; intl: string; deals?: Deal[]; me?: { name: string; email: string; phone: string } | null; look?: { vars: Record<string, string>; layout: "grid" | "list"; bannerUrl: string | null; title: string | null }; nav?: React.ReactNode }) {
   const eur = (c: number) => new Intl.NumberFormat(intl, { style: "currency", currency: "EUR" }).format(c / 100);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cat, setCat] = useState<string | null>(null);
@@ -86,6 +86,7 @@ export function ShopFront({ deals = [], me = null, look, slug, business, setting
           <div className="min-w-0"><h1 className="truncate text-xl font-semibold">{look?.title || business.name}</h1><p className="text-sm text-muted">{tx.online}{business.city ? ` · ${business.city}` : ""}</p></div>
         </div>
         {s.intro ? <p className="mx-auto max-w-5xl px-4 pb-4 text-sm text-muted">{s.intro}</p> : null}
+        {nav}
       </header>
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
         {offers.length ? (

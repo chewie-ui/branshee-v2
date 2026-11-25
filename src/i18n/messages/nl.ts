@@ -29,6 +29,8 @@ const nl: Messages = {
   },
   page: {
     bookingLabel: "Reservatie",
+    tabBook: "Afspraak",
+    tabShop: "Webshop",
     reviewsCount: "({n} reviews)",
     openToday: "Vandaag open · {hours}",
     closedToday: "Vandaag gesloten",

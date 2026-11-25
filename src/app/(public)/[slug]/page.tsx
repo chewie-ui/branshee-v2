@@ -39,6 +39,8 @@ import { I18nProvider } from "@/i18n/client";
 import { resolvePublicLocale } from "@/i18n/server";
 import { LanguageSwitcher } from "@/components/public/language-switcher";
 import { poweredByFor } from "@/server/referral";
+import { shopIsOnline } from "@/server/shop";
+import { PageTabs } from "@/components/public/page-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -221,6 +223,9 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       ) : null}
 
       {showProfile ? <ProfileHeader data={data} t={t} /> : null}
+      {!embedded && !solo && (await shopIsOnline(b.id)) ? (
+        <PageTabs className="pt-6" active="book" bookHref={await publicPagePath(b.slug)} shopHref={`/boutique/${b.slug}${locale !== "fr" ? `?lang=${locale}` : ""}`} labels={{ book: t("page.tabBook"), shop: t("page.tabShop"), nav: b.name }} />
+      ) : null}
 
       <main className={cn("mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 sm:px-6", aside.length ? "lg:grid-cols-[1fr_320px]" : "max-w-3xl", embedded ? "lg:py-6" : "lg:py-10")}>
         <section className={cn(CARD, "min-w-0 p-5 sm:p-6")} aria-label={t("page.bookingLabel")}>

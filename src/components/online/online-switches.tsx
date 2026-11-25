@@ -54,17 +54,18 @@ export function OnlineSwitches({ items }: { items: OnlineItem[] }) {
 }
 
 /** Interrupteur seul, pour l'en-tête d'une page (page de réservation, site, boutique). */
-export function OnlineToggle({ item }: { item: OnlineItem }) {
+export function OnlineToggle({ item, align = "end", hint = true }: { item: OnlineItem; align?: "start" | "end"; hint?: boolean }) {
   const t = useT();
   const { pending, msg, toggle } = useToggle();
+  const side = align === "start" ? "text-left" : "text-right";
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className={cn("flex flex-col gap-1", align === "start" ? "items-start" : "items-end")}>
       <div className={cn("inline-flex min-h-11 items-center gap-3 rounded-lg border px-3 py-1.5", item.on ? "border-success/40 bg-success-soft" : "border-border-strong bg-surface")}>
         <Power className={cn("size-4", item.on ? "text-success" : "text-muted")} aria-hidden="true" />
         <span className="text-sm font-medium">{item.on ? t("En ligne") : t("Coupé")}</span>
         <Switch on={item.on} pending={pending} label={t("{label} : en ligne", { label: t(item.label) })} onToggle={() => toggle(item.kind, !item.on)} />
       </div>
-      {msg ? <p className={cn("max-w-xs text-right text-xs", msg.ok ? "text-success" : "text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : !item.on ? <p className="max-w-xs text-right text-xs text-muted">{t(item.hint)}</p> : null}
+      {msg ? <p className={cn("max-w-xs text-xs", side, msg.ok ? "text-success" : "text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : hint && !item.on ? <p className={cn("max-w-xs text-xs text-muted", side)}>{t(item.hint)}</p> : null}
     </div>
   );
 }

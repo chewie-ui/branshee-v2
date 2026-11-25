@@ -44,6 +44,7 @@ const DATA = {
   faq: z.object({ title: str(160), items: z.array(z.object({ question: str(240), answer: str(1500) })).max(20).optional().default([]) }),
   contact: z.object({ title: str(160), phone: str(40), email: str(160), address: str(240), showForm: z.boolean().optional().default(true) }),
   stats: z.object({ title: str(160), items: z.array(z.object({ number: str(20), label: str(80) })).max(6).optional().default([]) }),
+  shop: z.object({ title: str(160), subtitle: str(300), buttonText: str(60), max: z.enum(["3", "6", "9", "12"]).optional().default("6") }),
   cta: z.object({ title: str(160), text: str(400), buttonText: str(60), buttonUrl: z.string().trim().max(300).refine((v) => !v || v.startsWith("#") || v.startsWith("/") || /^https:\/\//.test(v), "Lien du bouton invalide.").optional().default("#booking"), bg: str(20) }),
 } as const;
 type SectionType = keyof typeof DATA;

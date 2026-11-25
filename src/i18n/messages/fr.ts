@@ -32,6 +32,8 @@ const fr = {
   },
   page: {
     bookingLabel: "Réservation",
+    tabBook: "Rendez-vous",
+    tabShop: "Boutique",
     reviewsCount: "({n} avis)",
     openToday: "Ouvert aujourd'hui · {hours}",
     closedToday: "Fermé aujourd'hui",

@@ -3,7 +3,7 @@ import { id, legacyId, timestamps } from "./_shared";
 import { businesses, type SocialLinks } from "./businesses";
 import { users } from "./users";
 
-export type SiteSectionType = "hero" | "services" | "booking" | "about" | "gallery" | "testimonials" | "faq" | "contact" | "stats" | "cta";
+export type SiteSectionType = "hero" | "services" | "booking" | "about" | "gallery" | "testimonials" | "faq" | "contact" | "stats" | "cta" | "shop";
 
 /** Site vitrine d'un établissement (créateur de site « Mon site »). */
 export const sites = pgTable("sites", {
