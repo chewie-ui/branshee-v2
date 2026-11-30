@@ -5,7 +5,8 @@ import { addDays, isDay, mondayOf } from "@/lib/planning";
 import { dayIn } from "@/lib/timeclock";
 import { appMetadata, appT } from "@/server/app-locale";
 import { requireContext } from "@/server/context";
-import { clockRange, myClock, timeclockRights, tzOf } from "@/server/timeclock";
+import { clockRange, kioskInfo, myClock, timeclockRights, tzOf } from "@/server/timeclock";
+import { KioskCard } from "@/components/timeclock/kiosk-card";
 
 export const generateMetadata = appMetadata("Pointage");
 
@@ -17,13 +18,15 @@ export default async function PointagePage({ searchParams }: { searchParams: Pro
   const q = (await searchParams).semaine;
   const monday = mondayOf(isDay(q) ? q : today);
   const rights = timeclockRights(ctx);
-  const [mine, range] = await Promise.all([myClock(ctx), clockRange(ctx, monday, addDays(monday, 6))]);
+  const [mine, range, kiosk] = await Promise.all([myClock(ctx), clockRange(ctx, monday, addDays(monday, 6)), rights.manage ? kioskInfo(ctx) : null]);
+  const origin = (process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
   return (
     <>
       <PageHeader title={t("Pointage")} description={t("Arrivée, pauses et départ, en un clic.")} />
       <div className="min-w-0 space-y-6">
-        <div className="max-w-xl">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           <ClockCard open={mine.open} entries={mine.entries} shift={mine.shift} tz={tz} />
+          {kiosk ? <KioskCard token={kiosk.token} origin={origin} people={kiosk.people} /> : null}
         </div>
         <ClockBoard monday={monday} today={today} team={range.team} entries={range.entries} planned={range.planned} tz={tz} canManage={rights.manage} showTeam={rights.viewTeam} />
       </div>

@@ -65,6 +65,10 @@ export const members = pgTable(
 
     joinedAt: timestamp("joined_at", { withTimezone: true }),
     /** Préférences personnelles : apps favorites (épinglées en tête de l'accueil et en raccourcis). */
+    /** Code PIN de la borne de pointage (scrypt « sel:hash »), choisi par le membre dans son compte. */
+    clockPinHash: text("clock_pin_hash"),
+    clockPinFails: smallint("clock_pin_fails").notNull().default(0),
+    clockPinLockedUntil: timestamp("clock_pin_locked_until", { withTimezone: true }),
     prefs: jsonb("prefs").$type<{ favApps?: string[]; appOrder?: string[]; reviewAsk?: { done?: boolean; later?: string } }>().notNull().default({}),
     legacyId: legacyId(),
     ...timestamps,

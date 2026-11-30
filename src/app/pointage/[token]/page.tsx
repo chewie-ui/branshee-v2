@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { businesses, clockEntries, members, timeclockSettings } from "@/db/schema";
+import { KioskPad } from "@/components/timeclock/kiosk-pad";
+
+export const metadata: Metadata = { title: "Borne de pointage", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+/** Borne de pointage : tablette partagée, sans connexion. Lien secret créé par le responsable. */
+export default async function KioskPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  if (!token || token.length < 20 || token.length > 64) notFound();
+  const [biz] = await db.select({ id: businesses.id, name: businesses.name }).from(timeclockSettings).innerJoin(businesses, eq(businesses.id, timeclockSettings.businessId)).where(eq(timeclockSettings.kioskToken, token));
+  if (!biz) notFound();
+  const [team, open] = await Promise.all([
+    db.select({ id: members.id, name: members.displayName, photo: members.photoUrl, hasPin: members.clockPinHash }).from(members).where(and(eq(members.businessId, biz.id), eq(members.isActive, true), inArray(members.status, ["active", "invited"]))).orderBy(asc(members.displayName)),
+    db.select({ memberId: clockEntries.memberId, breaks: clockEntries.breaks }).from(clockEntries).where(and(eq(clockEntries.businessId, biz.id), isNull(clockEntries.clockOut))),
+  ]);
+  const people = team.map((m) => {
+    const o = open.find((x) => x.memberId === m.id);
+    return { id: m.id, name: m.name, photo: m.photo, hasPin: !!m.hasPin, state: o ? (o.breaks.some((b) => !b.end) ? ("break" as const) : ("working" as const)) : ("off" as const) };
+  });
+  return <KioskPad token={token} businessName={biz.name} people={people} />;
+}

@@ -126,5 +126,7 @@ export const timeclockSettings = pgTable("timeclock_settings", {
     .references(() => businesses.id, { onDelete: "cascade" }),
   /** La Paie reprend les heures pointées (au lieu des heures du Planning). */
   payrollFromClock: boolean("payroll_from_clock").notNull().default(false),
+  /** Lien secret de la borne de pointage (tablette partagée) ; null = borne désactivée. */
+  kioskToken: text("kiosk_token").unique(),
   ...timestamps,
 });

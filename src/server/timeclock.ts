@@ -74,3 +74,12 @@ export async function clockedMinutesByMember(businessId: string, from: string, t
   }
   return out;
 }
+
+/** Borne de pointage (responsable) : lien secret et qui a déjà choisi son code. */
+export async function kioskInfo(ctx: AppContext) {
+  const [[s], team] = await Promise.all([
+    db.select({ token: timeclockSettings.kioskToken }).from(timeclockSettings).where(eq(timeclockSettings.businessId, ctx.business.id)),
+    db.select({ id: members.id, name: members.displayName, pin: members.clockPinHash }).from(members).where(and(eq(members.businessId, ctx.business.id), eq(members.isActive, true), inArray(members.status, ["active", "invited"]))).orderBy(asc(members.displayName)),
+  ]);
+  return { token: s?.token ?? null, people: team.map((m) => ({ id: m.id, name: m.name, hasPin: !!m.pin })) };
+}

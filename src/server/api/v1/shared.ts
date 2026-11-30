@@ -167,7 +167,9 @@ export function splitName(full: string) {
 export async function membersOf(businessId: string, ids?: string[]) {
   const where = [eq(members.businessId, businessId), eq(members.status, "active")];
   if (ids?.length) where.push(inArray(members.id, ids));
-  return db.select().from(members).where(and(...where)).orderBy(asc(members.createdAt));
+  const rows = await db.select().from(members).where(and(...where)).orderBy(asc(members.createdAt));
+  // Le code PIN de la borne de pointage ne sort jamais du serveur.
+  return rows.map(({ clockPinHash: _h, clockPinFails: _f, clockPinLockedUntil: _l, ...m }) => m);
 }
 
 export type { Permissions };

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses } from "@/db/schema";
+import { businesses, members } from "@/db/schema";
+import { ClockPinCard } from "@/components/timeclock/pin-card";
 import { DeleteAccountCard, EmailCard, LanguageCard, PasswordCard, ProfileCard, TwoFactorCard } from "@/components/account/account-settings";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
@@ -13,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountPage() {
-  await requireContext();
+  const ctx = await requireContext();
+  const [me] = await db.select({ pin: members.clockPinHash }).from(members).where(eq(members.id, ctx.member.id));
   const u = (await getSessionUser())!.user;
   const t = makeT(u.locale === "en" ? "en" : "fr");
   const [owned] = await db.select({ id: businesses.id }).from(businesses).where(and(eq(businesses.ownerId, u.id), isNull(businesses.deletedAt))).limit(1);
@@ -26,6 +28,7 @@ export default async function AccountPage() {
         <EmailCard email={u.email} hasPassword={!!u.passwordHash} />
         <PasswordCard hasPassword={!!u.passwordHash} />
         <TwoFactorCard enabled={!!u.twoFactorSecret} />
+        {ctx.canApp("horaires") ? <ClockPinCard hasPin={!!me?.pin} /> : null}
         <DeleteAccountCard hasPassword={!!u.passwordHash} ownsBusiness={!!owned} />
       </div>
     </>

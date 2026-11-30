@@ -26,3 +26,13 @@ CREATE TABLE IF NOT EXISTS "timeclock_settings" (
   "created_at" timestamp with time zone DEFAULT now() NOT NULL,
   "updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+--> statement-breakpoint
+ALTER TABLE "timeclock_settings" ADD COLUMN IF NOT EXISTS "kiosk_token" text;
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS "timeclock_settings_kiosk_token_uq" ON "timeclock_settings" ("kiosk_token");
+--> statement-breakpoint
+ALTER TABLE "members" ADD COLUMN IF NOT EXISTS "clock_pin_hash" text;
+--> statement-breakpoint
+ALTER TABLE "members" ADD COLUMN IF NOT EXISTS "clock_pin_fails" smallint DEFAULT 0 NOT NULL;
+--> statement-breakpoint
+ALTER TABLE "members" ADD COLUMN IF NOT EXISTS "clock_pin_locked_until" timestamp with time zone;
