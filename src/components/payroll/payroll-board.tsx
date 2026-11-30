@@ -109,7 +109,7 @@ function EntryDialog({ row, onClose, onSave, pending }: { row: PayrollRow; onClo
   const [err, setErr] = useState<string | null>(null);
   return (
     <Dialog title={`Ajuster le mois de ${row.name}`} onClose={onClose} onSubmit={() => { const m = f.adj.trim() ? parseDuration(f.adj.replace("min", "m")) : 0; if (m === null) return setErr(t("Heures non comprises (ex. : 2h30).")); onSave({ adjustMinutes: (f.sign === "-" ? -1 : 1) * m, bonus: Number(f.bonus.replace(",", ".") || 0), km: Number(f.km || 0), note: f.note }); }}>
-      <p className="mt-1 text-sm text-muted">Planning : {fmtMinutes(row.plannedMinutes)} sur {row.days} jour{row.days > 1 ? "s" : ""}.</p>
+      <p className="mt-1 text-sm text-muted">Planning : {fmtMinutes(row.plannedMinutes)}{row.clockedMinutes ? ` · pointé : ${fmtMinutes(row.clockedMinutes)}` : ""} · {row.days} jour{row.days > 1 ? "s" : ""}.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label={t("Heures en plus / en moins")} htmlFor="pe-adj"><div className="flex gap-1"><Select aria-label="Sens" value={f.sign} onChange={(e) => setF({ ...f, sign: e.target.value })} className="w-16"><option value="+">+</option><option value="-">−</option></Select><Input id="pe-adj" value={f.adj} onChange={(e) => setF({ ...f, adj: e.target.value })} placeholder="2h30" /></div></Field>
         <Field label={t("Primes brutes (€)")} htmlFor="pe-bonus"><Input id="pe-bonus" inputMode="decimal" value={f.bonus} onChange={(e) => setF({ ...f, bonus: e.target.value })} /></Field>

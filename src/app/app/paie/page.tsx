@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PayrollBoard } from "@/components/payroll/payroll-board";
 import { PageHeader } from "@/components/ui/page-header";
+import { PayrollSource } from "@/components/timeclock/payroll-source";
 import { isMonth } from "@/lib/payroll";
 import { todayIn } from "@/lib/planning";
 import { requireContext } from "@/server/context";
@@ -21,6 +22,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("Paie")} description={t("Les prestations du mois, prêtes pour votre secrétariat social : heures du Planning, absences, chèques-repas, primes.")} />
+      <PayrollSource fromClock={data.fromClock} closed={!!data.closedAt} />
       <PayrollBoard month={month} rows={data.rows} closedAt={data.closedAt?.toISOString() ?? null} />
     </>
   );

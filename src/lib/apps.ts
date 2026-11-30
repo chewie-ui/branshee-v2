@@ -72,8 +72,11 @@ const UPCOMING: SkyApp[] = [
     href: "/app/planning",
     status: "active",
     billing: "included",
-    features: ["Planning de la semaine, par personne ou jour par jour", "Plusieurs personnes et plusieurs jours d'un coup", "Export Excel et impression (PDF)", "Dans Google Agenda, Apple ou Outlook"],
-    nav: [{ href: "/app/planning", label: "Semaine", icon: "planning" }],
+    features: ["Planning de la semaine, par personne ou jour par jour", "Pointage : arrivée, pauses et départ en un clic", "Export Excel et impression (PDF)", "Dans Google Agenda, Apple ou Outlook"],
+    nav: [
+      { href: "/app/planning", label: "Semaine", icon: "planning" },
+      { href: "/app/planning/pointage", label: "Pointage", icon: "clock" },
+    ],
   },
   {
     id: "conges",

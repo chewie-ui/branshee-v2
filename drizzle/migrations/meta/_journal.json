@@ -512,6 +512,13 @@
       "when": 1795200200000,
       "tag": "0072_support_live",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795200300000,
+      "tag": "0073_pointage",
+      "breakpoints": true
     }
   ]
 }

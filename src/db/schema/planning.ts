@@ -1,4 +1,5 @@
-import { index, integer, pgTable, smallint, text, time, date, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, smallint, text, time, date, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { members } from "./team";
@@ -82,3 +83,48 @@ export const leaveAllowances = pgTable(
   },
   (t) => [uniqueIndex("leave_allowances_member_year_uq").on(t.memberId, t.year)],
 );
+
+/** Une pause pendant un pointage : début, et fin quand la pause est terminée. */
+export type ClockBreak = { start: string; end: string | null };
+
+/**
+ * App Planning › Pointage : arrivée, pauses et départ réels d'un membre.
+ * Un seul pointage ouvert (sans départ) par membre à la fois. `day` = jour de l'arrivée, dans le fuseau de l'établissement.
+ */
+export const clockEntries = pgTable(
+  "clock_entries",
+  {
+    id: id(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    clockIn: timestamp("clock_in", { withTimezone: true }).notNull(),
+    clockOut: timestamp("clock_out", { withTimezone: true }),
+    breaks: jsonb("breaks").$type<ClockBreak[]>().notNull().default([]),
+    note: text("note"),
+    /** clock = pointé par la personne ; manual = ajouté ou corrigé par un responsable. */
+    source: text("source", { enum: ["clock", "manual"] }).notNull().default("clock"),
+    editedById: uuid("edited_by_id").references(() => users.id, { onDelete: "set null" }),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("clock_entries_business_day_idx").on(t.businessId, t.day),
+    index("clock_entries_member_day_idx").on(t.memberId, t.day),
+    uniqueIndex("clock_entries_one_open_uq").on(t.memberId).where(sql`${t.clockOut} is null`),
+  ],
+);
+
+/** Réglages du pointage par établissement. */
+export const timeclockSettings = pgTable("timeclock_settings", {
+  businessId: uuid("business_id")
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  /** La Paie reprend les heures pointées (au lieu des heures du Planning). */
+  payrollFromClock: boolean("payroll_from_clock").notNull().default(false),
+  ...timestamps,
+});

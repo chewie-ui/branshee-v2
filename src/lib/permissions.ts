@@ -19,6 +19,7 @@ export const PERMISSIONS = {
       manageOthersTimeOff: "Congés des autres",
     },
   },
+  timeclock: { label: "Pointage", actions: { viewTeam: "Voir les pointages de l'équipe", manage: "Corriger les pointages" } },
   forms: { label: "Formulaires", actions: { manage: "Modifier les formulaires" } },
   customization: { label: "Page de réservation", actions: { manage: "Modifier l'apparence" } },
   settings: { label: "Réglages", actions: { manage: "Modifier les réglages" } },
