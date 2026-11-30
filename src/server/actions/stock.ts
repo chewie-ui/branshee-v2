@@ -58,7 +58,7 @@ export async function saveProduct(fd: FormData): Promise<Result> {
   const file = fd.get("photo");
   if (file instanceof File && file.size > 0) {
     if (file.size > 5 * 1024 * 1024) return { ok: false, error: "Photo trop lourde (5 Mo maximum)." };
-    try { photoUrl = await savePublicImage(Buffer.from(await file.arrayBuffer())); } catch { return { ok: false, error: "Photo : JPG, PNG, WebP ou GIF." }; }
+    try { photoUrl = await savePublicImage(Buffer.from(await file.arrayBuffer())); } catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Photo : JPG, PNG, WebP ou GIF." }; }
   }
   const promoCents = d.promo ? parseEuros(d.promo) : null;
   if (d.promo && promoCents === null) return { ok: false, error: "Prix promo invalide." };
