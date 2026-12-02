@@ -12,6 +12,7 @@ import { MAX_USERS } from "@/lib/skydev-plans";
 import { stripe } from "@/server/payments";
 import { adminSubInfo } from "@/server/admin-billing";
 import { suspectWhere } from "@/server/suspect-accounts";
+import { sendStripeDocument } from "@/server/peppol";
 
 type Result = { ok: boolean; error?: string; message?: string };
 
@@ -224,6 +225,18 @@ export async function markPeppolSent(docId: string, sent: boolean): Promise<Resu
   console.info(`[admin] ${admin.email} · ${docId} : ${sent ? "envoyé par Peppol" : "envoi Peppol annulé"}`);
   revalidatePath("/admin/factures");
   return { ok: true, message: sent ? "Noté comme envoyé par Peppol." : "Remis dans « à envoyer »." };
+}
+
+/** Envoie maintenant par Peppol (ou réessaie) une facture / note de crédit Stripe. */
+export async function sendPeppolNow(docId: string): Promise<Result> {
+  const admin = await requireSuperadmin();
+  if (!/^(in|cn)_[A-Za-z0-9]+$/.test(docId)) return { ok: false, error: "Document introuvable." };
+  const r = await sendStripeDocument(docId, { force: true });
+  console.info(`[admin] ${admin.email} · ${docId} : Peppol ${r.status}`);
+  revalidatePath("/admin/factures");
+  if (r.status === "sent" || r.status === "delivered") return { ok: true, message: r.reason ?? "Envoyée par Peppol." };
+  if (r.status === "disabled") return { ok: false, error: "Peppol n'est pas encore branché (clé Peppyrus manquante)." };
+  return { ok: false, error: r.reason ?? "Envoi impossible." };
 }
 
 /** Supprime les faux comptes de robots (liste recalculée ici : seuls ceux qui remplissent encore tous les critères partent). */

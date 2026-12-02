@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { completeCheckout, syncSubscription, notifyPeppolInvoice } from "@/server/billing";
+import { peppolSettings, sendStripeDocument } from "@/server/peppol";
 import { stripe } from "@/server/payments";
 import { recordError } from "@/server/health";
 import { completeSmsTopup } from "@/server/sms";
@@ -46,11 +47,19 @@ export async function POST(req: Request) {
         break;
       case "invoice.paid":
       case "invoice.payment_failed": {
-        if (event.type === "invoice.paid") await notifyPeppolInvoice(event.data.object).catch((e) => console.error("[peppol] alerte :", e));
+        if (event.type === "invoice.paid") {
+          const inv = event.data.object;
+          // Peppol automatique (en tâche de fond : le PDF et le réseau peuvent être lents ; rattrapage chaque jour).
+          if (peppolSettings().auto) { if (inv.id && inv.customer_tax_ids?.length) void sendStripeDocument(inv.id).catch((e) => console.error("[peppol] envoi :", e)); }
+          else await notifyPeppolInvoice(inv).catch((e) => console.error("[peppol] alerte :", e));
+        }
         const subId = (event.data.object as unknown as { subscription?: string | null; parent?: { subscription_details?: { subscription?: string } } }).subscription ?? (event.data.object as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
         if (subId) await syncSubscription(await s.subscriptions.retrieve(subId));
         break;
       }
+      case "credit_note.created":
+        if (peppolSettings().auto) void sendStripeDocument(event.data.object.id).catch((e) => console.error("[peppol] envoi :", e));
+        break;
     }
   } catch (e) {
     console.error("[stripe webhook]", event.type, e);

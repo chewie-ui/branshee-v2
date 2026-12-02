@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { adminCancelSubscription, deleteSuspectAccounts, grantPlan, markPeppolSent, setBusinessPaused, setLockedPrice, setUserDisabled, setUserPricing } from "@/server/actions/admin";
+import { adminCancelSubscription, deleteSuspectAccounts, grantPlan, markPeppolSent, sendPeppolNow, setBusinessPaused, setLockedPrice, setUserDisabled, setUserPricing } from "@/server/actions/admin";
 import type { AdminSubInfo } from "@/server/admin-billing";
 import { MAX_USERS, teamQuote, tierLabels } from "@/lib/skydev-plans";
 
@@ -330,6 +330,25 @@ export function PeppolToggle({ docId, sent }: { docId: string; sent: boolean }) 
         {pending ? "…" : sent ? "Annuler" : "Marquer envoyée"}
       </button>
       {err ? <span className="block text-xs text-danger" role="alert">{err}</span> : null}
+    </span>
+  );
+}
+
+/** Envoi Peppol automatique (Peppyrus) : envoyer maintenant ou réessayer après une erreur. */
+export function PeppolSendButton({ docId, label }: { docId: string; label: string }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <span className="mt-1 block">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => start(async () => { const r = await sendPeppolNow(docId); setMsg(r.ok ? { ok: true, text: r.message ?? "Envoyée." } : { ok: false, text: r.error ?? "Erreur." }); })}
+        className="inline-flex min-h-8 items-center rounded-md border border-border-strong px-2 text-xs font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {pending ? "Envoi…" : label}
+      </button>
+      {msg ? <span className={`block max-w-[220px] text-xs ${msg.ok ? "text-success" : "text-danger"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</span> : null}
     </span>
   );
 }

@@ -5,8 +5,8 @@ import { buildUbl, countryCode, enterpriseNumber, ublMissing, type UblInput } fr
 const base: UblInput = {
   docType: "invoice", number: "2026-001", issueDate: "2026-10-28", dueDate: "2026-11-12", serviceDate: "2026-10-28", comm: "+++123/4567/89002+++", notes: "Merci & à bientôt",
   lines: [{ id: "a", desc: "Site <web>", qty: 2, unit: "jour", price: 450, vat: 21 }, { id: "b", desc: "Livre", qty: 1, unit: "pièce", price: 20, vat: 6 }],
-  seller: { legalName: "Skydev SRL", vatNumber: "BE0123456789", street: "Rue 1", zip: "1300", city: "Wavre", iban: "BE68539007547034", vatRegime: "assujetti" },
-  client: { name: "Client SA", vat: "BE0987654321", street: "Rue 2", zip: "1000", city: "Bruxelles" },
+  seller: { legalName: "Skydev SRL", vatNumber: "BE0123456749", street: "Rue 1", zip: "1300", city: "Wavre", iban: "BE68539007547034", vatRegime: "assujetti" },
+  client: { name: "Client SA", vat: "BE0987654394", street: "Rue 2", zip: "1000", city: "Bruxelles" },
 };
 
 test("n° d'entreprise", () => {
@@ -17,7 +17,7 @@ test("n° d'entreprise", () => {
 test("UBL facture assujetti", () => {
   const xml = buildUbl(base);
   assert.match(xml, /<cbc:InvoiceTypeCode>380<\/cbc:InvoiceTypeCode>/);
-  assert.match(xml, /<cbc:EndpointID schemeID="0208">0123456789<\/cbc:EndpointID>/);
+  assert.match(xml, /<cbc:EndpointID schemeID="0208">0123456749<\/cbc:EndpointID>/);
   assert.match(xml, /<cbc:TaxableAmount currencyID="EUR">900.00<\/cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">189.00/);
   assert.match(xml, /<cbc:PayableAmount currencyID="EUR">1110.20<\/cbc:PayableAmount>/);
   assert.match(xml, /Site &lt;web&gt;/);

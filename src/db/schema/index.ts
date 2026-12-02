@@ -30,3 +30,4 @@ export * from "./connect";
 export * from "./vehicles";
 export * from "./client-shares";
 export * from "./physio";
+export * from "./peppol";

@@ -7,11 +7,12 @@ import { expireUnpaidShopOrders } from "@/server/shop";
 import { autoStamps } from "@/server/loyalty";
 import { cleanupDemos } from "@/server/demo";
 import { sendDueReminders } from "@/server/notifications";
+import { peppolInbox, peppolTrack } from "@/server/peppol";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Toutes les 15 minutes : rappels de RDV dus et articles de blog programmés.
+ * Toutes les 15 minutes : rappels de RDV dus, articles de blog programmés, factures Peppol reçues et suivi des envois.
  *   *\/15 * * * * curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://branshee.com/api/cron/reminders
  */
 export async function POST(req: Request) {
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
     const loyaltyStamps = await autoStamps().catch(note("fidélité"));
     const demosCleaned = await cleanupDemos().catch(note("démos"));
     const webhooksRetried = await retryWebhooks().catch(note("webhooks"));
-    return { ...result, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried };
+    const peppolReceived = await peppolInbox().catch(note("Peppol réception"));
+    const peppolTracked = await peppolTrack().catch(note("Peppol suivi"));
+    return { ...result, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked };
   }));
 }

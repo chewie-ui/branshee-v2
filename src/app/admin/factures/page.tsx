@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDay } from "@/lib/time";
 import { requireSuperadmin } from "@/server/admin";
-import { PeppolToggle } from "@/components/admin/admin-actions";
+import { PeppolSendButton, PeppolToggle } from "@/components/admin/admin-actions";
+import { peppolSettings, peppolStatusByStripeId } from "@/server/peppol";
 import { filterDocs, listAdminDocuments, STATUS_LABEL, totalsOf, type AdminDoc } from "@/server/admin-invoices";
 
 export const metadata: Metadata = { title: "Factures" };
@@ -48,6 +49,17 @@ export default async function AdminInvoices({ searchParams }: { searchParams: Pr
     return s ? `/admin/factures?${s}` : "/admin/factures";
   };
   const peppolTodo = docs.filter((d) => d.peppol === "todo").length;
+  const pcfg = peppolSettings();
+  const auto = await peppolStatusByStripeId(shown.filter((d) => d.peppol).map((d) => d.id)).catch(() => new Map<string, { rowId: string; status: string; reason: string | null; test: number; hasXml: boolean }>());
+  const AUTO_LABEL: Record<string, { text: string; tone: "success" | "warning" | "danger" | "neutral" }> = {
+    sending: { text: "Peppol : envoi…", tone: "neutral" },
+    sent: { text: "Peppol : transmise", tone: "success" },
+    delivered: { text: "Peppol : remise", tone: "success" },
+    failed: { text: "Peppol : échec, nouvel essai", tone: "warning" },
+    blocked: { text: "Peppol : à vérifier", tone: "danger" },
+    rejected: { text: "Peppol : refusée", tone: "danger" },
+    not_on_peppol: { text: "Client pas sur Peppol", tone: "warning" },
+  };
   const exportHref = `/admin/factures/export${period ? `?periode=${period}` : ""}`;
 
   return (
@@ -69,10 +81,18 @@ export default async function AdminInvoices({ searchParams }: { searchParams: Pr
         <>
           {peppolTodo ? (
             <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning" role="status">
-              <b>{peppolTodo} document{peppolTodo > 1 ? "s" : ""} à envoyer par Peppol</b> : ces clients ont un n° de TVA, la facture doit aussi partir par Peppol (refaites-la dans votre outil Peppol avec les mêmes montants, puis « Marquer envoyée »).{" "}
+              <b>{peppolTodo} document{peppolTodo > 1 ? "s" : ""} à envoyer par Peppol</b> : ces clients ont un n° de TVA, la facture doit aussi partir par Peppol.{" "}
+              {pcfg.configured ? "Cliquez « Envoyer par Peppol » (fichier identique à la facture Stripe, vérifié avant envoi)." : "Refaites-la dans votre outil Peppol avec les mêmes montants, puis « Marquer envoyée »."}{" "}
               <Link href={href({ statut: "peppol" })} className="font-medium underline">Voir la liste</Link>
             </p>
           ) : null}
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <span>
+              Peppol :{" "}
+              {!pcfg.configured ? "pas encore branché" : pcfg.auto ? `envoi automatique ${pcfg.live ? "actif" : "en TEST"} (documents émis depuis le ${pcfg.start})` : `branché ${pcfg.live ? "" : "(réseau de TEST) "}— envoi à la main`}
+            </span>
+            <Link href="/admin/factures/recues" className="font-medium text-accent hover:underline">Factures reçues par Peppol</Link>
+          </p>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "Encaissé TVAC", value: eur(t.ttc), sub: `${t.paid} facture${t.paid > 1 ? "s" : ""} payée${t.paid > 1 ? "s" : ""}` },
@@ -162,8 +182,20 @@ export default async function AdminInvoices({ searchParams }: { searchParams: Pr
                         {d.paidAt ? <span className="mt-1 block text-xs text-muted">le {formatDay(d.paidAt, TZ, "d MMM")}</span> : null}
                         {d.peppol ? (
                           <span className="mt-2 block">
-                            <Badge tone={d.peppol === "sent" ? "success" : "warning"}>{d.peppol === "sent" ? "Peppol envoyée" : "Peppol à envoyer"}</Badge>
+                            {(() => {
+                              const a = auto.get(d.id);
+                              const l = a ? AUTO_LABEL[a.status] : null;
+                              if (!l || (a?.status === "blocked" && d.peppol === "sent")) return <Badge tone={d.peppol === "sent" ? "success" : "warning"}>{d.peppol === "sent" ? "Peppol envoyée" : "Peppol à envoyer"}</Badge>;
+                              return (
+                                <>
+                                  <Badge tone={l.tone}>{l.text}{a?.test ? " (test)" : ""}</Badge>
+                                  {a?.reason && !["sent", "delivered"].includes(a.status) ? <span className="mt-1 block max-w-[220px] text-xs text-muted">{a.reason}</span> : null}
+                                  {a?.hasXml ? <a href={`/admin/factures/peppol/${a.rowId}`} className="mt-1 block text-xs text-accent hover:underline">Fichier Peppol envoyé</a> : null}
+                                </>
+                              );
+                            })()}
                             {d.peppolSentAt ? <span className="block text-xs text-muted">le {formatDay(d.peppolSentAt, TZ, "d MMM")}</span> : null}
+                            {d.peppol === "todo" && pcfg.configured ? <PeppolSendButton docId={d.id} label={auto.has(d.id) ? "Réessayer" : "Envoyer par Peppol"} /> : null}
                             <PeppolToggle docId={d.id} sent={d.peppol === "sent"} />
                           </span>
                         ) : null}

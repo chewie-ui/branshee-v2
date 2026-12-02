@@ -3,6 +3,7 @@ import { recordError, trackJob } from "@/server/health";
 import { sendInvoiceReminders } from "@/server/invoice-mailing";
 import { reconcileReferrals } from "@/server/billing";
 import { purgeOldLogs } from "@/server/retention";
+import { peppolCatchUp } from "@/server/peppol";
 import { indexNowSitemap } from "@/server/indexnow";
 import { reconcileSkydevUsers, sendCreateBusinessNudges, sendSalesFollowUps, sendLowStockAlerts, sendGrantExpiryReminders, sendOnboardingNudges, sendPlanEndedNotices } from "@/server/jobs";
 
@@ -32,5 +33,6 @@ export async function POST(req: Request) {
     referrals: await run("parrainages", reconcileReferrals),
     retention: await run("durées de conservation", purgeOldLogs),
     indexNow: await run("IndexNow (Bing)", indexNowSitemap),
+    peppol: await run("Peppol (rattrapage des envois)", peppolCatchUp),
   })));
 }

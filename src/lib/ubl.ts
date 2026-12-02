@@ -17,7 +17,24 @@ export type UblInput = {
   seller: Party;
   client: Party;
   relatedNumber?: string | null;
+  /** Période facturée (abonnement) : début et fin, AAAA-MM-JJ. */
+  period?: { start: string; end: string } | null;
+  /** Montant déjà payé (carte) : le solde à payer devient total − payé. */
+  prepaid?: number | null;
+  /** Copie lisible jointe (PDF de la facture), en base64. */
+  attachment?: { filename: string; mime: string; base64: string; description: string } | null;
+  /** TVA par taux telle que calculée par le logiciel d'origine (Stripe arrondit ligne par ligne). */
+  vatAmounts?: Record<number, number> | null;
 };
+
+/** Totaux du document ; la TVA imposée par le logiciel d'origine remplace le recalcul (tolérance Peppol BR-CO-17). */
+export function ublTotals(i: Pick<UblInput, "lines" | "seller" | "vatAmounts">) {
+  const t = totals(i.lines, noVat(String(i.seller.vatRegime ?? "").trim()) ? "franchise" : "assujetti");
+  if (!i.vatAmounts) return t;
+  const vatRows = t.vatRows.map((r) => ({ ...r, amt: r2(i.vatAmounts![r.rate] ?? r.amt) }));
+  const tva = r2(vatRows.reduce((n, r) => n + r.amt, 0));
+  return { ...t, vatRows, tva, ttc: r2(t.ht + tva) };
+}
 
 // Caractères de contrôle interdits en XML 1.0 retirés, puis échappement.
 // eslint-disable-next-line no-control-regex
@@ -52,6 +69,11 @@ export function enterpriseNumber(p: Party) {
   }
   return null;
 }
+/** N° d'entreprise belge valide (clé de contrôle modulo 97). */
+export function validEnterpriseNumber(n: string | null) {
+  if (!n || !/^[01]\d{9}$/.test(n)) return false;
+  return 97 - (Number(n.slice(0, 8)) % 97) === Number(n.slice(8));
+}
 const vatId = (p: Party) => { const v = s(p.vat) || s(p.vatNumber); return /^[A-Z]{2}/i.test(v) ? v.replace(/[\s.]/g, "").toUpperCase() : null; };
 
 /** Ce qui manque pour envoyer en Peppol (vide = prêt). */
@@ -59,28 +81,38 @@ export function ublMissing(i: UblInput) {
   const m: string[] = [];
   if (!s(i.seller.legalName) && !s(i.seller.tradeName)) m.push("nom de votre entreprise");
   if (!enterpriseNumber(i.seller)) m.push("votre n° d'entreprise (BCE)");
+  else if (!validEnterpriseNumber(enterpriseNumber(i.seller))) m.push("votre n° d'entreprise (BCE) : clé de contrôle incorrecte");
   if (s(i.seller.vatRegime) === "assujetti" && !vatId(i.seller)) m.push("votre n° de TVA (BE…)");
   if (!s(i.seller.street) || !s(i.seller.city) || !s(i.seller.zip)) m.push("votre adresse");
   if (!s(i.client.name)) m.push("nom du client");
   if (!enterpriseNumber(i.client) && !vatId(i.client)) m.push("n° de TVA ou d'entreprise du client");
+  else if (enterpriseNumber(i.client) && !validEnterpriseNumber(enterpriseNumber(i.client))) m.push("n° d'entreprise du client : clé de contrôle incorrecte");
   if (!s(i.client.city)) m.push("adresse du client");
   return m;
 }
 
-function party(p: Party, role: "AccountingSupplierParty" | "AccountingCustomerParty", name: string) {
+function party(p: Party, role: "AccountingSupplierParty" | "AccountingCustomerParty", name: string, regName = name) {
   const ent = enterpriseNumber(p);
   const vat = vatId(p);
   const country = countryCode(p.country);
-  return `<cac:${role}><cac:Party>${ent ? `<cbc:EndpointID schemeID="0208">${ent}</cbc:EndpointID>` : vat ? `<cbc:EndpointID schemeID="9925">${x(vat)}</cbc:EndpointID>` : ""}<cac:PartyName><cbc:Name>${x(name)}</cbc:Name></cac:PartyName><cac:PostalAddress>${s(p.street) ? `<cbc:StreetName>${x(p.street)}</cbc:StreetName>` : ""}${s(p.city) ? `<cbc:CityName>${x(p.city)}</cbc:CityName>` : ""}${s(p.zip) ? `<cbc:PostalZone>${x(p.zip)}</cbc:PostalZone>` : ""}<cac:Country><cbc:IdentificationCode>${country}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${vat ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(vat)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${x(name)}</cbc:RegistrationName>${ent ? `<cbc:CompanyID schemeID="0208">${ent}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>${s(p.email) ? `<cac:Contact><cbc:ElectronicMail>${x(p.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:${role}>`;
+  // Adresse Peppol imposée (celle sous laquelle le client est réellement inscrit), sinon BCE puis TVA.
+  const pid = /^(\d{4}):(.+)$/.exec(s(p.peppolId));
+  const endpoint = pid ? `<cbc:EndpointID schemeID="${pid[1]}">${x(pid[2])}</cbc:EndpointID>` : ent ? `<cbc:EndpointID schemeID="0208">${ent}</cbc:EndpointID>` : vat ? `<cbc:EndpointID schemeID="9925">${x(vat)}</cbc:EndpointID>` : "";
+  return `<cac:${role}><cac:Party>${endpoint}<cac:PartyName><cbc:Name>${x(name)}</cbc:Name></cac:PartyName><cac:PostalAddress>${s(p.street) ? `<cbc:StreetName>${x(p.street)}</cbc:StreetName>` : ""}${s(p.city) ? `<cbc:CityName>${x(p.city)}</cbc:CityName>` : ""}${s(p.zip) ? `<cbc:PostalZone>${x(p.zip)}</cbc:PostalZone>` : ""}<cac:Country><cbc:IdentificationCode>${country}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${vat ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(vat)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${x(regName)}</cbc:RegistrationName>${ent ? `<cbc:CompanyID schemeID="0208">${ent}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>${s(p.email) ? `<cac:Contact><cbc:ElectronicMail>${x(p.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:${role}>`;
 }
 
 export function buildUbl(i: UblInput) {
   const franchise = noVat(s(i.seller.vatRegime));
-  const t = totals(i.lines, franchise ? "franchise" : "assujetti");
+  const t = ublTotals(i);
   const credit = i.docType === "credit";
   const root = credit ? "CreditNote" : "Invoice";
   const ns = credit ? "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" : "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
   const sellerName = s(i.seller.legalName) || s(i.seller.tradeName);
+  // Nom commercial affiché (PartyName) et nom légal (RegistrationName) : une personne physique facture sous son nom.
+  const sellerTrade = s(i.seller.tradeName) || sellerName;
+  const prepaid = !credit && i.prepaid ? Math.min(r2(i.prepaid), t.ttc) : 0;
+  const period = i.period?.start && i.period?.end ? `<cac:InvoicePeriod><cbc:StartDate>${i.period.start}</cbc:StartDate><cbc:EndDate>${i.period.end}</cbc:EndDate></cac:InvoicePeriod>` : "";
+  const att = i.attachment?.base64 ? `<cac:AdditionalDocumentReference><cbc:ID>${x(i.number)}</cbc:ID><cbc:DocumentDescription>${x(i.attachment.description)}</cbc:DocumentDescription><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="${x(i.attachment.mime)}" filename="${x(i.attachment.filename)}">${i.attachment.base64}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>` : "";
   const reverse = isReverseCharge(s(i.seller.vatRegime));
   const noVatCat = reverse ? "AE" : "E";
   const cat = (rate: number) => (franchise ? noVatCat : rate === 0 ? "Z" : "S");
@@ -104,12 +136,12 @@ export function buildUbl(i: UblInput) {
   const payment = !credit && iban ? `<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>${i.comm ? `<cbc:PaymentID>${x(i.comm)}</cbc:PaymentID>` : ""}<cac:PayeeFinancialAccount><cbc:ID>${x(iban)}</cbc:ID>${s(i.seller.bic) ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(i.seller.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ""}</cac:PayeeFinancialAccount></cac:PaymentMeans>` : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <${root} xmlns="${ns}" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
-<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID><cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID><cbc:ID>${x(i.number)}</cbc:ID><cbc:IssueDate>${i.issueDate}</cbc:IssueDate>${!credit && i.dueDate ? `<cbc:DueDate>${i.dueDate}</cbc:DueDate>` : ""}<cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>${credit ? 381 : 380}</cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>${s(i.notes) ? `<cbc:Note>${x(s(i.notes).slice(0, 1000))}</cbc:Note>` : ""}<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>${x(i.number)}</cbc:BuyerReference>${credit && i.relatedNumber ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${x(i.relatedNumber)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>` : ""}
-${party(i.seller, "AccountingSupplierParty", sellerName)}
+<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID><cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID><cbc:ID>${x(i.number)}</cbc:ID><cbc:IssueDate>${i.issueDate}</cbc:IssueDate>${!credit && i.dueDate ? `<cbc:DueDate>${i.dueDate}</cbc:DueDate>` : ""}<cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>${credit ? 381 : 380}</cbc:${credit ? "CreditNoteTypeCode" : "InvoiceTypeCode"}>${s(i.notes) ? `<cbc:Note>${x(s(i.notes).slice(0, 1000))}</cbc:Note>` : ""}<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cbc:BuyerReference>${x(i.number)}</cbc:BuyerReference>${period}${credit && i.relatedNumber ? `<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>${x(i.relatedNumber)}</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>` : ""}${att}
+${party(i.seller, "AccountingSupplierParty", sellerTrade, sellerName)}
 ${party(i.client, "AccountingCustomerParty", s(i.client.name))}
 ${i.serviceDate && !credit ? `<cac:Delivery><cbc:ActualDeliveryDate>${i.serviceDate}</cbc:ActualDeliveryDate></cac:Delivery>` : ""}${payment}
 <cac:TaxTotal><cbc:TaxAmount currencyID="EUR">${a(t.tva)}</cbc:TaxAmount>${subtotals}</cac:TaxTotal>
-<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">${a(t.ht)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">${a(t.ht)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">${a(t.ttc)}</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">${a(t.ttc)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">${a(t.ht)}</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">${a(t.ht)}</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">${a(t.ttc)}</cbc:TaxInclusiveAmount>${prepaid ? `<cbc:PrepaidAmount currencyID="EUR">${a(prepaid)}</cbc:PrepaidAmount>` : ""}<cbc:PayableAmount currencyID="EUR">${a(t.ttc - prepaid)}</cbc:PayableAmount></cac:LegalMonetaryTotal>
 ${lines}
 </${root}>`;
 }
