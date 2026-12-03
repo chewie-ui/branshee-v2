@@ -1,0 +1,38 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { initials, onAccent, PRESETS, FEATURE_KEYS, prospectInput, prospectMessages, prospectSlug } from "./prospect-pages";
+
+test("Lien : lisible et non devinable", () => {
+  assert.equal(prospectSlug("Chez l'Coq Friterie!", "A9b2zz"), "chez-l-coq-friterie-a9b2");
+  assert.match(prospectSlug("   ", "q1"), /^proposition-q1xx$/);
+});
+
+test("Initiales et texte lisible sur la couleur", () => {
+  assert.equal(initials("Chez Maddy"), "CM");
+  assert.equal(initials("Skydev"), "SK");
+  assert.equal(onAccent("#ca8a04"), "#111111");
+  assert.equal(onAccent("#1e3a8a"), "#ffffff");
+});
+
+test("Préréglages : uniquement des atouts qui existent, 6 max", () => {
+  for (const p of Object.values(PRESETS)) {
+    assert.ok(p.features.length <= 6);
+    for (const f of p.features) assert.ok(FEATURE_KEYS.includes(f));
+  }
+});
+
+test("Validation du formulaire", () => {
+  const ok = prospectInput.safeParse({ businessName: "Chez Maddy", kind: "boutique", accent: "#ca8a04", features: ["boutique"], items: [{ name: "Frite", price: "4 €" }] });
+  assert.equal(ok.success, true);
+  assert.equal(prospectInput.safeParse({ businessName: "X", kind: "rdv", accent: "#fff", features: [] }).success, false);
+  assert.equal(prospectInput.safeParse({ businessName: "Chez Maddy", kind: "rdv", accent: "#123456", features: ["rdv"], photoUrl: "http://exemple.be/a.jpg" }).success, false);
+  assert.equal(prospectInput.safeParse({ businessName: "Chez Maddy", kind: "rdv", accent: "#123456", features: ["inventé"] }).success, false);
+});
+
+test("Messages : honnêtes sur l'offre", () => {
+  const m = prospectMessages({ businessName: "Chez Maddy", contactName: "Maddy", kind: "boutique" }, "https://skydev.be/pour/chez-maddy-a1b2");
+  assert.match(m.email, /^Bonjour Maddy,/);
+  assert.match(m.email, /un mois, sans carte bancaire/);
+  assert.match(m.sms, /https:\/\/skydev\.be\/pour\/chez-maddy-a1b2/);
+  assert.match(m.sms, /commander/);
+});

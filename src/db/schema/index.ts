@@ -31,3 +31,4 @@ export * from "./vehicles";
 export * from "./client-shares";
 export * from "./physio";
 export * from "./peppol";
+export * from "./prospect-pages";
