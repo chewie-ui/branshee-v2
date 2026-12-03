@@ -124,7 +124,7 @@ export function invoiceToUbl(inv: StripeInvoiceLike, rates: Record<string, numbe
     dueDate: inv.due_date ? brusselsDate(inv.due_date) : null,
     serviceDate: null,
     comm: null,
-    notes: paidAt ? `Facture payée par carte le ${fr(paidAt)}. Rien à payer.` : "Paiement par le lien de la facture envoyée par e-mail.",
+    notes: paidAt ? `Facture payée le ${fr(paidAt)}. Rien à payer.` : "Paiement par le lien de la facture envoyée par e-mail.",
     lines: l.lines,
     seller: sellerParty(seller),
     client: c.client,
