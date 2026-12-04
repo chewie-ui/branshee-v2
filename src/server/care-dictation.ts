@@ -30,7 +30,8 @@ export function transcribe(wav: Buffer): Promise<string> {
     try {
       await writeFile(file, wav, { mode: 0o600 });
       const out = await new Promise<string>((resolve, reject) =>
-        execFile(BIN(), ["-m", MODEL(), "-l", "fr", "-t", "3", "-nt", "-np", "-f", file], { timeout: 6 * 60_000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => (err ? reject(err) : resolve(stdout))),
+        // Priorité basse (nice) : le reste de Skydev reste rapide pendant une transcription. ~0,5 × la durée audio.
+        execFile("nice", ["-n", "10", BIN(), "-m", MODEL(), "-l", "fr", "-t", "4", "-bs", "2", "-bo", "2", "-nt", "-np", "-f", file], { timeout: 6 * 60_000, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => (err ? reject(err) : resolve(stdout))),
       );
       return out.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
     } finally {

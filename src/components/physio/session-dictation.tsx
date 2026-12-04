@@ -135,7 +135,7 @@ export function SessionDictation({ episodeId, aiOn, canSetup, aiAvailable, today
             <Button onClick={() => void start()} disabled={working} icon={<Mic className="size-4" aria-hidden="true" />}>{text ? "Dicter la suite" : "Dicter"}</Button>
           )}
           {phase === "rec" ? <span className="inline-flex items-center gap-2 text-sm text-danger" role="status"><span className="size-2.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />J&apos;écoute… (5 min max)</span> : null}
-          {phase === "transcribing" ? <span className="text-sm text-muted" role="status">Transcription sur le serveur… (environ la durée de la dictée)</span> : null}
+          {phase === "transcribing" ? <span className="text-sm text-muted" role="status">Transcription sur le serveur… (environ la moitié de la durée de la dictée)</span> : null}
         </div>
         <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />La voix est transcrite sur le serveur Skydev et effacée aussitôt. Pour le résumé, seul le texte part chez l&apos;IA, sans nom, NISS ni coordonnées du patient.</p>
 
