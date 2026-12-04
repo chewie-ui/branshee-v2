@@ -10,12 +10,16 @@ import { MAX_TEXT, segments, type ChatTurn } from "@/lib/assistant";
 import { assistantTurn, confirmAssistantAction, stopAssistant } from "@/server/actions/assistant";
 import { doClick, fillField, isToggle, planClick, readPage, waitForPath } from "@/components/assistant/page-agent";
 import { useT } from "@/components/app-locale";
+import { AssistantToggle } from "@/components/assistant/assistant-toggle";
 
 const IDEAS = ["Qui ne m'a pas encore payé ?", "Combien j'ai vendu ce mois-ci ?", "Prépare un devis pour…", "Qu'est-ce que j'ai aujourd'hui ?"];
 // Écrans plein écran (caisse, cuisine) : pas de bouton flottant par-dessus.
 const HIDDEN = ["/app/caisse", "/app/commandes"];
 const KEY = "sky-assistant";
 const PREFS = "sky-assistant-prefs";
+/** « Toujours autoriser » : types d'actions que la personne a autorisés une fois pour toutes (ce navigateur). */
+const TRUST = "sky-assistant-trust";
+const readTrust = (): string[] => { try { return JSON.parse(localStorage.getItem(TRUST) ?? "[]") as string[]; } catch { return []; } };
 
 /** Reconnaissance vocale du navigateur (Chrome, Edge, Safari) : aucune bibliothèque, aucun coût. */
 type Recognition = {
@@ -53,7 +57,7 @@ function Rich({ text, onNavigate }: { text: string; onNavigate: () => void }) {
  * « Piloter » : il ouvre lui-même les pages sous vos yeux. Toute action importante attend « Valider ».
  * « Arrêter » coupe tout à tout moment (réponse en cours, écoute, lecture à voix haute).
  */
-export function AssistantPanel() {
+export function AssistantPanel({ setup = false }: { setup?: boolean }) {
   const t = useT();
   const router = useRouter();
   const pathname = useSpacePath();
@@ -62,7 +66,7 @@ export function AssistantPanel() {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
-  const [action, setAction] = useState<{ token: string; summary: string } | null>(null);
+  const [action, setAction] = useState<{ token: string; summary: string; tool: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pilot, setPilot] = useState(false);
   const [voice, setVoice] = useState(false);
@@ -71,7 +75,16 @@ export function AssistantPanel() {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const [gate, setGate] = useState<{ title: string; details: string[]; danger: boolean } | null>(null);
+  const [gate, setGate] = useState<{ title: string; details: string[]; danger: boolean; key: string | null } | null>(null);
+  const [trust, setTrust] = useState<string[]>([]);
+  const trustRef = useRef<string[]>([]);
+  const remember = (key: string) => {
+    const next = Array.from(new Set([...trustRef.current, key]));
+    trustRef.current = next;
+    setTrust(next);
+    try { localStorage.setItem(TRUST, JSON.stringify(next)); } catch {}
+  };
+  const forget = () => { trustRef.current = []; setTrust([]); try { localStorage.removeItem(TRUST); } catch {} };
   const gateResolve = useRef<((ok: boolean) => void) | null>(null);
   const changes = useRef<string[]>([]);
   const runId = useRef<string | null>(null);
@@ -91,6 +104,8 @@ export function AssistantPanel() {
       setVoice(!!p.voice);
     } catch {}
     setCanListen(!!recognitionCtor());
+    trustRef.current = readTrust();
+    setTrust(trustRef.current);
     setCanSpeak("speechSynthesis" in window);
   }, []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-20))); } catch {} }, [turns]);
@@ -141,14 +156,16 @@ export function AssistantPanel() {
   };
 
   /** Demande à la personne (carte « À valider ») ; « Arrêter » vaut refus. */
-  const ask = (g: { title: string; details: string[]; danger: boolean }) =>
+  const ask = (g: { title: string; details: string[]; danger: boolean; key: string | null }) =>
     new Promise<boolean>((resolve) => {
+      if (g.key && !g.danger && trustRef.current.includes(g.key)) return resolve(true);
       gateResolve.current = resolve;
       setGate(g);
       setOpen(true);
       say(`${g.title} Validez ou annulez.`);
     });
-  const answerGate = (ok: boolean) => {
+  const answerGate = (ok: boolean, always = false) => {
+    if (ok && always && gate?.key && !gate.danger) remember(gate.key);
     gateResolve.current?.(ok);
     gateResolve.current = null;
     setGate(null);
@@ -176,7 +193,7 @@ export function AssistantPanel() {
       if (tg) {
         const want = /^(oui|yes|true|1|on|activ|coch)/i.test(value.trim());
         if (want !== tg.now) {
-          const ok = await ask({ title: `« ${tg.label} » : ${tg.now ? "oui" : "non"} → ${want ? "oui" : "non"}`, details: ["Ce réglage peut s'enregistrer dès le changement."], danger: false });
+          const ok = await ask({ title: `« ${tg.label} » : ${tg.now ? "oui" : "non"} → ${want ? "oui" : "non"}`, details: ["Ce réglage peut s'enregistrer dès le changement."], danger: false, key: "reglages" });
           if (!ok) return { refuse: true, message: "La personne a refusé ce changement." };
         }
       }
@@ -193,7 +210,7 @@ export function AssistantPanel() {
       if ("erreur" in plan) return plan;
       if (plan.mode === "forbidden") return { erreur: "Paiements, remboursements, abonnements et mots de passe : la personne le fait elle-même." };
       if (plan.mode === "confirm") {
-        const ok = await ask({ title: `Cliquer sur « ${plan.label} » ?`, details: changes.current.length ? changes.current.slice(-12) : ["Aucun champ modifié par l'assistant avant ce clic."], danger: plan.danger });
+        const ok = await ask({ title: `Cliquer sur « ${plan.label} » ?`, details: changes.current.length ? changes.current.slice(-12) : ["Aucun champ modifié par l'assistant avant ce clic."], danger: plan.danger, key: plan.danger ? null : "enregistrer" });
         if (!ok) return { refuse: true, message: "La personne a refusé ce clic." };
         changes.current = [];
       }
@@ -241,13 +258,15 @@ export function AssistantPanel() {
     }
     if (r.kind !== "done") return;
     setTurns([...next, { role: "assistant", text: r.text }]);
+    if (r.pending && trustRef.current.includes(`outil:${r.pending.tool}`)) { void decide(true, r.pending); return; }
     if (r.pending) setAction(r.pending);
     say(r.pending ? `${r.text} ${r.pending.summary} Validez ou annulez.` : r.text);
   };
 
-  const decide = async (ok: boolean) => {
-    if (!action || confirming) return;
-    const a = action;
+  const decide = async (ok: boolean, forced?: { token: string; summary: string; tool: string }, always = false) => {
+    const a = forced ?? action;
+    if (!a || confirming) return;
+    if (ok && always) remember(`outil:${a.tool}`);
     if (!ok) {
       setAction(null);
       setTurns((x) => [...x, { role: "assistant", text: "Annulé : rien n'a été fait." }]);
@@ -307,9 +326,9 @@ export function AssistantPanel() {
           <header className="flex items-center gap-1 border-b border-border px-3 py-2.5">
             <Sparkles className="ml-1 size-5 text-accent" aria-hidden="true" />
             <h2 id="ai-title" className="ml-1 flex-1 font-semibold">Assistant</h2>
-            <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
+            {setup ? null : <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
               <MousePointerClick className="size-4" aria-hidden="true" />{t("Piloter")}
-            </button>
+            </button>}
             {canSpeak ? (
               <button type="button" onClick={() => { setVoice((v) => !v); if (voice) window.speechSynthesis.cancel(); }} aria-pressed={voice} aria-label={voice ? t("Ne plus lire les réponses à voix haute") : t("Lire les réponses à voix haute")} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
                 {voice ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
@@ -320,7 +339,13 @@ export function AssistantPanel() {
           </header>
           {pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages et remplit les champs devant vous. Il vous demande toujours avant d'enregistrer, d'envoyer ou de supprimer, et « Arrêter » coupe tout.")}</p> : null}
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
-            {!turns.length ? (
+            {setup ? (
+              <div className="space-y-3">
+                <p className="font-medium">{t("Activez l'assistant pour votre entreprise")}</p>
+                <p className="text-muted">{t("Il répond à vos questions, prépare devis et factures, et en mode « Piloter » il fait les changements dans Skydev devant vous (horaires, prix, réglages…). Il vous demande toujours avant d'enregistrer. Inclus dans l'abonnement.")}</p>
+                <AssistantToggle on={false} />
+              </div>
+            ) : !turns.length ? (
               <div className="space-y-3">
                 <p className="text-muted">{t("Écrivez ou parlez : posez une question sur votre entreprise, ou demandez de préparer un devis, une facture, une fiche client. Rien n'est fait sans votre accord.")}</p>
                 <div className="flex flex-wrap gap-2">
@@ -338,7 +363,8 @@ export function AssistantPanel() {
                 <p className="text-xs font-semibold tracking-wide text-accent uppercase">{t("À valider")}</p>
                 <p className="mt-1 whitespace-pre-line">{action.summary}</p>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => void decide(true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"><Check className="size-4" aria-hidden="true" />{confirming ? t("En cours…") : t("Valider")}</button>
+                  <button type="button" onClick={() => void decide(true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"><Check className="size-4" aria-hidden="true" />{confirming ? t("En cours…") : t("Une fois")}</button>
+                  <button type="button" onClick={() => void decide(true, undefined, true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-accent px-3 font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Toujours")}</button>
                   <button type="button" onClick={() => void decide(false)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Annuler")}</button>
                 </div>
               </div>
@@ -348,8 +374,10 @@ export function AssistantPanel() {
                 <p className={cn("text-xs font-semibold tracking-wide uppercase", gate.danger ? "text-danger" : "text-accent")}>{t("À valider")}</p>
                 <p className="mt-1 font-medium">{gate.title}</p>
                 {gate.details.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">{gate.details.map((d, k) => <li key={k}>{d}</li>)}</ul> : null}
+                {gate.danger ? <p className="mt-1 text-xs text-danger">{t("Suppressions et envois : toujours demandé.")}</p> : null}
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => answerGate(true)} className={cn("inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2", gate.danger ? "bg-danger text-white hover:bg-red-700 focus-visible:outline-danger" : "bg-accent text-accent-foreground hover:bg-accent-hover focus-visible:outline-accent")}><Check className="size-4" aria-hidden="true" />{t("Valider")}</button>
+                  <button type="button" onClick={() => answerGate(true)} className={cn("inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2", gate.danger ? "bg-danger text-white hover:bg-red-700 focus-visible:outline-danger" : "bg-accent text-accent-foreground hover:bg-accent-hover focus-visible:outline-accent")}><Check className="size-4" aria-hidden="true" />{gate.key && !gate.danger ? t("Une fois") : t("Valider")}</button>
+                  {gate.key && !gate.danger ? <button type="button" onClick={() => answerGate(true, true)} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-accent px-3 font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">{t("Toujours")}</button> : null}
                   <button type="button" onClick={() => answerGate(false)} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent">{t("Annuler")}</button>
                 </div>
               </div>
@@ -359,7 +387,7 @@ export function AssistantPanel() {
             {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-danger" role="alert">{error}</p> : null}
             <div ref={end} />
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="border-t border-border p-3">
+          {setup ? null : <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="border-t border-border p-3">
             <div className="flex items-end gap-2">
               <label htmlFor="ai-q" className="sr-only">{t("Votre question")}</label>
               <textarea id="ai-q" ref={input} rows={1} value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(text); } }} placeholder={listening ? t("Je vous écoute…") : t("Votre question…")} className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-base sm:text-sm" />
@@ -372,8 +400,11 @@ export function AssistantPanel() {
                 <button type="submit" disabled={!text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50" aria-label="Envoyer"><Send className="size-4" aria-hidden="true" /></button>
               )}
             </div>
-            <p className="mt-2 text-xs text-muted">Réponses générées par une IA (Anthropic). La dictée vocale passe par votre navigateur.</p>
-          </form>
+            <p className="mt-2 text-xs text-muted">
+              Réponses générées par une IA (Anthropic). La dictée vocale passe par votre navigateur.
+              {trust.length ? <> {t("Autorisé sans demander : {n} type(s) d'action.", { n: trust.length })} <button type="button" onClick={forget} className="font-medium text-accent underline">{t("Toujours me demander")}</button></> : null}
+            </p>
+          </form>}
         </section>
       ) : null}
     </>

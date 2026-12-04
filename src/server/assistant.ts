@@ -34,9 +34,10 @@ export async function assistantAllowed(ctx: AppContext) {
   return (await currentBrand()).id === "skydev";
 }
 
+/** Activé de base (hors santé) ; coupé seulement si le responsable l'a désactivé dans Réglages. */
 export async function assistantEnabled(businessId: string) {
   const [s] = await db.select({ at: assistantSettings.enabledAt }).from(assistantSettings).where(eq(assistantSettings.businessId, businessId));
-  return !!s?.at;
+  return !s || !!s.at;
 }
 
 /** Compte une question : "plan" sans abonnement, "full" quand le plafond du jour est atteint. */
@@ -383,7 +384,7 @@ const SCREEN_TOOLS = [
 const SCREEN = new Set<string>(SCREEN_TOOLS.map((t) => t.name));
 export type ClientCall = { id: string; name: string; input: Record<string, unknown> };
 export type StepOut =
-  | { kind: "done"; text: string; pending: { token: string; summary: string } | null }
+  | { kind: "done"; text: string; pending: { token: string; summary: string; tool: string } | null }
   | { kind: "client"; runId: string; call: ClientCall; say: string };
 
 type Run = { u: string; b: string; pilot: boolean; messages: ApiMessage[]; results: unknown[]; waiting: ClientCall[]; steps: number; exp: number; system: string; tools: unknown[] };
@@ -454,7 +455,7 @@ export async function assistantStep(ctx: AppContext, input: { history?: ChatTurn
       if ("summary" in c) {
         RUNS.delete(runId);
         const token = signAction({ tool: tool.name, input: act.input ?? {}, b: ctx.business.id, u: ctx.user.id, e: Date.now() + 10 * 60_000, n: randomBytes(9).toString("base64url") });
-        return { kind: "done", text: said || "Voici ce que je vous propose :", pending: { token, summary: c.summary } };
+        return { kind: "done", text: said || "Voici ce que je vous propose :", pending: { token, summary: c.summary, tool: tool.name } };
       }
       run.messages.push({ role: "assistant", content: r.content });
       run.messages.push({ role: "user", content: uses.map((u) => ({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(u.id === act.id ? c : { erreur: "Ignoré : une action à la fois." }) })) });

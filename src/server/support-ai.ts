@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, helpSections, members, supportMessages, supportThreads } from "@/db/schema";
+import { assistantSettings, businesses, helpSections, members, supportMessages, supportThreads } from "@/db/schema";
 import { assistantBlockedFor } from "@/lib/assistant";
 import { APPS } from "@/lib/apps";
 import { USER_TIERS } from "@/lib/skydev-plans";
@@ -27,20 +27,28 @@ const strip = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, 
 async function knowledge() {
   const sections = await db.select().from(helpSections).catch(() => []);
   const faqs = (sections.length ? sections : DEFAULT_HELP_SKYDEV).flatMap((s) => s.faqs).map((f) => `Q : ${strip(f.question)}\nR : ${strip(f.answer)}`).join("\n\n");
-  const apps = APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus de l'app : ${a.nav.map((n) => n.label).join(", ")}.`).join("\n");
+  const apps = APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus : ${a.nav.map((n) => `« ${n.label} »`).join(", ")}.`).join("\n");
   return { faqs, apps };
 }
 
-/** Le pro est-il éligible ? (au moins une entreprise, aucune de santé ni sans métier) */
+/** Le pro est-il éligible ? (au moins une entreprise, aucune de santé ni sans métier) + état de l'Assistant. */
 async function eligible(userId: string) {
-  const rows = await db.select({ type: businesses.businessType }).from(members).innerJoin(businesses, eq(businesses.id, members.businessId)).where(and(eq(members.userId, userId), eq(members.isActive, true)));
-  return rows.length > 0 && rows.every((r) => !assistantBlockedFor(r.type, isPatientProfession(r.type)));
+  const rows = await db
+    .select({ type: businesses.businessType, owner: members.isOwner, aiRow: assistantSettings.businessId, aiOn: assistantSettings.enabledAt })
+    .from(members)
+    .innerJoin(businesses, eq(businesses.id, members.businessId))
+    .leftJoin(assistantSettings, eq(assistantSettings.businessId, businesses.id))
+    .where(and(eq(members.userId, userId), eq(members.isActive, true)));
+  const ok = rows.length > 0 && rows.every((r) => !assistantBlockedFor(r.type, isPatientProfession(r.type)));
+  // Activé de base : coupé seulement si une ligne existe sans date d'activation.
+  return ok ? { aiOn: rows.some((r) => !r.aiRow || !!r.aiOn), owner: rows.some((r) => r.owner) } : null;
 }
 
 /** Appelée après chaque message d'un pro (en tâche de fond). Ne lève jamais d'erreur. */
 export async function maybeAiSupportReply(userId: string, firstName: string, email = "") {
   try {
-    if (!supportAiConfigured() || !(await eligible(userId))) return;
+    const who = supportAiConfigured() ? await eligible(userId) : null;
+    if (!who) return;
     // Un humain de l'équipe a répondu récemment : on le laisse faire.
     const [human] = await db.select({ id: supportMessages.id }).from(supportMessages)
       .where(and(eq(supportMessages.threadUserId, userId), eq(supportMessages.sender, "admin"), eq(supportMessages.kind, "message"), eq(supportMessages.byAi, false), gt(supportMessages.createdAt, sql`now() - make_interval(hours => ${HUMAN_PAUSE_H})`)))
@@ -75,9 +83,15 @@ export async function maybeAiSupportReply(userId: string, firstName: string, ema
 
     await db.update(supportThreads).set({ adminTypingAt: new Date() }).where(eq(supportThreads.userId, userId));
     const k = await knowledge();
+    const aiLine = who.aiOn
+      ? "dis-lui d'ouvrir le bouton « Assistant » en bas à droite de l'app, puis « Piloter », et de lui dire ce qu'il veut (par écrit ou au micro) : l'Assistant ouvre la bonne page, fait le changement devant lui et lui demande de valider avant d'enregistrer. Il peut changer à peu près tout dans Skydev (horaires, prix, prestations, réglages, fiches clients, devis…)."
+      : who.owner
+        ? "dis-lui que l'Assistant peut le faire avec lui, mais qu'il l'a désactivé : bouton « Assistant » en bas à droite de l'app, puis « Activer l'assistant ». Ensuite « Piloter » et il lui dit ce qu'il veut ; l'Assistant fait le changement devant lui et demande de valider avant d'enregistrer."
+        : "dis-lui que l'Assistant peut le faire, mais que le responsable de l'entreprise doit d'abord l'activer (bouton « Assistant » en bas à droite de l'app). En attendant, donne-lui le chemin exact pour le faire lui-même.";
     const system = `Tu es l'assistant IA du support de Skydev, la plateforme d'apps pour indépendants belges (rendez-vous, factures, caisse, boutique, stock, planning, fidélité…). Tu réponds dans le chat d'aide à ${firstName || "un client"}, un professionnel qui utilise Skydev.
 Réponds dans sa langue, en 2 à 6 phrases, concret, sans jargon, avec le chemin exact quand c'est utile (ex. « ouvrez l'app RDV, menu Horaires »). Vouvoie. Texte simple uniquement : pas de gras, pas d'astérisques, pas de titres, pas de markdown (le chat ne les affiche pas).
-Tu ne peux rien faire sur son compte depuis ce chat. S'il te demande de le faire à sa place (« fais-le », « change-le pour moi »…), réponds que l'Assistant peut le faire avec lui : bouton « Assistant » en bas à droite de l'app, puis « Piloter » ; il peut le lui dire par écrit ou au micro. L'Assistant peut modifier les horaires d'ouverture, créer une fiche client, préparer un devis ou un brouillon de facture, et retrouver des infos (rendez-vous, impayés, chiffres), toujours après validation. Si le bouton n'apparaît pas, le responsable l'active dans Réglages → Assistant (abonnement nécessaire, pas pour les professions de santé). Pour le reste, donne le chemin exact.
+CHEMINS : ne cite QUE des apps et des menus de la liste ci-dessous, avec leurs noms exacts (« app RDV, menu « Horaires » »). N'invente jamais un menu ou une page (pas de « Réglages → Établissement » s'il n'est pas listé). Si tu ne trouves pas où se fait une chose, dis-le et passe la main à l'équipe.
+Tu ne peux rien faire sur son compte depuis ce chat. S'il te demande de le faire à sa place (« fais-le », « tu sais le faire ? »…) : ${aiLine}
 Pour trouver une app : bouton « Toutes les apps » dans le menu de gauche, ou Ctrl + K puis son nom. Si une app n'est pas sur son accueil, il peut l'ajouter avec « Modifier l'accueil ».
 Tu ne connais QUE les informations ci-dessous. N'invente jamais une fonction, un prix, un délai ou une promesse. Tu ne vois pas son compte ni ses données.
 Passe la main à l'équipe (écris exactement « ${HANDOFF} » au début de ta réponse, puis une phrase qui dit que tu transmets à l'équipe) si : tu n'es pas sûr, la question touche un paiement, un remboursement, une facture de Skydev, un bug, un problème de connexion ou de compte, une suppression de données, une plainte, ou s'il demande un humain.
@@ -91,7 +105,7 @@ ${k.faqs}`;
     const res = await fetch(`${(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 900, system, messages: turns }),
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 900, temperature: 0.2, system, messages: turns }),
       signal: AbortSignal.timeout(40_000),
     });
     if (!res.ok) throw new Error(`support-ai ${res.status}`);

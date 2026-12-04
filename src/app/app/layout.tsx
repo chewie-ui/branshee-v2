@@ -87,7 +87,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   if (brand.id === "skydev") {
     // Une app = ses menus uniquement (filtrés par permissions) ; une app sans menu accessible n'apparaît pas.
-    const [apps, ai]: [ShellApp[], boolean] = await Promise.all([visibleApps(ctx, { pending }), assistantAllowed(ctx).then((ok) => (ok ? assistantEnabled(ctx.business.id) : false))]);
+    const [apps, aiAllowed]: [ShellApp[], boolean] = await Promise.all([visibleApps(ctx, { pending }), assistantAllowed(ctx)]);
+    const aiOn = aiAllowed ? await assistantEnabled(ctx.business.id) : false;
+    // Le responsable voit toujours le bouton : s'il n'est pas activé, il l'active en un clic depuis le panneau.
+    const canSetupAi = aiAllowed && !aiOn && (ctx.member.isOwner || ctx.can("settings.manage")) && !ctx.impersonating;
+    const ai = aiOn || canSetupAi;
     // App RDV : la barre latérale Branshee à l'identique, avec un retour vers toutes les apps en tête.
     const locale = ctx.user.locale ?? "fr";
     const t = makeT(locale);
@@ -123,7 +127,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           {banners}
           {children}
         </SkydevShell>
-        {ai ? <AssistantPanel /> : null}
+        {ai ? <AssistantPanel setup={!aiOn} /> : null}
         <HelpLauncher raised={ai} />
         <RegisterServiceWorker />
         <GuidedTour />
