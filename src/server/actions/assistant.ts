@@ -5,26 +5,39 @@ import { db } from "@/db";
 import { assistantSettings } from "@/db/schema";
 import { cleanHistory } from "@/lib/assistant";
 import { requireContext } from "@/server/context";
-import { assistantAllowed, assistantEnabled, runAssistant, runConfirmedAction, takeQuota } from "@/server/assistant";
+import { assistantAllowed, assistantEnabled, assistantStep, cancelRun, runConfirmedAction, takeQuota, type StepOut } from "@/server/assistant";
 
-type Answer = { ok: true; text: string; links: string[]; open: string | null; pending: { token: string; summary: string } | null } | { ok: false; error: string };
+type Answer = ({ ok: true } & StepOut) | { ok: false; error: string };
 
-/** Pose une question à l'assistant (historique gardé dans le navigateur, textes seulement). `pilot` : il peut ouvrir des pages. */
-export async function askAssistant(history: unknown, pilot = false): Promise<Answer> {
+/**
+ * Un pas de l'assistant : nouvelle question (`history`) ou suite d'une tâche (`runId` + `result` de l'outil d'écran).
+ * Le quota compte une question, pas chaque étape.
+ */
+export async function assistantTurn(input: { history?: unknown; pilot?: boolean; runId?: string; result?: unknown }): Promise<Answer> {
   const ctx = await requireContext(undefined, { write: true });
   if (!(await assistantAllowed(ctx))) return { ok: false, error: "L'assistant n'est pas disponible pour cette entreprise." };
   if (!(await assistantEnabled(ctx.business.id))) return { ok: false, error: "L'assistant n'est pas encore activé : le responsable peut l'activer dans Réglages." };
-  const turns = cleanHistory(history);
-  if (!turns) return { ok: false, error: "Écrivez votre question." };
-  const q = await takeQuota(ctx);
-  if (q === "plan") return { ok: false, error: "L'assistant est inclus dans l'abonnement Skydev : choisissez votre abonnement pour l'utiliser." };
-  if (q === "full") return { ok: false, error: "Vous avez posé beaucoup de questions aujourd'hui : l'assistant revient demain." };
+  const runId = typeof input?.runId === "string" && /^[\w-]{10,40}$/.test(input.runId) ? input.runId : undefined;
+  let turns = null;
+  if (!runId) {
+    turns = cleanHistory(input?.history);
+    if (!turns) return { ok: false, error: "Écrivez votre question." };
+    const q = await takeQuota(ctx);
+    if (q === "plan") return { ok: false, error: "L'assistant est inclus dans l'abonnement Skydev : choisissez votre abonnement pour l'utiliser." };
+    if (q === "full") return { ok: false, error: "Vous avez posé beaucoup de questions aujourd'hui : l'assistant revient demain." };
+  }
   try {
-    const r = await runAssistant(ctx, turns, pilot === true);
+    const r = await assistantStep(ctx, { history: turns ?? undefined, pilot: input?.pilot === true, runId, result: input?.result });
     return { ok: true, ...r };
   } catch {
     return { ok: false, error: "L'assistant ne répond pas pour le moment. Réessayez dans un instant." };
   }
+}
+
+/** « Arrêter » pendant une tâche. */
+export async function stopAssistant(runId: unknown): Promise<void> {
+  const ctx = await requireContext(undefined, { write: true });
+  if (typeof runId === "string") cancelRun(ctx, runId);
 }
 
 /** « Valider » : exécute l'action proposée par l'assistant (jeton signé, 10 minutes, une seule fois). */

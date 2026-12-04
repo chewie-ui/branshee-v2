@@ -7,7 +7,8 @@ import { useSpacePath } from "@/lib/use-space-path";
 import { Check, Mic, MousePointerClick, Send, Sparkles, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MAX_TEXT, segments, type ChatTurn } from "@/lib/assistant";
-import { askAssistant, confirmAssistantAction } from "@/server/actions/assistant";
+import { assistantTurn, confirmAssistantAction, stopAssistant } from "@/server/actions/assistant";
+import { doClick, fillField, isToggle, planClick, readPage, waitForPath } from "@/components/assistant/page-agent";
 import { useT } from "@/components/app-locale";
 
 const IDEAS = ["Qui ne m'a pas encore payé ?", "Combien j'ai vendu ce mois-ci ?", "Prépare un devis pour…", "Qu'est-ce que j'ai aujourd'hui ?"];
@@ -69,6 +70,11 @@ export function AssistantPanel() {
   const [canSpeak, setCanSpeak] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const [gate, setGate] = useState<{ title: string; details: string[]; danger: boolean } | null>(null);
+  const gateResolve = useRef<((ok: boolean) => void) | null>(null);
+  const changes = useRef<string[]>([]);
+  const runId = useRef<string | null>(null);
   const run = useRef(0);
   const rec = useRef<Recognition | null>(null);
   const heard = useRef("");
@@ -89,7 +95,7 @@ export function AssistantPanel() {
   }, []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-20))); } catch {} }, [turns]);
   useEffect(() => { try { sessionStorage.setItem(PREFS, JSON.stringify({ pilot, voice })); } catch {} }, [pilot, voice]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, running, action]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, running, action, gate, status]);
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
@@ -122,10 +128,79 @@ export function AssistantPanel() {
     run.current++;
     setRunning(false);
     setAction(null);
+    setStatus(null);
+    gateResolve.current?.(false);
+    gateResolve.current = null;
+    setGate(null);
+    if (runId.current) void stopAssistant(runId.current).catch(() => {});
+    runId.current = null;
     rec.current?.abort();
     setListening(false);
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeaking(false);
+  };
+
+  /** Demande à la personne (carte « À valider ») ; « Arrêter » vaut refus. */
+  const ask = (g: { title: string; details: string[]; danger: boolean }) =>
+    new Promise<boolean>((resolve) => {
+      gateResolve.current = resolve;
+      setGate(g);
+      setOpen(true);
+      say(`${g.title} Validez ou annulez.`);
+    });
+  const answerGate = (ok: boolean) => {
+    gateResolve.current?.(ok);
+    gateResolve.current = null;
+    setGate(null);
+  };
+
+  /** Exécute dans la page l'outil demandé par l'assistant. */
+  const execute = async (call: { name: string; input: Record<string, unknown> }): Promise<unknown> => {
+    const i = call.input;
+    if (call.name === "ouvrir_page") {
+      const href = String(i.lien ?? "");
+      setStatus(t("Ouvre la page {p}…", { p: href }));
+      router.push(href);
+      const ok = await waitForPath(href);
+      return ok ? { ok: true, page: location.pathname + location.search } : { erreur: "La page ne s'est pas ouverte (droits ou adresse)." };
+    }
+    if (call.name === "lire_page") {
+      setStatus(t("Lit la page…"));
+      await new Promise((r) => setTimeout(r, 300));
+      return readPage();
+    }
+    if (call.name === "remplir") {
+      const ref = String(i.repere ?? "");
+      const value = String(i.valeur ?? "");
+      const tg = isToggle(ref);
+      if (tg) {
+        const want = /^(oui|yes|true|1|on|activ|coch)/i.test(value.trim());
+        if (want !== tg.now) {
+          const ok = await ask({ title: `« ${tg.label} » : ${tg.now ? "oui" : "non"} → ${want ? "oui" : "non"}`, details: ["Ce réglage peut s'enregistrer dès le changement."], danger: false });
+          if (!ok) return { refuse: true, message: "La personne a refusé ce changement." };
+        }
+      }
+      const r = fillField(ref, value);
+      if ("ok" in r) {
+        setStatus(t("Remplit « {c} »…", { c: r.champ }));
+        if (r.avant !== r.apres) changes.current.push(`${r.champ} : ${r.avant || "(vide)"} → ${r.apres || "(vide)"}`);
+      }
+      await new Promise((res) => setTimeout(res, 450));
+      return r;
+    }
+    if (call.name === "cliquer") {
+      const plan = planClick(String(i.repere ?? ""));
+      if ("erreur" in plan) return plan;
+      if (plan.mode === "forbidden") return { erreur: "Paiements, remboursements, abonnements et mots de passe : la personne le fait elle-même." };
+      if (plan.mode === "confirm") {
+        const ok = await ask({ title: `Cliquer sur « ${plan.label} » ?`, details: changes.current.length ? changes.current.slice(-12) : ["Aucun champ modifié par l'assistant avant ce clic."], danger: plan.danger });
+        if (!ok) return { refuse: true, message: "La personne a refusé ce clic." };
+        changes.current = [];
+      }
+      setStatus(t("Clique sur « {b} »…", { b: plan.label }));
+      return doClick(plan.el);
+    }
+    return { erreur: "Outil inconnu." };
   };
 
   const send = async (q: string) => {
@@ -138,19 +213,36 @@ export function AssistantPanel() {
     setError(null);
     setAction(null);
     setRunning(true);
-    const r = await askAssistant(next, pilot).catch(() => ({ ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion.") }));
+    changes.current = [];
+    const fail = { ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion.") };
+    let r = await assistantTurn({ history: next, pilot }).catch(() => fail);
+    // Boucle : l'assistant demande une action d'écran, on la fait ici, on lui renvoie le résultat.
+    while (r.ok && r.kind === "client") {
+      if (id !== run.current) return;
+      runId.current = r.runId;
+      if (r.say) setStatus(r.say.slice(0, 160));
+      let result: unknown;
+      try {
+        result = await execute(r.call);
+      } catch {
+        result = { erreur: "Action impossible sur cette page." };
+      }
+      if (id !== run.current) return;
+      r = await assistantTurn({ runId: r.runId, result }).catch(() => fail);
+    }
     if (id !== run.current) return; // arrêté entre-temps
+    runId.current = null;
     setRunning(false);
+    setStatus(null);
     if (!r.ok) {
       setError(r.error);
-      setTurns(next.slice(0, -1));
-      setText(question);
+      if (!changes.current.length) { setTurns(next.slice(0, -1)); setText(question); }
       return;
     }
+    if (r.kind !== "done") return;
     setTurns([...next, { role: "assistant", text: r.text }]);
     if (r.pending) setAction(r.pending);
     say(r.pending ? `${r.text} ${r.pending.summary} Validez ou annulez.` : r.text);
-    if (pilot) go(r.open);
   };
 
   const decide = async (ok: boolean) => {
@@ -200,18 +292,18 @@ export function AssistantPanel() {
     r.start();
   };
 
-  const busy = running || listening || speaking;
+  const busy = running || listening || speaking || !!gate;
 
   return (
     <>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
+        <button type="button" data-ai-ignore onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
           <Sparkles className="size-5" aria-hidden="true" />Assistant
           {running || action ? <span className="size-2 animate-pulse rounded-full bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
         </button>
       ) : null}
       {open ? (
-        <section role="dialog" aria-modal="false" aria-labelledby="ai-title" className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(660px,85dvh)] sm:w-[400px] sm:rounded-2xl print:hidden">
+        <section data-ai-ignore role="dialog" aria-modal="false" aria-labelledby="ai-title" className={cn("fixed inset-x-0 bottom-0 z-50 flex flex-col", pilot && (running || gate) ? "h-[48dvh]" : "h-[85dvh]", " rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(660px,85dvh)] sm:w-[400px] sm:rounded-2xl print:hidden")}>
           <header className="flex items-center gap-1 border-b border-border px-3 py-2.5">
             <Sparkles className="ml-1 size-5 text-accent" aria-hidden="true" />
             <h2 id="ai-title" className="ml-1 flex-1 font-semibold">Assistant</h2>
@@ -226,7 +318,7 @@ export function AssistantPanel() {
             {turns.length ? <button type="button" onClick={() => { stop(); setTurns([]); setError(null); }} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Nouvelle discussion")}><Trash2 className="size-4" aria-hidden="true" /></button> : null}
             <button type="button" onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer l'assistant")}><X className="size-5" aria-hidden="true" /></button>
           </header>
-          {pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages devant vous. Il vous demande toujours avant de créer quelque chose, et « Arrêter » coupe tout.")}</p> : null}
+          {pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages et remplit les champs devant vous. Il vous demande toujours avant d'enregistrer, d'envoyer ou de supprimer, et « Arrêter » coupe tout.")}</p> : null}
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
             {!turns.length ? (
               <div className="space-y-3">
@@ -251,7 +343,18 @@ export function AssistantPanel() {
                 </div>
               </div>
             ) : null}
-            {running ? <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-muted px-3 py-2 text-muted" role="status"><span className="size-2 animate-pulse rounded-full bg-accent" aria-hidden="true" />{pilot ? t("L'assistant s'en occupe…") : t("L'assistant cherche…")}</p> : null}
+            {gate ? (
+              <div className={cn("rounded-2xl border-2 bg-surface p-3", gate.danger ? "border-danger" : "border-accent")} role="group" aria-label={t("Action à valider")}>
+                <p className={cn("text-xs font-semibold tracking-wide uppercase", gate.danger ? "text-danger" : "text-accent")}>{t("À valider")}</p>
+                <p className="mt-1 font-medium">{gate.title}</p>
+                {gate.details.length ? <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">{gate.details.map((d, k) => <li key={k}>{d}</li>)}</ul> : null}
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => answerGate(true)} className={cn("inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2", gate.danger ? "bg-danger text-white hover:bg-red-700 focus-visible:outline-danger" : "bg-accent text-accent-foreground hover:bg-accent-hover focus-visible:outline-accent")}><Check className="size-4" aria-hidden="true" />{t("Valider")}</button>
+                  <button type="button" onClick={() => answerGate(false)} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent">{t("Annuler")}</button>
+                </div>
+              </div>
+            ) : null}
+            {running && !gate ? <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-muted px-3 py-2 text-muted" role="status"><span className="size-2 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden="true" />{status ?? (pilot ? t("L'assistant s'en occupe…") : t("L'assistant cherche…"))}</p> : null}
             {listening ? <p className="inline-flex items-center gap-2 rounded-2xl bg-danger-soft px-3 py-2 text-danger" role="status"><span className="size-2 animate-pulse rounded-full bg-danger" aria-hidden="true" />{t("Je vous écoute… parlez, puis faites une pause.")}</p> : null}
             {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-danger" role="alert">{error}</p> : null}
             <div ref={end} />

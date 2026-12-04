@@ -145,7 +145,7 @@ export function HelpLauncher({ raised = false }: { raised?: boolean }) {
           </button>
         )
       ) : (
-        <section role="dialog" aria-modal="false" aria-labelledby="help-title" className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(680px,85dvh)] sm:w-[420px] sm:rounded-2xl print:hidden">
+        <section data-ai-ignore role="dialog" aria-modal="false" aria-labelledby="help-title" className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(680px,85dvh)] sm:w-[420px] sm:rounded-2xl print:hidden">
           <header className="flex items-center gap-2 border-b border-border px-4 py-3">
             {guide || inChat ? (
               <button type="button" onClick={() => pick(null)} className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Retour aux guides")}>
