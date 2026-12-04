@@ -58,7 +58,7 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
     });
   }
   // Premier niveau : l'assistant IA répond s'il est activé et qu'aucun humain n'a repris la discussion.
-  if ((await currentBrand()).id === "skydev") after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? ""));
+  if ((await currentBrand()).id === "skydev") after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? "", user.email));
   return { ok: true, id: m?.id };
 }
 

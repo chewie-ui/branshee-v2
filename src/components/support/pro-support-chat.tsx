@@ -34,7 +34,7 @@ export function ProSupportChat({ initial, className, onEnded }: { initial?: Supp
         <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-foreground" aria-hidden="true"><MessagesSquare className="size-7" /></span>
         <div>
           <p className="font-semibold">Discutez avec l&apos;équipe {brand}</p>
-          <p className="mt-1 max-w-xs text-sm text-muted">Un humain vous répond, en général en quelques minutes en journée. Vous pouvez envoyer des captures d&apos;écran.</p>
+          <p className="mt-1 max-w-xs text-sm text-muted">L&apos;assistant IA vous répond tout de suite. Besoin d&apos;un humain ? Demandez-le simplement : l&apos;équipe prend le relais. Vous pouvez envoyer des captures d&apos;écran.</p>
         </div>
         <button type="button" onClick={begin} disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60">
           <MessagesSquare className="size-4" aria-hidden="true" />{busy ? "Ouverture…" : "Démarrer le chat"}
@@ -91,6 +91,8 @@ export function ProSupportChat({ initial, className, onEnded }: { initial?: Supp
         otherName={`Équipe ${brand}`}
         afterMessages={ended}
         placeholder="Votre message…"
+        className="flex-1"
+        dictation
       />
     </div>
   );

@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLogs, appointments, assistantSettings, assistantUsage, customers, products, salesDocuments } from "@/db/schema";
+import { activityLogs, appointments, assistantSettings, assistantUsage, bookingSettings, customers, products, salesDocuments, weeklyHours } from "@/db/schema";
 import { assistantBlockedFor, dailyLimit, type ChatTurn } from "@/lib/assistant";
 import { currentBrand } from "@/server/brand";
 import { parsePeriod, periodRange } from "@/lib/accounting";
@@ -17,6 +17,8 @@ import { effectivePlan } from "@/server/plan";
 import { tasksOf } from "@/server/projects";
 import { saveDocument } from "@/server/actions/invoicing";
 import { verifiedAccountFor } from "@/server/client-account";
+import { saveWeeklyHours } from "@/server/actions/schedule";
+import { DAY_NAMES, weekSchema } from "@/lib/week-schema";
 
 /** La clé d'API est posée sur le serveur par l'équipe ; sans elle, l'assistant n'est pas proposé. */
 export const assistantConfigured = () => !!process.env.ANTHROPIC_API_KEY;
@@ -66,6 +68,36 @@ type Tool = {
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const euros = (c: number) => Math.round(c) / 100;
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+
+
+/* ── Horaires d'ouverture : ceux de l'établissement (grille commune) ou les siens (une grille par membre) ── */
+async function hoursTarget(ctx: AppContext) {
+  const [b] = await db.select({ mode: bookingSettings.scheduleMode }).from(bookingSettings).where(eq(bookingSettings.businessId, ctx.business.id));
+  return b?.mode === "per_member" ? ctx.member.id : null;
+}
+async function currentWeek(ctx: AppContext, memberId: string | null) {
+  const rows = await db.select().from(weeklyHours).where(and(eq(weeklyHours.businessId, ctx.business.id), memberId ? eq(weeklyHours.memberId, memberId) : sql`${weeklyHours.memberId} is null`));
+  const week: Record<string, { start: string; end: string }[]> = {};
+  for (let d = 0; d < 7; d++) week[String(d)] = rows.filter((r) => r.weekday === d).map((r) => ({ start: String(r.startTime).slice(0, 5), end: String(r.endTime).slice(0, 5) })).sort((a, b) => a.start.localeCompare(b.start));
+  return week;
+}
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+const weekText = (w: Record<string, { start: string; end: string }[]>) => ORDER.map((d) => `${DAY_NAMES[d]} : ${w[String(d)]?.length ? w[String(d)]!.map((r) => `${r.start}-${r.end}`).join(", ") : "fermé"}`).join("\n");
+/** Applique les jours demandés (les autres ne bougent pas ; [] = fermé ce jour-là). */
+async function mergedWeek(ctx: AppContext, input: Record<string, unknown>) {
+  const memberId = await hoursTarget(ctx);
+  const week = await currentWeek(ctx, memberId);
+  const jours = (input.jours && typeof input.jours === "object" ? input.jours : {}) as Record<string, unknown>;
+  let changed = 0;
+  for (const [name, ranges] of Object.entries(jours)) {
+    const d = DAY_NAMES.indexOf(name.toLowerCase().trim());
+    if (d < 0 || !Array.isArray(ranges)) continue;
+    week[String(d)] = ranges.slice(0, 6).map((r: Record<string, unknown>) => ({ start: str(r.debut, 5), end: str(r.fin, 5) }));
+    changed++;
+  }
+  const parsed = weekSchema.safeParse(week);
+  return { memberId, week, changed, error: parsed.success ? null : parsed.error.issues[0]?.message ?? "Horaires invalides." };
+}
 
 const TOOLS: Tool[] = [
   {
@@ -221,6 +253,35 @@ const TOOLS: Tool[] = [
       } catch {
         return { erreur: "Un client utilise déjà cet email." };
       }
+    },
+  },
+  {
+    name: "voir_horaires",
+    app: "rdv",
+    description: "Horaires d'ouverture actuels (ceux de l'établissement, ou ceux de la personne si chaque membre a sa grille).",
+    input_schema: { type: "object", properties: {} },
+    async run(ctx) {
+      const memberId = await hoursTarget(ctx);
+      return { de: memberId ? "vos horaires personnels" : "l'établissement", horaires: weekText(await currentWeek(ctx, memberId)), lien: "/app/horaires" };
+    },
+  },
+  {
+    name: "modifier_horaires",
+    app: "rdv",
+    description: "Change les horaires d'ouverture (après validation de la personne). Donne seulement les jours à changer, en minuscules (lundi…dimanche), avec leurs plages au format HH:MM ; [] = fermé ce jour-là. Les autres jours ne bougent pas. Regarde d'abord voir_horaires.",
+    input_schema: { type: "object", properties: { jours: { type: "object", additionalProperties: { type: "array", items: { type: "object", properties: { debut: { type: "string" }, fin: { type: "string" } }, required: ["debut", "fin"] } } } }, required: ["jours"] },
+    async confirm(ctx, i) {
+      const m = await mergedWeek(ctx, i);
+      if (!m.changed) return { erreur: "Aucun jour reconnu (lundi…dimanche)." };
+      if (m.error) return { erreur: m.error };
+      return { summary: `Nouveaux horaires ${m.memberId ? "(les vôtres)" : "de l'établissement"} :\n${weekText(m.week)}\nLes rendez-vous déjà pris ne bougent pas.` };
+    },
+    async run(ctx, i) {
+      if (ctx.impersonating) return { erreur: "Lecture seule pendant la supervision." };
+      const m = await mergedWeek(ctx, i);
+      if (m.error) return { erreur: m.error };
+      const r = await saveWeeklyHours(m.memberId, m.week);
+      return r.ok ? { ok: true, message: "Horaires mis à jour.", lien: "/app/horaires" } : { erreur: r.error };
     },
   },
   {

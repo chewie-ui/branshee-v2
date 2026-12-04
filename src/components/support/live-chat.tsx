@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ImagePlus, Loader2, Send, X } from "lucide-react";
+import { ImagePlus, Loader2, Mic, Send, X } from "lucide-react";
+import { useDictation } from "@/lib/use-dictation";
 import { cn } from "@/lib/cn";
 import type { SupportLive, SupportMessageView, SupportThreadView } from "@/server/support";
 
@@ -84,6 +85,7 @@ export function LiveChat({
   afterMessages,
   placeholder,
   className,
+  dictation,
 }: {
   side: Side;
   messages: SupportMessageView[];
@@ -96,8 +98,12 @@ export function LiveChat({
   afterMessages?: ReactNode;
   placeholder: string;
   className?: string;
+  dictation?: boolean;
 }) {
   const [text, setText] = useState("");
+  const before = useRef("");
+  // Dictée : le texte entendu s'ajoute à ce qui était déjà écrit ; on relit avant d'envoyer.
+  const voice = useDictation((t) => setText(`${before.current}${before.current && t ? " " : ""}${t}`));
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -112,11 +118,20 @@ export function LiveChat({
   const ids = new Set(messages.map((m) => m.id));
   const shown = pending.filter((p) => !p.serverId || !ids.has(p.serverId));
 
-  const count = messages.length + shown.length + (thread?.otherTyping ? 1 : 0);
+  // Nouveau message (reçu ou envoyé) : on descend toujours jusqu'à lui ; « … écrit » : seulement si on est déjà en bas.
+  const msgCount = messages.length + shown.length;
+  const seenCount = useRef(0);
+  const typingNow = !!thread?.otherTyping;
   useEffect(() => {
     const el = list.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [count]);
+    if (!el) return;
+    const fresh = msgCount > seenCount.current;
+    const first = seenCount.current === 0;
+    seenCount.current = msgCount;
+    if (!fresh && !(typingNow && stick.current)) return;
+    stick.current = true;
+    requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: first ? "auto" : "smooth" }));
+  }, [msgCount, typingNow]);
 
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
@@ -258,10 +273,23 @@ export function LiveChat({
             placeholder={placeholder}
             className="h-11 min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-border bg-surface px-3 py-2.5 text-base leading-6 placeholder:truncate placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30 sm:text-sm"
           />
+          {dictation && voice.supported ? (
+            <button
+              type="button"
+              onClick={() => { if (voice.listening) voice.stop(); else { before.current = text.trim(); voice.start(); } }}
+              aria-pressed={voice.listening}
+              className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", voice.listening ? "animate-pulse border-danger bg-danger text-white" : "border-border text-muted hover:bg-surface-muted hover:text-text")}
+              aria-label={voice.listening ? "Arrêter la dictée" : "Dicter le message"}
+            >
+              <Mic className="size-5" aria-hidden="true" />
+            </button>
+          ) : null}
           <button type="submit" disabled={!text.trim() && !file} className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50" aria-label="Envoyer">
             {shown.some((p) => p.status === "sending") ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
           </button>
         </div>
+        {voice.listening ? <p className="mt-2 text-xs text-danger" role="status">Je vous écoute… parlez, puis relisez avant d&apos;envoyer.</p> : null}
+        {voice.denied ? <p className="mt-2 text-xs text-danger" role="alert">Autorisez le micro dans votre navigateur pour dicter.</p> : null}
         {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
       </form>
     </div>
