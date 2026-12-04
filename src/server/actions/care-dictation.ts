@@ -9,8 +9,9 @@ import { careAiSettings, customers } from "@/db/schema";
 import { zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
 import { PATHOLOGY_KINDS, episodeOf, logRecordAccess } from "@/server/physio";
-import { MAX_DICTATION_BYTES, careAiEnabled, summarizeSession, tidyVoiceNote, transcribe, whisperReady } from "@/server/care-dictation";
+import { MAX_DICTATION_BYTES, audioError, careAiEnabled, takeAudio, summarizeSession, tidyVoiceNote, transcribe, whisperReady } from "@/server/care-dictation";
 import { assistantConfigured, assistantEnabled, takeQuota } from "@/server/assistant";
+import { quotaError } from "@/lib/assistant";
 import { isPatientProfession } from "@/lib/terminology";
 import { saveCareEntry } from "@/server/actions/physio";
 import { createCareDocument, saveCareDocument } from "@/server/actions/care-documents";
@@ -37,6 +38,8 @@ export async function transcribeDictation(fd: FormData): Promise<R<{ text: strin
   if (f.size > MAX_DICTATION_BYTES) return { ok: false, error: "Enregistrement trop long (5 minutes maximum)." };
   const buf = Buffer.from(await f.arrayBuffer());
   if (buf.subarray(0, 4).toString("latin1") !== "RIFF" || buf.subarray(8, 12).toString("latin1") !== "WAVE") return { ok: false, error: "Format audio inattendu." };
+  const room = takeAudio(ctx.business.id, buf.length);
+  if (room !== "ok") return { ok: false, error: audioError(room) };
   try {
     const text = await transcribe(buf);
     await logRecordAccess(ctx, c.id, "edit", "Dictée transcrite sur le serveur");
@@ -56,9 +59,9 @@ export async function summarizeDictation(episodeId: string, transcript: unknown)
   const text = typeof transcript === "string" ? transcript.trim() : "";
   if (text.length < 15) return { ok: false, error: "Dictée trop courte pour un résumé." };
   if (text.length > 15000) return { ok: false, error: "Dictée trop longue." };
-  const q = await takeQuota(ctx);
+  const q = await takeQuota(ctx, 2);
   if (q === "plan") return { ok: false, error: "Le résumé par IA est inclus dans l'abonnement Skydev." };
-  if (q === "full") return { ok: false, error: "Beaucoup de résumés aujourd'hui : réessayez demain." };
+  if (q !== "ok") return { ok: false, error: quotaError(q) };
   try {
     const r = await summarizeSession(text, {
       patientNames: [c.fullName, c.firstName, c.lastName],
@@ -138,6 +141,8 @@ export async function transcribeVoiceNote(fd: FormData): Promise<R<{ text: strin
   if (f.size > MAX_DICTATION_BYTES) return { ok: false, error: "Enregistrement trop long (5 minutes maximum)." };
   const buf = Buffer.from(await f.arrayBuffer());
   if (buf.subarray(0, 4).toString("latin1") !== "RIFF" || buf.subarray(8, 12).toString("latin1") !== "WAVE") return { ok: false, error: "Format audio inattendu." };
+  const room = takeAudio(ctx.business.id, buf.length);
+  if (room !== "ok") return { ok: false, error: audioError(room) };
   try {
     const text = await transcribe(buf);
     return text ? { ok: true, text } : { ok: false, error: "Je n'ai rien entendu : rapprochez-vous du micro." };
@@ -159,7 +164,7 @@ export async function tidyVoiceNoteAction(customerId: string, transcript: unknow
   if (text.length > 15000) return { ok: false, error: "Note trop longue." };
   const q = await takeQuota(ctx);
   if (q === "plan") return { ok: false, error: "La mise au propre par IA est incluse dans l'abonnement Skydev." };
-  if (q === "full") return { ok: false, error: "Beaucoup de demandes aujourd'hui : réessayez demain." };
+  if (q !== "ok") return { ok: false, error: quotaError(q) };
   try {
     const r = await tidyVoiceNote(text, { names: [c.fullName, c.firstName, c.lastName], fullName: c.fullName, profession: ctx.business.businessType ?? "", health });
     return { ok: true, ...r };

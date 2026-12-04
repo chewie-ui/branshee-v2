@@ -30,8 +30,27 @@ export function cleanHistory(raw: unknown): ChatTurn[] | null {
   return out.length ? out : null;
 }
 
-/** Plafond de questions par jour et par entreprise : rien sans abonnement, un peu pendant l'essai. */
-export const dailyLimit = (p: { source: string; isTrial: boolean }) => (p.source === "free" ? 0 : p.isTrial ? 15 : 300);
+/**
+ * Plafonds d'IA, comptés en appels à l'IA (une question = 1, chaque étape du mode Piloter = 1, une dictée mise au propre = 1).
+ * Par entreprise : par jour et par mois ; pour toute la plateforme : par jour (garde-fou contre une facture qui s'envole).
+ * Réglables sur le serveur sans redéployer : AI_DAY, AI_DAY_TRIAL, AI_MONTH, AI_MONTH_TRIAL, AI_DAY_GLOBAL.
+ */
+const envInt = (k: string, d: number) => {
+  const v = typeof process !== "undefined" ? process.env[k] : undefined;
+  const n = v ? Number(v) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : d;
+};
+export const dailyLimit = (p: { source: string; isTrial: boolean }) => (p.source === "free" ? 0 : p.isTrial ? envInt("AI_DAY_TRIAL", 20) : envInt("AI_DAY", 100));
+export const monthlyLimit = (p: { isTrial: boolean }) => (p.isTrial ? envInt("AI_MONTH_TRIAL", 150) : envInt("AI_MONTH", 1000));
+export const globalDailyLimit = () => envInt("AI_DAY_GLOBAL", 3000);
+
+export type Quota = "ok" | "plan" | "full" | "month" | "busy";
+/** Message à afficher quand un plafond est atteint ("plan" : chaque écran a son propre message d'abonnement). */
+export function quotaError(q: Exclude<Quota, "ok" | "plan">) {
+  if (q === "month") return "Votre entreprise a atteint la limite d'IA de ce mois-ci. Écrivez-nous dans le chat si vous avez besoin de plus.";
+  if (q === "busy") return "L'IA est en pause pour aujourd'hui. Elle revient demain.";
+  return "Votre entreprise a atteint la limite d'IA d'aujourd'hui. Elle revient demain.";
+}
 
 /**
  * Métiers de santé (liste plus large que le vocabulaire « patients ») : aucune donnée ne part chez un fournisseur d'IA.

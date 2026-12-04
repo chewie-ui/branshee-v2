@@ -3,7 +3,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, appointments, assistantSettings, assistantUsage, bookingSettings, customers, products, salesDocuments, weeklyHours } from "@/db/schema";
-import { assistantBlockedFor, dailyLimit, type ChatTurn } from "@/lib/assistant";
+import { assistantBlockedFor, dailyLimit, globalDailyLimit, monthlyLimit, quotaError, type ChatTurn, type Quota } from "@/lib/assistant";
+import { sendEmail } from "@/server/email/mailer";
 import { currentBrand } from "@/server/brand";
 import { parsePeriod, periodRange } from "@/lib/accounting";
 import { isLow } from "@/lib/stock";
@@ -40,17 +41,41 @@ export async function assistantEnabled(businessId: string) {
   return !s || !!s.at;
 }
 
-/** Compte une question : "plan" sans abonnement, "full" quand le plafond du jour est atteint. */
-export async function takeQuota(ctx: AppContext): Promise<"ok" | "plan" | "full"> {
-  const limit = dailyLimit(await effectivePlan(ctx.business.id));
+let alertedDay = "";
+/** Prévient l'équipe une fois par jour quand le garde-fou de toute la plateforme se déclenche. */
+async function alertGlobal(day: string) {
+  if (alertedDay === day) return;
+  alertedDay = day;
+  const to = process.env.SUPPORT_EMAIL;
+  if (!to) return;
+  const text = `Le plafond d'IA de toute la plateforme (${globalDailyLimit()} appels) est atteint pour le ${day}. L'IA est en pause pour tout le monde jusqu'à demain. Pour le relever : AI_DAY_GLOBAL dans .env.production puis pm2 restart skydev.`;
+  await sendEmail({ to, subject: "Skydev : plafond d'IA du jour atteint", text, html: `<p>${text}</p>`, template: "ai_global_limit" }).catch(() => {});
+}
+
+/**
+ * Compte `units` appels à l'IA pour l'entreprise. "plan" sans abonnement, "full" / "month" quand son plafond du jour
+ * ou du mois est atteint, "busy" quand le garde-fou de toute la plateforme est atteint. Rien n'est compté si on refuse.
+ */
+export async function takeQuota(ctx: AppContext, units = 1): Promise<Quota> {
+  const plan = await effectivePlan(ctx.business.id);
+  const limit = dailyLimit(plan);
   if (!limit) return "plan";
   const day = todayIn(ctx.business.timezone);
-  const [r] = await db
+  const [g] = await db.select({ n: sql<number>`coalesce(sum(${assistantUsage.count}), 0)::int` }).from(assistantUsage).where(eq(assistantUsage.day, day));
+  if (Number(g?.n ?? 0) + units > globalDailyLimit()) {
+    await alertGlobal(day);
+    return "busy";
+  }
+  const [m] = await db.select({ n: sql<number>`coalesce(sum(${assistantUsage.count}), 0)::int` }).from(assistantUsage)
+    .where(and(eq(assistantUsage.businessId, ctx.business.id), sql`${assistantUsage.day} >= ${day.slice(0, 7) + "-01"}`));
+  if (Number(m?.n ?? 0) + units > monthlyLimit(plan)) return "month";
+  const [today] = await db.select({ n: assistantUsage.count }).from(assistantUsage).where(and(eq(assistantUsage.businessId, ctx.business.id), eq(assistantUsage.day, day)));
+  if ((today?.n ?? 0) + units > limit) return "full";
+  await db
     .insert(assistantUsage)
-    .values({ businessId: ctx.business.id, day, count: 1 })
-    .onConflictDoUpdate({ target: [assistantUsage.businessId, assistantUsage.day], set: { count: sql`${assistantUsage.count} + 1` } })
-    .returning({ n: assistantUsage.count });
-  return (r?.n ?? 0) <= limit ? "ok" : "full";
+    .values({ businessId: ctx.business.id, day, count: units })
+    .onConflictDoUpdate({ target: [assistantUsage.businessId, assistantUsage.day], set: { count: sql`${assistantUsage.count} + ${units}` } });
+  return "ok";
 }
 
 type Tool = {
@@ -389,7 +414,7 @@ export type StepOut =
 
 type Run = { u: string; b: string; pilot: boolean; messages: ApiMessage[]; results: unknown[]; waiting: ClientCall[]; steps: number; exp: number; system: string; tools: unknown[] };
 const RUNS = new Map<string, Run>();
-const MAX_STEPS = 30;
+const MAX_STEPS = 20;
 
 async function setup(ctx: AppContext, pilot: boolean) {
   const visible = await visibleApps(ctx);
@@ -439,7 +464,17 @@ export async function assistantStep(ctx: AppContext, input: { history?: ChatTurn
     run = { u: ctx.user.id, b: ctx.business.id, pilot: !!input.pilot, messages: (input.history ?? []).map((t) => ({ role: t.role, content: t.text })), results: [], waiting: [], steps: 0, exp: now + 10 * 60_000, system: env.system, tools: env.apiTools };
   }
 
+  // La question elle-même est déjà comptée (assistantTurn) ; chaque appel suivant à l'IA compte aussi.
+  let counted = !input.runId;
   while (run.steps++ < MAX_STEPS) {
+    if (!counted) {
+      const q = await takeQuota(ctx);
+      if (q !== "ok") {
+        RUNS.delete(runId);
+        return { kind: "done", text: q === "plan" ? "L'assistant est inclus dans l'abonnement Skydev." : quotaError(q), pending: null };
+      }
+    }
+    counted = false;
     const r = await callApi({ model: MODEL(), max_tokens: 1200, system: run.system, tools: run.tools, messages: run.messages });
     const said = r.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map((b) => b.text).join("\n").trim();
     const uses = r.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");

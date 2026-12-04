@@ -20,10 +20,30 @@ const MODEL = () => process.env.WHISPER_MODEL || "/home/ubuntu/whisper.cpp/model
 export const whisperReady = () => existsSync(BIN()) && existsSync(MODEL());
 export const MAX_DICTATION_BYTES = 10 * 1024 * 1024; // ≈ 5 min de WAV 16 kHz mono
 
+/**
+ * Garde-fou de la transcription (elle tourne sur notre serveur) : minutes d'audio par entreprise et par jour
+ * (AI_AUDIO_MIN_DAY, 60 par défaut) et file d'attente bornée, pour qu'un abus ne bloque pas Skydev.
+ */
+const audioUse = new Map<string, number>();
+let pending = 0;
+export function takeAudio(businessId: string, bytes: number): "ok" | "full" | "busy" {
+  if (pending >= 6) return "busy";
+  const day = new Date().toISOString().slice(0, 10);
+  for (const k of audioUse.keys()) if (!k.endsWith(day)) audioUse.delete(k);
+  const key = `${businessId}:${day}`;
+  const secs = (audioUse.get(key) ?? 0) + bytes / 32_000; // WAV 16 kHz mono 16 bits
+  const max = Number(process.env.AI_AUDIO_MIN_DAY) > 0 ? Number(process.env.AI_AUDIO_MIN_DAY) : 60;
+  if (secs > max * 60) return "full";
+  audioUse.set(key, secs);
+  return "ok";
+}
+export const audioError = (r: "full" | "busy") => (r === "busy" ? "Beaucoup de dictées en cours : réessayez dans une minute." : "Limite de dictée d'aujourd'hui atteinte pour votre entreprise. Elle revient demain.");
+
 // Une transcription à la fois : le serveur reste disponible pour le reste de Skydev.
 let queue: Promise<unknown> = Promise.resolve();
 
 export function transcribe(wav: Buffer): Promise<string> {
+  pending++;
   const job = queue.then(async () => {
     const dir = await mkdtemp(join(tmpdir(), "dictee-"));
     const file = join(dir, "a.wav");
@@ -39,7 +59,7 @@ export function transcribe(wav: Buffer): Promise<string> {
     }
   });
   queue = job.catch(() => {});
-  return job;
+  return job.finally(() => { pending--; });
 }
 
 export async function careAiEnabled(businessId: string) {

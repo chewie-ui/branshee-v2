@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { assistantSettings } from "@/db/schema";
 import { cleanHistory } from "@/lib/assistant";
 import { requireContext } from "@/server/context";
+import { quotaError } from "@/lib/assistant";
 import { assistantAllowed, assistantEnabled, assistantStep, cancelRun, runConfirmedAction, takeQuota, type StepOut } from "@/server/assistant";
 
 type Answer = ({ ok: true } & StepOut) | { ok: false; error: string };
@@ -24,7 +25,7 @@ export async function assistantTurn(input: { history?: unknown; pilot?: boolean;
     if (!turns) return { ok: false, error: "Écrivez votre question." };
     const q = await takeQuota(ctx);
     if (q === "plan") return { ok: false, error: "L'assistant est inclus dans l'abonnement Skydev : choisissez votre abonnement pour l'utiliser." };
-    if (q === "full") return { ok: false, error: "Vous avez posé beaucoup de questions aujourd'hui : l'assistant revient demain." };
+    if (q !== "ok") return { ok: false, error: quotaError(q) };
   }
   try {
     const r = await assistantStep(ctx, { history: turns ?? undefined, pilot: input?.pilot === true, runId, result: input?.result });
