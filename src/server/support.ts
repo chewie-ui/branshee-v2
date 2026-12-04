@@ -3,14 +3,14 @@ import { and, asc, desc, eq, gt, gte, isNull, notExists, or, sql } from "drizzle
 import { db } from "@/db";
 import { adminMessageDismissals, adminMessages, helpSections, supportMessages, supportThreads } from "@/db/schema";
 
-export type SupportMessageView = { id: string; sender: "user" | "admin"; kind: "message" | "system"; body: string; image: boolean; createdAt: string };
+export type SupportMessageView = { id: string; sender: "user" | "admin"; kind: "message" | "system"; body: string; image: boolean; ai: boolean; createdAt: string };
 export type SupportThreadView = { closedAt: string | null; closedBy: "user" | "admin" | null; rated: boolean; unread: number; otherTyping: boolean; otherReadAt: string | null };
 export type SupportLive = { thread: SupportThreadView | null; messages: SupportMessageView[]; now: string };
 
 /** « En train d'écrire » : dernière frappe il y a moins de 6 secondes. */
 const TYPING_MS = 6000;
 
-const view = (m: typeof supportMessages.$inferSelect): SupportMessageView => ({ id: m.id, sender: m.sender, kind: m.kind, body: m.body, image: !!m.imageRef, createdAt: m.createdAt.toISOString() });
+const view = (m: typeof supportMessages.$inferSelect): SupportMessageView => ({ id: m.id, sender: m.sender, kind: m.kind, body: m.body, image: !!m.imageRef, ai: m.byAi, createdAt: m.createdAt.toISOString() });
 
 /**
  * État du chat de support vu d'un côté (le pro ou l'équipe) : messages (tous, ou depuis `since`),

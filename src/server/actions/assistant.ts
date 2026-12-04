@@ -5,12 +5,12 @@ import { db } from "@/db";
 import { assistantSettings } from "@/db/schema";
 import { cleanHistory } from "@/lib/assistant";
 import { requireContext } from "@/server/context";
-import { assistantAllowed, assistantEnabled, runAssistant, takeQuota } from "@/server/assistant";
+import { assistantAllowed, assistantEnabled, runAssistant, runConfirmedAction, takeQuota } from "@/server/assistant";
 
-type Answer = { ok: true; text: string; links: string[] } | { ok: false; error: string };
+type Answer = { ok: true; text: string; links: string[]; open: string | null; pending: { token: string; summary: string } | null } | { ok: false; error: string };
 
-/** Pose une question à l'assistant (historique gardé dans le navigateur, textes seulement). */
-export async function askAssistant(history: unknown): Promise<Answer> {
+/** Pose une question à l'assistant (historique gardé dans le navigateur, textes seulement). `pilot` : il peut ouvrir des pages. */
+export async function askAssistant(history: unknown, pilot = false): Promise<Answer> {
   const ctx = await requireContext(undefined, { write: true });
   if (!(await assistantAllowed(ctx))) return { ok: false, error: "L'assistant n'est pas disponible pour cette entreprise." };
   if (!(await assistantEnabled(ctx.business.id))) return { ok: false, error: "L'assistant n'est pas encore activé : le responsable peut l'activer dans Réglages." };
@@ -20,10 +20,25 @@ export async function askAssistant(history: unknown): Promise<Answer> {
   if (q === "plan") return { ok: false, error: "L'assistant est inclus dans l'abonnement Skydev : choisissez votre abonnement pour l'utiliser." };
   if (q === "full") return { ok: false, error: "Vous avez posé beaucoup de questions aujourd'hui : l'assistant revient demain." };
   try {
-    const r = await runAssistant(ctx, turns);
+    const r = await runAssistant(ctx, turns, pilot === true);
     return { ok: true, ...r };
   } catch {
     return { ok: false, error: "L'assistant ne répond pas pour le moment. Réessayez dans un instant." };
+  }
+}
+
+/** « Valider » : exécute l'action proposée par l'assistant (jeton signé, 10 minutes, une seule fois). */
+export async function confirmAssistantAction(token: unknown): Promise<{ ok: true; message: string; open: string | null } | { ok: false; error: string }> {
+  const ctx = await requireContext(undefined, { write: true });
+  if (ctx.impersonating) return { ok: false, error: "Lecture seule pendant la supervision." };
+  if (!(await assistantAllowed(ctx)) || !(await assistantEnabled(ctx.business.id))) return { ok: false, error: "L'assistant n'est pas disponible." };
+  if (typeof token !== "string") return { ok: false, error: "Action introuvable." };
+  try {
+    const r = await runConfirmedAction(ctx, token);
+    if (r.ok) revalidatePath("/app", "layout");
+    return r;
+  } catch {
+    return { ok: false, error: "L'action n'a pas pu être faite. Réessayez." };
   }
 }
 

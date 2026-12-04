@@ -13,6 +13,7 @@ import { supportLive } from "@/server/support";
 import { getSessionUser } from "@/server/auth/session";
 import { currentBrand } from "@/server/brand";
 import { storeSupportImage } from "@/server/support-image";
+import { maybeAiSupportReply } from "@/server/support-ai";
 
 type Result = { ok: boolean; error?: string };
 const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
@@ -56,6 +57,8 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
       await sendEmail({ to, ...mail, template: "support_new_message", replyTo: user.email });
     });
   }
+  // Premier niveau : l'assistant IA répond s'il est activé et qu'aucun humain n'a repris la discussion.
+  if ((await currentBrand()).id === "skydev") after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? ""));
   return { ok: true, id: m?.id };
 }
 

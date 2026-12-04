@@ -1,18 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSpacePath } from "@/lib/use-space-path";
-import { Send, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Mic, MousePointerClick, Send, Sparkles, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MAX_TEXT, segments, type ChatTurn } from "@/lib/assistant";
-import { askAssistant } from "@/server/actions/assistant";
+import { askAssistant, confirmAssistantAction } from "@/server/actions/assistant";
 import { useT } from "@/components/app-locale";
 
 const IDEAS = ["Qui ne m'a pas encore payé ?", "Combien j'ai vendu ce mois-ci ?", "Prépare un devis pour…", "Qu'est-ce que j'ai aujourd'hui ?"];
 // Écrans plein écran (caisse, cuisine) : pas de bouton flottant par-dessus.
 const HIDDEN = ["/app/caisse", "/app/commandes"];
 const KEY = "sky-assistant";
+const PREFS = "sky-assistant-prefs";
+
+/** Reconnaissance vocale du navigateur (Chrome, Edge, Safari) : aucune bibliothèque, aucun coût. */
+type Recognition = {
+  lang: string; interimResults: boolean; continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null;
+  start: () => void; stop: () => void; abort: () => void;
+};
+const recognitionCtor = (): (new () => Recognition) | null => {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+const plain = (t: string) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, "").replace(/[•*_#]/g, "");
 
 function Rich({ text, onNavigate }: { text: string; onNavigate: () => void }) {
   const t = useT();
@@ -31,22 +47,49 @@ function Rich({ text, onNavigate }: { text: string; onNavigate: () => void }) {
   );
 }
 
-/** Assistant IA de Skydev : un panneau de discussion ouvert depuis toutes les apps. */
+/**
+ * Assistant IA de Skydev, ouvert depuis toutes les apps : on écrit ou on parle (micro), il répond.
+ * « Piloter » : il ouvre lui-même les pages sous vos yeux. Toute action importante attend « Valider ».
+ * « Arrêter » coupe tout à tout moment (réponse en cours, écoute, lecture à voix haute).
+ */
 export function AssistantPanel() {
   const t = useT();
+  const router = useRouter();
   const pathname = useSpacePath();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [running, setRunning] = useState(false);
+  const [action, setAction] = useState<{ token: string; summary: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [pilot, setPilot] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const [canListen, setCanListen] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const run = useRef(0);
+  const rec = useRef<Recognition | null>(null);
+  const heard = useRef("");
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
   // La discussion survit à un changement de page (mémoire de l'onglet seulement).
-  useEffect(() => { try { const raw = sessionStorage.getItem(KEY); if (raw) setTurns(JSON.parse(raw)); } catch {} }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(KEY);
+      if (raw) setTurns(JSON.parse(raw)); // eslint-disable-line react-hooks/set-state-in-effect
+      const p = JSON.parse(sessionStorage.getItem(PREFS) ?? "{}") as { pilot?: boolean; voice?: boolean };
+      setPilot(!!p.pilot);
+      setVoice(!!p.voice);
+    } catch {}
+    setCanListen(!!recognitionCtor());
+    setCanSpeak("speechSynthesis" in window);
+  }, []);
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-20))); } catch {} }, [turns]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, pending]);
+  useEffect(() => { try { sessionStorage.setItem(PREFS, JSON.stringify({ pilot, voice })); } catch {} }, [pilot, voice]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns, running, action]);
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
@@ -57,46 +100,139 @@ export function AssistantPanel() {
 
   if (HIDDEN.some((p) => pathname.startsWith(p))) return null;
 
-  const send = (q: string) => {
+  const say = (s: string) => {
+    if (!voice || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(plain(s).slice(0, 1200));
+    u.lang = "fr-BE";
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(u);
+  };
+  const go = (href: string | null) => {
+    if (!href) return;
+    router.push(href);
+    // Sur téléphone, le panneau cacherait la page : on le replie, la discussion reste là.
+    if (window.innerWidth < 640) setOpen(false);
+  };
+
+  /** Arrêter : la réponse en cours est ignorée, l'écoute et la lecture s'arrêtent, rien n'est exécuté. */
+  const stop = () => {
+    run.current++;
+    setRunning(false);
+    setAction(null);
+    rec.current?.abort();
+    setListening(false);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+
+  const send = async (q: string) => {
     const question = q.trim().slice(0, MAX_TEXT);
-    if (!question || pending) return;
+    if (!question || running) return;
+    const id = ++run.current;
     const next: ChatTurn[] = [...turns, { role: "user", text: question }];
     setTurns(next);
     setText("");
     setError(null);
-    start(async () => {
-      const r = await askAssistant(next).catch(() => ({ ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion.") }));
-      if (!r.ok) {
-        setError(r.error);
-        setTurns(next.slice(0, -1));
-        setText(question);
-        return;
-      }
-      setTurns([...next, { role: "assistant", text: r.text }]);
-    });
+    setAction(null);
+    setRunning(true);
+    const r = await askAssistant(next, pilot).catch(() => ({ ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion.") }));
+    if (id !== run.current) return; // arrêté entre-temps
+    setRunning(false);
+    if (!r.ok) {
+      setError(r.error);
+      setTurns(next.slice(0, -1));
+      setText(question);
+      return;
+    }
+    setTurns([...next, { role: "assistant", text: r.text }]);
+    if (r.pending) setAction(r.pending);
+    say(r.pending ? `${r.text} ${r.pending.summary} Validez ou annulez.` : r.text);
+    if (pilot) go(r.open);
   };
+
+  const decide = async (ok: boolean) => {
+    if (!action || confirming) return;
+    const a = action;
+    if (!ok) {
+      setAction(null);
+      setTurns((x) => [...x, { role: "assistant", text: "Annulé : rien n'a été fait." }]);
+      return;
+    }
+    setConfirming(true);
+    const r = await confirmAssistantAction(a.token).catch(() => ({ ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion.") }));
+    setConfirming(false);
+    setAction(null);
+    if (!r.ok) {
+      setTurns((x) => [...x, { role: "assistant", text: `Pas fait : ${r.error}` }]);
+      return;
+    }
+    setTurns((x) => [...x, { role: "assistant", text: r.open && !pilot ? `C'est fait : ${r.message} [Ouvrir](${r.open})` : `C'est fait : ${r.message}` }]);
+    say(`C'est fait. ${r.message}`);
+    if (pilot) go(r.open);
+  };
+
+  const listen = () => {
+    if (listening) { rec.current?.stop(); return; }
+    const Ctor = recognitionCtor();
+    if (!Ctor) return;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    const r = new Ctor();
+    r.lang = "fr-BE";
+    r.interimResults = true;
+    r.continuous = false;
+    heard.current = "";
+    r.onresult = (e) => {
+      const all = Array.from(e.results).map((x) => x[0]?.transcript ?? "").join(" ").trim();
+      heard.current = all;
+      setText(all);
+    };
+    r.onerror = (e) => { if (e.error === "not-allowed") setError(t("Autorisez le micro dans votre navigateur pour parler à l'assistant.")); };
+    r.onend = () => {
+      setListening(false);
+      if (heard.current.trim()) void send(heard.current);
+    };
+    rec.current = r;
+    setListening(true);
+    setError(null);
+    r.start();
+  };
+
+  const busy = running || listening || speaking;
 
   return (
     <>
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
           <Sparkles className="size-5" aria-hidden="true" />Assistant
+          {running || action ? <span className="size-2 animate-pulse rounded-full bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
         </button>
       ) : null}
       {open ? (
-        <section role="dialog" aria-modal="false" aria-labelledby="ai-title" className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(640px,85dvh)] sm:w-[400px] sm:rounded-2xl print:hidden">
-          <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-            <Sparkles className="size-5 text-accent" aria-hidden="true" />
-            <h2 id="ai-title" className="flex-1 font-semibold">Assistant</h2>
-            {turns.length ? <button type="button" onClick={() => { setTurns([]); setError(null); }} className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text" aria-label={t("Nouvelle discussion")}><Trash2 className="size-4" aria-hidden="true" /></button> : null}
-            <button type="button" onClick={() => setOpen(false)} className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text" aria-label={t("Fermer l'assistant")}><X className="size-5" aria-hidden="true" /></button>
+        <section role="dialog" aria-modal="false" aria-labelledby="ai-title" className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(660px,85dvh)] sm:w-[400px] sm:rounded-2xl print:hidden">
+          <header className="flex items-center gap-1 border-b border-border px-3 py-2.5">
+            <Sparkles className="ml-1 size-5 text-accent" aria-hidden="true" />
+            <h2 id="ai-title" className="ml-1 flex-1 font-semibold">Assistant</h2>
+            <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
+              <MousePointerClick className="size-4" aria-hidden="true" />{t("Piloter")}
+            </button>
+            {canSpeak ? (
+              <button type="button" onClick={() => { setVoice((v) => !v); if (voice) window.speechSynthesis.cancel(); }} aria-pressed={voice} aria-label={voice ? t("Ne plus lire les réponses à voix haute") : t("Lire les réponses à voix haute")} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
+                {voice ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+              </button>
+            ) : null}
+            {turns.length ? <button type="button" onClick={() => { stop(); setTurns([]); setError(null); }} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Nouvelle discussion")}><Trash2 className="size-4" aria-hidden="true" /></button> : null}
+            <button type="button" onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer l'assistant")}><X className="size-5" aria-hidden="true" /></button>
           </header>
+          {pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages devant vous. Il vous demande toujours avant de créer quelque chose, et « Arrêter » coupe tout.")}</p> : null}
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
             {!turns.length ? (
               <div className="space-y-3">
-                <p className="text-muted">{t("Posez une question sur votre entreprise, ou demandez de préparer un devis ou une facture. Rien n'est envoyé sans vous.")}</p>
+                <p className="text-muted">{t("Écrivez ou parlez : posez une question sur votre entreprise, ou demandez de préparer un devis, une facture, une fiche client. Rien n'est fait sans votre accord.")}</p>
                 <div className="flex flex-wrap gap-2">
-                  {IDEAS.map((i) => <button key={i} type="button" onClick={() => (i.endsWith("…") ? (setText(i.slice(0, -1)), input.current?.focus()) : send(i))} className="rounded-full border border-border px-3 py-1.5 text-left hover:border-accent hover:text-accent">{i}</button>)}
+                  {IDEAS.map((i) => <button key={i} type="button" onClick={() => (i.endsWith("…") ? (setText(i.slice(0, -1)), input.current?.focus()) : void send(i))} className="rounded-full border border-border px-3 py-1.5 text-left hover:border-accent hover:text-accent">{i}</button>)}
                 </div>
               </div>
             ) : null}
@@ -105,17 +241,35 @@ export function AssistantPanel() {
                 {tp.role === "user" ? <p className="whitespace-pre-line">{t(tp.text)}</p> : <Rich text={t(tp.text)} onNavigate={() => window.innerWidth < 640 && setOpen(false)} />}
               </div>
             ))}
-            {pending ? <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-muted px-3 py-2 text-muted" role="status"><span className="size-2 animate-pulse rounded-full bg-accent" aria-hidden="true" />{t("L'assistant cherche…")}</p> : null}
+            {action ? (
+              <div className="rounded-2xl border-2 border-accent bg-surface p-3" role="group" aria-label={t("Action à valider")}>
+                <p className="text-xs font-semibold tracking-wide text-accent uppercase">{t("À valider")}</p>
+                <p className="mt-1 whitespace-pre-line">{action.summary}</p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => void decide(true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"><Check className="size-4" aria-hidden="true" />{confirming ? t("En cours…") : t("Valider")}</button>
+                  <button type="button" onClick={() => void decide(false)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Annuler")}</button>
+                </div>
+              </div>
+            ) : null}
+            {running ? <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-muted px-3 py-2 text-muted" role="status"><span className="size-2 animate-pulse rounded-full bg-accent" aria-hidden="true" />{pilot ? t("L'assistant s'en occupe…") : t("L'assistant cherche…")}</p> : null}
+            {listening ? <p className="inline-flex items-center gap-2 rounded-2xl bg-danger-soft px-3 py-2 text-danger" role="status"><span className="size-2 animate-pulse rounded-full bg-danger" aria-hidden="true" />{t("Je vous écoute… parlez, puis faites une pause.")}</p> : null}
             {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-danger" role="alert">{error}</p> : null}
             <div ref={end} />
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="border-t border-border p-3">
+          <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="border-t border-border p-3">
             <div className="flex items-end gap-2">
               <label htmlFor="ai-q" className="sr-only">{t("Votre question")}</label>
-              <textarea id="ai-q" ref={input} rows={1} value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} placeholder={t("Votre question…")} className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-base sm:text-sm" />
-              <button type="submit" disabled={pending || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50" aria-label="Envoyer"><Send className="size-4" aria-hidden="true" /></button>
+              <textarea id="ai-q" ref={input} rows={1} value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(text); } }} placeholder={listening ? t("Je vous écoute…") : t("Votre question…")} className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-base sm:text-sm" />
+              {canListen && !busy ? (
+                <button type="button" onClick={listen} className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border-strong text-text hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Parler à l'assistant")}><Mic className="size-5" aria-hidden="true" /></button>
+              ) : null}
+              {busy ? (
+                <button type="button" onClick={stop} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-danger px-3 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger" aria-label={t("Arrêter")}><Square className="size-4 fill-current" aria-hidden="true" />{t("Arrêter")}</button>
+              ) : (
+                <button type="submit" disabled={!text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50" aria-label="Envoyer"><Send className="size-4" aria-hidden="true" /></button>
+              )}
             </div>
-            <p className="mt-2 text-xs text-muted">Réponses générées par une IA (Anthropic) : vérifiez avant d&apos;envoyer un document.</p>
+            <p className="mt-2 text-xs text-muted">Réponses générées par une IA (Anthropic). La dictée vocale passe par votre navigateur.</p>
           </form>
         </section>
       ) : null}

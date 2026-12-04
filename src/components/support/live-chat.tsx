@@ -159,7 +159,7 @@ export function LiveChat({
     });
   }
 
-  const own = (m: SupportMessageView) => m.sender === side && m.kind === "message";
+  const own = (m: SupportMessageView) => m.sender === side && m.kind === "message" && !m.ai;
   const lastOwn = [...messages].reverse().find(own);
   const seen = !!lastOwn && !!thread?.otherReadAt && thread.otherReadAt >= lastOwn.createdAt;
 
@@ -184,7 +184,7 @@ export function LiveChat({
               {isEndNote(m) ? (
                 <p className="flex items-center gap-3 py-2 text-xs text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">{m.body}</p>
               ) : (
-                <Bubble mine={own(m)} name={m.sender !== side ? otherName : null} body={m.body} image={m.image ? `/api/support/image/${m.id}` : null} at={time(m.createdAt)} />
+                <Bubble mine={own(m)} name={m.ai ? "Assistant IA" : m.sender !== side ? otherName : null} ai={m.ai} body={m.body} image={m.image ? `/api/support/image/${m.id}` : null} at={time(m.createdAt)} />
               )}
               {m === lastOwn ? <p className="mt-0.5 pr-1 text-right text-[11px] text-muted">{seen ? "Vu" : "Envoyé"}</p> : null}
             </div>
@@ -268,11 +268,11 @@ export function LiveChat({
   );
 }
 
-function Bubble({ mine, name, body, image, at, faded }: { mine: boolean; name: string | null; body: string; image: string | null; at: string; faded?: boolean }) {
+function Bubble({ mine, name, body, image, at, faded, ai }: { mine: boolean; name: string | null; body: string; image: string | null; at: string; faded?: boolean; ai?: boolean }) {
   return (
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("max-w-[85%] rounded-2xl px-3.5 py-2 text-sm", mine ? "rounded-br-sm bg-accent text-accent-foreground" : "rounded-bl-sm bg-surface-muted text-text", faded && "opacity-70")}>
-        {name ? <p className="mb-0.5 text-xs font-semibold text-accent">{name}</p> : null}
+        {name ? <p className="mb-0.5 text-xs font-semibold text-accent">{name}{ai ? <span className="ml-1 font-normal text-muted">· réponse automatique</span> : null}</p> : null}
         {image ? (
           <a href={image} target="_blank" rel="noopener" className="mb-1 block">
             {/* eslint-disable-next-line @next/next/no-img-element */}

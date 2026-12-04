@@ -106,6 +106,8 @@ export const supportMessages = pgTable(
     body: text("body").notNull(),
     /** Image jointe (fichier privé chiffré, servi par /api/support/image/<id>). */
     imageRef: text("image_ref"),
+    /** Réponse écrite par l'assistant IA (affichée « Assistant IA »), pas par l'équipe. */
+    byAi: boolean("by_ai").notNull().default(false),
     createdAt: timestamps.createdAt,
   },
   (t) => [index("support_messages_thread_idx").on(t.threadUserId, t.createdAt)],
