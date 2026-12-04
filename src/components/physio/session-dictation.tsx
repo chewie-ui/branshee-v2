@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Mic, ShieldCheck, Sparkles, Square } from "lucide-react";
@@ -8,31 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Textarea } from "@/components/ui/field";
 import { reportFromDictation, saveDictation, setCareAi, summarizeDictation, transcribeDictation } from "@/server/actions/care-dictation";
-
-const MAX_SECONDS = 5 * 60;
-
-/** Audio enregistré → WAV mono 16 kHz (le format de la transcription sur le serveur), fait dans le navigateur. */
-async function toWav16k(blob: Blob): Promise<File> {
-  const ctx = new AudioContext();
-  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
-  await ctx.close();
-  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
-  const src = off.createBufferSource();
-  src.buffer = decoded;
-  src.connect(off.destination);
-  src.start();
-  const pcm = (await off.startRendering()).getChannelData(0);
-  const buf = new ArrayBuffer(44 + pcm.length * 2);
-  const v = new DataView(buf);
-  const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  w(36, "data"); v.setUint32(40, pcm.length * 2, true);
-  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i]!)) * 0x7fff, true);
-  return new File([buf], "dictee.wav", { type: "audio/wav" });
-}
-
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+import { mmss, useWavRecorder } from "@/lib/use-wav-recorder";
 
 /**
  * Dictée de séance : la kiné parle, le texte apparaît (transcrit sur le serveur), l'IA en fait le résumé de séance
@@ -41,47 +17,18 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 export function SessionDictation({ episodeId, aiOn, canSetup, aiAvailable, today }: { episodeId: string; aiOn: boolean; canSetup: boolean; aiAvailable: boolean; today: string }) {
   const router = useRouter();
   const [phase, setPhase] = useState<"idle" | "rec" | "transcribing" | "summarizing">("idle");
-  const [secs, setSecs] = useState(0);
   const [text, setText] = useState("");
   const [out, setOut] = useState<{ seance: string; evaluation: string; courrier: string } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [accept, setAccept] = useState(false);
   const [report, setReport] = useState<string | null>(null);
-  const rec = useRef<MediaRecorder | null>(null);
-  const chunks = useRef<Blob[]>([]);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => () => { if (timer.current) clearInterval(timer.current); rec.current?.stream.getTracks().forEach((t) => t.stop()); }, []);
-
-  const start = async () => {
-    setMsg(null);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      const r = new MediaRecorder(stream);
-      chunks.current = [];
-      r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
-      r.onstop = () => void finish(new Blob(chunks.current, { type: r.mimeType }));
-      rec.current = r;
-      r.start(1000);
-      setSecs(0);
-      setPhase("rec");
-      timer.current = setInterval(() => setSecs((s) => { if (s + 1 >= MAX_SECONDS) stop(); return s + 1; }), 1000);
-    } catch {
-      setMsg({ ok: false, text: "Micro refusé : autorisez-le dans le navigateur pour dicter." });
-    }
-  };
-  const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    if (rec.current?.state === "recording") rec.current.stop();
-    rec.current?.stream.getTracks().forEach((t) => t.stop());
-  };
-  const finish = async (blob: Blob) => {
+  const finish = async (wav: File) => {
     setPhase("transcribing");
     try {
       const fd = new FormData();
       fd.set("episodeId", episodeId);
-      fd.set("audio", await toWav16k(blob));
+      fd.set("audio", wav);
       const r = await transcribeDictation(fd);
       if (r.ok) setText((t) => (t ? `${t}\n${r.text}` : r.text));
       else setMsg({ ok: false, text: r.error });
@@ -90,6 +37,11 @@ export function SessionDictation({ episodeId, aiOn, canSetup, aiAvailable, today
     }
     setPhase("idle");
   };
+
+  const recorder = useWavRecorder((wav) => void finish(wav), (m) => { setPhase("idle"); setMsg({ ok: false, text: m }); });
+  const secs = recorder.secs;
+  const start = async () => { setMsg(null); setPhase("rec"); await recorder.start(); };
+  const stop = () => recorder.stop();
 
   const summarize = async () => {
     setPhase("summarizing");
@@ -129,12 +81,12 @@ export function SessionDictation({ episodeId, aiOn, canSetup, aiAvailable, today
       <CardHeader title="Dicter la séance" description="Parlez pendant ou après la séance : le texte s'écrit, puis l'IA prépare le résumé et le rapport au médecin. Vous relisez avant d'enregistrer." />
       <div className="space-y-4 px-5 pb-5">
         <div className="flex flex-wrap items-center gap-3">
-          {phase === "rec" ? (
+          {recorder.recording ? (
             <Button variant="danger" onClick={stop} icon={<Square className="size-4 fill-current" aria-hidden="true" />}>Terminer ({mmss(secs)})</Button>
           ) : (
             <Button onClick={() => void start()} disabled={working} icon={<Mic className="size-4" aria-hidden="true" />}>{text ? "Dicter la suite" : "Dicter"}</Button>
           )}
-          {phase === "rec" ? <span className="inline-flex items-center gap-2 text-sm text-danger" role="status"><span className="size-2.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />J&apos;écoute… (5 min max)</span> : null}
+          {recorder.recording ? <span className="inline-flex items-center gap-2 text-sm text-danger" role="status"><span className="size-2.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />J&apos;écoute… (5 min max)</span> : null}
           {phase === "transcribing" ? <span className="text-sm text-muted" role="status">Transcription sur le serveur… (environ la moitié de la durée de la dictée)</span> : null}
         </div>
         <p className="flex items-start gap-2 text-xs text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />La voix est transcrite sur le serveur Skydev et effacée aussitôt. Pour le résumé, seul le texte part chez l&apos;IA, sans nom, NISS ni coordonnées du patient.</p>

@@ -9,6 +9,9 @@ import { db } from "@/db";
 import { appointmentPayments, appointments, clientShares, customerNotes, customers, members, users } from "@/db/schema";
 import { SharesPanel } from "@/components/customers/shares-panel";
 import { PatientIdentityForm } from "@/components/physio/patient-identity";
+import { VoiceNote } from "@/components/customers/voice-note";
+import { careAiEnabled, whisperReady } from "@/server/care-dictation";
+import { assistantConfigured, assistantEnabled } from "@/server/assistant";
 import { EpisodesList } from "@/components/physio/episodes";
 import { CareTeam } from "@/components/physio/care-team";
 import { CareDocuments } from "@/components/physio/care-documents";
@@ -228,7 +231,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       {tab === "dossier" && patient && records.view ? <EpisodesTab customer={customer} businessId={ctx.business.id} canManage={records.manage} /> : null}
       {tab === "dossier" && patient && records.view ? <DocumentsTab ctx={ctx} customerId={customer.id} canManage={records.manage} canExport={records.export} /> : null}
 
-      {tab === "dossier" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} /> : null}
+      {tab === "dossier" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (patient ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: patient } : null} /> : null}
 
       {tab === "partage" ? <SharesTab customerId={customer.id} canManage={canManage} tz={tz} hasAccount={!!customer.userId} email={customer.email} /> : null}
     </>
@@ -244,7 +247,7 @@ function safeDecrypt(v: string | null): { text: string; ok: boolean } {
   }
 }
 
-async function DossierTab({ customerId, canManage, tz, term }: { customerId: string; canManage: boolean; tz: string; term: string }) {
+async function DossierTab({ customerId, canManage, tz, term, voice }: { customerId: string; canManage: boolean; tz: string; term: string; voice: { aiAvailable: boolean; health: boolean } | null }) {
   const t = await appT();
   const rows = await db
     .select({ n: customerNotes, author: members.displayName })
@@ -267,6 +270,7 @@ async function DossierTab({ customerId, canManage, tz, term }: { customerId: str
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       {unreadable ? <p className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{t("Certaines notes sont illisibles : la clé de chiffrement (DATA_ENCRYPTION_KEY) est absente ou différente de celle utilisée à l'enregistrement.")}</p> : null}
+      {voice ? <VoiceNote customerId={customerId} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} aiAvailable={voice.aiAvailable} health={voice.health} /> : null}
       <DossierNotes customerId={customerId} notes={notes} canManage={canManage} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} term={term} />
     </div>
   );

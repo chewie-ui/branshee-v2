@@ -9,8 +9,9 @@ import { careAiSettings, customers } from "@/db/schema";
 import { zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
 import { PATHOLOGY_KINDS, episodeOf, logRecordAccess } from "@/server/physio";
-import { MAX_DICTATION_BYTES, careAiEnabled, summarizeSession, transcribe, whisperReady } from "@/server/care-dictation";
-import { assistantConfigured, takeQuota } from "@/server/assistant";
+import { MAX_DICTATION_BYTES, careAiEnabled, summarizeSession, tidyVoiceNote, transcribe, whisperReady } from "@/server/care-dictation";
+import { assistantConfigured, assistantEnabled, takeQuota } from "@/server/assistant";
+import { isPatientProfession } from "@/lib/terminology";
 import { saveCareEntry } from "@/server/actions/physio";
 import { createCareDocument, saveCareDocument } from "@/server/actions/care-documents";
 
@@ -62,6 +63,7 @@ export async function summarizeDictation(episodeId: string, transcript: unknown)
     const r = await summarizeSession(text, {
       patientNames: [c.fullName, c.firstName, c.lastName],
       fullName: c.fullName,
+      profession: ctx.business.businessType || "professionnel de santé",
       pathology: PATHOLOGY_KINDS.find((k) => k.key === e.pathologyKind)?.label ?? "pathologie",
       nomenclature: e.nomenclature,
       prescriber: e.prescriberName,
@@ -115,4 +117,53 @@ export async function setCareAi(on: boolean, accept: boolean): Promise<R<{ messa
   await db.insert(careAiSettings).values({ businessId: ctx.business.id, ...v }).onConflictDoUpdate({ target: careAiSettings.businessId, set: v });
   revalidatePath("/app/clients", "layout");
   return { ok: true, message: on ? "Résumé par IA activé pour le cabinet." : "Résumé par IA désactivé." };
+}
+
+/* ───────────── Note dictée sur une fiche client (tous les métiers) ───────────── */
+
+async function ownClient(customerId: string) {
+  const ctx = await requireContext("customers.manage", { app: "clients" });
+  const [c] = z.uuid().safeParse(customerId).success ? await db.select().from(customers).where(and(eq(customers.id, customerId), eq(customers.businessId, ctx.business.id))) : [];
+  return { ctx, c: c ?? null };
+}
+
+/** Voix → texte (sur le serveur, fichier effacé aussitôt). */
+export async function transcribeVoiceNote(fd: FormData): Promise<R<{ text: string }>> {
+  const { ctx, c } = await ownClient(String(fd.get("customerId") ?? ""));
+  if (ctx.impersonating) return RO;
+  if (!c) return { ok: false, error: "Fiche introuvable." };
+  if (!whisperReady()) return { ok: false, error: "La dictée n'est pas encore installée sur le serveur." };
+  const f = fd.get("audio");
+  if (!(f instanceof File) || f.size < 1000) return { ok: false, error: "Enregistrement vide : parlez un peu plus longtemps." };
+  if (f.size > MAX_DICTATION_BYTES) return { ok: false, error: "Enregistrement trop long (5 minutes maximum)." };
+  const buf = Buffer.from(await f.arrayBuffer());
+  if (buf.subarray(0, 4).toString("latin1") !== "RIFF" || buf.subarray(8, 12).toString("latin1") !== "WAVE") return { ok: false, error: "Format audio inattendu." };
+  try {
+    const text = await transcribe(buf);
+    return text ? { ok: true, text } : { ok: false, error: "Je n'ai rien entendu : rapprochez-vous du micro." };
+  } catch {
+    return { ok: false, error: "La transcription a échoué. Réessayez." };
+  }
+}
+
+/** Texte → note mise au propre par l'IA (rien n'est enregistré ici). Santé : accord du cabinet requis. */
+export async function tidyVoiceNoteAction(customerId: string, transcript: unknown): Promise<R<{ title: string; note: string; todo: string }>> {
+  const { ctx, c } = await ownClient(customerId);
+  if (ctx.impersonating) return RO;
+  if (!c) return { ok: false, error: "Fiche introuvable." };
+  if (!assistantConfigured()) return { ok: false, error: "L'IA n'est pas disponible pour le moment." };
+  const health = isPatientProfession(ctx.business.businessType);
+  if (health ? !(await careAiEnabled(ctx.business.id)) : !(await assistantEnabled(ctx.business.id))) return { ok: false, error: health ? "Le résumé par IA n'est pas activé pour le cabinet (dossier patient → Dicter la séance)." : "L'assistant IA est désactivé pour cette entreprise." };
+  const text = typeof transcript === "string" ? transcript.trim() : "";
+  if (text.length < 10) return { ok: false, error: "Note trop courte." };
+  if (text.length > 15000) return { ok: false, error: "Note trop longue." };
+  const q = await takeQuota(ctx);
+  if (q === "plan") return { ok: false, error: "La mise au propre par IA est incluse dans l'abonnement Skydev." };
+  if (q === "full") return { ok: false, error: "Beaucoup de demandes aujourd'hui : réessayez demain." };
+  try {
+    const r = await tidyVoiceNote(text, { names: [c.fullName, c.firstName, c.lastName], fullName: c.fullName, profession: ctx.business.businessType ?? "", health });
+    return { ok: true, ...r };
+  } catch {
+    return { ok: false, error: "L'IA ne répond pas pour le moment. Votre texte est gardé : réessayez." };
+  }
 }
