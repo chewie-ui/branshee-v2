@@ -105,7 +105,7 @@ ${k.faqs}`;
     const res = await fetch(`${(process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 900, temperature: 0.2, system, messages: turns }),
+      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 900, system, messages: turns }),
       signal: AbortSignal.timeout(40_000),
     });
     if (!res.ok) throw new Error(`support-ai ${res.status}`);
