@@ -10,6 +10,9 @@ import { CareRecord, type SectionView } from "@/components/physio/care-record";
 import { EpisodeActions } from "@/components/physio/episode-actions";
 import { CareMeasures } from "@/components/physio/care-measures";
 import { CareSessions } from "@/components/physio/care-sessions";
+import { SessionDictation } from "@/components/physio/session-dictation";
+import { careAiEnabled, whisperReady } from "@/server/care-dictation";
+import { assistantConfigured } from "@/server/assistant";
 import { categoryForPathology, isBim } from "@/lib/inami-kine";
 import { businesses } from "@/db/schema";
 import { formatDay, zoned } from "@/lib/time";
@@ -74,6 +77,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
       <EpisodeActions canExport={canExport} customerId={c.id} episodeId={e.id} closed={e.status === "closed"} canManage={canManage} form={{ title: e.title, prescriberName: e.prescriberName ?? "", prescriberInami: e.prescriberInami ?? "", prescriptionDate: e.prescriptionDate ?? "", sessionsPrescribed: e.sessionsPrescribed != null ? String(e.sessionsPrescribed) : "", pathologyKind: e.pathologyKind, nomenclature: e.nomenclature ?? "", inamiPlace: e.inamiPlace, approvalStart: e.approvalStart ?? "", approvalEnd: e.approvalEnd ?? "" }} />
       <CareSessions episodeId={e.id} canManage={canManage} canSettings={ctx.can("settings.manage")} place={e.inamiPlace} category={categoryForPathology(e.pathologyKind)} defaultCode={e.nomenclature ?? ""} bim={isBim(c.ct1)} conventioned={biz?.conv ?? null} sessions={sessions.map((x) => ({ id: x.id, date: formatDay(x.startsAt, tz, "d MMM yyyy"), service: x.service ?? "Séance", code: x.code ?? "" }))} />
       <CareMeasures episodeId={e.id} canManage={canManage} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} measures={measures.map((m) => ({ id: m.id, key: m.measureKey, label: m.label, value: m.value, unit: m.unit ?? "", side: m.side ?? "", date: m.measuredOn, author: m.authorName, deleted: m.deletedAt ? `supprimée par ${m.deletedByName ?? "?"} le ${stamp(m.deletedAt)}` : null }))} />
+      {canManage && whisperReady() ? <SessionDictation episodeId={e.id} aiOn={await careAiEnabled(ctx.business.id)} canSetup={ctx.member.isOwner || ctx.can("settings.manage")} aiAvailable={assistantConfigured()} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} /> : null}
       <CareRecord episodeId={e.id} sections={sections} canManage={canManage} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} />
     </div>
   );

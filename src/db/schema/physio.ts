@@ -220,3 +220,16 @@ export const careInbox = pgTable(
   },
   (t) => [index("care_inbox_business_idx").on(t.businessId, t.status, t.createdAt)],
 );
+
+/**
+ * Dictée de séance avec résumé par IA : accord explicite du cabinet (le texte anonymisé part chez Anthropic ;
+ * la voix, elle, est transcrite sur le serveur et n'en sort jamais).
+ */
+export const careAiSettings = pgTable("care_ai_settings", {
+  businessId: uuid("business_id")
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  enabledAt: timestamp("enabled_at", { withTimezone: true }),
+  enabledById: uuid("enabled_by_id").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
