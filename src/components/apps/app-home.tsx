@@ -185,7 +185,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
             </li>
           );
         })}
-        <li>
+        {canEdit ? <li>
           <Link href="/app/apps" className="group flex flex-col items-center gap-2.5 rounded-2xl p-2 text-center outline-offset-4">
             <span className="relative flex size-16 items-center justify-center rounded-2xl border border-dashed border-accent/50 bg-accent-soft text-accent transition-[transform,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-accent sm:size-20">
               <Plus className="size-7 sm:size-8" aria-hidden="true" />
@@ -193,7 +193,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
             <span className="text-sm font-medium text-text">{t("App store")}</span>
             {others.length ? <span className="-mt-1.5 text-[11px] text-muted">{t("{n} à découvrir", { n: others.length })}</span> : null}
           </Link>
-        </li>
+        </li> : null}
       </ul>
 
       {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}

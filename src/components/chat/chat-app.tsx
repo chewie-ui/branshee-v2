@@ -48,22 +48,40 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
     setLoading(false);
   }, []);
 
+  // Temps réel : le serveur pousse « tel salon a changé » ; on recharge seulement ce qu'il faut.
+  // Sans flux (connexion coupée), un rafraîchissement lent prend le relais.
+  const activeRef = useRef(active);
+  useEffect(() => { activeRef.current = active; }, [active]);
+  const refreshList = useCallback(async () => {
+    const cs = await chatList().catch(() => null);
+    if (cs) setChannels(cs.map((c) => (c.id === activeRef.current ? { ...c, unread: 0 } : c)));
+  }, []);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const es = new EventSource("/api/chat/stream");
+    es.onopen = () => { setLive(true); if (activeRef.current) load(activeRef.current, false); refreshList(); };
+    es.onerror = () => setLive(false);
+    es.onmessage = (ev) => {
+      let c: string | null = null;
+      try { c = (JSON.parse(ev.data) as { c?: string }).c ?? null; } catch { return; }
+      if (c && c === activeRef.current) load(c, false);
+      else refreshList();
+    };
+    return () => es.close();
+  }, [load, refreshList]);
   useEffect(() => {
     if (!active) return;
     last.current = null;
     let stop = false;
     load(active, true).then(() => { setChannels((cs) => cs.map((c) => (c.id === active ? { ...c, unread: 0 } : c))); });
-    const t = setInterval(() => { if (!stop && document.visibilityState === "visible") load(active, false); }, 4000);
+    const t = setInterval(() => { if (!stop && document.visibilityState === "visible") load(active, false); }, live ? 30000 : 4000);
     return () => { stop = true; clearInterval(t); };
-  }, [active, load]);
+  }, [active, load, live]);
   useEffect(() => {
-    const t = setInterval(async () => {
-      if (document.visibilityState !== "visible") return;
-      const cs = await chatList().catch(() => null);
-      if (cs) setChannels(cs.map((c) => (c.id === active ? { ...c, unread: 0 } : c)));
-    }, 15000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") refreshList(); }, live ? 60000 : 15000);
     return () => clearInterval(t);
-  }, [active]);
+  }, [refreshList, live]);
 
   const pick = (id: string) => { setLoading(true); setMessages([]); setActive(id); setMobileList(false); setError(null); window.history.replaceState(null, "", `/app/messagerie?c=${id}`); };
   const send = (e: React.FormEvent) => {

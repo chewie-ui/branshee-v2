@@ -7,6 +7,7 @@ import { chatChannels, chatMessages, chatReads, members } from "@/db/schema";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { requireContext } from "@/server/context";
 import { chatChannelFor, chatOverview, chatRights, directKey } from "@/server/chat";
+import { publishChat } from "@/server/realtime";
 
 type Result = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -45,6 +46,7 @@ export async function sendMessage(channelId: string, body: string): Promise<Resu
   if (!c) return { ok: false, error: "Discussion introuvable." };
   const [m] = await db.insert(chatMessages).values({ businessId: ctx.business.id, channelId: c.id, memberId: ctx.member.id, body: v.data }).returning({ id: chatMessages.id });
   await db.update(chatChannels).set({ lastMessageAt: new Date() }).where(eq(chatChannels.id, c.id));
+  await publishChat({ b: ctx.business.id, c: c.id, ...(c.kind === "direct" && c.directKey ? { m: c.directKey.split(":") } : {}) });
   return { ok: true, id: m!.id };
 }
 
@@ -56,6 +58,7 @@ export async function deleteMessage(id: string): Promise<Result> {
   if (!m || !(await chatChannelFor(ctx, m.channelId))) return { ok: false, error: "Message introuvable." };
   if (m.memberId !== ctx.member.id && !chatRights(ctx).manage) return { ok: false, error: "Vous ne pouvez supprimer que vos messages." };
   await db.update(chatMessages).set({ deletedAt: new Date() }).where(and(eq(chatMessages.id, id), isNull(chatMessages.deletedAt)));
+  await publishChat({ b: ctx.business.id, c: m.channelId });
   return { ok: true };
 }
 
