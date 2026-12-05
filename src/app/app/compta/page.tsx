@@ -37,7 +37,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
   const [pending, peppol] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id)]);
-  const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
+  const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);

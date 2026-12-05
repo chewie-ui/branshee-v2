@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Paperclip, Plus, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Paperclip, Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -22,7 +22,7 @@ const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC",
 export function ExpensesBoard({ year, years, rows, canManage, franchise, today }: { year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
   const t = useT();
   const router = useRouter();
-  const [edit, setEdit] = useState<ExpenseRow | "new" | null>(null);
+  const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const total = rows.reduce((a, r) => a + r.amountCents, 0);
   // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
@@ -104,12 +104,12 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today }
         ) : null}
       </div>
 
-      {edit ? <ExpenseDialog row={edit === "new" ? null : edit} franchise={franchise} today={today} onClose={() => setEdit(null)} onDone={(text) => { setEdit(null); setMsg({ ok: true, text }); router.refresh(); }} /> : null}
+      {edit ? <ExpenseDialog key={edit === "new" ? "new" : "copy" in edit ? `copy-${edit.copy.id}` : edit.id} row={edit === "new" ? null : "copy" in edit ? edit.copy : edit} copy={edit !== "new" && "copy" in edit} franchise={franchise} today={today} onClose={() => setEdit(null)} onDuplicate={(r) => setEdit({ copy: r })} onDone={(text) => { setEdit(null); setMsg({ ok: true, text }); router.refresh(); }} /> : null}
     </div>
   );
 }
 
-function ExpenseDialog({ row, franchise, today, onClose, onDone }: { row: ExpenseRow | null; franchise: boolean; today: string; onClose: () => void; onDone: (text: string) => void }) {
+function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, onDuplicate }: { row: ExpenseRow | null; copy?: boolean; franchise: boolean; today: string; onClose: () => void; onDone: (text: string) => void; onDuplicate: (r: ExpenseRow) => void }) {
   const t = useT();
   const ref = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -143,10 +143,11 @@ function ExpenseDialog({ row, franchise, today, onClose, onDone }: { row: Expens
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="exp-title">
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
       <form ref={ref} onSubmit={submit} className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-surface p-6 shadow-xl sm:rounded-2xl" noValidate>
-        <h2 id="exp-title" className="text-lg font-semibold">{row ? t("Modifier la dépense") : t("Nouvelle dépense")}</h2>
-        {row ? <input type="hidden" name="id" value={row.id} /> : null}
+        <h2 id="exp-title" className="text-lg font-semibold">{copy ? t("Copie de la dépense") : row ? t("Modifier la dépense") : t("Nouvelle dépense")}</h2>
+        {copy ? <p className="mt-1 text-sm text-muted">{t("Mêmes infos que l'originale : changez la date et ajoutez la nouvelle facture.")}</p> : null}
+        {row && !copy ? <input type="hidden" name="id" value={row.id} /> : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" defaultValue={row?.date ?? today} required /></Field>
+          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" defaultValue={copy ? today : row?.date ?? today} required /></Field>
           <Field label={t("Montant payé (TVAC)")} htmlFor="ex-amount"><Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" required /></Field>
           <Field label={t("Fournisseur")} htmlFor="ex-supplier"><Input id="ex-supplier" name="supplier" defaultValue={row?.supplier ?? ""} maxLength={120} placeholder={t("Ex. : Proximus, Brico…")} /></Field>
           <Field label={t("Catégorie")} htmlFor="ex-cat">
@@ -171,11 +172,11 @@ function ExpenseDialog({ row, franchise, today, onClose, onDone }: { row: Expens
           <p className="text-sm font-medium">Justificatif</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label htmlFor="ex-file" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted focus-within:outline-2 focus-within:outline-accent">
-              <Upload className="size-4" aria-hidden="true" />{row?.hasProof || file ? "Remplacer" : t("Photo du ticket ou PDF")}
+              <Upload className="size-4" aria-hidden="true" />{(row?.hasProof && !copy) || file ? "Remplacer" : t("Photo du ticket ou PDF")}
             </label>
             <input id="ex-file" name="proof" type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => { setFile(e.target.files?.[0]?.name ?? null); setRemoveProof(false); }} />
-            <span className="text-sm text-muted">{file ?? (row?.hasProof && !removeProof ? row.proofName : t("Aucun fichier"))}</span>
-            {row?.hasProof && !file && !removeProof ? (
+            <span className="text-sm text-muted">{file ?? (row?.hasProof && !removeProof && !copy ? row.proofName : t("Aucun fichier"))}</span>
+            {row?.hasProof && !file && !removeProof && !copy ? (
               <>
                 <a href={`/app/depenses/${row.id}/justificatif`} target="_blank" rel="noopener" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Voir")}</a>
                 <button type="button" className="text-sm font-medium text-danger" onClick={() => setRemoveProof(true)}>{t("Retirer")}</button>
@@ -186,7 +187,12 @@ function ExpenseDialog({ row, franchise, today, onClose, onDone }: { row: Expens
         </div>
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-          {row ? <Button type="button" variant="ghost" className="text-danger sm:mr-auto" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirm(true)} disabled={pending}>Supprimer</Button> : <span className="sm:mr-auto" />}
+          {row && !copy ? (
+            <span className="flex gap-1 sm:mr-auto">
+              <Button type="button" variant="ghost" className="text-danger" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirm(true)} disabled={pending}>Supprimer</Button>
+              <Button type="button" variant="ghost" icon={<Copy className="size-4" aria-hidden="true" />} onClick={() => onDuplicate(row)} disabled={pending}>{t("Dupliquer")}</Button>
+            </span>
+          ) : <span className="sm:mr-auto" />}
           <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>{t("Annuler")}</Button>
           <Button type="submit" loading={pending}>{t("Enregistrer")}</Button>
         </div>

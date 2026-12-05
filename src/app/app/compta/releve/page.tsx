@@ -38,7 +38,7 @@ export default async function RelevePage({ searchParams }: { searchParams: Promi
   const period = sp ? parsePeriod(sp, today) : latest;
   const range = periodRange(period);
   const due = vatDueDate(period);
-  const a = await accountingFor(ctx.business.id, range.from, range.to, seller.vatRegime, tz);
+  const a = await accountingFor(ctx.business.id, range.from, range.to, seller.vatRegime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null });
   const list = intracomListing(a.intracom);
   const choices = [0, 1, 2, 3].map((n) => shift(latest, n));
 

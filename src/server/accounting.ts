@@ -17,7 +17,7 @@ const c = (euros: number) => Math.round(euros * 100);
  */
 const SPECIAL_GRID: Record<string, "44" | "45" | "46" | "47"> = { intracom: "44", autoliquidation: "45", intracom_biens: "46", hors_ue: "47" };
 
-export async function accountingFor(businessId: string, from: string, to: string, regime: "franchise" | "assujetti" | "exempt", tz: string) {
+export async function accountingFor(businessId: string, from: string, to: string, regime: "franchise" | "assujetti" | "exempt", tz: string, opts: { vatFrom?: string | null } = {}) {
   const inPeriod = (col: AnyColumn) => sql`(${col} at time zone ${tz})::date between ${from}::date and ${to}::date`;
   const [docs, pos, refunds, shop, ext, exp] = await Promise.all([
     db
@@ -40,7 +40,7 @@ export async function accountingFor(businessId: string, from: string, to: string
     // Ventes faites hors de l'app Factures (ailleurs, Stripe) : seulement validées.
     db.select({ lines: externalSales.vatLines }).from(externalSales).where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, from), lte(externalSales.date, to))),
     // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
-    db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
+    db.select({ date: expenses.date, amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
   ]);
   const invoiceRows: RateRow[] = [];
   let invoicesHt = 0, invoicesVat = 0, credits = 0, creditsVat = 0;
@@ -103,6 +103,11 @@ export async function accountingFor(businessId: string, from: string, to: string
   let deductiblePurchases = 0;
   for (const e of exp) {
     const ht = e.amount - e.vat;
+    // Achat daté d'avant le début de l'assujettissement : sa TVA ne se récupère pas (elle reste dans le coût).
+    if (opts.vatFrom && e.date < opts.vatFrom) {
+      if (e.amount > 0) grids[purchaseGrid(e.category)] += e.amount;
+      continue;
+    }
     if (e.amount < 0 && !e.rc) {
       purchaseCredits.base += purchaseGridAmount({ amountCents: -e.amount, vatCents: -e.vat, category: e.category });
       purchaseCredits.vat += asg ? deductibleVat({ vatCents: -e.vat, category: e.category }) : 0;

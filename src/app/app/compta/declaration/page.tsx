@@ -110,7 +110,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   const range = periodRange(period);
   const due = vatDueDate(period);
   const regime = seller.vatRegime;
-  const [a, pending] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), returnPending(ctx.business.id)]);
+  const [a, pending] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), returnPending(ctx.business.id)]);
   const { lines, balance } = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const checks = vatReturnChecks({ guide, sellerRegime: regime, period, periodTo: range.to, today, piecesToCheck: pending.pieces, draftInvoices: pending.drafts, pendingExternal: pending.external, unsupportedRates: unsupportedRates([...a.salesGross, ...a.creditRows]), hasIntracom: a.intracom.length > 0, intracomMissingVat: a.intracom.some((r) => !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(r.vat) || r.country === "BE") });
   const blocked = checks.some((c) => c.status === "block");
