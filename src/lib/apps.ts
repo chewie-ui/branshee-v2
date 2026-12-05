@@ -221,7 +221,10 @@ const UPCOMING: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Recettes, caisse et dépenses au même endroit", "Aide à la déclaration TVA (grilles Intervat)", "Factures à encaisser et retards", "Export pour votre comptable"],
-    nav: [{ href: "/app/compta", label: "Comptabilité", icon: "calculator", permission: "invoices.view" }],
+    nav: [
+      { href: "/app/compta", label: "Comptabilité", icon: "calculator", permission: "invoices.view" },
+      { href: "/app/compta/guide", label: "Guide comptable", icon: "help", permission: "invoices.view" },
+    ],
   },
   {
     id: "marketing",

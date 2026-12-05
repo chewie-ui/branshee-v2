@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Download, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Download, GraduationCap, Info } from "lucide-react";
+import { buildGuide, isComplete, nextDeadlines } from "@/lib/compta-guide";
+import { comptaAnswers } from "@/server/compta-guide";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
@@ -27,6 +29,9 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const seller = await getSellerSettings(ctx.business.id);
   const regime = seller.vatRegime;
   const year = Number(today.slice(0, 4));
+  const answers = await comptaAnswers(ctx.business.id);
+  const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
+  const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
   const balance = vatBalance(a.vatDue, a.expenses.vat);
   const result = a.salesHt - a.expenses.ht;
@@ -42,6 +47,17 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title={t("Comptabilité")} description={t("Vos chiffres au même endroit : factures, caisse, boutique en ligne, dépenses, TVA et argent à encaisser. Les commandes à table comptent quand elles passent par la Caisse.")} />
+      <Link href="/app/compta/guide" className="mb-4 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 text-accent-soft-foreground hover:bg-accent-soft/80 focus-visible:outline-2 focus-visible:outline-accent">
+        <GraduationCap className="size-6 shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-sm">
+          {guide ? (
+            <><b>{guide.regimeLabel}.</b> {nextDue ? <>Prochaine échéance : {nextDue.label.charAt(0).toLowerCase() + nextDue.label.slice(1)}, avant le {nextDue.date.split("-").reverse().join("/")}.</> : guide.summary} Voir votre guide.</>
+          ) : (
+            <><b>Vous n&apos;y connaissez rien en compta ?</b> Répondez à quelques questions : Skydev vous explique votre situation TVA, ce que vous devez faire et quand.</>
+          )}
+        </span>
+        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+      </Link>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Période")}>
           {choices.map(([l, p]) => <Link key={l} href={`/app/compta?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-8 rounded-md px-3 text-sm leading-8 font-medium", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</Link>)}

@@ -151,3 +151,13 @@ export const expenses = pgTable(
   },
   (t) => [index("expenses_business_date_idx").on(t.businessId, t.date), index("expenses_status_idx").on(t.businessId, t.status)],
 );
+
+/** Guide comptable : réponses au questionnaire de situation (TVA, forme, activité…) d'une entreprise. */
+export const comptaProfiles = pgTable("compta_profiles", {
+  businessId: uuid("business_id")
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  answers: jsonb("answers").$type<Record<string, string>>().notNull().default({}),
+  updatedById: uuid("updated_by_id").references(() => users.id, { onDelete: "set null" }),
+  ...timestamps,
+});
