@@ -7,7 +7,8 @@ import { cn } from "@/lib/cn";
 import { parsePeriod, periodKey, periodRange, type Period } from "@/lib/accounting";
 import { buildGuide, isComplete } from "@/lib/compta-guide";
 import { todayIn } from "@/lib/planning";
-import { declarationGrids, periodToDeclare, unsupportedRates, vatDueDate, vatReturnChecks } from "@/lib/vat-return";
+import { beforeSince, declarationGrids, firstPeriod, periodToDeclare, unsupportedRates, vatDueDate, vatReturnChecks } from "@/lib/vat-return";
+import { VatSinceForm } from "@/components/compta/vat-since-form";
 import { appMetadata } from "@/server/app-locale";
 import { accountingFor } from "@/server/accounting";
 import { comptaAnswers } from "@/server/compta-guide";
@@ -77,8 +78,35 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   }
 
   const periodicity = guide.periodicity ?? "trimestrielle";
+  const since = guide.vatSince ?? null;
+  const canManage = ctx.can("invoices.manage");
+  const monthFr = (ym: string) => new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${ym}-15T12:00:00Z`));
+  const sinceCard = (
+    <Card className="mb-4 p-5">
+      <p className="font-medium">{since ? `Vous facturez la TVA depuis ${monthFr(since)}.` : "Depuis quand facturez-vous la TVA ?"}</p>
+      <p className="mt-1 mb-3 max-w-prose text-sm text-muted">{since ? "Pas de déclaration à faire avant ce mois-là. Vous pouvez corriger la date ici." : "Indiquez le mois de début de votre inscription à la TVA (sur votre attestation, ou le mois de votre première facture avec TVA) : Skydev ne vous demandera rien avant."}</p>
+      <VatSinceForm initial={since} canManage={canManage} />
+    </Card>
+  );
+  const latestDue = periodToDeclare(today, periodicity);
+  if (since && beforeSince(periodRange(latestDue).to, since)) {
+    const first = firstPeriod(since, periodicity);
+    const fr1 = periodRange(first);
+    const due1 = vatDueDate(first);
+    return (
+      <>
+        {header}
+        <Card className="mb-4 p-6">
+          <p className="text-sm font-semibold text-success">Rien à déclarer pour l&apos;instant</p>
+          <h2 className="mt-1 text-lg font-semibold first-letter:uppercase">Votre première déclaration : {fr1.label}</h2>
+          <p className="mt-1 max-w-prose text-[15px] text-muted">Elle se fera après le {fr(fr1.to)}, au plus tard le {due1 ? fr(due1) : "—"}. Skydev vous le rappellera, et cette page vous guidera pas à pas.</p>
+        </Card>
+        {sinceCard}
+      </>
+    );
+  }
   const sp = (await searchParams).p;
-  const period = sp ? parsePeriod(sp, today) : periodToDeclare(today, periodicity);
+  const period = sp ? parsePeriod(sp, today) : latestDue;
   const range = periodRange(period);
   const due = vatDueDate(period);
   const regime = seller.vatRegime;
@@ -86,14 +114,24 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   const { lines, balance } = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const checks = vatReturnChecks({ guide, sellerRegime: regime, period, periodTo: range.to, today, piecesToCheck: pending.pieces, draftInvoices: pending.drafts, pendingExternal: pending.external, unsupportedRates: unsupportedRates([...a.salesGross, ...a.creditRows]), hasIntracom: a.intracom.length > 0, intracomMissingVat: a.intracom.some((r) => !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(r.vat) || r.country === "BE") });
   const blocked = checks.some((c) => c.status === "block");
-  const late = due && due < today;
+  const late = !!since && !!due && due < today;
+  const unknownLate = !since && !!due && due < today;
   const daysLeft = due ? Math.round((new Date(`${due}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000) : null;
   const latest = periodToDeclare(today, periodicity);
-  const choices = [0, 1, 2, 3].map((n) => shift(latest, n));
+  const choices = [0, 1, 2, 3].map((n) => shift(latest, n)).filter((p) => !beforeSince(periodRange(p).to, since));
+  if (beforeSince(range.to, since)) {
+    return (
+      <>
+        {header}
+        <Card className="mb-4 p-6"><p className="font-medium first-letter:uppercase">{range.label} : rien à déclarer</p><p className="mt-1 text-sm text-muted">Cette période est avant le début de votre TVA ({monthFr(since!)}).</p><Link href="/app/compta/declaration" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Voir ma prochaine déclaration<ArrowRight className="size-4" aria-hidden="true" /></Link></Card>
+      </>
+    );
+  }
 
   return (
     <>
       {header}
+      {since ? null : sinceCard}
       <nav className="mb-4 inline-flex flex-wrap rounded-lg bg-surface-muted p-1" aria-label="Période à déclarer">
         {choices.map((p) => <Link key={periodKey(p)} href={`/app/compta/declaration?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-9 rounded-md px-3 text-sm leading-9 font-medium first-letter:uppercase", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{periodRange(p).label}</Link>)}
       </nav>
@@ -102,7 +140,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         <p className="text-sm text-muted first-letter:uppercase">{range.label} · du {fr(range.from)} au {fr(range.to)}</p>
         {due ? (
           <p className={cn("mt-1 text-lg font-semibold", late && "text-danger")}>
-            {late ? `Date limite dépassée : c'était le ${fr(due)}. Déclarez et payez au plus vite.` : `À déclarer et payer au plus tard le ${fr(due)}${daysLeft !== null && daysLeft >= 0 ? ` (dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""})` : ""}.`}
+            {late ? `Date limite dépassée : c'était le ${fr(due)}. Déclarez et payez au plus vite.` : unknownLate ? `Date limite : le ${fr(due)}. Si vous facturiez déjà la TVA à cette période, déclarez au plus vite ; sinon, indiquez ci-dessous depuis quand vous la facturez.` : `À déclarer et payer au plus tard le ${fr(due)}${daysLeft !== null && daysLeft >= 0 ? ` (dans ${daysLeft} jour${daysLeft > 1 ? "s" : ""})` : ""}.`}
           </p>
         ) : null}
         <p className="mt-1 text-sm text-muted">Même sans aucune vente ni achat, la déclaration est obligatoire : vous l&apos;envoyez avec des zéros.</p>

@@ -125,3 +125,16 @@ test("Facture « hors UE » et « biens UE » : mention légale, pas de TVA", as
   assert.equal(isVatOverride("intracom_biens"), true);
   assert.equal(isVatOverride("assujetti"), false);
 });
+
+test("Début de la TVA : pas de déclaration avant, première période trouvée", async () => {
+  const { firstPeriod, beforeSince } = await import("./vat-return");
+  const { nextDeadlines, buildGuide } = await import("./compta-guide");
+  assert.deepEqual(firstPeriod("2026-11", "trimestrielle"), { kind: "quarter", year: 2026, index: 4 });
+  assert.deepEqual(firstPeriod("2026-11", "mensuelle"), { kind: "month", year: 2026, index: 11 });
+  assert.equal(beforeSince("2026-09-30", "2026-11"), true);
+  assert.equal(beforeSince("2026-12-31", "2026-11"), false);
+  assert.equal(beforeSince("2026-09-30", null), false);
+  const g = buildGuide({ ...answers, vatSince: "2026-11" });
+  const d = nextDeadlines(g, "2026-10-01", 3);
+  assert.equal(d[0]!.date, "2027-01-25"); // pas le 25/10 (T3, avant le début)
+});

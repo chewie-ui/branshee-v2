@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, invoiceSettings } from "@/db/schema";
 import { quotaError } from "@/lib/assistant";
-import { buildGuide, isComplete } from "@/lib/compta-guide";
+import { buildGuide, isComplete, validMonth } from "@/lib/compta-guide";
 import { todayIn } from "@/lib/planning";
 import { assistantConfigured, takeQuota } from "@/server/assistant";
 import { askCompta, cleanAnswers, comptaAnswers, saveComptaAnswers, type Turn } from "@/server/compta-guide";
@@ -19,6 +19,18 @@ export async function saveGuideAnswers(raw: unknown): Promise<{ ok: true } | { o
   const answers = cleanAnswers(raw);
   if (!isComplete(answers)) return { ok: false, error: "Répondez à toutes les questions (« Je ne sais pas » est une réponse)." };
   await saveComptaAnswers(ctx.business.id, ctx.user.id, answers);
+  revalidatePath("/app/compta", "layout");
+  return { ok: true };
+}
+
+/** Mois de début de l'assujettissement (pas de déclaration à faire avant). */
+export async function saveVatSince(month: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ctx = await requireContext("invoices.manage", { app: "compta" });
+  if (ctx.impersonating) return SUPERVISION;
+  if (!validMonth(month, todayIn(ctx.business.timezone || "Europe/Brussels"))) return { ok: false, error: "Choisissez un mois valide." };
+  const a = await comptaAnswers(ctx.business.id);
+  if (!a) return { ok: false, error: "Répondez d'abord au guide comptable." };
+  await saveComptaAnswers(ctx.business.id, ctx.user.id, { ...a, vatSince: month });
   revalidatePath("/app/compta", "layout");
   return { ok: true };
 }

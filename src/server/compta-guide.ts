@@ -2,7 +2,8 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, comptaProfiles, comptaReminders, users } from "@/db/schema";
-import { QUESTIONS, buildGuide, isComplete, nextDeadlines, reminderStage, type Answers } from "@/lib/compta-guide";
+import { QUESTIONS, buildGuide, isComplete, nextDeadlines, reminderStage, validMonth, type Answers } from "@/lib/compta-guide";
+import { todayIn } from "@/lib/planning";
 import { sendEmail } from "@/server/email/mailer";
 import { recordAiCost } from "@/server/assistant";
 
@@ -17,7 +18,8 @@ export function cleanAnswers(raw: unknown): Answers {
   const out: Record<string, string> = {};
   for (const q of QUESTIONS) {
     const v = o[q.id];
-    if (typeof v === "string" && q.options.some((x) => x.value === v)) out[q.id] = v;
+    if (q.input === "month") { if (validMonth(v, todayIn("Europe/Brussels"))) out[q.id] = v; }
+    else if (typeof v === "string" && q.options.some((x) => x.value === v)) out[q.id] = v;
   }
   return out as Answers;
 }

@@ -162,3 +162,13 @@ export function intracomListing(rows: IntracomRow[]): { rows: IntracomRow[]; tot
   const invalid = all.filter((r) => !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(r.vat) || r.country === "BE");
   return { rows: all, totalS: all.filter((r) => r.code === "S").reduce((a, r) => a + r.cents, 0), totalL: all.filter((r) => r.code === "L").reduce((a, r) => a + r.cents, 0), invalid };
 }
+
+/** Première période à déclarer : celle qui contient le mois de début (AAAA-MM). */
+export function firstPeriod(since: string, periodicity: "trimestrielle" | "mensuelle"): Period {
+  const y = Number(since.slice(0, 4));
+  const m = Number(since.slice(5, 7));
+  return periodicity === "mensuelle" ? { kind: "month", year: y, index: m } : { kind: "quarter", year: y, index: Math.ceil(m / 3) };
+}
+
+/** La période se termine-t-elle avant le début de l'assujettissement ? (rien à déclarer) */
+export const beforeSince = (periodTo: string, since: string | null | undefined) => !!since && periodTo.slice(0, 7) < since;

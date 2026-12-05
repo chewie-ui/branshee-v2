@@ -13,10 +13,12 @@ export type Answers = {
   clients?: "particuliers" | "entreprises" | "les_deux";
   foreign?: "oui" | "non" | "ne_sais_pas";
   turnover?: "moins_25k" | "plus_25k";
+  /** Mois (AAAA-MM) depuis lequel l'entreprise facture la TVA : pas de déclaration avant. */
+  vatSince?: string;
 };
 
 export type Option = { value: string; label: string; hint?: string };
-export type Question = { id: keyof Answers; title: string; help: string; options: Option[]; when?: (a: Answers) => boolean };
+export type Question = { id: keyof Answers; title: string; help: string; options: Option[]; when?: (a: Answers) => boolean; input?: "month"; optional?: boolean };
 
 /** Les questions, dans l'ordre. Chacune explique avec des mots simples comment trouver la réponse. */
 export const QUESTIONS: Question[] = [
@@ -103,14 +105,26 @@ export const QUESTIONS: Question[] = [
       { value: "plus_25k", label: "Plus de 25 000 €" },
     ],
   },
+  {
+    id: "vatSince",
+    title: "Depuis quand facturez-vous la TVA ?",
+    help: "Le mois de début indiqué sur votre attestation d'inscription à la TVA (ou celui de votre première facture avec TVA). Skydev ne vous demandera des déclarations qu'à partir de là. Pas sûr ? Laissez vide, vous pourrez le compléter plus tard.",
+    when: (a) => a.vatNumber !== "non" && (a.invoiceVat === "oui" || a.invoiceVat === "mixte"),
+    input: "month",
+    optional: true,
+    options: [],
+  },
 ];
 
 export const visibleQuestions = (a: Answers) => QUESTIONS.filter((q) => !q.when || q.when(a));
-export const isComplete = (a: Answers) => visibleQuestions(a).every((q) => a[q.id]);
+export const isComplete = (a: Answers) => visibleQuestions(a).every((q) => q.optional || a[q.id]);
+/** Mois AAAA-MM plausible (pas avant 1990, pas plus d'un an dans le futur). */
+export const validMonth = (v: unknown, today: string): v is string =>
+  typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= "1990-01" && v <= `${Number(today.slice(0, 4)) + 1}-12`;
 
 export type Regime = "assujetti" | "franchise" | "exempt" | "mixte" | "non_assujetti" | "inconnu";
 export type Obligation = { id: string; title: string; when: string; what: string; how: string[]; skydev: string; link?: { label: string; href: string } };
-export type Guide = { regime: Regime; regimeLabel: string; summary: string; periodicity: "trimestrielle" | "mensuelle" | null; obligations: Obligation[]; vatExplained: string[]; warnings: string[]; invoiceRegime: "assujetti" | "franchise" | "exempt" | null };
+export type Guide = { vatSince?: string | null; regime: Regime; regimeLabel: string; summary: string; periodicity: "trimestrielle" | "mensuelle" | null; obligations: Obligation[]; vatExplained: string[]; warnings: string[]; invoiceRegime: "assujetti" | "franchise" | "exempt" | null };
 
 const REGIME_LABEL: Record<Regime, string> = {
   assujetti: "Assujetti à la TVA (régime normal)",
@@ -209,7 +223,7 @@ export function buildGuide(a: Answers): Guide {
     : regime === "mixte" ? "Une partie de votre activité avec TVA, une partie sans : déclarations TVA, et récupération partielle."
     : regime === "non_assujetti" ? "Pas de numéro de TVA : à vérifier, une activité régulière en demande normalement un."
     : "Il manque une information pour connaître votre situation TVA.";
-  return { regime, regimeLabel: REGIME_LABEL[regime], summary, periodicity, obligations, vatExplained, warnings, invoiceRegime };
+  return { vatSince: a.vatSince ?? null, regime, regimeLabel: REGIME_LABEL[regime], summary, periodicity, obligations, vatExplained, warnings, invoiceRegime };
 }
 
 /** Prochaines échéances TVA (déclaration + listing), à partir d'aujourd'hui (AAAA-MM-JJ). */
@@ -229,7 +243,10 @@ export function nextDeadlines(g: Guide, today: string, count = 4): { date: strin
     }
     if (g.obligations.some((o) => o.id === "listing")) out.push({ date: iso(yy, 3, 31), label: `Listing clients ${yy - 1}${g.regime === "franchise" ? " (même vide)" : ""}` });
   }
-  return out.filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
+  // Pas d'échéance pour une période qui se termine avant le début de l'assujettissement.
+  const prevMonth = (date: string) => { const y2 = Number(date.slice(0, 4)), m2 = Number(date.slice(5, 7)); return m2 === 1 ? `${y2 - 1}-12` : `${y2}-${String(m2 - 1).padStart(2, "0")}`; };
+  const since = g.vatSince ?? null;
+  return out.filter((d) => d.date >= today && (!since || (/^Listing/.test(d.label) ? `${Number(d.date.slice(0, 4)) - 1}-12` : prevMonth(d.date)) >= since)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
 }
 
 /** Étape de rappel d'une échéance : 7 jours avant, puis 2 jours avant ; null sinon (et jamais après la date). */

@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, CalendarClock, CircleAlert, CircleHelp, External
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { buildGuide, isComplete, nextDeadlines, visibleQuestions, type Answers } from "@/lib/compta-guide";
 import { applyGuideRegime, askComptaAction, saveGuideAnswers } from "@/server/actions/compta-guide";
@@ -51,6 +51,12 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
       <fieldset className="space-y-4 p-5">
         <legend className="text-lg font-semibold">{q.title}</legend>
         <p className="flex gap-2 rounded-lg bg-surface-muted p-3 text-sm text-muted"><CircleHelp className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{q.help}</span></p>
+        {q.input === "month" ? (
+          <div>
+            <label htmlFor={`q-${q.id}`} className="text-sm font-medium">Mois de début</label>
+            <Input id={`q-${q.id}`} type="month" className="mt-1 max-w-56" value={value ?? ""} max={`${new Date().getFullYear() + 1}-12`} onChange={(e) => { setErr(null); setAnswers({ ...answers, [q.id]: e.target.value || undefined }); }} disabled={!canManage} />
+          </div>
+        ) : null}
         <div className="space-y-2">
           {q.options.map((o) => (
             <label key={o.value} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors duration-150", value === o.value ? "border-accent bg-accent-soft" : "border-border hover:bg-surface-muted")}>
@@ -62,7 +68,7 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
         {err ? <p className="text-sm text-danger" role="alert">{err}</p> : null}
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} icon={<ArrowLeft className="size-4" aria-hidden="true" />}>Retour</Button>
-          {canManage ? <Button onClick={next} disabled={!value} loading={pending} icon={<ArrowRight className="size-4" aria-hidden="true" />}>{last ? "Voir ma situation" : "Suivant"}</Button> : <p className="text-sm text-muted">Seul un responsable peut répondre.</p>}
+          {canManage ? <Button onClick={next} disabled={!value && !q.optional} loading={pending} icon={<ArrowRight className="size-4" aria-hidden="true" />}>{last ? "Voir ma situation" : "Suivant"}</Button> : <p className="text-sm text-muted">Seul un responsable peut répondre.</p>}
         </div>
       </fieldset>
     </Card>
