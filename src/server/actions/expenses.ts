@@ -22,6 +22,7 @@ const schema = z.object({
   category: z.string().refine(isExpenseCategory, "Catégorie invalide."),
   description: z.string().trim().max(300),
   removeProof: z.literal("1").optional(),
+  copyOf: z.uuid().optional().or(z.literal("").transform(() => undefined)),
 });
 const MAX = 10 * 1024 * 1024;
 
@@ -52,7 +53,9 @@ export async function saveExpense(fd: FormData): Promise<Result> {
     await db.update(expenses).set({ ...values, ...(proof ?? {}), ...clear }).where(and(eq(expenses.id, d.id), eq(expenses.businessId, ctx.business.id)));
     if ((proof || d.removeProof) && old.ref) await deletePrivateFile(old.ref);
   } else {
-    await db.insert(expenses).values({ ...values, ...(proof ?? {}), businessId: ctx.business.id, createdById: ctx.user.id });
+    // Copie : garde l'autoliquidation et le n° de TVA du fournisseur de l'originale.
+    const [orig] = d.copyOf ? await db.select({ rc: expenses.reverseCharge, rate: expenses.reverseRate, vat: expenses.supplierVat }).from(expenses).where(and(eq(expenses.id, d.copyOf), eq(expenses.businessId, ctx.business.id))) : [];
+    await db.insert(expenses).values({ ...values, ...(proof ?? {}), ...(orig ? { reverseCharge: orig.rc, reverseRate: orig.rate, supplierVat: orig.vat } : {}), businessId: ctx.business.id, createdById: ctx.user.id });
     await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "expense.add", description: `Dépense ajoutée : ${d.supplier || d.category}` });
   }
   revalidatePath("/app/depenses");

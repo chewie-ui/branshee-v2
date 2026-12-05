@@ -146,6 +146,7 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
         <h2 id="exp-title" className="text-lg font-semibold">{copy ? t("Copie de la dépense") : row ? t("Modifier la dépense") : t("Nouvelle dépense")}</h2>
         {copy ? <p className="mt-1 text-sm text-muted">{t("Mêmes infos que l'originale : changez la date et ajoutez la nouvelle facture.")}</p> : null}
         {row && !copy ? <input type="hidden" name="id" value={row.id} /> : null}
+        {row && copy ? <input type="hidden" name="copyOf" value={row.id} /> : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" defaultValue={copy ? today : row?.date ?? today} required /></Field>
           <Field label={t("Montant payé (TVAC)")} htmlFor="ex-amount"><Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" required /></Field>
