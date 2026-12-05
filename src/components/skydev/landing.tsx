@@ -8,6 +8,7 @@ import { SHOWN_APPS, CATEGORY_LABEL, appById, type AppCategory, type AppId } fro
 import { storeHref } from "@/lib/app-store";
 import { AppIcon } from "@/components/apps/app-icon";
 import { sendContact, type ContactState } from "@/server/actions/contact";
+import { Faq } from "@/components/site/faq";
 
 type Icon = typeof Globe;
 
@@ -60,6 +61,40 @@ const WORK = [
   { url: "https://branshee.com", name: "Branshee", what: "Le moteur de l'app RDV" },
 ];
 
+const JOBS = [
+  { href: "/logiciel/kine", label: "Kiné et santé" },
+  { href: "/logiciel/coiffure-beaute", label: "Coiffure et beauté" },
+  { href: "/logiciel/restaurant", label: "Restaurant" },
+  { href: "/logiciel/commerce", label: "Commerce" },
+  { href: "/logiciel/garage", label: "Garage" },
+  { href: "/peppol", label: "Indépendant : factures Peppol" },
+  { href: "/apps", label: "Autre métier" },
+];
+
+// Les 4 choses que Skydev fait, en mots simples.
+const DOES: { icon: Icon; title: string; text: string; href: string; more: string }[] = [
+  { icon: CalendarDays, title: "Vos clients réservent seuls", text: "Une page de réservation 24 h/24, des rappels WhatsApp ou email la veille, et un acompte si vous voulez éviter les absents.", href: "/apps/rendez-vous", more: "Les rendez-vous" },
+  { icon: FileText, title: "Factures, Peppol et TVA", text: "Devis et factures conformes, envoyés par Peppol. Vos tickets sont lus par l'IA et votre TVA se prépare toute seule.", href: "/peppol", more: "Factures et Peppol" },
+  { icon: Globe, title: "On vous trouve sur Google", text: "Un site web rapide et votre page dans l'annuaire Skydev, avec vos prestations, vos prix et vos avis Google.", href: "/apps/site-web", more: "Le site web" },
+  { icon: UsersRound, title: "Votre équipe s'organise", text: "Planning, congés, pointage et tâches. Chaque employé ne voit que ce que vous lui autorisez.", href: "/apps/planning", more: "L'équipe" },
+];
+
+const STEPS = [
+  { title: "Créez votre compte", text: "Votre nom, votre email et un mot de passe. 2 minutes, sans carte bancaire." },
+  { title: "Dites ce qu'il vous faut", text: "Votre métier, votre ville et vos besoins : Skydev met les bonnes apps sur votre accueil. Vous ajoutez vos prestations ou votre première facture." },
+  { title: "C'est en route", text: "Partagez votre lien de réservation, envoyez vos factures. L'Assistance répond à vos questions, 7 jours sur 7." },
+];
+
+const FAQ = [
+  { q: "C'est quoi Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, site web, caisse, planning de l'équipe… Vous activez seulement ce qui vous sert." },
+  { q: "Combien ça coûte vraiment ?", a: "29 € par mois TVAC pour vous, avec toutes les apps incluses (hors options comme le téléphone IA). Le premier mois est offert, sans carte bancaire. Chaque personne de l'équipe en plus coûte entre 25 € et 15 € par mois, de moins en moins cher à chaque ajout." },
+  { q: "Je suis indépendant seul, c'est pour moi ?", a: "Oui. Skydev est pensé autant pour l'indépendant seul que pour une équipe. Seul, vous utiliserez surtout les rendez-vous, les factures Peppol et la compta : les apps dont vous n'avez pas besoin restent cachées." },
+  { q: "Est-ce que ça remplace mon comptable ?", a: "Skydev prépare votre comptabilité : factures conformes, dépenses lues et vérifiées, déclaration TVA grille par grille, listing clients. Quand il y a un doute, il vous pose la question au lieu de deviner. Vous pouvez aussi donner un accès à votre comptable." },
+  { q: "Et si j'arrête ?", a: "Vous résiliez en un clic, sans frais. Rien n'est supprimé : vos données restent consultables si vous revenez." },
+  { q: "Où sont mes données ? Et celles de mes patients ?", a: "Sur des serveurs en Europe, chez OVH. Les notes et documents de vos clients sont chiffrés, chaque employé ne voit que ce que vous lui autorisez, et l'équipe Skydev n'entre dans votre espace qu'avec votre accord." },
+  { q: "Qui est derrière Skydev ?", a: "Une entreprise belge basée à Wavre (Brabant wallon). Vous pouvez nous appeler au 0477 44 39 88 ou écrire à info@skydev.be : un humain vous répond." },
+];
+
 const IDEAS = ["Espace client", "Suivi de chantier", "App mobile", "Automatisation"];
 
 export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
@@ -88,29 +123,91 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
       <section className="hero">
         <div className="wrap">
           <div className="hero-txt">
-            <span className="pill"><b>{CATALOG.length} apps</b>Un seul abonnement, tout est relié</span>
-            <h1>Tout le logiciel de <span className="a">votre entreprise.</span></h1>
-            <p className="lead lead-tight">Rendez-vous, factures, site web, caisse, boutique, stock, planning, fidélité, tâches… {CATALOG.length} apps qui partagent vos clients et votre agenda. Et ce qui manque, on le construit sur mesure.</p>
+            <span className="pill"><b>1 mois offert</b>Sans carte bancaire, sans engagement</span>
+            <h1>Rendez-vous, factures et site web. <span className="a">Au même endroit.</span></h1>
+            <p className="lead lead-tight">Le logiciel simple pour les indépendants et les petites entreprises en Belgique. Vos clients réservent en ligne, vos factures partent par Peppol et votre TVA se prépare toute seule. <b>29 € par mois, tout compris.</b></p>
           </div>
 
           {signedIn ? (
             <div className="hero-cta">
               <Link className="btn btn-primary btn-lg" href="/app">Ouvrir mon espace<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
               <Link className="btn btn-ghost btn-lg" href="/apps">Découvrir toutes les apps</Link>
-              <p className="hero-note">Il vous manque une fonction ? <Link href="/app/sur-mesure" className="hero-find">Demandez-la, on la construit</Link>.</p>
             </div>
           ) : (
             <div className="hero-cta">
-              <Link className="btn btn-primary btn-lg" href="/inscription">Tester gratuitement maintenant<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
+              <Link className="btn btn-primary btn-lg" href="/inscription">Essayer gratuitement 1 mois<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- route qui ouvre une session : vraie navigation */}
               <a className="btn btn-ghost btn-lg" href="/demo"><Eye className="ico ico-sm" aria-hidden="true" />Voir la démo, sans inscription</a>
-              <p className="hero-note"><b>1 mois offert</b>, sans carte bancaire et sans engagement.</p>
-              <p className="hero-note">La démo s&apos;ouvre tout de suite : un cabinet fictif rien que pour vous, avec ses rendez-vous, factures, clients et stock. Essayez tout, rien n&apos;est conservé.</p>
-              <p className="hero-note">Vous cherchez un professionnel ? <Link href="/annuaire" className="hero-find">Trouvez-le dans l&apos;annuaire</Link>.</p>
+              <ul className="hero-checks">
+                {["Prêt en 10 minutes", "Sans carte bancaire", "Résiliable en un clic", "Une équipe à Wavre qui répond"].map((c) => <li key={c}><Check className="ico ico-xs" aria-hidden="true" />{c}</li>)}
+              </ul>
             </div>
           )}
 
-          <div className="builder">
+          <div className="jobs" aria-label="Pour quel métier ?">
+            <span className="jobs-l">Pour qui ?</span>
+            {JOBS.map((j) => <Link key={j.href} className="job" href={j.href}>{j.label}</Link>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="en-clair">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">En clair</span><h2>Ce que Skydev fait pour vous.</h2><p>Vous activez seulement ce dont vous avez besoin. Le reste reste caché.</p></div>
+          <div className="linked">
+            {DOES.map((l) => (
+              <Link key={l.title} className="lk lk-a" href={l.href}>
+                <span className="app-ic"><l.icon className="ico" aria-hidden="true" /></span>
+                <h3>{l.title}</h3>
+                <p>{l.text}</p>
+                <span className="lk-more">{l.more}<ArrowRight className="ico ico-xs" aria-hidden="true" /></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="comment">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">Comment ça marche</span><h2>Prêt en 3 étapes.</h2></div>
+          <ol className="steps">
+            {STEPS.map((st, i) => (
+              <li key={st.title} className="lk"><span className="step-n">{i + 1}</span><h3>{st.title}</h3><p>{st.text}</p></li>
+            ))}
+          </ol>
+          {signedIn ? null : <div className="find-cta"><Link className="btn btn-primary btn-lg" href="/inscription">Créer mon compte gratuit<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link></div>}
+        </div>
+      </section>
+
+      <section className="block" id="tarifs">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">Tarifs</span><h2>Un abonnement, toutes les apps.</h2><p>Pas un abonnement par app : vous payez par personne de l&apos;équipe, et vous utilisez tout ce qui est inclus. Plus l&apos;équipe grandit, moins chaque personne coûte.</p></div>
+          <div className="prices">
+            <div className="price hl"><span className="lbl">Toutes les apps <em className="promo">1er mois offert</em></span>
+              <b><s aria-hidden="true">29 €</s> 0 €<span className="sr-only"> le premier mois, puis 29 € par mois</span></b>
+              <small>le 1er mois, puis 29 € par mois TVAC · pour vous, le 1er utilisateur</small>
+              <ul className="pl"><li>Les {CATALOG.length - 2} apps incluses (hors options)</li><li>Les nouvelles apps incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
+              <Link className="btn btn-primary" href={signedIn ? "/app/reglages/abonnement" : "/inscription"}>{signedIn ? "Mon abonnement" : "Essayer gratuitement"}</Link></div>
+            <div className="price"><span className="lbl">Votre équipe</span><b>+25 €</b><small>pour la 2e personne, TVAC · puis le prix baisse à chaque ajout</small>
+              <ul className="pl"><li>3e personne : 22 €, 4e : 20 €</li><li>Puis 18 €, 16 €, et 15 € pour toutes les suivantes</li><li>Exemple : équipe de 3, 76 € par mois</li></ul>
+              <Link className="btn btn-ghost" href={signedIn ? "/app/equipe" : "/inscription"}>{signedIn ? "Mon équipe" : "Commencer"}</Link></div>
+            <div className="price"><span className="lbl">Sur mesure</span><b>Sur devis</b><small>prix fixe annoncé avant de commencer</small>
+              <ul className="pl"><li>Sites sur mesure, dès {SITE_FROM_EUR} €</li><li>Apps web et mobiles, logiciels, CRM</li><li>Automatisations et outils IA</li></ul>
+              <Link className="btn btn-ghost" href="/sur-mesure">Voir le sur mesure</Link></div>
+          </div>
+          <div className="addons">
+            <span className="lbl">Options</span>
+            <span className="addon">Tél IA <small>forfait de minutes</small></span>
+            <span className="addon">Rappels WhatsApp <small>packs de crédits</small></span>
+            <span className="addon">Votre nom de domaine</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="block" id="composer">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">Essayez</span><h2>Choisissez vos apps, voyez votre espace.</h2><p>Cliquez sur les apps qui vous intéressent : votre espace se compose sous vos yeux.</p></div>
+          <div className="builder builder-solo">
             <ul className="picker" aria-label="Choisissez vos apps">
               {PICK.map((a) => (
                 <li key={a.key}>
@@ -152,7 +249,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
             </div>
 
             <div className="builder-cta">
-              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- route qui ouvre une session : vraie navigation */}
+              { }
               {signedIn ? (
                 <>
                   <Link className="btn btn-primary" href="/app/apps">Activer ces apps <ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
@@ -279,6 +376,13 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
         </div>
       </section>
 
+      <section className="block" id="faq">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">Questions</span><h2>Les questions qu&apos;on nous pose.</h2></div>
+          <div className="faq-w"><Faq items={FAQ} /></div>
+        </div>
+      </section>
+
       <section className="block" id="sur-mesure">
         <div className="wrap">
           <div className="custom">
@@ -317,31 +421,6 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
                 <ArrowUpRight className="ico" aria-hidden="true" />
               </a>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="block" id="tarifs">
-        <div className="wrap">
-          <div className="head"><span className="eyebrow">Tarifs</span><h2>Un abonnement, toutes les apps.</h2><p>Pas un abonnement par app : vous payez par personne de l&apos;équipe, et vous utilisez tout ce qui est inclus. Plus l&apos;équipe grandit, moins chaque personne coûte.</p></div>
-          <div className="prices">
-            <div className="price hl"><span className="lbl">Toutes les apps <em className="promo">1er mois offert</em></span>
-              <b><s aria-hidden="true">29 €</s> 0 €<span className="sr-only"> le premier mois, puis 29 € par mois</span></b>
-              <small>le 1er mois, puis 29 € par mois TVAC · pour vous, le 1er utilisateur</small>
-              <ul className="pl"><li>Les {CATALOG.length - 2} apps incluses (hors options)</li><li>Les nouvelles apps incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
-              <Link className="btn btn-primary" href={signedIn ? "/app/reglages/abonnement" : "/inscription"}>{signedIn ? "Mon abonnement" : "Essayer gratuitement"}</Link></div>
-            <div className="price"><span className="lbl">Votre équipe</span><b>dès 15 €</b><small>par personne ajoutée, TVAC · le prix baisse à chaque ajout</small>
-              <ul className="pl"><li>2e personne : 25 €, 3e : 22 €, 4e : 20 €</li><li>Puis 18 €, 16 €, et 15 € pour toutes les suivantes</li><li>Exemple : équipe de 3, 76 € par mois</li></ul>
-              <Link className="btn btn-ghost" href={signedIn ? "/app/equipe" : "/inscription"}>{signedIn ? "Mon équipe" : "Commencer"}</Link></div>
-            <div className="price"><span className="lbl">Sur mesure</span><b>Sur devis</b><small>prix fixe annoncé avant de commencer</small>
-              <ul className="pl"><li>Sites sur mesure, dès {SITE_FROM_EUR} €</li><li>Apps web et mobiles, logiciels, CRM</li><li>Automatisations et outils IA</li></ul>
-              <Link className="btn btn-ghost" href="/sur-mesure">Voir le sur mesure</Link></div>
-          </div>
-          <div className="addons">
-            <span className="lbl">Options</span>
-            <span className="addon">Tél IA <small>forfait de minutes</small></span>
-            <span className="addon">Rappels WhatsApp <small>packs de crédits</small></span>
-            <span className="addon">Votre nom de domaine</span>
           </div>
         </div>
       </section>

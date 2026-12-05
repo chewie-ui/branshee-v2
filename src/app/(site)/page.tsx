@@ -28,9 +28,9 @@ const BRANSHEE_META: Metadata = {
 };
 
 const SKYDEV_META: Metadata = {
-  title: { absolute: "Skydev — Toutes les apps de votre entreprise : RDV, factures, caisse, site · Wavre" },
-  description: "Rendez-vous en ligne, devis et factures, site web, caisse, boutique, stock, planning, congés, fidélité, tâches… Plus de 25 apps reliées pour un seul abonnement, et le reste sur mesure. Basé à Wavre.",
-  openGraph: { siteName: "Skydev", title: "Skydev — Tout le logiciel de votre entreprise" },
+  title: { absolute: "Skydev — Rendez-vous en ligne, factures Peppol et site web pour indépendants en Belgique" },
+  description: "Le logiciel simple pour indépendants et petites entreprises : vos clients réservent en ligne, vos factures partent par Peppol, votre TVA se prépare seule. 29 €/mois tout compris, 1 mois offert sans carte. Basé à Wavre.",
+  openGraph: { siteName: "Skydev", title: "Skydev — Rendez-vous, factures et site web, au même endroit" },
 };
 
 const SKYDEV_META_EN: Metadata = {

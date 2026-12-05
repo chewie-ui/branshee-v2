@@ -312,3 +312,20 @@
 .sky .lang-menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sky .lang-menu a[aria-current] { font-weight: 600; background: var(--surface-muted); }
 @media (max-width: 420px) { .sky .lang-code { display: none; } }
+/* Accueil : repères simples */
+.sky .hero-checks { flex-basis: 100%; list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; font-size: 14px; color: var(--text-muted); }
+.sky .hero-checks li { display: inline-flex; align-items: center; gap: 6px; }
+.sky .hero-checks .ico { color: var(--success, #15803d); }
+.sky .lead b { color: var(--text); font-weight: 600; }
+.sky .jobs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 860px; margin: 40px auto 0; padding-bottom: 8px; }
+.sky .jobs-l { font-size: 14px; font-weight: 600; color: var(--text-muted); margin-right: 4px; }
+.sky .job { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 15px; font-weight: 500; color: var(--text); text-decoration: none; transition: border-color .15s, background .15s; }
+.sky .job:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-soft-fg); }
+.sky .lk-a { display: flex; flex-direction: column; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.sky .lk-a:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.sky .lk-more { margin-top: auto; padding-top: 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.sky .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 768px) { .sky .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sky .step-n { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; }
+.sky .builder-solo { margin-top: 0; }
+.sky .faq-w { max-width: 760px; }
