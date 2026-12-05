@@ -61,20 +61,47 @@ export function PeppolSettings({ conn, canManage, enterpriseNumber }: { conn: Co
           </>
         ) : (
           <>
-            <ol className="list-decimal space-y-2 pl-5">
-              <li>
-                Créez un compte gratuit chez Peppyrus, le point d&apos;accès Peppol utilisé par Skydev :{" "}
-                <a href="https://customer.peppyrus.be" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover">
-                  customer.peppyrus.be <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              </li>
-              <li>Enregistrez votre entreprise sur Peppol{enterpriseNumber ? <> avec le n° d&apos;entreprise <b className="tabular-nums">{enterpriseNumber}</b></> : null} et validez votre identité quand Peppyrus le demande.</li>
-              <li>Déjà inscrit sur Peppol chez un autre logiciel (Accountable, Billit…) ? Retirez d&apos;abord l&apos;inscription là-bas : une entreprise ne peut recevoir que chez un seul fournisseur.</li>
-              <li>Dans votre compte Peppyrus, créez une clé API et collez-la ci-dessous.</li>
+            <p>Peppol se relie une seule fois, en 3 étapes, sur le site gratuit de Peppyrus. Comptez 10 minutes, plus le temps que Peppyrus vérifie votre entreprise (souvent un jour).</p>
+            <ol className="space-y-3">
+              {[
+                {
+                  title: "Créez votre compte Peppyrus",
+                  body: (
+                    <>
+                      Allez sur{" "}
+                      <a href="https://customer.peppyrus.be" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover">customer.peppyrus.be <ExternalLink className="size-3.5" aria-hidden="true" /></a>
+                      , créez un compte gratuit et remplissez les infos de votre entreprise : nom, adresse et numéro de TVA. Vous pouvez mettre le site en français en bas de la page (FR).
+                    </>
+                  ),
+                },
+                {
+                  title: "Inscrivez votre entreprise sur Peppol",
+                  body: (
+                    <>
+                      Dans le menu du haut, cliquez sur <b>Identification Peppol</b>, puis sur <b>Créer un nouveau participant</b>. Choisissez votre numéro d&apos;entreprise{enterpriseNumber ? <> (<b className="tabular-nums">0208:{enterpriseNumber}</b>)</> : null}. Peppyrus vérifie votre identité, puis affiche <b>Recevoir documents</b> et <b>Envoyer les documents</b> en vert. Si Peppyrus propose aussi de créer le participant avec votre numéro de TVA (9925:BE…), acceptez : vos fournisseurs vous trouveront plus facilement.
+                    </>
+                  ),
+                },
+                {
+                  title: "Copiez votre clé et collez-la ici",
+                  body: (
+                    <>
+                      Dans le menu du haut, cliquez sur <b>Organisation</b>, puis à gauche sur <b>API</b>. Cliquez sur le bouton bleu <b>Générer une nouvelle clé API</b>. La clé apparaît sous <b>Les clés API actives</b> : cliquez sur l&apos;icône de copie (les deux petits carrés) à côté, puis collez-la dans le champ ci-dessous.
+                    </>
+                  ),
+                },
+              ].map((x, i) => (
+                <li key={x.title} className="flex gap-3 rounded-lg border border-border p-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground" aria-hidden="true">{i + 1}</span>
+                  <div><p className="font-medium">{x.title}</p><p className="mt-0.5 text-muted">{x.body}</p></div>
+                </li>
+              ))}
             </ol>
+            <p className="text-muted">Déjà inscrit sur Peppol chez un autre logiciel (Accountable, Billit…) ? Retirez d&apos;abord l&apos;inscription là-bas : une entreprise ne peut recevoir ses factures Peppol que chez un seul fournisseur.</p>
             {!enterpriseNumber ? <p className="text-warning">Ajoutez d&apos;abord votre n° d&apos;entreprise (BCE) dans les informations de facturation, plus haut.</p> : null}
             {canManage ? <KeyForm value={key} onChange={setKey} pending={pending} onSubmit={() => run(() => connectPeppolAction(key))} label="Relier Peppol" disabled={!enterpriseNumber} /> : <p className="text-muted">Seul un responsable peut relier Peppol.</p>}
             <p className="text-xs text-muted">La clé est chiffrée et ne s&apos;affiche plus jamais. Vous pouvez délier Peppol à tout moment.</p>
+            <p className="text-sm">Vous bloquez sur une étape ?{" "}<button type="button" className="font-medium text-accent hover:underline" onClick={() => window.dispatchEvent(new Event("sky-assistance"))}>Demandez à l&apos;Assistance</button> : elle vous guide, et si besoin quelqu&apos;un de l&apos;équipe le fait avec vous.</p>
           </>
         )}
         {msg ? <p className={msg.tone === "success" ? "text-success" : msg.tone === "warning" ? "text-warning" : "text-danger"} role={msg.tone === "danger" ? "alert" : "status"}>{msg.text}</p> : null}
