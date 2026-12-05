@@ -28,6 +28,8 @@ export const prospectPages = pgTable(
     lastViewAt: timestamp("last_view_at", { withTimezone: true }),
     ctaClicks: integer("cta_clicks").notNull().default(0),
     firstCtaAt: timestamp("first_cta_at", { withTimezone: true }),
+    demoOpens: integer("demo_opens").notNull().default(0),
+    firstDemoAt: timestamp("first_demo_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...timestamps,
   },

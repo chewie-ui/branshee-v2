@@ -19,6 +19,10 @@ export async function recordProspectCta(id: string) {
   await db.update(prospectPages).set({ ctaClicks: sql`${prospectPages.ctaClicks} + 1`, firstCtaAt: sql`coalesce(${prospectPages.firstCtaAt}, now())` }).where(eq(prospectPages.id, id));
 }
 
+export async function recordProspectDemo(id: string) {
+  await db.update(prospectPages).set({ demoOpens: sql`${prospectPages.demoOpens} + 1`, firstDemoAt: sql`coalesce(${prospectPages.firstDemoAt}, now())` }).where(eq(prospectPages.id, id));
+}
+
 export async function listProspectPages(archived = false) {
   return db.select().from(prospectPages).where(archived ? sql`${prospectPages.archivedAt} is not null` : isNull(prospectPages.archivedAt)).orderBy(desc(prospectPages.createdAt)).limit(300);
 }

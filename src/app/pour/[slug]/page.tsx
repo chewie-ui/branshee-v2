@@ -48,8 +48,9 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             <p className="mt-4 text-lg leading-relaxed text-muted">Vos clients pourraient {what}, depuis leur téléphone, sans vous appeler. Je l&apos;ai préparée avec votre nom{p.items.length ? (booking ? " et vos prestations" : " et votre carte") : ""}.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href={cta} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px">Essayer gratuitement 1 mois</a>
-              <p className="text-sm text-muted">Sans carte bancaire. Si ça ne vous plaît pas, vous arrêtez, c&apos;est tout.</p>
+              <a href={`/pour/${p.slug}/demo`} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface px-6 text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Voir votre espace, sans inscription</a>
             </div>
+            <p className="mt-3 text-sm text-muted">L&apos;espace s&apos;ouvre tout de suite, à votre nom, avec {booking ? "vos prestations et un agenda déjà rempli" : "des exemples"} : cliquez partout, rien n&apos;est enregistré. L&apos;essai, lui, est gratuit un mois, sans carte bancaire.</p>
           </div>
 
           {/* Aperçu de LEUR page, dans un téléphone */}

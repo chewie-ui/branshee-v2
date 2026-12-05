@@ -36,3 +36,17 @@ test("Messages : honnêtes sur l'offre", () => {
   assert.match(m.sms, /https:\/\/skydev\.be\/pour\/chez-maddy-a1b2/);
   assert.match(m.sms, /commander/);
 });
+
+test("Démo personnalisée : durées et prix lus depuis la proposition", async () => {
+  const { parseDurationMin, parsePriceCents } = await import("./prospect-pages");
+  assert.equal(parseDurationMin("50 min"), 50);
+  assert.equal(parseDurationMin("1 h"), 60);
+  assert.equal(parseDurationMin("1 h 30"), 90);
+  assert.equal(parseDurationMin("1h30"), 90);
+  assert.equal(parseDurationMin(""), null);
+  assert.equal(parsePriceCents("70 €"), 7000);
+  assert.equal(parsePriceCents("4,00 €"), 400);
+  assert.equal(parsePriceCents("8,5 €"), 850);
+  assert.equal(parsePriceCents("Gratuit"), 0);
+  assert.equal(parsePriceCents(""), null);
+});

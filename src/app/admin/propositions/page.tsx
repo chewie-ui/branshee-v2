@@ -46,7 +46,7 @@ export default async function AdminProspectPages({ searchParams }: { searchParam
             <ul className="divide-y divide-border">
               {pages.map((p) => {
                 const url = `${base}/pour/${p.slug}`;
-                const status = p.ctaClicks ? { tone: "success" as const, text: `A cliqué sur l'essai (${when(p.firstCtaAt)})` } : p.views ? { tone: "warning" as const, text: `Ouverte ${p.views} fois · dernière le ${when(p.lastViewAt)}` } : { tone: "neutral" as const, text: "Pas encore ouverte" };
+                const status = p.ctaClicks ? { tone: "success" as const, text: `A cliqué sur l'essai (${when(p.firstCtaAt)})` } : p.demoOpens ? { tone: "success" as const, text: `A ouvert sa démo ${p.demoOpens} fois (première le ${when(p.firstDemoAt)})` } : p.views ? { tone: "warning" as const, text: `Ouverte ${p.views} fois · dernière le ${when(p.lastViewAt)}` } : { tone: "neutral" as const, text: "Pas encore ouverte" };
                 return (
                   <li key={p.id} className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="min-w-0">

@@ -29,6 +29,7 @@ export type Kind = keyof typeof KINDS;
 export const PRESETS: Record<string, { label: string; kind: Kind; features: FeatureKey[]; accent: string; items: { name: string; detail?: string; price?: string }[] }> = {
   coiffure: { label: "Coiffeur / barbier", kind: "rdv", accent: "#7c3aed", features: ["rdv", "rappels", "fidelite", "avis", "caisse", "site"], items: [{ name: "Coupe femme", detail: "45 min", price: "35 €" }, { name: "Coupe homme", detail: "30 min", price: "22 €" }, { name: "Couleur", detail: "1 h 30", price: "60 €" }] },
   beaute: { label: "Esthétique / ongles", kind: "rdv", accent: "#db2777", features: ["rdv", "rappels", "fidelite", "avis", "boutique", "site"], items: [{ name: "Soin du visage", detail: "1 h", price: "55 €" }, { name: "Pose de vernis semi-permanent", detail: "45 min", price: "30 €" }, { name: "Épilation jambes", detail: "30 min", price: "25 €" }] },
+  psy: { label: "Psy / thérapeute", kind: "rdv", accent: "#6d5bd0", features: ["rdv", "rappels", "factures", "site"], items: [{ name: "Consultation individuelle", detail: "50 min", price: "70 €" }, { name: "Première séance", detail: "1 h" }, { name: "Séance en ligne", detail: "50 min" }] },
   sante: { label: "Kiné / ostéo / santé", kind: "rdv", accent: "#0d9488", features: ["rdv", "rappels", "factures", "avis", "site"], items: [{ name: "Séance", detail: "30 min" }, { name: "Première consultation", detail: "45 min" }] },
   coach: { label: "Coach / bien-être", kind: "rdv", accent: "#ea580c", features: ["rdv", "rappels", "boutique", "fidelite", "avis", "site"], items: [{ name: "Séance individuelle", detail: "1 h", price: "45 €" }, { name: "Carte 10 séances", price: "400 €" }] },
   friterie: { label: "Friterie / snack", kind: "boutique", accent: "#ca8a04", features: ["boutique", "qr", "caisse", "fidelite", "avis", "site"], items: [{ name: "Grande frite", price: "4,00 €" }, { name: "Fricadelle", price: "2,80 €" }, { name: "Mitraillette", price: "8,50 €" }] },
@@ -81,4 +82,22 @@ export function prospectMessages(p: { businessName: string; contactName?: string
     email: `${hello}\n\nJ'ai préparé une page pour ${p.businessName} qui montre comment ${what}, avec votre nom et vos prestations :\n${url}\n\nVous pouvez l'essayer gratuitement pendant un mois, sans carte bancaire. Si ça ne vous plaît pas, vous arrêtez simplement, sans rien payer. Et je vous aide à tout installer.\n\nBonne journée,\n${sender}\nSkydev`,
     sms: `${hello} je suis ${sender} de Skydev. J'ai préparé une page pour ${p.businessName} pour que ${what} : ${url}\nUn mois d'essai gratuit, sans carte : si ça ne vous plaît pas, vous arrêtez simplement.`,
   };
+}
+
+/** « 45 min », « 1 h », « 1 h 30 », « 1h30 » → minutes ; null si aucune durée lisible. */
+export function parseDurationMin(detail: string | null | undefined): number | null {
+  const s = String(detail ?? "").toLowerCase().replace(/\s+/g, " ");
+  const h = s.match(/(\d+)\s*h(?:eures?)?\s*(\d{1,2})?/);
+  if (h) return Number(h[1]) * 60 + Number(h[2] ?? 0) || null;
+  const m = s.match(/(\d+)\s*min/);
+  return m ? Number(m[1]) || null : null;
+}
+
+/** « 70 € », « 4,00 € », « 12.5€ » → centimes ; « Gratuit » → 0 ; null si aucun prix. */
+export function parsePriceCents(price: string | null | undefined): number | null {
+  const s = String(price ?? "").trim().toLowerCase();
+  if (!s) return null;
+  if (/gratuit|offert/.test(s)) return 0;
+  const m = s.replace(/\s/g, "").match(/(\d+)(?:[.,](\d{1,2}))?/);
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
 }
