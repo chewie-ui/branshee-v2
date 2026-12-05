@@ -27,6 +27,7 @@ export const getPublicBusiness = cache(async (slug: string) => {
       businessType: businesses.businessType,
       description: businesses.description,
       photoUrl: businesses.photoUrl,
+      isDemo: businesses.isDemo,
       email: businesses.email,
       phone: businesses.phone,
       website: businesses.website,

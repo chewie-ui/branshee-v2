@@ -1,6 +1,6 @@
 import { appPagePath } from "@/lib/brand";
 import { currentBrand, publicPagePath } from "@/server/brand";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { memberFromSlug, memberSlug } from "@/lib/team-booking";
 import { contactSettingsById } from "@/server/contact-settings";
 import type { Metadata } from "next";
@@ -14,6 +14,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { hasProSubdomain } from "@/server/plan";
 import type { ReactNode } from "react";
 import { Directions } from "@/components/public/directions";
+import { PreviewBar } from "@/components/public/preview-bar";
 import { Clock, Facebook, Globe, Instagram, Languages, Linkedin, Mail, MapPin, MessageCircle, Phone, Star, Video, Youtube } from "lucide-react";
 import { format } from "date-fns";
 import { BookingFlow, type BookingResume } from "@/components/booking/booking-flow";
@@ -198,6 +199,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       className="group min-h-dvh bg-cover bg-fixed bg-center text-text"
       style={{ ...(vars as React.CSSProperties), background: undefined, backgroundColor: "var(--background)", backgroundImage: theme.pageBgImage ? `url("${theme.pageBgImage}")` : undefined, fontFamily: "var(--font-sans)" }}
     >
+      {b.isDemo && !embedded ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} /> : null}
       {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
       {!embedded ? (
         <script

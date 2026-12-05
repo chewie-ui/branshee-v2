@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BellRing, Boxes, CalendarCheck, Check, FileText, Gift, Globe, Mail, QrCode, Receipt, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
+import { BellRing, Eye, Boxes, CalendarCheck, Check, FileText, Gift, Globe, Mail, QrCode, Receipt, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
 import { FEATURES, initials, onAccent, type FeatureKey } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { getSessionUser } from "@/server/auth/session";
@@ -30,6 +30,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
   const what = p.kind === "boutique" ? "commander chez vous en ligne" : p.kind === "both" ? "réserver et commander chez vous en ligne" : "réserver chez vous en ligne, 24 h/24";
   const features = (p.features as FeatureKey[]).filter((f) => f in FEATURES);
   const cta = `/pour/${p.slug}/essai`;
+  const pageUrl = `/pour/${p.slug}/demo?vue=page`;
 
   return (
     <div className="min-h-dvh bg-background text-text">
@@ -47,15 +48,17 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{p.businessName}, voici à quoi pourrait ressembler votre page en ligne</h1>
             <p className="mt-4 text-lg leading-relaxed text-muted">Vos clients pourraient {what}, depuis leur téléphone, sans vous appeler. Je l&apos;ai préparée avec votre nom{p.items.length ? (booking ? " et vos prestations" : " et votre carte") : ""}.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a href={cta} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px">Essayer gratuitement 1 mois</a>
-              <a href={`/pour/${p.slug}/demo`} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface px-6 text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Voir votre espace, sans inscription</a>
+              <a href={pageUrl} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px"><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</a>
+              <a href={cta} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface px-6 text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Essayer gratuitement 1 mois</a>
             </div>
-            <p className="mt-3 text-sm text-muted">L&apos;espace s&apos;ouvre tout de suite, à votre nom, avec {booking ? "vos prestations et un agenda déjà rempli" : "des exemples"} : cliquez partout, rien n&apos;est enregistré. L&apos;essai, lui, est gratuit un mois, sans carte bancaire.</p>
+            <p className="mt-3 text-sm text-muted">{booking ? "Réservez comme le ferait un client : c'est un test, rien n'est enregistré chez vous." : "Commandez comme le ferait un client : c'est un test, rien n'est enregistré chez vous."} Un bouton vous ramène ici.</p>
+            <p className="mt-2 text-sm text-muted">Et de l&apos;autre côté ? <a href={`/pour/${p.slug}/demo`} className="font-medium text-accent hover:underline">Ouvrir votre espace de gestion</a>, à votre nom, {booking ? "avec un agenda déjà rempli" : "avec des exemples"}, sans inscription.</p>
           </div>
 
           {/* Aperçu de LEUR page, dans un téléphone */}
           <figure className="mx-auto w-[290px] shrink-0">
-            <div className="overflow-hidden rounded-[2.2rem] border-[10px] border-text bg-surface shadow-xl" aria-label={`Aperçu de la page de ${p.businessName}`} role="img">
+            <a href={pageUrl} aria-label={`Ouvrir l'aperçu de la page de ${p.businessName}`} className="block rounded-[2.2rem] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <div className="overflow-hidden rounded-[2.2rem] border-[10px] border-text bg-surface shadow-xl" aria-hidden="true">
               <div className="relative h-28" style={{ background: p.accent }}>
                 {p.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -87,6 +90,8 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
                 <span className="mt-3 flex h-10 items-center justify-center rounded-xl text-sm font-semibold" style={{ background: p.accent, color: ink }}>{booking ? "Choisir un créneau" : "Voir ma commande"}</span>
               </div>
             </div>
+            </a>
+            <a href={pageUrl} className="mx-auto mt-4 flex min-h-11 w-fit items-center gap-2 rounded-full bg-text px-5 text-sm font-semibold text-background transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Eye className="size-4" aria-hidden="true" />Ouvrir l&apos;aperçu</a>
             <figcaption className="mt-3 text-center text-xs text-muted">Aperçu. Votre vraie page aura sa propre adresse, à mettre sur Google, Instagram ou WhatsApp.</figcaption>
           </figure>
         </section>
