@@ -19,8 +19,8 @@ export function VatSinceForm({ initial, canManage }: { initial: string | null; c
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div>
-        <label htmlFor="vat-since" className="text-sm font-medium">Mois de début</label>
-        <Input id="vat-since" type="month" className="mt-1 w-48" value={v} onChange={(e) => { setErr(null); setV(e.target.value); }} disabled={!canManage} />
+        <label htmlFor="vat-since" className="mb-1.5 block text-sm font-medium">Mois de début</label>
+        <Input id="vat-since" type="month" className="w-48" value={v} onChange={(e) => { setErr(null); setV(e.target.value); }} disabled={!canManage} />
       </div>
       {canManage ? <Button onClick={save} disabled={!v} loading={pending}>Enregistrer</Button> : <p className="text-sm text-muted">Seul un responsable peut le modifier.</p>}
       {err ? <p className="w-full text-sm text-danger" role="alert">{err}</p> : null}

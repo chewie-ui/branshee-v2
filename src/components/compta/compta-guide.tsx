@@ -53,8 +53,8 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
         <p className="flex gap-2 rounded-lg bg-surface-muted p-3 text-sm text-muted"><CircleHelp className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{q.help}</span></p>
         {q.input === "month" ? (
           <div>
-            <label htmlFor={`q-${q.id}`} className="text-sm font-medium">Mois de début</label>
-            <Input id={`q-${q.id}`} type="month" className="mt-1 max-w-56" value={value ?? ""} max={`${new Date().getFullYear() + 1}-12`} onChange={(e) => { setErr(null); setAnswers({ ...answers, [q.id]: e.target.value || undefined }); }} disabled={!canManage} />
+            <label htmlFor={`q-${q.id}`} className="mb-1.5 block text-sm font-medium">Mois de début</label>
+            <Input id={`q-${q.id}`} type="month" className="max-w-56" value={value ?? ""} max={`${new Date().getFullYear() + 1}-12`} onChange={(e) => { setErr(null); setAnswers({ ...answers, [q.id]: e.target.value || undefined }); }} disabled={!canManage} />
           </div>
         ) : null}
         <div className="space-y-2">
