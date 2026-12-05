@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Minus, Pin, Plus, SlidersHorizontal, Wand2 } from "lucide-react";
+import { ArrowRight, Minus, Pin, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from "lucide-react";
 import type { VisibleApp } from "@/server/apps";
 import { AppIcon } from "@/components/apps/app-icon";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -148,17 +148,21 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
                 >
                 <span className="relative flex size-16 items-center justify-center rounded-2xl border border-border bg-surface text-accent shadow-sm transition-[transform,box-shadow,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-border-strong group-hover:shadow-md sm:size-20">
                   <AppIcon icon={app.icon} className="size-7 sm:size-8" />
+                  {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
                 </span>
                 <span className="text-sm font-medium text-text">{app.name}</span>
                 {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
+                {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
                 </div>
               ) : (
               <Link href={app.href} className="group flex flex-col items-center gap-2.5 rounded-2xl p-2 text-center outline-offset-4">
                 <span className="relative flex size-16 items-center justify-center rounded-2xl border border-border bg-surface text-accent shadow-sm transition-[transform,box-shadow,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-border-strong group-hover:shadow-md sm:size-20">
                   <AppIcon icon={app.icon} className="size-7 sm:size-8" />
+                  {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
                 </span>
                 <span className="text-sm font-medium text-text">{app.name}</span>
                 {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
+                {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
               </Link>
               )}
               {!removable && app.id !== "reglages" ? (
@@ -196,6 +200,13 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
         </li> : null}
       </ul>
 
+      {canEdit && pinned.some((a) => a.hiddenFor?.length) ? (
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
+          <span className="flex size-5 items-center justify-center rounded-full bg-warning text-surface" aria-hidden="true"><ShieldCheck className="size-3" /></span>
+          {t("« Admin » : vous seul la voyez. « Accès limité » : certains grades ne la voient pas.")}{" "}
+          <Link href="/app/equipe/grades" className="font-medium text-accent hover:underline">{t("Gérer les grades")}</Link>
+        </p>
+      ) : null}
       {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
       {canEdit ? (
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
@@ -222,5 +233,16 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
       {footer}
 
     </div>
+  );
+}
+
+/** Petit bouclier sur l'icône : app que tous les grades ne voient pas (visible par le responsable uniquement). */
+function LockBadge({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
+  const label = app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") });
+  return (
+    <span title={label} className="absolute -top-2 -left-2 flex size-7 items-center justify-center rounded-full border-2 border-background bg-warning text-surface shadow-sm">
+      <ShieldCheck className="size-4" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

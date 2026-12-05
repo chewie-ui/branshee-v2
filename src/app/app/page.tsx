@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { TodayPage } from "@/components/app/today";
 import { AppHome } from "@/components/apps/app-home";
 import AccessDeniedPage from "./acces-refuse/page";
-import { appsSetupDone, visibleApps } from "@/server/apps";
+import { appsSetupDone, markRestricted, visibleApps } from "@/server/apps";
 import { currentBrand } from "@/server/brand";
 import { getSessionUser } from "@/server/auth/session";
 import { requireContext } from "@/server/context";
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const [plan, mods, apps, facts, [ask]] = await Promise.all([
     effectivePlan(ctx.business.id),
     db.select({ key: businessModules.moduleKey }).from(businessModules).where(eq(businessModules.businessId, ctx.business.id)),
-    visibleApps(ctx),
+    visibleApps(ctx).then((a) => (canEdit ? markRestricted(ctx.business.id, a) : a)),
     showPage ? pageFacts(ctx.business.id) : null,
     db.select({ prefs: members.prefs, since: businesses.createdAt }).from(members).innerJoin(businesses, eq(businesses.id, members.businessId)).where(eq(members.id, ctx.member.id)),
   ]);
