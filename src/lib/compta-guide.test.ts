@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildGuide, isComplete, nextDeadlines, visibleQuestions } from "./compta-guide";
+import { buildGuide, isComplete, nextDeadlines, reminderStage, visibleQuestions } from "./compta-guide";
 
 test("Assujetti trimestriel : déclaration, listing, Peppol ; échéances au 25", () => {
   const g = buildGuide({ form: "personne_physique", activity: "principale", vatNumber: "oui", invoiceVat: "oui", periodicity: "trimestrielle", clients: "entreprises", foreign: "non" });
@@ -48,4 +48,12 @@ test("Questions conditionnelles et questionnaire complet", () => {
   assert.ok(visibleQuestions({ invoiceVat: "oui" }).some((q) => q.id === "periodicity"));
   assert.ok(!isComplete({ form: "personne_physique" }));
   assert.ok(isComplete({ form: "personne_physique", activity: "principale", vatNumber: "non", clients: "particuliers", foreign: "non" }));
+});
+
+test("Rappels : 7 jours avant, puis 2 jours avant, jamais après", () => {
+  assert.equal(reminderStage("2027-01-10", "2027-01-25"), null);
+  assert.equal(reminderStage("2027-01-18", "2027-01-25"), "j7");
+  assert.equal(reminderStage("2027-01-23", "2027-01-25"), "j2");
+  assert.equal(reminderStage("2027-01-25", "2027-01-25"), "j2");
+  assert.equal(reminderStage("2027-01-26", "2027-01-25"), null);
 });

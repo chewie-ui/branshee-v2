@@ -49,6 +49,8 @@ const schema = z.object({
   category: z.string().max(80),
   description: z.string().max(300).default(""),
   notDuplicate: z.boolean().default(false),
+  reverseCharge: z.enum(["eu", "non_eu", "none", ""]).default(""),
+  reverseRate: z.coerce.number().default(21),
   lines: z.array(z.object({ rate: z.coerce.number(), base: cents, vat: cents })).min(1).max(8),
 });
 

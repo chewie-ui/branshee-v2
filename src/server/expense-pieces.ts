@@ -3,7 +3,7 @@ import { and, desc, eq, ilike, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, expenses } from "@/db/schema";
 import { checkPiece, normVat, pieceTotals, readingDiff, readPurchaseUbl, sameReading, type Issue, type PieceRead, type VatLine } from "@/lib/expense-check";
-import { isExpenseCategory } from "@/lib/expenses";
+import { isEuForeignVat, isExpenseCategory } from "@/lib/expenses";
 import { todayIn } from "@/lib/planning";
 import { readPiece } from "@/server/expense-ai";
 import { savePrivateFile } from "@/server/storage";
@@ -38,6 +38,14 @@ export async function duplicateOf(businessId: string, r: { supplier: string | nu
     .limit(1);
   return d ?? null;
 }
+
+/** Facture sans aucune TVA d'un fournisseur étranger : autoliquidation possible → toujours une question. */
+const foreignNoVat = (r: { supplierVat: string | null; lines: VatLine[]; total: number | null }) => {
+  const v = normVat(r.supplierVat);
+  const noVat = r.lines.length ? r.lines.every((l) => l.vat === 0) : true;
+  return noVat && (r.total ?? 0) !== 0 && !!v && !v.startsWith("BE");
+};
+const RC_ISSUE: Issue = { field: "reverseCharge", message: "Facture étrangère sans TVA : s'il s'agit d'un service (pub, logiciel, hébergement…), la TVA belge se déclare en autoliquidation. Choisissez ci-dessous." };
 
 const dupIssue = (d: { date: string; supplier: string | null; amount: number }): Issue => ({ field: "duplicate", message: `Cette pièce semble déjà enregistrée (${d.supplier ?? "fournisseur"}, ${d.date.split("-").reverse().join("/")}, ${(d.amount / 100).toFixed(2).replace(".", ",")} €). Si ce n'est pas un doublon, cochez « Ce n'est pas un doublon ».` });
 
@@ -85,6 +93,7 @@ export async function pieceFromScan(ctx: { businessId: string; timezone: string;
   const issues = checkPiece(a, today);
   if (!sameReading(a, b)) issues.push(...readingDiff(a, b).filter((d) => !issues.some((i) => i.field === d.field)));
   if (!category) issues.push({ field: "category", message: a.category && b.category && a.category !== b.category ? `Catégorie : « ${a.category} » ou « ${b.category} » ?` : "Quelle catégorie ?" });
+  if (foreignNoVat(a)) issues.push(RC_ISSUE);
   const t = pieceTotals(a.lines);
   const dup = await duplicateOf(ctx.businessId, { ...a, amount: a.lines.length ? t.amount : (a.total ?? 0) });
   if (dup) issues.push(dupIssue(dup));
@@ -101,6 +110,7 @@ export async function pieceFromPeppol(businessId: string, salesPeppolId: string,
   const category = await knownCategory(businessId, r);
   const issues = checkPiece(r, today);
   if (!category) issues.push({ field: "category", message: "Nouveau fournisseur : quelle catégorie ? (Skydev s'en souviendra pour les prochaines factures.)" });
+  if (foreignNoVat(r)) issues.push(RC_ISSUE);
   const t = pieceTotals(r.lines);
   const dup = await duplicateOf(businessId, { ...r, amount: (r.credit ? -1 : 1) * t.amount });
   if (dup) issues.push(dupIssue(dup));
@@ -108,7 +118,7 @@ export async function pieceFromPeppol(businessId: string, salesPeppolId: string,
   return store(businessId, { ...r, category }, { source: "peppol", proof: { ref, name: `${(r.number ?? "facture").replace(/[^\w.-]+/g, "_")}.xml`, type: "application/xml" }, issues, auto: true, salesPeppolId, description: r.credit ? "Note de crédit reçue par Peppol" : "Facture reçue par Peppol" });
 }
 
-export type PieceInput = { supplier: string; supplierVat: string; number: string; date: string; category: string; lines: VatLine[]; notDuplicate: boolean; description: string };
+export type PieceInput = { supplier: string; supplierVat: string; number: string; date: string; category: string; lines: VatLine[]; notDuplicate: boolean; description: string; reverseCharge?: "eu" | "non_eu" | "none" | ""; reverseRate?: number };
 
 /**
  * Vérification humaine : on refait TOUS les contrôles sur les valeurs corrigées. Validée seulement s'il ne reste
@@ -124,6 +134,11 @@ export async function validatePiece(businessId: string, userId: string, userName
   const read: PieceRead = { supplier: input.supplier.trim() || null, supplierVat: input.supplierVat.trim() || null, number: input.number.trim() || null, date: input.date || null, currency: "EUR", lines, total: t.amount, uncertain: [], readable: true };
   const issues = checkPiece(read, todayIn("Europe/Brussels"));
   if (!isExpenseCategory(input.category)) issues.push({ field: "category", message: "Choisissez une catégorie." });
+  const rcChoice = input.reverseCharge || "";
+  if (foreignNoVat(read) && !rcChoice) issues.push(RC_ISSUE);
+  if ((rcChoice === "eu" || rcChoice === "non_eu") && lines.some((l) => l.vat !== 0)) issues.push({ field: "reverseCharge", message: "Autoliquidation : la facture ne doit contenir aucune TVA. Vérifiez les montants." });
+  if (rcChoice === "eu" && read.supplierVat && !isEuForeignVat(read.supplierVat)) issues.push({ field: "reverseCharge", message: "Le n° de TVA du fournisseur n'est pas d'un autre pays de l'UE : est-ce bien un fournisseur de l'UE ?" });
+  const rcRate = [6, 12, 21].includes(Number(input.reverseRate)) ? Number(input.reverseRate) : 21;
   if (!input.notDuplicate) {
     const dup = await duplicateOf(businessId, { ...read, amount: sign * t.amount }, id);
     if (dup) issues.push(dupIssue(dup));
@@ -138,6 +153,7 @@ export async function validatePiece(businessId: string, userId: string, userName
       supplier: read.supplier, supplierVat: normVat(read.supplierVat), invoiceNumber: read.number, date: read.date!, category: input.category,
       description: input.description.trim().slice(0, 300) || e.description,
       amountCents: sign * t.amount, vatCents: sign * t.vat, vatLines: lines.map((l) => ({ rate: l.rate, base: sign * l.base, vat: sign * l.vat })),
+      reverseCharge: rcChoice === "eu" || rcChoice === "non_eu" ? rcChoice : null, reverseRate: rcChoice === "eu" || rcChoice === "non_eu" ? rcRate : null,
       issues: [], status: "validated", validatedById: userId, validatedAt: new Date(), updatedAt: new Date(),
     })
     .where(eq(expenses.id, id));

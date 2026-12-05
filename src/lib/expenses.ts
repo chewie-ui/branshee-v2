@@ -44,3 +44,18 @@ export const excl = (e: { amountCents: number; vatCents: number }) => e.amountCe
 
 /** TVA à 21 / 12 / 6 % comprise dans un montant TVAC (pour pré-remplir). */
 export const vatFromGross = (grossCents: number, rate: number) => Math.round(grossCents - grossCents / (1 + rate / 100));
+
+/**
+ * Case d'achat de la déclaration TVA (montant HTVA) : 81 marchandises, 83 biens d'investissement, 82 le reste
+ * (services et biens divers). Le matériel est classé en investissement : à revoir avec un comptable si c'est
+ * un petit achat consommable.
+ */
+export const purchaseGrid = (category: string): "81" | "82" | "83" =>
+  category === "Achats de marchandises" ? "81" : category === "Matériel et équipement" || category === "Matériel informatique" ? "83" : "82";
+
+/** TVA belge due en autoliquidation (service étranger facturé sans TVA). */
+export const reverseVat = (baseCents: number, rate: number | null | undefined) => Math.round((baseCents * (rate ?? 21)) / 100);
+
+const EU = ["AT", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR", "HR", "HU", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "XI"];
+/** Fournisseur d'un autre pays de l'UE (d'après son n° de TVA) : une facture sans TVA est alors en autoliquidation. */
+export const isEuForeignVat = (vat: string | null | undefined) => EU.includes(String(vat ?? "").replace(/[\s.]/g, "").toUpperCase().slice(0, 2));

@@ -5,7 +5,8 @@ import { expenses, posSales, salesDocuments, shopOrders } from "@/db/schema";
 import { periodRange, sumByRate, type RateRow } from "@/lib/accounting";
 import { totals, type SalesLine } from "@/lib/invoicing";
 import { cartTotals, type CartLine } from "@/lib/stock";
-import { deductibleVat } from "@/lib/expenses";
+import { deductibleVat, purchaseGrid, reverseVat, vatShare } from "@/lib/expenses";
+import { buildListing } from "@/lib/listing";
 
 const c = (euros: number) => Math.round(euros * 100);
 
@@ -35,7 +36,7 @@ export async function accountingFor(businessId: string, from: string, to: string
       .from(shopOrders)
       .where(and(eq(shopOrders.businessId, businessId), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inPeriod(shopOrders.createdAt))),
     // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
-    db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
+    db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
   ]);
   const invoiceRows: RateRow[] = [];
   let invoicesHt = 0, invoicesVat = 0, credits = 0, creditsVat = 0;
@@ -69,7 +70,23 @@ export async function accountingFor(businessId: string, from: string, to: string
   const expVat = asg ? exp.reduce((a, e) => a + deductibleVat({ vatCents: e.vat, category: e.category }), 0) : 0;
   const byCat = new Map<string, number>();
   for (const e of exp) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount - (asg ? deductibleVat({ vatCents: e.vat, category: e.category }) : 0));
+  // Cases d'achat (HTVA) et autoliquidation : 88/55 (service UE), 87/56 (service hors UE), TVA déductible en 59.
+  const grids = { "81": 0, "82": 0, "83": 0 };
+  const rc = { euBase: 0, euVat: 0, nonEuBase: 0, nonEuVat: 0, deductible: 0 };
+  for (const e of exp) {
+    const ht = e.amount - e.vat;
+    grids[purchaseGrid(e.category)] += ht;
+    if (e.rc) {
+      const v = reverseVat(ht, e.rcRate);
+      if (e.rc === "eu") { rc.euBase += ht; rc.euVat += v; } else { rc.nonEuBase += ht; rc.nonEuVat += v; }
+      rc.deductible += asg ? Math.floor(v * vatShare(e.category)) : 0;
+      // Franchise / exempté : la TVA payée en déclaration spéciale est un coût.
+      if (!asg) byCat.set(e.category, (byCat.get(e.category) ?? 0) + v);
+    }
+  }
   return {
+    purchases: grids,
+    reverseCharge: rc,
     sales,
     salesHt: sales.reduce((a, r) => a + r.base, 0),
     vatDue: sales.reduce((a, r) => a + r.vat, 0),
@@ -103,4 +120,13 @@ export async function monthlySeries(businessId: string, today: string, regime: "
       return { month: m, income: a.salesHt, expenses: a.expenses.ht };
     }),
   );
+}
+
+/** Factures et notes de crédit émises d'une année, pour le listing annuel des clients assujettis. */
+export async function listingFor(businessId: string, year: number) {
+  const docs = await db
+    .select({ docType: salesDocuments.docType, client: salesDocuments.client, ht: salesDocuments.htCents, vat: salesDocuments.vatCents })
+    .from(salesDocuments)
+    .where(and(eq(salesDocuments.businessId, businessId), inArray(salesDocuments.docType, ["invoice", "credit"]), isNotNull(salesDocuments.number), gte(salesDocuments.issueDate, `${year}-01-01`), lte(salesDocuments.issueDate, `${year}-12-31`)));
+  return buildListing(docs.map((d) => ({ docType: d.docType as "invoice" | "credit", clientName: String(d.client?.name ?? ""), clientVat: String(d.client?.vat ?? ""), ht: d.ht, vat: d.vat })));
 }

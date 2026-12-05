@@ -5,6 +5,7 @@ import { reconcileReferrals } from "@/server/billing";
 import { purgeOldLogs } from "@/server/retention";
 import { peppolCatchUp } from "@/server/peppol";
 import { salesPeppolRetry } from "@/server/sales-peppol";
+import { sendComptaReminders } from "@/server/compta-guide";
 import { indexNowSitemap } from "@/server/indexnow";
 import { reconcileSkydevUsers, sendCreateBusinessNudges, sendSalesFollowUps, sendLowStockAlerts, sendGrantExpiryReminders, sendOnboardingNudges, sendPlanEndedNotices } from "@/server/jobs";
 
@@ -36,5 +37,6 @@ export async function POST(req: Request) {
     indexNow: await run("IndexNow (Bing)", indexNowSitemap),
     peppol: await run("Peppol (rattrapage des envois)", peppolCatchUp),
     clientsPeppol: await run("Peppol entreprises (rattrapage)", salesPeppolRetry),
+    comptaReminders: await run("rappels d'échéances compta", () => sendComptaReminders()),
   })));
 }

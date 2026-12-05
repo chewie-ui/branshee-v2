@@ -109,7 +109,7 @@ function Result({ answers, today, canManage, invoiceRegime, ai, onRedo }: { answ
 
       {deadlines.length ? (
         <Card>
-          <CardHeader title="Vos prochaines échéances TVA" description="Notez-les dans votre agenda : la déclaration et le paiement se font avant la même date." />
+          <CardHeader title="Vos prochaines échéances TVA" description="Skydev vous envoie un e-mail 7 jours puis 2 jours avant chaque date. Déclaration et paiement se font avant la même date." />
           <ul className="divide-y divide-border text-sm">
             {deadlines.map((d) => (
               <li key={d.date + d.label} className="flex items-center gap-3 px-5 py-3">

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { customers } from "./appointments";
@@ -144,6 +144,10 @@ export const expenses = pgTable(
     salesPeppolId: uuid("sales_peppol_id").unique(),
     validatedById: uuid("validated_by_id").references(() => users.id, { onDelete: "set null" }),
     validatedAt: timestamp("validated_at", { withTimezone: true }),
+    /** Facture étrangère sans TVA (autoliquidation) : service d'un prestataire de l'UE ou hors UE ; null sinon. */
+    reverseCharge: text("reverse_charge").$type<"eu" | "non_eu">(),
+    /** Taux belge à appliquer en autoliquidation (21 % le plus souvent). */
+    reverseRate: integer("reverse_rate"),
     /** Validée sans intervention : Peppol ou double lecture identique, tous les contrôles passés. */
     autoValidated: boolean("auto_validated").notNull().default(false),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
@@ -161,3 +165,18 @@ export const comptaProfiles = pgTable("compta_profiles", {
   updatedById: uuid("updated_by_id").references(() => users.id, { onDelete: "set null" }),
   ...timestamps,
 });
+
+/** Rappels d'échéances envoyés (un par échéance et par étape : 7 jours avant, 2 jours avant). */
+export const comptaReminders = pgTable(
+  "compta_reminders",
+  {
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    dueDate: date("due_date").notNull(),
+    kind: text("kind").notNull(),
+    stage: text("stage").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.dueDate, t.kind, t.stage] })],
+);

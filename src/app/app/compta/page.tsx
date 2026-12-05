@@ -33,7 +33,9 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
-  const balance = vatBalance(a.vatDue, a.expenses.vat);
+  const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
+  const deductible = a.expenses.vat + a.reverseCharge.deductible;
+  const balance = vatBalance(a.vatDue + rcDue, deductible);
   const result = a.salesHt - a.expenses.ht;
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
@@ -83,12 +85,19 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
                 {a.sales.length === 0 ? <tr><td colSpan={3} className="px-5 py-4 text-muted">{t("Aucune vente sur la période.")}</td></tr> : null}
                 {a.sales.map((r) => <tr key={r.rate}><td className="px-5 py-2 font-mono">{GRID[r.rate] ?? "—"}</td><td className="px-2 py-2">Ventes à {r.rate} % (base HTVA)</td><td className="px-5 py-2 text-right tabular-nums">{eur(r.base)}</td></tr>)}
                 {a.invoices.credits ? <tr><td className="px-5 py-2 font-mono">49</td><td className="px-2 py-2">{t("Notes de crédit émises (déjà déduites ci-dessus)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.invoices.credits)}</td></tr> : null}
+                {a.purchases["81"] ? <tr><td className="px-5 py-2 font-mono">81</td><td className="px-2 py-2">{t("Achats de marchandises (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["81"])}</td></tr> : null}
+                {a.purchases["82"] ? <tr><td className="px-5 py-2 font-mono">82</td><td className="px-2 py-2">{t("Services et biens divers (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["82"])}</td></tr> : null}
+                {a.purchases["83"] ? <tr><td className="px-5 py-2 font-mono">83</td><td className="px-2 py-2">{t("Biens d'investissement : matériel (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["83"])}</td></tr> : null}
+                {a.reverseCharge.euBase ? <tr><td className="px-5 py-2 font-mono">88</td><td className="px-2 py-2">{t("Services achetés dans l'UE sans TVA (autoliquidation)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.euBase)}</td></tr> : null}
+                {a.reverseCharge.nonEuBase ? <tr><td className="px-5 py-2 font-mono">87</td><td className="px-2 py-2">{t("Services achetés hors UE sans TVA (autoliquidation)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.nonEuBase)}</td></tr> : null}
                 <tr><td className="px-5 py-2 font-mono">54</td><td className="px-2 py-2">{t("TVA due sur vos ventes")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.vatDue)}</td></tr>
-                <tr><td className="px-5 py-2 font-mono">59</td><td className="px-2 py-2">{t("TVA déductible sur vos dépenses")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.expenses.vat)}</td></tr>
+                {a.reverseCharge.euVat ? <tr><td className="px-5 py-2 font-mono">55</td><td className="px-2 py-2">{t("TVA due sur les services de l'UE (case 88)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.euVat)}</td></tr> : null}
+                {a.reverseCharge.nonEuVat ? <tr><td className="px-5 py-2 font-mono">56</td><td className="px-2 py-2">{t("TVA due sur les services hors UE (case 87)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.nonEuVat)}</td></tr> : null}
+                <tr><td className="px-5 py-2 font-mono">59</td><td className="px-2 py-2">{t("TVA déductible sur vos dépenses")}{a.reverseCharge.deductible ? t(" (autoliquidation comprise)") : ""}</td><td className="px-5 py-2 text-right tabular-nums">{eur(deductible)}</td></tr>
                 <tr className="font-semibold"><td className="px-5 py-2 font-mono">{balance >= 0 ? "71" : "72"}</td><td className="px-2 py-2">{balance >= 0 ? t("TVA à payer") : t("TVA à récupérer")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(Math.abs(balance))}</td></tr>
               </tbody>
             </table>
-            <p className="flex gap-2 px-5 py-3 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t("Calcul à partir de vos factures émises, tickets de caisse et dépenses notées dans Skydev. Les achats de biens d'investissement, intracommunautaires ou en autoliquidation ne sont pas couverts.")}</p>
+            <p className="flex gap-2 px-5 py-3 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t("Calcul à partir de vos factures émises, tickets de caisse et dépenses validées dans Skydev, autoliquidation des services étrangers comprise. Pas encore couverts : achats de biens dans l'UE (case 86), importations, relevé intracommunautaire de vos ventes.")}</p>
           </Card>
         ) : (
           <Card>
@@ -98,6 +107,12 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
               <div className="h-2 rounded-full bg-surface-muted" role="progressbar" aria-valuenow={Math.round(((ytd?.salesHt ?? 0) / FRANCHISE_THRESHOLD) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("Plafond de la franchise")}><div className={cn("h-full rounded-full", (ytd?.salesHt ?? 0) > FRANCHISE_THRESHOLD * 0.8 ? "bg-warning" : "bg-accent")} style={{ width: `${Math.min(100, ((ytd?.salesHt ?? 0) / FRANCHISE_THRESHOLD) * 100)}%` }} /></div>
               {(ytd?.salesHt ?? 0) > FRANCHISE_THRESHOLD * 0.8 ? <p className="flex gap-2 text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("Vous approchez du plafond : parlez-en à votre comptable avant de le dépasser.")}</p> : null}
               <p className="text-xs text-muted">{t("Chaque année : listing clients assujettis à rentrer avant le 31 mars. Vérifiez le plafond en vigueur avec votre comptable.")}</p>
+              {rcDue ? (
+                <div className="mt-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-warning">
+                  <p className="font-medium">{t("Déclaration spéciale TVA (formulaire 629) à faire pour cette période")}</p>
+                  <p className="mt-1">Services achetés à l&apos;étranger sans TVA : base <b className="tabular-nums">{eur(a.reverseCharge.euBase + a.reverseCharge.nonEuBase)}</b>, TVA belge à payer <b className="tabular-nums">{eur(rcDue)}</b>. {t("Sans déclaration périodique, cette TVA se déclare et se paie via la déclaration spéciale dans Intervat (« Déclaration par écran », formulaire 629), dans le mois qui suit le trimestre. Elle ne se récupère pas : c'est un coût.")}</p>
+                </div>
+              ) : null}
             </div>
           </Card>
         )}

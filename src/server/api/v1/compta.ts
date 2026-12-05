@@ -38,7 +38,9 @@ async function overview(r: ApiRequest) {
     [String(year), { kind: "year", year, index: 1 }],
     [String(year - 1), { kind: "year", year: year - 1, index: 1 }],
   ];
-  const balance = vatBalance(a.vatDue, a.expenses.vat);
+  const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
+  const deductible = a.expenses.vat + a.reverseCharge.deductible;
+  const balance = vatBalance(a.vatDue + rcDue, deductible);
   return {
     today,
     period: periodKey(period),
@@ -54,7 +56,7 @@ async function overview(r: ApiRequest) {
     receivables: { total: rec.total, overdue: rec.overdue, rows: rec.rows.slice(0, 30).map((x) => ({ id: x.id, number: x.number, client: String(x.client?.name ?? ""), ttc: x.ttc, due: x.due })) },
     vat:
       regime === "assujetti"
-        ? { sales: a.sales.map((s) => ({ grid: GRID[s.rate] ?? "—", rate: s.rate, base: s.base })), credits: a.invoices.credits, due: a.vatDue, deductible: a.expenses.vat, balance }
+        ? { sales: a.sales.map((s) => ({ grid: GRID[s.rate] ?? "—", rate: s.rate, base: s.base })), credits: a.invoices.credits, due: a.vatDue + rcDue, deductible, purchases: a.purchases, reverseCharge: a.reverseCharge, balance }
         : null,
     franchise: regime === "franchise" ? { year, salesHt: ytd?.salesHt ?? 0, threshold: FRANCHISE_THRESHOLD } : null,
     series,

@@ -38,7 +38,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         canManage={ctx.can("invoices.manage")}
         scan={assistantConfigured()}
         today={today}
-        pieces={toCheck.map((e) => ({ id: e.id, source: e.source, date: e.date, supplier: e.supplier ?? "", supplierVat: e.supplierVat ?? "", number: e.invoiceNumber ?? "", category: e.category, description: e.description ?? "", credit: e.amountCents < 0, lines: (e.vatLines ?? []).map((l) => ({ rate: l.rate, base: Math.abs(l.base), vat: Math.abs(l.vat) })), issues: e.issues ?? [], proofType: e.proofType, hasProof: !!e.proofRef }))}
+        pieces={toCheck.map((e) => ({ id: e.id, source: e.source, date: e.date, supplier: e.supplier ?? "", supplierVat: e.supplierVat ?? "", number: e.invoiceNumber ?? "", category: e.category, description: e.description ?? "", credit: e.amountCents < 0, lines: (e.vatLines ?? []).map((l) => ({ rate: l.rate, base: Math.abs(l.base), vat: Math.abs(l.vat) })), issues: e.issues ?? [], reverseCharge: e.reverseCharge, reverseRate: e.reverseRate, proofType: e.proofType, hasProof: !!e.proofRef }))}
       />
       <ExpensesBoard
         year={year}

@@ -148,7 +148,7 @@ export function buildGuide(a: Answers): Guide {
 
   if (regime === "assujetti" || regime === "mixte") {
     obligations.push(vatReturn);
-    obligations.push({ id: "listing", title: "Listing annuel des clients", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). À déposer même s'il est vide (« néant »).", what: "La liste de vos clients belges assujettis à la TVA à qui vous avez facturé plus de 250 € hors TVA sur l'année, avec les montants.", how: ["Dans Comptabilité, exportez l'année : chaque facture y figure avec le n° de TVA du client et les montants.", "Additionnez par client (au-delà de 250 € hors TVA) et déposez la liste dans Intervat (menu « Listing clients »)."], skydev: "Toutes vos factures et les n° de TVA de vos clients sont dans l'export. Le listing tout prêt arrive bientôt dans Skydev.", link: INTERVAT });
+    obligations.push({ id: "listing", title: "Listing annuel des clients", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). À déposer même s'il est vide (« néant »).", what: "La liste de vos clients belges assujettis à la TVA à qui vous avez facturé plus de 250 € hors TVA sur l'année, avec les montants.", how: ["Ouvrez Comptabilité › Listing clients : la liste est prête (ou « néant » si personne n'est à déclarer).", "Recopiez-la dans Intervat (menu « Listing clients ») et envoyez."], skydev: "Skydev calcule la liste à partir de vos factures et notes de crédit : n° de TVA, montant hors TVA et TVA par client.", link: { label: "Voir mon listing clients", href: "/app/compta/listing" } });
     vatExplained.push(
       "Vous ajoutez la TVA (21 %, 12 % ou 6 % selon ce que vous vendez) sur vos factures. Cet argent n'est pas à vous : vous le collectez pour l'État.",
       "La TVA que vous payez sur vos achats professionnels, vous la récupérez : elle se déduit de ce que vous devez à l'État. Pour ça, il faut une vraie facture à votre nom (avec votre n° de TVA), pas un simple ticket de caisse.",
@@ -157,7 +157,7 @@ export function buildGuide(a: Answers): Guide {
     );
     if (regime === "mixte") warnings.push("Assujetti mixte : la TVA sur vos achats ne se récupère qu'en partie (selon la part de votre activité avec TVA). Le calcul exact (« prorata ») est à valider avec un comptable : Skydev ne le fait pas encore.");
   } else if (regime === "franchise") {
-    obligations.push({ id: "listing", title: "Listing annuel des clients (même vide)", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). Depuis 2026, même s'il est vide : on y indique aussi votre chiffre d'affaires de l'année.", what: "Vos clients belges assujettis à qui vous avez facturé plus de 250 € hors TVA, et votre chiffre d'affaires annuel.", how: ["Dans Comptabilité, regardez votre chiffre d'affaires de l'année et exportez vos factures (avec le n° de TVA de chaque client).", "Déposez le listing dans Intervat (menu « Listing clients »), avec votre chiffre d'affaires."], skydev: "Votre chiffre d'affaires de l'année est calculé dans Comptabilité. Le listing tout prêt arrive bientôt dans Skydev.", link: INTERVAT });
+    obligations.push({ id: "listing", title: "Listing annuel des clients (même vide)", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). Depuis 2026, même s'il est vide : on y indique aussi votre chiffre d'affaires de l'année.", what: "Vos clients belges assujettis à qui vous avez facturé plus de 250 € hors TVA, et votre chiffre d'affaires annuel.", how: ["Ouvrez Comptabilité › Listing clients : la liste et votre chiffre d'affaires de l'année sont prêts.", "Recopiez-les dans Intervat (menu « Listing clients ») et envoyez, même si la liste est vide."], skydev: "Skydev calcule la liste et votre chiffre d'affaires à partir de vos factures, de votre caisse et de votre boutique.", link: { label: "Voir mon listing clients", href: "/app/compta/listing" } });
     vatExplained.push(
       "Vous ne facturez pas de TVA. Sur vos factures, la mention « Régime particulier de franchise des petites entreprises » est obligatoire (Skydev l'ajoute toute seule).",
       "En échange, vous ne récupérez pas la TVA de vos achats : elle fait partie de vos frais.",
@@ -187,9 +187,9 @@ export function buildGuide(a: Answers): Guide {
   if (a.foreign === "oui" || a.foreign === "ne_sais_pas") {
     if (regime === "assujetti" || regime === "mixte") {
       vatExplained.push("Services achetés à une entreprise d'un autre pays de l'UE (Google Ads, Meta, logiciels…) : la facture arrive sans TVA belge (« autoliquidation »). C'est vous qui déclarez cette TVA dans votre déclaration, et vous la récupérez en même temps : au final, ça ne coûte rien, mais il faut le déclarer.");
-      warnings.push("Achats de services à l'étranger : ils doivent figurer dans votre déclaration TVA (autoliquidation). Skydev ne remplit pas encore ces cases automatiquement : vérifiez-les avec un comptable.");
+      vatExplained.push("Dans Dépenses, une facture étrangère sans TVA vous pose la question « autoliquidation ? ». Répondez, et Skydev remplit les cases 88 (ou 87 hors UE), 55 (ou 56) et 59 de votre déclaration.");
     } else if (regime === "franchise" || regime === "exempt" || regime === "inconnu") {
-      warnings.push("Attention : un franchisé ou un exempté qui achète des services à une entreprise étrangère de l'UE (Google Ads, Meta, logiciels…) peut devoir payer la TVA belge sur ces achats via une déclaration spéciale. C'est un piège fréquent : vérifiez avec un comptable ou le SPF Finances.");
+      warnings.push("Attention : un franchisé ou un exempté qui achète des services à une entreprise étrangère (Google Ads, Meta, logiciels…) facturés sans TVA doit payer la TVA belge sur ces achats via une déclaration spéciale (formulaire 629), sans pouvoir la récupérer. C'est un piège fréquent. Dans Dépenses, indiquez « autoliquidation » sur ces factures : Comptabilité vous montre le montant à déclarer et à payer.");
     }
     if (a.foreign === "oui" && (regime === "assujetti" || regime === "mixte")) obligations.push({ id: "intracom", title: "Relevé intracommunautaire (si vous vendez à des entreprises de l'UE)", when: "Pour la même période que votre déclaration TVA, seulement si vous avez facturé des entreprises d'autres pays de l'UE.", what: "La liste de vos clients entreprises dans d'autres pays de l'UE, avec leur n° de TVA et les montants.", how: ["Déposez-le dans Intervat, en même temps que la déclaration."], skydev: "Skydev ne le prépare pas encore : à faire avec Intervat ou votre comptable.", link: INTERVAT });
   }
@@ -230,6 +230,12 @@ export function nextDeadlines(g: Guide, today: string, count = 4): { date: strin
     if (g.obligations.some((o) => o.id === "listing")) out.push({ date: iso(yy, 3, 31), label: `Listing clients ${yy - 1}${g.regime === "franchise" ? " (même vide)" : ""}` });
   }
   return out.filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
+}
+
+/** Étape de rappel d'une échéance : 7 jours avant, puis 2 jours avant ; null sinon (et jamais après la date). */
+export function reminderStage(today: string, due: string): "j7" | "j2" | null {
+  const left = Math.round((new Date(`${due}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000);
+  return left < 0 ? null : left <= 2 ? "j2" : left <= 7 ? "j7" : null;
 }
 
 /*

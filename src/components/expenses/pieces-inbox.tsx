@@ -14,7 +14,7 @@ import { deleteExpense } from "@/server/actions/expenses";
 import { scanPiece, validatePieceAction } from "@/server/actions/expense-pieces";
 
 type Line = { rate: number; base: number; vat: number };
-export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; proofType: string | null; hasProof: boolean };
+export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; reverseCharge: string | null; reverseRate: number | null; proofType: string | null; hasProof: boolean };
 type Upload = { name: string; state: "reading" | "done" | "check" | "error"; text: string };
 
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
@@ -106,6 +106,8 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
   const [f, setF] = useState({ supplier: piece.supplier, supplierVat: piece.supplierVat, number: piece.number, date: piece.date, category: piece.category === "Autre" && piece.issues.some((i) => i.field === "category") ? "" : piece.category, description: piece.description });
   const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map((l) => ({ rate: l.rate, base: toEuroText(l.base), vat: toEuroText(l.vat) })));
   const [notDup, setNotDup] = useState(false);
+  const [rc, setRc] = useState<string>(piece.reverseCharge ?? "");
+  const [rcRate, setRcRate] = useState<number>(piece.reverseRate ?? 21);
   const [issues, setIssues] = useState<Issue[]>(piece.issues);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -116,19 +118,21 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
   const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today) : [];
   const has = (field: string) => issues.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines"))) || live.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines")));
   const dup = issues.some((i) => i.field === "duplicate");
+  const noVat = valid && (parsed as Line[]).every((l) => l.vat === 0);
+  const showRc = noVat && (!!piece.reverseCharge || issues.some((i) => i.field === "reverseCharge") || (!!f.supplierVat.trim() && !/^BE/i.test(f.supplierVat.trim())));
   const proofUrl = `/app/depenses/${piece.id}/justificatif`;
 
   const validate = () =>
     start(async () => {
       setErr(null);
       if (!valid) { setErr("Un montant n'est pas un nombre."); return; }
-      const r = await validatePieceAction(piece.id, { ...f, notDuplicate: notDup, lines: parsed }).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      const r = await validatePieceAction(piece.id, { ...f, notDuplicate: notDup, lines: parsed, reverseCharge: rc, reverseRate: rcRate }).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
       if (r.ok) router.refresh();
       else { setErr(r.error); if ("issues" in r && r.issues) setIssues(r.issues); }
     });
   const remove = () => start(async () => { await deleteExpense(piece.id); router.refresh(); });
 
-  const shown = [...issues.filter((i) => i.field !== "duplicate" || !notDup), ...live.filter((l) => !issues.some((i) => i.message === l.message))];
+  const shown = [...issues.filter((i) => (i.field !== "duplicate" || !notDup) && (i.field !== "reverseCharge" || !rc)), ...live.filter((l) => !issues.some((i) => i.message === l.message))];
   return (
     <div className="grid gap-5 p-5 lg:grid-cols-[220px_minmax(0,1fr)]">
       <div className="space-y-2">
@@ -181,6 +185,23 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
             <span className="font-medium tabular-nums">Total TVA comprise : {t ? eur(t.amount) : "—"}{piece.credit ? " (à déduire)" : ""}</span>
           </div>
         </fieldset>
+        {showRc ? (
+          <div className={cn("grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_120px]", !rc ? "border-warning" : "border-border")}>
+            <Field label="Pourquoi pas de TVA sur cette facture ?" htmlFor={`rc-${piece.id}`} hint={rc === "eu" || rc === "non_eu" ? `TVA belge à déclarer : ${t ? eur(Math.round((t.amount * rcRate) / 100)) : "—"} (et récupérable si vous êtes assujetti).` : undefined}>
+              <Select id={`rc-${piece.id}`} value={rc} onChange={(e) => setRc(e.target.value)} disabled={!canManage}>
+                <option value="">Choisir…</option>
+                <option value="eu">Service d&apos;une entreprise de l&apos;UE (autoliquidation)</option>
+                <option value="non_eu">Service d&apos;une entreprise hors UE (autoliquidation)</option>
+                <option value="none">Pas de TVA, c&apos;est normal (exonéré, hors champ…)</option>
+              </Select>
+            </Field>
+            {rc === "eu" || rc === "non_eu" ? (
+              <Field label="Taux belge" htmlFor={`rr-${piece.id}`}>
+                <Select id={`rr-${piece.id}`} value={rcRate} onChange={(e) => setRcRate(Number(e.target.value))} disabled={!canManage}>{[21, 12, 6].map((r) => <option key={r} value={r}>{r} %</option>)}</Select>
+              </Field>
+            ) : null}
+          </div>
+        ) : null}
         {dup ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={notDup} onChange={(e) => setNotDup(e.target.checked)} disabled={!canManage} />Ce n&apos;est pas un doublon</label> : null}
         {err ? <p className="text-sm text-danger" role="alert">{err}</p> : null}
         {canManage ? (
