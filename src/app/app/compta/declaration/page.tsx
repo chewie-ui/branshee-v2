@@ -124,6 +124,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
       <>
         {header}
         <Card className="mb-4 p-6"><p className="font-medium first-letter:uppercase">{range.label} : rien à déclarer</p><p className="mt-1 text-sm text-muted">Cette période est avant le début de votre TVA ({monthFr(since!)}).</p><Link href="/app/compta/declaration" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Voir ma prochaine déclaration<ArrowRight className="size-4" aria-hidden="true" /></Link></Card>
+        {sinceCard}
       </>
     );
   }
@@ -206,6 +207,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         </div>
       </Card>
 
+      {since ? sinceCard : null}
       <p className="flex gap-2 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Skydev prépare la déclaration, mais c&apos;est vous qui l&apos;envoyez et en êtes responsable. Au moindre doute, demandez à l&apos;Assistance ou faites relire par un comptable avec l&apos;export de la période.</p>
     </>
   );
