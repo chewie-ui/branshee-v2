@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const canManage = ctx.can("invoices.manage");
   return (
     <>
-      <PageHeader title={t("Factures")} description={t("Factures et notes de crédit, numérotées dans l'ordre.")} action={canManage ? <ButtonLink href="/app/factures/nouvelle?type=facture" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouvelle facture")}</ButtonLink> : undefined} />
+      <PageHeader title={t("Factures")} description={t("Factures et notes de crédit, numérotées dans l'ordre.")} action={canManage ? <div className="flex flex-wrap gap-2"><ButtonLink href="/app/factures/externes" variant="secondary">{t("Ajouter une facture faite ailleurs")}</ButtonLink><ButtonLink href="/app/factures/nouvelle?type=facture" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouvelle facture")}</ButtonLink></div> : undefined} />
       <DocList docs={docs} today={todayIso(ctx.business.timezone)} quotes={false} filter={FILTERS.some((x) => x.key === f) ? f : "all"} filters={FILTERS} names={new Map(customers.map((c) => [c.id, c.company || c.name]))} canManage={canManage} />
     </>
   );

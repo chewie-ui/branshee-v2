@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { BE_RATES, checkPiece, pieceTotals, toCents, type Issue } from "@/lib/expense-check";
 import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
 import { deleteExpense } from "@/server/actions/expenses";
-import { scanPiece, validatePieceAction } from "@/server/actions/expense-pieces";
+import { deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
 
 type Line = { rate: number; base: number; vat: number };
 export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; reverseCharge: string | null; reverseRate: number | null; proofType: string | null; hasProof: boolean };
@@ -41,7 +41,14 @@ async function shrink(file: File): Promise<Blob> {
  * Pièces d'achat automatiques : ajouter des photos ou PDF (lus deux fois, contrôlés), et vérifier celles qui posent
  * une question. Une pièce n'entre dans la compta que validée — par les contrôles quand tout est sûr, sinon ici.
  */
-export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[]; canManage: boolean; scan: boolean; today: string }) {
+type Kind = "purchase" | "sale";
+const KIND = {
+  purchase: { add: "Ajouter des pièces", title: "Ajouter des tickets et factures d'achat", intro: "Photo ou PDF. Chaque pièce est lue deux fois et tous les montants sont recalculés. Si tout est juste, elle est rangée toute seule ; au moindre doute, Skydev vous pose la question. Les factures reçues par Peppol arrivent ici sans rien faire.", party: "Fournisseur", partyVat: "N° de TVA du fournisseur", checkTitle: "Ces pièces ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez.", proof: (id: string) => `/app/depenses/${id}/justificatif`, partyWord: "fournisseur" as const },
+  sale: { add: "Ajouter une facture faite ailleurs", title: "Factures faites ailleurs (Word, autre logiciel, carnet…)", intro: "Photo ou PDF de vos factures de vente faites hors de Skydev. Elles sont lues deux fois et vérifiées : si tout est juste, elles comptent toutes seules dans votre TVA, votre chiffre d'affaires et votre listing ; sinon, Skydev vous pose la question.", party: "Client", partyVat: "N° de TVA du client (vide pour un particulier)", checkTitle: "Ces ventes ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez.", proof: (id: string) => `/app/factures/externes/${id}/piece`, partyWord: "client" as const },
+} satisfies Record<Kind, unknown>;
+
+export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" }: { pieces: Piece[]; canManage: boolean; scan: boolean; today: string; kind?: Kind }) {
+  const k = KIND[kind];
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -56,7 +63,7 @@ export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[
       const fd = new FormData();
       const blob = await shrink(f);
       fd.set("file", blob, f.name);
-      const r = await scanPiece(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      const r = await (kind === "sale" ? scanSale : scanPiece)(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
       const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
       setUploads((all) => all.map((x, k) => (k === i ? u : x)));
       router.refresh();
@@ -70,11 +77,11 @@ export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[
         <Card className="p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="flex-1">
-              <p className="font-medium">Ajouter des tickets et factures d&apos;achat</p>
-              <p className="mt-1 text-sm text-muted">Photo ou PDF. Chaque pièce est lue deux fois et tous les montants sont recalculés. Si tout est juste, elle est rangée toute seule ; au moindre doute, Skydev vous pose la question. Les factures reçues par Peppol arrivent ici sans rien faire.</p>
+              <p className="font-medium">{k.title}</p>
+              <p className="mt-1 text-sm text-muted">{k.intro}</p>
             </div>
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file" onChange={(e) => void add(e.target.files)} disabled={busy} />
-            <Button onClick={() => input.current?.click()} loading={busy} icon={<ScanLine className="size-4" aria-hidden="true" />}>Ajouter des pièces</Button>
+            <Button onClick={() => input.current?.click()} loading={busy} icon={<ScanLine className="size-4" aria-hidden="true" />}>{k.add}</Button>
           </div>
           {uploads.length ? (
             <ul className="mt-4 space-y-1.5 text-sm" aria-live="polite">
@@ -91,9 +98,9 @@ export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[
 
       {pieces.length ? (
         <Card>
-          <CardHeader title={`À vérifier (${pieces.length})`} description="Ces pièces ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez." />
+          <CardHeader title={`À vérifier (${pieces.length})`} description={k.checkTitle} />
           <div className="divide-y divide-border">
-            {pieces.map((p) => <PieceCard key={p.id} piece={p} canManage={canManage} today={today} />)}
+            {pieces.map((p) => <PieceCard key={p.id} piece={p} canManage={canManage} today={today} kind={kind} />)}
           </div>
         </Card>
       ) : null}
@@ -101,8 +108,10 @@ export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[
   );
 }
 
-function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boolean; today: string }) {
+function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage: boolean; today: string; kind: Kind }) {
   const router = useRouter();
+  const k = KIND[kind];
+  const sale = kind === "sale";
   const [f, setF] = useState({ supplier: piece.supplier, supplierVat: piece.supplierVat, number: piece.number, date: piece.date, category: piece.category === "Autre" && piece.issues.some((i) => i.field === "category") ? "" : piece.category, description: piece.description });
   const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map((l) => ({ rate: l.rate, base: toEuroText(l.base), vat: toEuroText(l.vat) })));
   const [notDup, setNotDup] = useState(false);
@@ -115,22 +124,23 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
   const valid = parsed.every((l) => l.base != null && l.vat != null && l.base >= 0 && l.vat >= 0);
   const t = valid ? pieceTotals(parsed as Line[]) : null;
   // Contrôles refaits en direct pendant la correction (le serveur les refait à la validation).
-  const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today) : [];
+  const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today, { party: k.partyWord }) : [];
   const has = (field: string) => issues.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines"))) || live.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines")));
   const dup = issues.some((i) => i.field === "duplicate");
   const noVat = valid && (parsed as Line[]).every((l) => l.vat === 0);
-  const showRc = noVat && (!!piece.reverseCharge || issues.some((i) => i.field === "reverseCharge") || (!!f.supplierVat.trim() && !/^BE/i.test(f.supplierVat.trim())));
-  const proofUrl = `/app/depenses/${piece.id}/justificatif`;
+  const showRc = !sale && noVat && (!!piece.reverseCharge || issues.some((i) => i.field === "reverseCharge") || (!!f.supplierVat.trim() && !/^BE/i.test(f.supplierVat.trim())));
+  const proofUrl = k.proof(piece.id);
 
   const validate = () =>
     start(async () => {
       setErr(null);
       if (!valid) { setErr("Un montant n'est pas un nombre."); return; }
-      const r = await validatePieceAction(piece.id, { ...f, notDuplicate: notDup, lines: parsed, reverseCharge: rc, reverseRate: rcRate }).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      const payload = { ...f, category: sale ? "Autre" : f.category, notDuplicate: notDup, lines: parsed, reverseCharge: rc, reverseRate: rcRate };
+      const r = await (sale ? validateSaleAction(piece.id, payload) : validatePieceAction(piece.id, payload)).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
       if (r.ok) router.refresh();
       else { setErr(r.error); if ("issues" in r && r.issues) setIssues(r.issues); }
     });
-  const remove = () => start(async () => { await deleteExpense(piece.id); router.refresh(); });
+  const remove = () => start(async () => { await (sale ? deleteSaleAction(piece.id) : deleteExpense(piece.id)); router.refresh(); });
 
   const shown = [...issues.filter((i) => (i.field !== "duplicate" || !notDup) && (i.field !== "reverseCharge" || !rc)), ...live.filter((l) => !issues.some((i) => i.message === l.message))];
   return (
@@ -144,7 +154,7 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
         ) : piece.hasProof ? (
           <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border border-border p-3 text-sm font-medium hover:bg-surface-muted"><FileText className="size-4" aria-hidden="true" />Voir la pièce d&apos;origine</a>
         ) : null}
-        <Badge tone={piece.source === "peppol" ? "accent" : "neutral"}>{piece.source === "peppol" ? "Reçue par Peppol" : "Photo / PDF"}</Badge>
+        <Badge tone={piece.source === "peppol" || piece.source === "stripe" ? "accent" : "neutral"}>{piece.source === "peppol" ? "Reçue par Peppol" : piece.source === "stripe" ? "Vente Stripe" : "Photo / PDF"}</Badge>
         {piece.credit ? <Badge tone="warning">Note de crédit</Badge> : null}
       </div>
       <div className="space-y-4">
@@ -156,10 +166,11 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
           <p className="flex items-center gap-2 text-sm text-success"><CircleCheck className="size-4" aria-hidden="true" />Tous les contrôles sont bons : vérifiez d&apos;un coup d&apos;œil avec la pièce, puis validez.</p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Fournisseur" htmlFor={`s-${piece.id}`}><Input id={`s-${piece.id}`} value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} aria-invalid={has("supplier") || undefined} className={cn(has("supplier") && "border-warning")} disabled={!canManage} /></Field>
-          <Field label="N° de TVA du fournisseur" htmlFor={`v-${piece.id}`}><Input id={`v-${piece.id}`} value={f.supplierVat} onChange={(e) => setF({ ...f, supplierVat: e.target.value })} aria-invalid={has("supplierVat") || undefined} className={cn(has("supplierVat") && "border-warning")} placeholder="BE0…" disabled={!canManage} /></Field>
+          <Field label={k.party} htmlFor={`s-${piece.id}`}><Input id={`s-${piece.id}`} value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} aria-invalid={has("supplier") || undefined} className={cn(has("supplier") && "border-warning")} disabled={!canManage} /></Field>
+          <Field label={k.partyVat} htmlFor={`v-${piece.id}`}><Input id={`v-${piece.id}`} value={f.supplierVat} onChange={(e) => setF({ ...f, supplierVat: e.target.value })} aria-invalid={has("supplierVat") || undefined} className={cn(has("supplierVat") && "border-warning")} placeholder="BE0…" disabled={!canManage} /></Field>
           <Field label="N° de la facture" htmlFor={`n-${piece.id}`}><Input id={`n-${piece.id}`} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} aria-invalid={has("number") || undefined} className={cn(has("number") && "border-warning")} disabled={!canManage} /></Field>
           <Field label="Date" htmlFor={`d-${piece.id}`}><Input id={`d-${piece.id}`} type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-invalid={has("date") || undefined} className={cn(has("date") && "border-warning")} disabled={!canManage} /></Field>
+          {!sale ? (<>
           <Field label="Catégorie" htmlFor={`c-${piece.id}`} hint={f.category && vatShare(f.category) < 1 ? (vatShare(f.category) === 0 ? "TVA non déductible pour cette catégorie (loi belge)." : "TVA déductible à 50 % au plus (véhicule).") : undefined}>
             <Select id={`c-${piece.id}`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-invalid={has("category") || undefined} className={cn(has("category") && "border-warning")} disabled={!canManage}>
               <option value="">Choisir…</option>
@@ -167,6 +178,7 @@ function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boole
             </Select>
           </Field>
           <Field label="Note (facultatif)" htmlFor={`o-${piece.id}`}><Input id={`o-${piece.id}`} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={300} disabled={!canManage} /></Field>
+          </>) : null}
         </div>
         <fieldset className={cn("rounded-lg border p-3", has("lines") || has("total") ? "border-warning" : "border-border")}>
           <legend className="px-1 text-sm font-medium">Montants par taux de TVA (comme sur la pièce)</legend>

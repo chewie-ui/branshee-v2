@@ -12,13 +12,14 @@ import { recordAiCost } from "@/server/assistant";
 const MODEL = () => process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 const API = () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "");
 
-const PROMPT = (variant: 0 | 1) => `Tu lis une pièce d'achat (ticket de caisse ou facture) pour la comptabilité d'une entreprise belge. Une erreur coûte cher : recopie exactement ce qui est imprimé.
+const PROMPT = (variant: 0 | 1, mode: "achat" | "vente" = "achat") => `${mode === "vente" ? "Tu lis une facture de VENTE que l'entreprise a émise à un client, pour sa comptabilité belge. Le client est le DESTINATAIRE de la facture (pas l'émetteur)." : "Tu lis une pièce d'achat (ticket de caisse ou facture) pour la comptabilité d'une entreprise belge."} Une erreur coûte cher : recopie exactement ce qui est imprimé.
 Règles :
 - Ne calcule jamais un montant et n'en invente aucun : si un montant n'est pas imprimé, mets null.
 - Recopie les montants comme sur la pièce (ex. "12,34").
 - Pour chaque taux de TVA imprimé, donne la base hors TVA, la TVA et/ou le TTC de ce taux, tels qu'imprimés.
 - Mets dans "incertain" chaque champ dont tu n'es pas sûr à 100 % (chiffre flou, coupé, ambigu) : "fournisseur", "tva_fournisseur", "numero", "date", "total", "lignes".
 - "lisible" : false si la pièce est floue, coupée ou n'est pas une pièce d'achat.
+${mode === "vente" ? '- "fournisseur" : ici, le nom du CLIENT destinataire ; "tva_fournisseur" : le n° de TVA du CLIENT s\'il est imprimé (sinon null), jamais celui de l\'émetteur. "categorie" : null.' : ""}
 - "categorie" : la plus juste parmi : ${EXPENSE_CATEGORIES.join(" ; ")}. Un repas au restaurant, un bar ou un traiteur consommé sur place va dans « Restaurant et réception ». Une nuit d'hôtel dans « Hôtel et logement ». Carburant, entretien, leasing ou péage d'une voiture dans « Véhicule et carburant ».
 ${variant === 0 ? "Lis la pièce de haut en bas." : "Commence par le bas de la pièce (totaux et tableau de TVA), puis remonte vers l'en-tête."}
 Réponds UNIQUEMENT avec ce JSON :
@@ -67,13 +68,13 @@ export function parseRead(text: string): PieceRead {
   };
 }
 
-async function readOnce(file: { data: Buffer; mime: string }, variant: 0 | 1, bill: { businessId: string; timezone: string }) {
+async function readOnce(file: { data: Buffer; mime: string }, variant: 0 | 1, bill: { businessId: string; timezone: string }, mode: "achat" | "vente") {
   const source = { type: "base64", media_type: file.mime, data: file.data.toString("base64") };
   const block = file.mime === "application/pdf" ? { type: "document", source } : { type: "image", source };
   const res = await fetch(`${API()}/v1/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODEL(), max_tokens: 1200, messages: [{ role: "user", content: [block, { type: "text", text: PROMPT(variant) }] }] }),
+    body: JSON.stringify({ model: MODEL(), max_tokens: 1200, messages: [{ role: "user", content: [block, { type: "text", text: PROMPT(variant, mode) }] }] }),
     signal: AbortSignal.timeout(90_000),
   });
   if (!res.ok) throw new Error(`lecture ${res.status}`);
@@ -83,7 +84,7 @@ async function readOnce(file: { data: Buffer; mime: string }, variant: 0 | 1, bi
 }
 
 /** Deux lectures indépendantes, en parallèle. */
-export async function readPiece(file: { data: Buffer; mime: string }, bill: { businessId: string; timezone: string }): Promise<[PieceRead, PieceRead]> {
-  const [a, b] = await Promise.all([readOnce(file, 0, bill), readOnce(file, 1, bill)]);
+export async function readPiece(file: { data: Buffer; mime: string }, bill: { businessId: string; timezone: string }, mode: "achat" | "vente" = "achat"): Promise<[PieceRead, PieceRead]> {
+  const [a, b] = await Promise.all([readOnce(file, 0, bill, mode), readOnce(file, 1, bill, mode)]);
   return [a, b];
 }

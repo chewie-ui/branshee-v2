@@ -48,7 +48,7 @@ export function skydevSeller(): Seller {
 const senderId = () => `0208:${skydevSeller().vatNumber.replace(/\D/g, "").padStart(10, "0")}`;
 
 const rateCache = new Map<string, number>();
-async function ratesFor(s: Stripe, lines: { taxes?: { tax_rate_details: { tax_rate: string } | null }[] | null }[]) {
+export async function ratesFor(s: Stripe, lines: { taxes?: { tax_rate_details: { tax_rate: string } | null }[] | null }[]) {
   const out: Record<string, number> = {};
   for (const l of lines) for (const t of l.taxes ?? []) {
     const id = t.tax_rate_details?.tax_rate;

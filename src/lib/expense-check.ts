@@ -60,11 +60,12 @@ export const vatOf = (base: number, rate: number) => Math.round((base * rate) / 
  * Tous les contrôles. `today` AAAA-MM-JJ. Tolérance d'arrondi : 1 centime par ligne de TVA et pour le total
  * (les caisses arrondissent ligne par ligne) ; au-delà, c'est une question.
  */
-export function checkPiece(p: PieceRead, today: string): Issue[] {
+export function checkPiece(p: PieceRead, today: string, opts: { party?: "fournisseur" | "client" } = {}): Issue[] {
+  const party = opts.party ?? "fournisseur";
   const out: Issue[] = [];
   const ask = (field: string, message: string) => { if (!out.some((i) => i.field === field && i.message === message)) out.push({ field, message }); };
   if (!p.readable) ask("piece", "La pièce est difficile à lire : vérifiez chaque montant avec l'original.");
-  if (!p.supplier?.trim()) ask("supplier", "Quel est le nom du fournisseur ?");
+  if (!p.supplier?.trim()) ask("supplier", `Quel est le nom du ${party} ?`);
   if (!p.date || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) || Number.isNaN(new Date(`${p.date}T12:00:00Z`).getTime())) ask("date", "Quelle est la date de la pièce ?");
   else {
     if (p.date > today) ask("date", "La date est dans le futur : est-elle bien lue ?");
@@ -87,7 +88,7 @@ export function checkPiece(p: PieceRead, today: string): Issue[] {
   }
   if (p.supplierVat && !vatNumberOk(p.supplierVat)) ask("supplierVat", `Le n° de TVA « ${p.supplierVat} » n'est pas valide : est-il bien lu ?`);
   for (const u of p.uncertain) {
-    const label: Record<string, string> = { supplier: "le fournisseur", supplierVat: "le n° de TVA", number: "le n° de facture", date: "la date", total: "le total", lines: "les montants de TVA" };
+    const label: Record<string, string> = { supplier: `le ${party}`, supplierVat: "le n° de TVA", number: "le n° de facture", date: "la date", total: "le total", lines: "les montants de TVA" };
     ask(u.startsWith("lines") ? "lines" : u, `Lecture incertaine pour ${label[u] ?? label[u.split(".")[0]!] ?? u} : vérifiez sur la pièce.`);
   }
   return out;

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte, inArray, isNotNull, lte, sql, type AnyColumn } from "drizzle-orm";
 import { db } from "@/db";
-import { expenses, posSales, salesDocuments, shopOrders } from "@/db/schema";
+import { expenses, externalSales, posSales, salesDocuments, shopOrders } from "@/db/schema";
 import { periodRange, sumByRate, type RateRow } from "@/lib/accounting";
 import { totals, type SalesLine } from "@/lib/invoicing";
 import { cartTotals, type CartLine } from "@/lib/stock";
@@ -17,7 +17,7 @@ const c = (euros: number) => Math.round(euros * 100);
  */
 export async function accountingFor(businessId: string, from: string, to: string, regime: "franchise" | "assujetti" | "exempt", tz: string) {
   const inPeriod = (col: AnyColumn) => sql`(${col} at time zone ${tz})::date between ${from}::date and ${to}::date`;
-  const [docs, pos, refunds, shop, exp] = await Promise.all([
+  const [docs, pos, refunds, shop, ext, exp] = await Promise.all([
     db
       .select({ docType: salesDocuments.docType, lines: salesDocuments.lines, ht: salesDocuments.htCents, vat: salesDocuments.vatCents, seller: salesDocuments.seller })
       .from(salesDocuments)
@@ -35,6 +35,8 @@ export async function accountingFor(businessId: string, from: string, to: string
       .select({ lines: shopOrders.lines, delivery: shopOrders.deliveryCents, total: shopOrders.totalCents })
       .from(shopOrders)
       .where(and(eq(shopOrders.businessId, businessId), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inPeriod(shopOrders.createdAt))),
+    // Ventes faites hors de l'app Factures (ailleurs, Stripe) : seulement validées.
+    db.select({ lines: externalSales.vatLines }).from(externalSales).where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, from), lte(externalSales.date, to))),
     // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
     db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
   ]);
@@ -64,7 +66,8 @@ export async function accountingFor(businessId: string, from: string, to: string
     shopRows.push(...ticketRows(lines, 0, 1));
     shopTtc += o.total;
   }
-  const sales = sumByRate([...invoiceRows, ...posRows, ...shopRows]);
+  const extRows: RateRow[] = ext.flatMap((e) => e.lines.map((l) => (asg ? { rate: l.rate, base: l.base, vat: l.vat } : { rate: 0, base: l.base + l.vat, vat: 0 })));
+  const sales = sumByRate([...invoiceRows, ...posRows, ...shopRows, ...extRows]);
   const expTtc = exp.reduce((a, e) => a + e.amount, 0);
   // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
   const expVat = asg ? exp.reduce((a, e) => a + deductibleVat({ vatCents: e.vat, category: e.category }), 0) : 0;
@@ -93,7 +96,8 @@ export async function accountingFor(businessId: string, from: string, to: string
     invoices: { count: docs.filter((d) => d.docType === "invoice").length, ht: invoicesHt, vat: invoicesVat, credits, creditsVat },
     pos: { count: pos.length, ttc: posTtc - refundTtc, vat: posVat, refunds: refunds.length },
     shop: { count: shop.length, ttc: shopTtc },
-    expenses: { count: exp.length, ttc: expTtc, vat: expVat, ht: expTtc - expVat, byCategory: [...byCat].sort((a, b) => b[1] - a[1]) },
+    external: { count: ext.length },
+    expenses: { count: exp.length, ttc: expTtc, vat: expVat, ht: expTtc - expVat + (asg ? 0 : rc.euVat + rc.nonEuVat), byCategory: [...byCat].sort((a, b) => b[1] - a[1]) },
   };
 }
 
@@ -128,5 +132,12 @@ export async function listingFor(businessId: string, year: number) {
     .select({ docType: salesDocuments.docType, client: salesDocuments.client, ht: salesDocuments.htCents, vat: salesDocuments.vatCents })
     .from(salesDocuments)
     .where(and(eq(salesDocuments.businessId, businessId), inArray(salesDocuments.docType, ["invoice", "credit"]), isNotNull(salesDocuments.number), gte(salesDocuments.issueDate, `${year}-01-01`), lte(salesDocuments.issueDate, `${year}-12-31`)));
-  return buildListing(docs.map((d) => ({ docType: d.docType as "invoice" | "credit", clientName: String(d.client?.name ?? ""), clientVat: String(d.client?.vat ?? ""), ht: d.ht, vat: d.vat })));
+  const ext = await db
+    .select({ name: externalSales.clientName, vat: externalSales.clientVat, amount: externalSales.amountCents, tax: externalSales.vatCents })
+    .from(externalSales)
+    .where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, `${year}-01-01`), lte(externalSales.date, `${year}-12-31`)));
+  return buildListing([
+    ...docs.map((d) => ({ docType: d.docType as "invoice" | "credit", clientName: String(d.client?.name ?? ""), clientVat: String(d.client?.vat ?? ""), ht: d.ht, vat: d.vat })),
+    ...ext.map((e) => ({ docType: (e.amount < 0 ? "credit" : "invoice") as "invoice" | "credit", clientName: e.name ?? "", clientVat: e.vat ?? "", ht: Math.abs(e.amount - e.tax), vat: Math.abs(e.tax) })),
+  ]);
 }

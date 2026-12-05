@@ -46,6 +46,8 @@ export type SkyApp = {
   nav: AppNavItem[];
   /** Débuts d'adresse qui appartiennent à l'app (en plus de ceux de `nav`). */
   match?: string[];
+  /** Regroupée dans une autre app (ex. Factures et Dépenses dans Comptabilité) : plus affichée seule. */
+  mergedInto?: AppId;
 };
 
 const soon = (id: AppId, category: AppCategory, name: string, icon: AppIcon, tagline: string, features: string[]): SkyApp => ({
@@ -209,23 +211,31 @@ const UPCOMING: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Photo du ticket ou PDF, chiffré sur nos serveurs", "TVA récupérable calculée (21, 12, 6 %)", "Répartition par catégorie", "Export pour le comptable"],
-    nav: [{ href: "/app/depenses", label: "Dépenses", icon: "receipt", permission: "invoices.view" }],
+    nav: [],
+    mergedInto: "compta",
   },
   {
     id: "compta",
     category: "finance",
     name: "Comptabilité",
-    tagline: "Préparez la TVA et suivez votre trésorerie.",
+    tagline: "Factures, devis, dépenses et TVA, au même endroit.",
     icon: "calculator",
     href: "/app/compta",
     status: "active",
     billing: "included",
-    features: ["Recettes, caisse et dépenses au même endroit", "Aide à la déclaration TVA (grilles Intervat)", "Factures à encaisser et retards", "Export pour votre comptable"],
+    features: ["Devis et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
     nav: [
-      { href: "/app/compta", label: "Comptabilité", icon: "calculator", permission: "invoices.view" },
+      { href: "/app/compta", label: "Vue d'ensemble", icon: "chart", permission: "invoices.view" },
+      { href: "/app/factures/liste", label: "Factures", icon: "file", permission: "invoices.view" },
+      { href: "/app/factures/devis", label: "Devis", icon: "quote", permission: "invoices.view" },
+      { href: "/app/depenses", label: "Dépenses", icon: "receipt", permission: "invoices.view" },
+      { href: "/app/factures/recues", label: "Reçues (Peppol)", icon: "inbox", permission: "invoices.view" },
+      { href: "/app/factures/catalogue", label: "Catalogue", icon: "package", permission: "invoices.view" },
       { href: "/app/compta/listing", label: "Listing clients", icon: "contacts", permission: "invoices.view" },
       { href: "/app/compta/guide", label: "Guide comptable", icon: "help", permission: "invoices.view" },
+      { href: "/app/factures/reglages", label: "Paramètres", icon: "settings", permission: "invoices.view" },
     ],
+    match: ["/app/factures", "/app/depenses"],
   },
   {
     id: "marketing",
@@ -392,14 +402,8 @@ export const APPS: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Devis et factures avec mentions légales belges", "Numérotation automatique", "PDF et QR de paiement", "Suivi des paiements et relances"],
-    nav: [
-      { href: "/app/factures", label: "Tableau de bord", icon: "chart", permission: "invoices.view" },
-      { href: "/app/factures/liste", label: "Factures", icon: "file", permission: "invoices.view" },
-      { href: "/app/factures/devis", label: "Devis", icon: "quote", permission: "invoices.view" },
-      { href: "/app/factures/catalogue", label: "Catalogue", icon: "package", permission: "invoices.view" },
-      { href: "/app/factures/recues", label: "Reçues (Peppol)", icon: "inbox", permission: "invoices.view" },
-      { href: "/app/factures/reglages", label: "Paramètres", icon: "settings", permission: "invoices.view" },
-    ],
+    nav: [],
+    mergedInto: "compta",
   },
   {
     id: "employes",
@@ -489,6 +493,10 @@ export const APPS: SkyApp[] = [
 ];
 
 export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
+/** Apps affichées seules (hors celles regroupées dans une autre). */
+export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto);
+/** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
+export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses"]];
 
 export const BILLING_LABEL: Record<SkyApp["billing"], string> = {
   included: "Inclus",

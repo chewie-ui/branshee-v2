@@ -4,7 +4,7 @@ import { SITE_FROM_EUR } from "@/lib/custom-services";
 import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, Eye, FileText, Gift, Globe, Home, LayoutTemplate, Mail, MapPin, Phone, ShieldCheck, Smartphone, Store, UsersRound } from "lucide-react";
-import { APPS, CATEGORY_LABEL, appById, type AppCategory, type AppId } from "@/lib/apps";
+import { SHOWN_APPS, CATEGORY_LABEL, appById, type AppCategory, type AppId } from "@/lib/apps";
 import { storeHref } from "@/lib/app-store";
 import { AppIcon } from "@/components/apps/app-icon";
 import { sendContact, type ContactState } from "@/server/actions/contact";
@@ -27,7 +27,7 @@ const PICK: { key: AppId; chip: string; option?: boolean; widget: ReactNode }[] 
   { key: "sur-mesure", chip: "Sur mesure", widget: <><Li a="Construit pour vous" b={<span className="badge b-acc">Sur mesure</span>} /><Li a="Maquette" b={<small>avant de payer</small>} /></> },
 ];
 
-const CATALOG = APPS.filter((a) => a.id !== "reglages");
+const CATALOG = SHOWN_APPS.filter((a) => a.id !== "reglages");
 const ORDER: AppCategory[] = ["clients", "finance", "equipe", "operations", "marketing", "services"];
 
 // Ce qui rend Skydev différent d'une pile de logiciels séparés.

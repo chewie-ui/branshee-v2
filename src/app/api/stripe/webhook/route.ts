@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { completeCheckout, syncSubscription, notifyPeppolInvoice } from "@/server/billing";
 import { peppolSettings, sendStripeDocument } from "@/server/peppol";
 import { stripe } from "@/server/payments";
+import { recordStripeCreditNote, recordStripeInvoice } from "@/server/stripe-sales";
 import { recordError } from "@/server/health";
 import { completeSmsTopup } from "@/server/sms";
 import { completeShopPayment, expireShopCheckout } from "@/server/shop";
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
       case "invoice.payment_failed": {
         if (event.type === "invoice.paid") {
           const inv = event.data.object;
+          // Vente de Skydev : dans la comptabilité de l'entreprise Skydev (rattrapage chaque jour sinon).
+          void recordStripeInvoice(inv).catch((e) => console.error("[compta] vente Stripe :", e));
           // Peppol automatique (en tâche de fond : le PDF et le réseau peuvent être lents ; rattrapage chaque jour).
           if (peppolSettings().auto) { if (inv.id && inv.customer_tax_ids?.length) void sendStripeDocument(inv.id).catch((e) => console.error("[peppol] envoi :", e)); }
           else await notifyPeppolInvoice(inv).catch((e) => console.error("[peppol] alerte :", e));
@@ -58,6 +61,7 @@ export async function POST(req: Request) {
         break;
       }
       case "credit_note.created":
+        void recordStripeCreditNote(event.data.object).catch((e) => console.error("[compta] note de crédit Stripe :", e));
         if (peppolSettings().auto) void sendStripeDocument(event.data.object.id).catch((e) => console.error("[peppol] envoi :", e));
         break;
     }

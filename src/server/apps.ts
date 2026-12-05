@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, members } from "@/db/schema";
-import { APPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
+import { APPS, APP_GROUPS, SHOWN_APPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
 import { hiddenNavHrefs } from "@/server/features";
@@ -26,13 +26,17 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   const country = ctx.business.countryCode ?? "BE";
   const [hidden, [biz], [me]] = await Promise.all([hiddenNavHrefs(), db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)), db.select({ p: members.prefs }).from(members).where(eq(members.id, ctx.member.id))]);
   // Apps favorites de ce membre : en tête, dans l'ordre où il les a épinglées.
-  const favs = (me?.p.favApps ?? []).filter((x): x is string => typeof x === "string");
+  // Une app regroupée (Factures, Dépenses) épinglée ou rangée compte pour l'app qui la contient (Comptabilité).
+  const merged = (id: string) => APPS.find((a) => a.id === id)?.mergedInto ?? id;
+  const favs = [...new Set((me?.p.favApps ?? []).filter((x): x is string => typeof x === "string").map(merged))];
   // Ordre choisi par glisser-déposer sur l'accueil (prioritaire) ; les apps absentes de la liste suivent.
-  const order = (me?.p.appOrder ?? []).filter((x): x is string => typeof x === "string");
+  const order = [...new Set((me?.p.appOrder ?? []).filter((x): x is string => typeof x === "string").map(merged))];
   // Apps rangées hors de l'accueil (questionnaire de départ ou choix du responsable).
   const off = new Set(biz?.o.hiddenApps ?? []);
+  // Comptabilité reste visible si au moins une des apps qu'elle regroupe l'était.
+  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const clients = t(clientWord(ctx.business.businessType, { plural: true, capitalize: true }));
-  return APPS.filter((a) => ctx.canApp(a.id)).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
+  return SHOWN_APPS.filter((a) => ctx.canApp(a.id)).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
     id: a.id,
     name: a.id === "clients" ? clients : appText(a, locale).name,
     icon: a.icon,

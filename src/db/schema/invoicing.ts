@@ -180,3 +180,38 @@ export const comptaReminders = pgTable(
   },
   (t) => [primaryKey({ columns: [t.businessId, t.dueDate, t.kind, t.stage] })],
 );
+
+/**
+ * Ventes facturées hors de l'app Factures : factures faites ailleurs (photo/PDF lus et vérifiés) ou ventes Stripe
+ * de la plateforme. Table séparée : la numérotation des factures Skydev n'est jamais touchée. Seules les lignes
+ * validées comptent (TVA, chiffre d'affaires, listing). Montants en centimes, négatifs pour une note de crédit.
+ */
+export const externalSales = pgTable(
+  "external_sales",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    clientName: text("client_name"),
+    clientVat: text("client_vat"),
+    number: text("number"),
+    vatLines: jsonb("vat_lines").$type<{ rate: number; base: number; vat: number }[]>().notNull().default([]),
+    amountCents: integer("amount_cents").notNull(),
+    vatCents: integer("vat_cents").notNull().default(0),
+    issues: jsonb("issues").$type<{ field: string; message: string }[]>(),
+    status: text("status").$type<"validated" | "to_check">().notNull().default("to_check"),
+    source: text("source").$type<"scan" | "stripe">().notNull(),
+    stripeId: text("stripe_id").unique(),
+    proofRef: text("proof_ref"),
+    proofName: text("proof_name"),
+    proofType: text("proof_type"),
+    autoValidated: boolean("auto_validated").notNull().default(false),
+    validatedById: uuid("validated_by_id").references(() => users.id, { onDelete: "set null" }),
+    validatedAt: timestamp("validated_at", { withTimezone: true }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("external_sales_business_idx").on(t.businessId, t.status, t.date)],
+);

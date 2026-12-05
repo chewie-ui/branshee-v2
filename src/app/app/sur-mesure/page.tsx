@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RequestBoard } from "@/components/custom-work/request-board";
-import { APPS, appById } from "@/lib/apps";
+import { APPS, SHOWN_APPS, appById } from "@/lib/apps";
 import { CUSTOM_FEATURES } from "@/lib/custom-work";
 import { requireContext } from "@/server/context";
 import { featuresOf, requestsOf } from "@/server/custom-work";
@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const manager = ctx.member.isOwner || ctx.can("settings.manage");
   // Demandes et prix : visibles par le responsable seulement.
   const [reqs, feats] = manager ? await Promise.all([requestsOf(ctx.business.id), featuresOf(ctx.business.id)]) : [[], []];
-  const choices = APPS.filter((a) => a.billing === "included" && a.status === "active").map((a) => ({ id: a.id, name: a.name }));
+  const choices = SHOWN_APPS.filter((a) => a.billing === "included" && a.status === "active").map((a) => ({ id: a.id, name: a.name }));
   // Arrivée depuis une app (« Une idée pour RDV ? ») : cette app est déjà choisie.
   const wanted = (await searchParams).app;
   const defaultApp = choices.some((a) => a.id === wanted) ? wanted! : "";

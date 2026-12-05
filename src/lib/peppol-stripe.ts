@@ -173,3 +173,29 @@ export function participantIds(vat: string) {
   const v = vat.replace(/[\s.]/g, "").toUpperCase();
   return [ent ? `0208:${ent}` : null, /^BE\d{10}$/.test(v) ? `9925:${v.toLowerCase()}` : null].filter((x): x is string => !!x);
 }
+
+/**
+ * Vente Stripe → ligne de la comptabilité de Skydev (tous clients, particuliers compris). Montants de Stripe,
+ * recoupés au centime (HTVA, TVAC, TVA par taux) ; sinon la raison, et la vente attend une vérification.
+ */
+export type StripeSale = { date: string; number: string; clientName: string | null; clientVat: string | null; vatLines: { rate: number; base: number; vat: number }[]; amount: number; vat: number };
+export function stripeSaleOf(doc: { kind: "invoice"; inv: StripeInvoiceLike } | { kind: "credit"; cn: StripeCreditNoteLike }, rates: Record<string, number>): { sale: StripeSale | null; reason: string | null; fallback: StripeSale | null } {
+  const inv = doc.kind === "invoice" ? doc.inv : doc.cn.invoice;
+  const src = doc.kind === "invoice" ? { number: inv.number, currency: inv.currency, data: inv.lines.data, more: inv.lines.has_more, total: inv.total, ex: inv.total_excluding_tax, date: brusselsDate(inv.status_transitions?.finalized_at ?? inv.created) } : { number: doc.cn.number, currency: doc.cn.currency, data: doc.cn.lines.data.filter((x) => x.amount !== 0), more: doc.cn.lines.has_more, total: doc.cn.total, ex: doc.cn.total_excluding_tax, date: brusselsDate(doc.cn.created) };
+  const sign = doc.kind === "credit" ? -1 : 1;
+  const vat = (inv.customer_tax_ids?.[0]?.value ?? "").trim() || null;
+  const base = { date: src.date, number: src.number ?? "", clientName: inv.customer_name ?? inv.customer_email ?? null, clientVat: vat };
+  const fallback: StripeSale = { ...base, vatLines: [], amount: sign * src.total, vat: src.ex == null ? 0 : sign * (src.total - src.ex) };
+  if (!src.number) return { sale: null, reason: "document sans numéro", fallback: null };
+  if (src.currency.toLowerCase() !== "eur") return { sale: null, reason: "montant hors euro : à convertir", fallback };
+  if (src.more) return { sale: null, reason: "trop de lignes pour être lues", fallback };
+  const l = linesOf(src.data, rates);
+  if (l.reason) return { sale: null, reason: l.reason, fallback };
+  const diff = sameTotals(l.lines, l.vatCents, l.netCents, src.total, src.ex);
+  if (diff) return { sale: null, reason: diff, fallback };
+  const byRate = new Map<number, { base: number; vat: number }>();
+  for (const x of l.lines) { const r = byRate.get(x.vat) ?? { base: 0, vat: 0 }; r.base += Math.round(x.price * 100); byRate.set(x.vat, r); }
+  for (const [rate, v] of Object.entries(l.vatCents)) { const r = byRate.get(Number(rate)) ?? { base: 0, vat: 0 }; r.vat = v; byRate.set(Number(rate), r); }
+  const vatLines = [...byRate].map(([rate, r]) => ({ rate, base: sign * r.base, vat: sign * r.vat }));
+  return { sale: { ...base, vatLines, amount: sign * src.total, vat: sign * (src.total - (src.ex ?? src.total)) }, reason: null, fallback };
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { creditNoteToUbl, invoiceToUbl, participantIds } from "./peppol-stripe";
+import { creditNoteToUbl, invoiceToUbl, stripeSaleOf, participantIds } from "./peppol-stripe";
 import { paidInvoice } from "./peppol-stripe.fixture";
 import { buildUbl, validEnterpriseNumber } from "./ubl";
 
@@ -60,4 +60,22 @@ test("Changement de formule (prorata) : TVA de Stripe gardée au centime", () =>
   const xml = buildUbl(m.input!);
   assert.match(xml, /<cbc:TaxAmount currencyID="EUR">6.59</);
   assert.match(xml, /<cbc:TaxInclusiveAmount currencyID="EUR">38.00</);
+});
+
+test("Vente Stripe → comptabilité : montants recoupés, particulier compris, note de crédit négative", () => {
+  const r = stripeSaleOf({ kind: "invoice", inv: paidInvoice }, rates);
+  assert.equal(r.reason, null);
+  const s = r.sale!;
+  assert.equal(s.amount, paidInvoice.total);
+  assert.equal(s.vat, paidInvoice.total - paidInvoice.total_excluding_tax!);
+  assert.equal(s.vatLines.reduce((a, l) => a + l.base + l.vat, 0), paidInvoice.total);
+  const b2c = stripeSaleOf({ kind: "invoice", inv: { ...paidInvoice, customer_tax_ids: [] } }, rates);
+  assert.equal(b2c.reason, null);
+  assert.equal(b2c.sale!.clientVat, null);
+  const cn = stripeSaleOf({ kind: "credit", cn: { number: "NC-1", status: "issued", created: paidInvoice.created, currency: "eur", total: paidInvoice.total, total_excluding_tax: paidInvoice.total_excluding_tax, lines: paidInvoice.lines, invoice: paidInvoice } }, rates);
+  assert.equal(cn.sale!.amount, -paidInvoice.total);
+  assert.ok(cn.sale!.vatLines.every((l) => l.base <= 0 && l.vat <= 0));
+  const bad = stripeSaleOf({ kind: "invoice", inv: { ...paidInvoice, total: paidInvoice.total + 1 } }, rates);
+  assert.match(bad.reason!, /TVAC différent/);
+  assert.equal(bad.fallback!.amount, paidInvoice.total + 1);
 });

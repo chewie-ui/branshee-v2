@@ -1,3 +1,4 @@
+import { APP_GROUPS, type AppId } from "@/lib/apps";
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
@@ -65,7 +66,7 @@ const resolveContext = cache(async (): Promise<Resolved> => {
       permissions,
       can: (key) => can(permissions, key, isOwner),
       appAccess,
-      canApp: (appId) => !appAccess || appAccess.includes(appId),
+      canApp: (appId) => !appAccess || appAccess.includes(appId) || APP_GROUPS.some((g) => g.includes(appId as AppId) && g.some((x) => appAccess.includes(x))),
       impersonating: !!session.impersonatedById,
     },
   };

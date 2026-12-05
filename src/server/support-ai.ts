@@ -3,7 +3,7 @@ import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assistantSettings, businesses, helpSections, members, supportMessages, supportThreads } from "@/db/schema";
 import { assistantBlockedFor } from "@/lib/assistant";
-import { APPS } from "@/lib/apps";
+import { SHOWN_APPS } from "@/lib/apps";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { isPatientProfession } from "@/lib/terminology";
 import { DEFAULT_HELP_SKYDEV } from "@/server/support";
@@ -27,7 +27,7 @@ const strip = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, 
 async function knowledge() {
   const sections = await db.select().from(helpSections).catch(() => []);
   const faqs = (sections.length ? sections : DEFAULT_HELP_SKYDEV).flatMap((s) => s.faqs).map((f) => `Q : ${strip(f.question)}\nR : ${strip(f.answer)}`).join("\n\n");
-  const apps = APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus : ${a.nav.map((n) => `« ${n.label} »`).join(", ")}.`).join("\n");
+  const apps = SHOWN_APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus : ${a.nav.map((n) => `« ${n.label} »`).join(", ")}.`).join("\n");
   return { faqs, apps };
 }
 
