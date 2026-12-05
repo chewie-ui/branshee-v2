@@ -24,7 +24,7 @@ function tagOf(app: VisibleApp, activeAddons: string[], t: T) {
  * Accueil Skydev : les apps de l'entreprise en grandes icônes (comme un écran de téléphone),
  * puis la tuile « App store » pour en ajouter d'autres. Le responsable peut ranger son accueil.
  */
-export function AppHome({ apps, activeAddons, canEdit, admin = [], afterApps, footer }: { apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
+export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = [], afterApps, footer }: { apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; personal?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
   const router = useRouter();
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -99,12 +99,14 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], afterApps, fo
 
   return (
     <div className="mx-auto max-w-4xl">
-      {admin.length ? (
+      {admin.length || personal.length ? (
         <section aria-labelledby="admin-h" className="mb-10">
-          <h2 id="admin-h" className="mb-3 text-center text-sm font-semibold tracking-wide text-muted uppercase">{t("Administration")}</h2>
+          {[{ id: "admin-h", title: t("Administration"), items: admin }, { id: "perso-h", title: t("Mon espace"), items: personal }].filter((g) => g.items.length).map((g, gi) => (
+          <div key={g.id} className={gi ? "mt-8" : ""}>
+          <h2 id={g.id} className="mb-3 text-center text-sm font-semibold tracking-wide text-muted uppercase">{g.title}</h2>
           {/* Cartes centrées : une rangée incomplète reste au milieu. */}
           <ul className="flex flex-wrap justify-center gap-3">
-            {admin.map((a) => (
+            {g.items.map((a) => (
               <li key={a.href} className="w-[calc(50%-0.375rem)] min-w-0 sm:w-[calc(33.333%-0.5rem)] lg:w-[calc(16.666%-0.625rem)]">
                 <Link href={a.href} className="flex h-full min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3 transition-colors duration-150 hover:border-accent lg:flex-col lg:items-stretch">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><AppIcon icon={a.icon} className="size-5" /></span>
@@ -113,6 +115,8 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], afterApps, fo
               </li>
             ))}
           </ul>
+          </div>
+          ))}
           <h2 className="mt-10 text-center text-sm font-semibold tracking-wide text-muted uppercase">{t("Applications")}</h2>
         </section>
       ) : null}

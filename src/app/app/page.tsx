@@ -103,6 +103,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         activeAddons={active}
         canEdit={canEdit}
         admin={admin}
+        personal={[
+          { href: "/app/compte", label: t("Mon compte"), hint: t("Profil, mot de passe, sécurité"), icon: "users" },
+          { href: "/app/reglages/personnalisation", label: t("Personnalisation"), hint: t("Thème et affichage, pour vous"), icon: "layout" },
+        ]}
         afterApps={
           myPage || score || askReview ? (
             <>
