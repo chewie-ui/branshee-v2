@@ -53,6 +53,10 @@ const de: Messages = {
     faq: "Häufige Fragen",
     pausedText: "Die Online-Buchung ist vorübergehend ausgesetzt. Bitte kontaktieren Sie den Betrieb direkt, um einen Termin zu vereinbaren.",
     map: "Karte — {name}",
+    directions: "Route",
+    copyAddress: "Adresse kopieren",
+    addressCopied: "Adresse kopiert",
+    appleMaps: "Apple Karten",
     days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
   },
   booking: {

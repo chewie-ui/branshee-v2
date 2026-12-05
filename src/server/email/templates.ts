@@ -418,8 +418,27 @@ export const emails = {
         intro: `Vous avez créé votre compte Branshee, bravo ! Il vous reste ${one ? "une étape" : `${p.steps.length} étapes`} pour que vos clients puissent réserver en ligne :`,
         details: p.steps.map((s) => ({ label: s.title, value: s.desc })),
         cta: { label: "Terminer la configuration", url: p.url },
-        note: "Besoin d'un coup de main ? Une visite guidée vous montre où cliquer, depuis « Aide et support ».",
+        note: "Besoin d'un coup de main ? Cliquez sur « Assistance », en bas à droite de votre espace : on vous aide tout de suite.",
         footer: "Branshee",
+      }),
+    };
+  },
+
+  /** Troisième relance, personnelle : une vraie personne propose son aide (on peut répondre à l'email). */
+  helpOffer(p: { name: string; url: string; importUrl: string; steps: { title: string; desc: string }[] }) {
+    return {
+      subject: `${p.name}, je peux vous aider à configurer votre compte ?`,
+      ...render({
+        preheader: "Une réponse à cet email suffit : on le fait ensemble",
+        title: `Bonjour ${p.name},`,
+        intro: "Je suis Quentin, le fondateur de Skydev. J'ai vu que vous avez créé votre compte, mais qu'il n'est pas encore prêt. Souvent, c'est juste une question de temps ou un détail qui bloque : je peux vous aider, gratuitement.",
+        details: [
+          ...p.steps.slice(0, 3).map((s) => ({ label: s.title, value: s.desc })),
+          { label: "Vos prestations sont ailleurs ?", value: "Faites des captures d'écran de votre ancienne page : Skydev les recrée toutes seules, avec les prix et les durées." },
+        ],
+        cta: { label: "Reprendre où j'en étais", url: p.url },
+        note: "Répondez simplement à cet email (ou dites-moi quand vous appeler) : je vous réponds moi-même et on configure ensemble, en 10 minutes.",
+        footer: "Quentin, Skydev",
       }),
     };
   },

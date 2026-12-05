@@ -53,6 +53,10 @@ const en: Messages = {
     faq: "Frequently asked questions",
     pausedText: "Online booking is temporarily paused. Please contact the business directly to book an appointment.",
     map: "Map — {name}",
+    directions: "Directions",
+    copyAddress: "Copy address",
+    addressCopied: "Address copied",
+    appleMaps: "Apple Maps",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   },
   booking: {

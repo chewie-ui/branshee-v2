@@ -13,6 +13,7 @@ import { featureStatus } from "@/server/features";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { hasProSubdomain } from "@/server/plan";
 import type { ReactNode } from "react";
+import { Directions } from "@/components/public/directions";
 import { Clock, Facebook, Globe, Instagram, Languages, Linkedin, Mail, MapPin, MessageCircle, Phone, Star, Video, Youtube } from "lucide-react";
 import { format } from "date-fns";
 import { BookingFlow, type BookingResume } from "@/components/booking/booking-flow";
@@ -388,6 +389,7 @@ function SectionBlock({ kind, data, review, t, locale }: { kind: string; data: P
               </a>
             </p>
           ) : null}
+          {b.locationMode !== "online" && address ? <Directions address={[address, b.country].filter(Boolean).join(", ")} labels={{ directions: t("page.directions"), copy: t("page.copyAddress"), copied: t("page.addressCopied"), apple: t("page.appleMaps") }} /> : null}
           {langs.length ? (
             <p className="flex gap-3 text-muted">
               <Languages className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

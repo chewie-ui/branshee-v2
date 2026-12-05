@@ -53,6 +53,10 @@ const es: Messages = {
     faq: "Preguntas frecuentes",
     pausedText: "La reserva en línea está suspendida temporalmente. Contacte directamente con el establecimiento para pedir cita.",
     map: "Mapa — {name}",
+    directions: "Cómo llegar",
+    copyAddress: "Copiar la dirección",
+    addressCopied: "Dirección copiada",
+    appleMaps: "Mapas de Apple",
     days: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
   },
   booking: {

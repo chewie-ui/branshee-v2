@@ -56,6 +56,10 @@ const fr = {
     faq: "Questions fréquentes",
     pausedText: "La réservation en ligne est momentanément suspendue. Contactez directement l'établissement pour prendre rendez-vous.",
     map: "Carte — {name}",
+    directions: "Itinéraire",
+    copyAddress: "Copier l'adresse",
+    addressCopied: "Adresse copiée",
+    appleMaps: "Plans",
     days: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
   },
   booking: {

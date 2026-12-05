@@ -53,6 +53,10 @@ const nl: Messages = {
     faq: "Veelgestelde vragen",
     pausedText: "Online reserveren is tijdelijk onderbroken. Neem rechtstreeks contact op met de zaak om een afspraak te maken.",
     map: "Kaart — {name}",
+    directions: "Route",
+    copyAddress: "Adres kopiëren",
+    addressCopied: "Adres gekopieerd",
+    appleMaps: "Apple Kaarten",
     days: ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"],
   },
   booking: {

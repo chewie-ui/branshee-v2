@@ -60,7 +60,7 @@ export async function sendOnboardingNudges(now = new Date()) {
         isNull(users.disabledAt),
         eq(users.emailNotifications, true),
         sql`coalesce(${users.signupIntent}, 'pro') <> 'client'`,
-        sql`coalesce((${users.nudges}->>'onboardingStage')::int, 0) < 2`,
+        sql`coalesce((${users.nudges}->>'onboardingStage')::int, 0) < 3`,
         sql`${users.email} not like '%@branshee.invalid'`,
       ),
     );
@@ -71,16 +71,21 @@ export async function sendOnboardingNudges(now = new Date()) {
       if (!biz) continue;
       const age = (now.getTime() - u.createdAt.getTime()) / H;
       const stage = u.nudges.onboardingStage ?? 0;
-      const target = stage === 0 && age >= 24 ? 1 : stage === 1 && age >= 72 ? 2 : 0;
+      const target = stage === 0 && age >= 24 ? 1 : stage === 1 && age >= 72 ? 2 : stage === 2 && age >= 144 ? 3 : 0;
       if (!target) continue;
       const status = await onboardingSteps(biz.id);
       if (!status) continue;
       if (status.dismissed || status.missing.length === 0) {
-        await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: 2 } }).where(eq(users.id, u.id));
+        await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: 3 } }).where(eq(users.id, u.id));
         continue;
       }
-      const mail = emails.onboardingNudge({ name: firstName(u.name), steps: status.missing, stage: target as 1 | 2, url: `${appUrl()}/app` });
-      if (await sendEmail({ to: u.email, ...mail, template: "onboarding_nudge", businessId: biz.id })) {
+      // J+6, toujours rien : un vrai message d'aide, signé, auquel on peut répondre (Skydev seulement).
+      const sky = (await db.select({ brand: businesses.brand }).from(businesses).where(eq(businesses.id, biz.id)))[0]?.brand === "skydev";
+      if (target === 3 && !sky) { await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: 3 } }).where(eq(users.id, u.id)); continue; }
+      const mail = target === 3
+        ? emails.helpOffer({ name: firstName(u.name), steps: status.missing, url: `${appUrl()}/app`, importUrl: `${appUrl()}/app/prestations/importer` })
+        : emails.onboardingNudge({ name: firstName(u.name), steps: status.missing, stage: target as 1 | 2, url: `${appUrl()}/app` });
+      if (await sendEmail({ to: u.email, ...mail, template: target === 3 ? "help_offer" : "onboarding_nudge", businessId: biz.id, ...(target === 3 ? { replyTo: process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be" } : {}) })) {
         await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: target } }).where(eq(users.id, u.id));
         sent++;
       }
