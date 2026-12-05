@@ -114,7 +114,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           .map((g) => (ctx.can("settings.manage") && g.items.some((i) => i.href === "/app/horaires") ? { ...g, items: [...g.items, { href: "/app/rdv/parametres", label: t("Réglages de RDV"), icon: "settings" as const }] } : g))
           .filter((g) => g.items.length > 0),
       ],
-      footer: NAV_FOOTER.filter(visible).map((i) => ({ ...i, label: t(i.label) })),
+      // « Aide et support » : remplacé par le bouton Assistance (en bas à droite).
+      footer: NAV_FOOTER.filter(visible).filter((i) => i.href !== "/app/aide").map((i) => ({ ...i, label: t(i.label) })),
     };
     return (
       <BrandNameProvider name={brand.name}>
@@ -127,8 +128,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           {banners}
           {children}
         </SkydevShell>
-        {ai ? <AssistantPanel setup={!aiOn} /> : null}
-        <HelpLauncher raised={ai} />
+        {/* Un seul bouton « Assistance » : l'IA (assistant, ou IA du support pour les métiers de santé) puis l'équipe. */}
+        <AssistantPanel mode={ai ? "assistant" : "support"} setup={ai && !aiOn} firstName={ctx.user.name.split(" ")[0] ?? ""} />
         <RegisterServiceWorker />
         <GuidedTour />
         </div>

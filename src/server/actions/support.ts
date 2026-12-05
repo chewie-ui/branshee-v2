@@ -13,7 +13,7 @@ import { supportLive } from "@/server/support";
 import { getSessionUser } from "@/server/auth/session";
 import { currentBrand } from "@/server/brand";
 import { storeSupportImage } from "@/server/support-image";
-import { maybeAiSupportReply } from "@/server/support-ai";
+import { aiHandlesSupport, maybeAiSupportReply } from "@/server/support-ai";
 
 type Result = { ok: boolean; error?: string };
 const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
@@ -29,7 +29,11 @@ export async function startSupportChat(): Promise<Result> {
     .insert(supportThreads)
     .values({ userId: user.id, lastMessageAt: new Date() })
     .onConflictDoUpdate({ target: supportThreads.userId, set: { closedAt: null, closedBy: null, rating: null, lastMessageAt: new Date() } });
-  await db.insert(supportMessages).values({ threadUserId: user.id, sender: "admin", kind: "system", body: welcome(user.name.split(" ")[0] ?? "", (await currentBrand()).name) });
+  const first = user.name.split(" ")[0] ?? "";
+  const brand = await currentBrand();
+  // L'IA répond d'abord : elle se présente ; sinon, message d'accueil de l'équipe.
+  const body = brand.id === "skydev" && (await aiHandlesSupport(user.id)) ? `Bonjour ${first} ! Comment je peux vous aider ?` : welcome(first, brand.name);
+  await db.insert(supportMessages).values({ threadUserId: user.id, sender: "admin", kind: "system", body });
   return { ok: true };
 }
 
@@ -51,14 +55,17 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
   const [m] = await db.insert(supportMessages).values({ threadUserId: user.id, sender: "user", body: text, imageRef: img.ref }).returning({ id: supportMessages.id });
   // Email à l'équipe pour le premier message d'une série (pas un email par ligne quand on discute en direct).
   const to = process.env.SUPPORT_EMAIL;
-  if (to && !Number(recent?.n ?? 0)) {
+  const skydev = (await currentBrand()).id === "skydev";
+  // Quand l'IA répond, l'équipe n'est prévenue qu'au moment où la personne confirme vouloir un humain.
+  const aiFirst = skydev && (await aiHandlesSupport(user.id));
+  if (to && !Number(recent?.n ?? 0) && !aiFirst) {
     after(async () => {
       const mail = emails.supportNewMessage({ from: user.name, email: user.email, body: text || "(image)", url: `${appUrl()}/admin/support?u=${user.id}` });
       await sendEmail({ to, ...mail, template: "support_new_message", replyTo: user.email });
     });
   }
   // Premier niveau : l'assistant IA répond s'il est activé et qu'aucun humain n'a repris la discussion.
-  if ((await currentBrand()).id === "skydev") after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? "", user.email));
+  if (skydev) after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? "", user.email));
   return { ok: true, id: m?.id };
 }
 

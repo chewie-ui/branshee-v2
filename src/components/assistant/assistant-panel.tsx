@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSpacePath } from "@/lib/use-space-path";
-import { Check, Mic, MousePointerClick, Send, Sparkles, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Check, LifeBuoy, Mic, MousePointerClick, Send, Square, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ProSupportChat } from "@/components/support/pro-support-chat";
 import { cn } from "@/lib/cn";
 import { MAX_TEXT, segments, type ChatTurn } from "@/lib/assistant";
 import { assistantTurn, confirmAssistantAction, stopAssistant } from "@/server/actions/assistant";
@@ -53,15 +54,19 @@ function Rich({ text, onNavigate }: { text: string; onNavigate: () => void }) {
 }
 
 /**
- * Assistant IA de Skydev, ouvert depuis toutes les apps : on écrit ou on parle (micro), il répond.
- * « Piloter » : il ouvre lui-même les pages sous vos yeux. Toute action importante attend « Valider ».
- * « Arrêter » coupe tout à tout moment (réponse en cours, écoute, lecture à voix haute).
+ * « Assistance » : un seul bouton en bas à droite, sur toutes les pages. L'IA dit bonjour et aide (questions, et en
+ * mode « Piloter » elle fait les changements devant vous, avec validation). Sans solution, elle propose d'appeler
+ * l'équipe : la personne confirme, puis la discussion avec un humain continue ici (vue « Équipe »).
+ * `mode="support"` (métiers de santé, assistant non autorisé) : seulement l'aide (IA du support puis équipe).
+ * Sur téléphone : plein écran, comme une app de messagerie.
  */
-export function AssistantPanel({ setup = false }: { setup?: boolean }) {
+export function AssistantPanel({ setup = false, mode = "assistant", firstName = "" }: { setup?: boolean; mode?: "assistant" | "support"; firstName?: string }) {
   const t = useT();
   const router = useRouter();
   const pathname = useSpacePath();
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"ia" | "equipe">(mode === "support" ? "equipe" : "ia");
+  const [team, setTeam] = useState<{ active: boolean; unread: number }>({ active: false, unread: 0 });
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +123,32 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
+
+  // Réponses de l'équipe : pastille sur le bouton, et la vue « Équipe » s'ouvre quand on clique.
+  useEffect(() => {
+    let stop = false;
+    let timer = 0;
+    const peek = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const r = await fetch("/api/support?peek=1", { cache: "no-store" });
+          if (r.ok && !stop) setTeam(await r.json());
+        } catch {
+          /* hors ligne */
+        }
+      }
+      if (!stop) timer = window.setTimeout(peek, open ? 8000 : 20000);
+    };
+    void peek();
+    return () => { stop = true; window.clearTimeout(timer); };
+  }, [open]);
+  // Ouverture depuis ailleurs : lien « ?assistance=1 » ou évènement « sky-assistance ».
+  useEffect(() => {
+    const show = () => setOpen(true);
+    if (new URLSearchParams(location.search).get("assistance") === "1") show();
+    window.addEventListener("sky-assistance", show);
+    return () => window.removeEventListener("sky-assistance", show);
+  }, []);
 
   if (HIDDEN.some((p) => pathname.startsWith(p))) return null;
 
@@ -258,7 +289,8 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
     }
     if (r.kind !== "done") return;
     setTurns([...next, { role: "assistant", text: r.text }]);
-    if (r.pending && trustRef.current.includes(`outil:${r.pending.tool}`)) { void decide(true, r.pending); return; }
+    // L'appel à l'équipe est toujours confirmé à la main.
+    if (r.pending && r.pending.tool !== "demander_humain" && trustRef.current.includes(`outil:${r.pending.tool}`)) { void decide(true, r.pending); return; }
     if (r.pending) setAction(r.pending);
     say(r.pending ? `${r.text} ${r.pending.summary} Validez ou annulez.` : r.text);
   };
@@ -282,6 +314,7 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
     }
     setTurns((x) => [...x, { role: "assistant", text: r.open && !pilot ? `C'est fait : ${r.message} [Ouvrir](${r.open})` : `C'est fait : ${r.message}` }]);
     say(`C'est fait. ${r.message}`);
+    if (a.tool === "demander_humain") { setTeam({ active: true, unread: 0 }); setView("equipe"); }
     if (pilot) go(r.open);
   };
 
@@ -316,28 +349,38 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
   return (
     <>
       {!open ? (
-        <button type="button" data-ai-ignore onClick={() => setOpen(true)} className="fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
-          <Sparkles className="size-5" aria-hidden="true" />Assistant
-          {running || action ? <span className="size-2 animate-pulse rounded-full bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
+        <button type="button" data-ai-ignore onClick={() => { setOpen(true); if (team.unread) setView("equipe"); }} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
+          <LifeBuoy className="size-5" aria-hidden="true" />{t("Assistance")}
+          {team.unread ? <span className="flex size-5 items-center justify-center rounded-full bg-danger text-xs font-semibold text-white" aria-label={t("{n} message(s) de l'équipe", { n: team.unread })}>{team.unread}</span> : running || action ? <span className="size-2 animate-pulse rounded-full bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
         </button>
       ) : null}
       {open ? (
-        <section data-ai-ignore role="dialog" aria-modal="false" aria-labelledby="ai-title" className={cn("fixed inset-x-0 bottom-0 z-50 flex flex-col", pilot && (running || gate) ? "h-[48dvh]" : "h-[85dvh]", " rounded-t-2xl border border-border bg-surface shadow-2xl sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[min(660px,85dvh)] sm:w-[400px] sm:rounded-2xl print:hidden")}>
+        <section data-ai-ignore role="dialog" aria-modal="false" aria-labelledby="ai-title" className={cn("fixed inset-x-0 bottom-0 z-50 flex flex-col bg-surface pb-[env(safe-area-inset-bottom)] print:hidden", pilot && view === "ia" && (running || gate) ? "h-[48dvh] rounded-t-2xl border-t border-border shadow-2xl" : "top-0 h-dvh pt-[env(safe-area-inset-top)]", "sm:inset-x-auto sm:top-auto sm:right-4 sm:bottom-4 sm:h-[min(680px,85dvh)] sm:w-[400px] sm:rounded-2xl sm:border sm:border-border sm:pt-0 sm:pb-0 sm:shadow-2xl")}>
           <header className="flex items-center gap-1 border-b border-border px-3 py-2.5">
-            <Sparkles className="ml-1 size-5 text-accent" aria-hidden="true" />
-            <h2 id="ai-title" className="ml-1 flex-1 font-semibold">Assistant</h2>
-            {setup ? null : <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
+            {view === "equipe" && mode === "assistant" ? (
+              <button type="button" onClick={() => setView("ia")} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Revenir à l'IA")}><ArrowLeft className="size-5" aria-hidden="true" /></button>
+            ) : <LifeBuoy className="ml-1 size-5 text-accent" aria-hidden="true" />}
+            <h2 id="ai-title" className="ml-1 flex-1 font-semibold">{view === "equipe" && mode === "assistant" ? t("Équipe Skydev") : t("Assistance")}</h2>
+            {view === "ia" && team.active && mode === "assistant" ? (
+              <button type="button" onClick={() => setView("equipe")} className="relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
+                <Users className="size-4" aria-hidden="true" />{t("Équipe")}
+                {team.unread ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger" aria-label={t("Nouveau message de l'équipe")} /> : null}
+              </button>
+            ) : null}
+            {setup || view !== "ia" ? null : <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
               <MousePointerClick className="size-4" aria-hidden="true" />{t("Piloter")}
             </button>}
-            {canSpeak ? (
+            {canSpeak && view === "ia" ? (
               <button type="button" onClick={() => { setVoice((v) => !v); if (voice) window.speechSynthesis.cancel(); }} aria-pressed={voice} aria-label={voice ? t("Ne plus lire les réponses à voix haute") : t("Lire les réponses à voix haute")} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
                 {voice ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
               </button>
             ) : null}
-            {turns.length ? <button type="button" onClick={() => { stop(); setTurns([]); setError(null); }} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Nouvelle discussion")}><Trash2 className="size-4" aria-hidden="true" /></button> : null}
-            <button type="button" onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer l'assistant")}><X className="size-5" aria-hidden="true" /></button>
+            {turns.length && view === "ia" ? <button type="button" onClick={() => { stop(); setTurns([]); setError(null); }} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Nouvelle discussion")}><Trash2 className="size-4" aria-hidden="true" /></button> : null}
+            <button type="button" onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer l'assistance")}><X className="size-5" aria-hidden="true" /></button>
           </header>
-          {pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages et remplit les champs devant vous. Il vous demande toujours avant d'enregistrer, d'envoyer ou de supprimer, et « Arrêter » coupe tout.")}</p> : null}
+          {view === "equipe" ? <ProSupportChat autoStart className="min-h-0 flex-1" /> : null}
+          {view === "ia" && pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages et remplit les champs devant vous. Il vous demande toujours avant d'enregistrer, d'envoyer ou de supprimer, et « Arrêter » coupe tout.")}</p> : null}
+          {view === "ia" ? <>
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">
             {setup ? (
               <div className="space-y-3">
@@ -345,9 +388,10 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
                 <p className="text-muted">{t("Il répond à vos questions, prépare devis et factures, et en mode « Piloter » il fait les changements dans Skydev devant vous (horaires, prix, réglages…). Il vous demande toujours avant d'enregistrer. Inclus dans l'abonnement.")}</p>
                 <AssistantToggle on={false} />
               </div>
-            ) : !turns.length ? (
+            ) : null}
+            {setup ? null : <div className="max-w-[90%] rounded-2xl bg-surface-muted px-3 py-2 leading-relaxed"><p>{firstName ? t("Bonjour {p} ! Comment je peux vous aider ?", { p: firstName }) : t("Bonjour ! Comment je peux vous aider ?")}</p><p className="mt-1 text-muted">{t("Posez une question, demandez-moi de faire quelque chose dans Skydev, ou parlez au micro. Si je ne trouve pas de solution, j'appelle quelqu'un de l'équipe (avec votre accord).")}</p></div>}
+            {!setup && !turns.length ? (
               <div className="space-y-3">
-                <p className="text-muted">{t("Écrivez ou parlez : posez une question sur votre entreprise, ou demandez de préparer un devis, une facture, une fiche client. Rien n'est fait sans votre accord.")}</p>
                 <div className="flex flex-wrap gap-2">
                   {IDEAS.map((i) => <button key={i} type="button" onClick={() => (i.endsWith("…") ? (setText(i.slice(0, -1)), input.current?.focus()) : void send(i))} className="rounded-full border border-border px-3 py-1.5 text-left hover:border-accent hover:text-accent">{i}</button>)}
                 </div>
@@ -363,8 +407,8 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
                 <p className="text-xs font-semibold tracking-wide text-accent uppercase">{t("À valider")}</p>
                 <p className="mt-1 whitespace-pre-line">{action.summary}</p>
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => void decide(true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"><Check className="size-4" aria-hidden="true" />{confirming ? t("En cours…") : t("Une fois")}</button>
-                  <button type="button" onClick={() => void decide(true, undefined, true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-accent px-3 font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Toujours")}</button>
+                  <button type="button" onClick={() => void decide(true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"><Check className="size-4" aria-hidden="true" />{confirming ? t("En cours…") : action.tool === "demander_humain" ? t("Oui, appeler l'équipe") : t("Une fois")}</button>
+                  {action.tool === "demander_humain" ? null : <button type="button" onClick={() => void decide(true, undefined, true)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-accent px-3 font-medium text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Toujours")}</button>}
                   <button type="button" onClick={() => void decide(false)} disabled={confirming} className="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">{t("Annuler")}</button>
                 </div>
               </div>
@@ -405,6 +449,7 @@ export function AssistantPanel({ setup = false }: { setup?: boolean }) {
               {trust.length ? <> {t("Autorisé sans demander : {n} type(s) d'action.", { n: trust.length })} <button type="button" onClick={forget} className="font-medium text-accent underline">{t("Toujours me demander")}</button></> : null}
             </p>
           </form>}
+          </> : null}
         </section>
       ) : null}
     </>

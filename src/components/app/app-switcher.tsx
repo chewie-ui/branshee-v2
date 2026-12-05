@@ -49,7 +49,7 @@ export function AppSwitcher({ apps }: { apps: SwitchApp[] }) {
       { key: "espace-client", href: "/espace-client", label: t("Mon espace client"), sub: t("Mes rendez-vous, commandes et cartes de fidélité"), icon: "calendar", fav: false },
       { key: "reglages", href: "/app/reglages", label: t("Réglages"), sub: null, icon: "settings", fav: false },
       { key: "abonnement", href: "/app/reglages/abonnement", label: t("Abonnement"), sub: t("Réglages"), icon: "card", fav: false },
-      { key: "aide", href: "/app/aide", label: t("Aide"), sub: null, icon: "help", fav: false },
+      { key: "aide", href: "/app?assistance=1", label: t("Assistance"), sub: t("Aide, questions, équipe Skydev"), icon: "help", fav: false },
     ];
     return [...appsE, ...pages, ...extra];
   }, [apps, t]);
@@ -61,7 +61,7 @@ export function AppSwitcher({ apps }: { apps: SwitchApp[] }) {
 
   const close = () => { setOpen(false); lastFocus.current?.focus?.(); };
   // L'espace client vit sur une autre adresse (client.skydev.be) : navigation complète.
-  const go = (e: Entry | undefined) => { if (!e) return; setOpen(false); if (e.href.startsWith("/espace-client")) window.location.href = e.href; else router.push(e.href); };
+  const go = (e: Entry | undefined) => { if (!e) return; setOpen(false); if (e.href.startsWith("/espace-client")) window.location.href = e.href; else if (e.href.includes("assistance=1")) window.dispatchEvent(new Event("sky-assistance")); else router.push(e.href); };
 
   if (!open) return null;
   return (

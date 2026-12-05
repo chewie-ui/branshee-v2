@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { MessagesSquare, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useBrandName } from "@/components/brand-context";
 import { LiveChat, useLiveChat } from "@/components/support/live-chat";
 import { endSupportChat, rateSupport, sendSupportMessage, startSupportChat, supportTyping } from "@/server/actions/support";
 import type { SupportLive } from "@/server/support";
+import { PROPOSE_HUMAN } from "@/lib/support";
 
 /**
  * Chat avec l'équipe, côté pro (bouton « Aide » et page Aide) :
  * « Démarrer le chat » → message d'accueil ; discussion en direct ; « Terminer » puis note.
  */
-export function ProSupportChat({ initial, className, onEnded }: { initial?: SupportLive | null; className?: string; onEnded?: () => void }) {
+export function ProSupportChat({ initial, className, onEnded, autoStart = false }: { initial?: SupportLive | null; className?: string; onEnded?: () => void; autoStart?: boolean }) {
   const brand = useBrandName();
   const { messages, thread, loaded, poll } = useLiveChat("/api/support", initial);
   const [busy, start] = useTransition();
@@ -25,7 +26,24 @@ export function ProSupportChat({ initial, className, onEnded }: { initial?: Supp
     await poll();
   });
 
-  if (!loaded) return <div className={cn("flex flex-1 items-center justify-center p-8 text-sm text-muted", className)}>Chargement…</div>;
+  // Assistance : la discussion s'ouvre toute seule (l'IA dit bonjour), sans bouton « Démarrer ».
+  const started = useRef(false);
+  const fresh = loaded && (!thread || (!open && messages.length === 0));
+  useEffect(() => {
+    if (!autoStart || !fresh || started.current) return;
+    started.current = true;
+    start(async () => { await startSupportChat(); await poll(); });
+  }, [autoStart, fresh, poll]);
+  const lastMsg = messages[messages.length - 1];
+  const proposal = open && lastMsg?.sender === "admin" && lastMsg.ai && lastMsg.body.includes(PROPOSE_HUMAN);
+  const reply = (body: string) => start(async () => {
+    const fd = new FormData();
+    fd.set("body", body);
+    await sendSupportMessage(fd);
+    await poll();
+  });
+
+  if (!loaded || (autoStart && fresh)) return <div className={cn("flex flex-1 items-center justify-center p-8 text-sm text-muted", className)}>Chargement…</div>;
 
   // Pas encore de discussion : un seul bouton pour la démarrer.
   if (!thread || (!open && messages.length === 0)) {
@@ -89,7 +107,12 @@ export function ProSupportChat({ initial, className, onEnded }: { initial?: Supp
         send={sendSupportMessage}
         typing={supportTyping}
         otherName={`Équipe ${brand}`}
-        afterMessages={ended}
+        afterMessages={proposal ? (
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Appeler l'équipe ?">
+            <button type="button" disabled={busy} onClick={() => reply("Oui, appelez quelqu'un de l'équipe.")} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60">Oui, appeler l&apos;équipe</button>
+            <button type="button" disabled={busy} onClick={() => reply("Non merci.")} className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60">Non merci</button>
+          </div>
+        ) : ended}
         placeholder="Votre message…"
         className="flex-1"
         dictation

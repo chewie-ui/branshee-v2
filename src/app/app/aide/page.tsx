@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Mail, MessageCircle } from "lucide-react";
 import { HelpCenter } from "@/components/help/help-center";
 import { ProSupportChat } from "@/components/support/pro-support-chat";
@@ -14,6 +15,8 @@ import { appT } from "@/server/app-locale";
 export const generateMetadata = appMetadata("Aide et support");
 
 export default async function HelpPage() {
+  // Skydev : plus de page d'aide, tout se passe dans le bouton « Assistance » (en bas à droite).
+  if ((await currentBrand()).id === "skydev") redirect("/app?assistance=1");
   const t = await appT();
   const ctx = await requireContext();
   const [rows, thread] = await Promise.all([listHelpSections(), getSupportThread(ctx.user.id)]);
