@@ -5,6 +5,7 @@ import { useSpacePath } from "@/lib/use-space-path";
 import { useState, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
 import { HomeTopBar, Sidebar } from "@/components/app/sidebar";
+import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
 import { useT } from "@/components/app-locale";
 
@@ -44,6 +45,8 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, chi
   const shortcuts = app ? apps.filter((a) => a.fav && a.id !== app.id).map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
   if (shortcuts.length) groups.push({ label: t("Raccourcis"), items: shortcuts });
   const activeHref = app && app.id !== "rdv" ? activeNavHref(app.nav, pathname) : undefined;
+  const section = activeHref ? app?.nav.find((n) => n.href === activeHref) : undefined;
+  const tabs = section?.tabs && section.tabs.length > 1 ? section.tabs : null;
 
   // Accueil et pages hors app (questionnaire de départ, compte, aide, parrainage) : pleine largeur, barre en haut
   // au lieu de la barre latérale.
@@ -64,7 +67,10 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, chi
       <Sidebar brand="skydev" groups={groups} footer={rdv.footer} business={business} businesses={businesses} user={user} pendingCount={badges["/app/demandes"] ?? 0} supportUnread={badges["/app/aide"] ?? 0} activeHref={activeHref} switcher custom={app.id === "sur-mesure" ? null : { href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée pour {app} ?", { app: app.name }) }} />
       <AppSwitcher apps={apps} />
       <main className="lg:pl-64">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {tabs ? <SectionTabs tabs={tabs} pathname={pathname} label={section!.label} /> : null}
+          {children}
+        </div>
       </main>
     </div>
   );

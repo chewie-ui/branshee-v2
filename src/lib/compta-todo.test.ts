@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { comptaTodos } from "./compta-todo";
+import { activeNavHref, appById } from "./apps";
+
+const base = { today: "2026-12-05", sellerSaved: true, guideDone: true, nextDue: null, pieces: 0, drafts: 0, external: 0, overdue: { count: 0, cents: 0 }, peppolNeeded: true, peppolLinked: true };
+
+test("À faire : rien quand tout est à jour", () => {
+  assert.deepEqual(comptaTodos(base), []);
+});
+
+test("À faire : urgent d'abord, échéance seulement à 30 jours ou moins", () => {
+  const t = comptaTodos({ ...base, pieces: 2, guideDone: false, nextDue: { date: "2026-12-10", label: "Listing", kind: "listing" } });
+  assert.deepEqual(t.map((x) => x.id), ["guide", "due", "pieces"]);
+  assert.equal(t[1]!.text, "Avant le 10/12/2026 : dans 5 jours.");
+  assert.equal(comptaTodos({ ...base, nextDue: { date: "2027-01-25", label: "TVA", kind: "vat" } }).length, 0);
+  assert.equal(comptaTodos({ ...base, nextDue: { date: "2026-12-25", label: "TVA", kind: "vat" } })[0]!.tone, "todo");
+  assert.equal(comptaTodos({ ...base, peppolLinked: false })[0]!.id, "peppol");
+  assert.equal(comptaTodos({ ...base, pieces: 1 })[0]!.title, "1 dépense à vérifier");
+});
+
+test("Menu Comptabilité : chaque page allume la bonne section", () => {
+  const nav = appById("compta").nav;
+  assert.ok(nav.length <= 5);
+  assert.equal(activeNavHref(nav, "/app/compta"), "/app/compta");
+  assert.equal(activeNavHref(nav, "/app/factures/devis"), "/app/factures/liste");
+  assert.equal(activeNavHref(nav, "/app/factures/nouvelle"), "/app/factures/liste");
+  assert.equal(activeNavHref(nav, "/app/factures/1234"), "/app/factures/liste");
+  assert.equal(activeNavHref(nav, "/app/factures/recues"), "/app/depenses");
+  assert.equal(activeNavHref(nav, "/app/compta/listing"), "/app/compta/declaration");
+  assert.equal(activeNavHref(nav, "/app/factures/reglages"), "/app/factures/reglages");
+});
+
+test("Devis : partagé avec Signature, il reste dans Comptabilité", async () => {
+  const { appForPath, APPS } = await import("./apps");
+  assert.equal(appForPath(APPS, "/app/factures/devis")?.id, "compta");
+  assert.equal(appForPath(APPS.filter((a) => a.id !== "compta"), "/app/factures/devis")?.id, "signature");
+  assert.equal(appForPath(APPS, "/app/factures/recues")?.id, "compta");
+});

@@ -8,7 +8,7 @@ import type { AppIcon as AppIconName } from "@/lib/apps";
 import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 
-type SwitchApp = { id: string; name: string; icon: AppIconName; href: string; fav?: boolean; nav: { href: string; label: string; soon?: boolean }[] };
+type SwitchApp = { id: string; name: string; icon: AppIconName; href: string; fav?: boolean; nav: { href: string; label: string; soon?: boolean; tabs?: { href: string; label: string }[] }[] };
 type Entry = { key: string; href: string; label: string; sub: string | null; icon: AppIconName; fav: boolean };
 
 export const openSwitcher = () => window.dispatchEvent(new Event("sky:switcher"));
@@ -43,7 +43,7 @@ export function AppSwitcher({ apps }: { apps: SwitchApp[] }) {
   const all = useMemo<Entry[]>(() => {
     const sorted = [...apps].sort((a, b) => Number(!!b.fav) - Number(!!a.fav));
     const appsE = sorted.map((a) => ({ key: a.id, href: a.href, label: a.name, sub: null, icon: a.icon, fav: !!a.fav }));
-    const pages = sorted.flatMap((a) => a.nav.filter((n) => !n.soon && n.href !== a.href && n.label !== a.name).map((n) => ({ key: `${a.id}:${n.href}`, href: n.href, label: n.label, sub: a.name, icon: a.icon, fav: false })));
+    const pages = sorted.flatMap((a) => a.nav.flatMap((n) => (n.tabs?.length ? n.tabs.map((x) => ({ ...n, href: x.href, label: x.label })) : [n])).filter((n, i, all) => !n.soon && n.href !== a.href && n.label !== a.name && all.findIndex((m) => m.href === n.href) === i).map((n) => ({ key: `${a.id}:${n.href}`, href: n.href, label: n.label, sub: a.name, icon: a.icon, fav: false })));
     // Pages hors apps : l'espace client du pro (ses propres RDV, commandes, cartes), les réglages, l'aide.
     const extra: Entry[] = [
       { key: "espace-client", href: "/espace-client", label: t("Mon espace client"), sub: t("Mes rendez-vous, commandes et cartes de fidélité"), icon: "calendar", fav: false },

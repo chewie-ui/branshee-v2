@@ -57,6 +57,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
       // Raccourci vers une autre app (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
       // Boutique › Produits et stock reste toujours là : la boutique ne marche pas sans le Stock, même rangé hors de l'accueil.
       .filter((i) => { const other = APPS.find((o) => o.id !== a.id && o.href === i.href); return !other || (ctx.canApp(other.id) && (!off.has(other.id) || NAV_NEEDS[a.id] === other.id)); })
+      .map((i) => ({ ...i, tabs: i.tabs?.filter((x) => !x.permission || ctx.can(x.permission)).map((x) => ({ ...x, label: t(x.label) })) }))
       .map((i) => (i.href === "/app/clients" ? { ...i, label: clients } : { ...i, label: t(i.label) })),
   }))
     .filter((a) => a.nav.length > 0)

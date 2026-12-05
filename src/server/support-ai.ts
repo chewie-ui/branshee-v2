@@ -30,7 +30,7 @@ const strip = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, 
 async function knowledge() {
   const sections = await db.select().from(helpSections).catch(() => []);
   const faqs = (sections.length ? sections : DEFAULT_HELP_SKYDEV).flatMap((s) => s.faqs).map((f) => `Q : ${strip(f.question)}\nR : ${strip(f.answer)}`).join("\n\n");
-  const apps = SHOWN_APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus : ${a.nav.map((n) => `« ${n.label} »`).join(", ")}.`).join("\n");
+  const apps = SHOWN_APPS.filter((a) => a.status === "active").map((a) => `- App « ${a.name} » : ${a.tagline} ${a.features.join(", ")}. Menus : ${a.nav.map((n) => `« ${n.label} »${n.tabs?.length ? ` (onglets : ${n.tabs.map((x) => x.label).join(", ")})` : ""}`).join(", ")}.`).join("\n");
   return { faqs, apps };
 }
 

@@ -29,7 +29,9 @@ export const CATEGORY_LABEL: Record<AppCategory, string> = {
   systeme: "Réglages",
 };
 
-export type AppNavItem = NavItem & { soon?: boolean };
+/** Onglet affiché en haut de la page, sous une entrée du menu (une entrée = une section, ses pages = des onglets). */
+export type NavTab = { href: string; label: string; permission?: NavItem["permission"] };
+export type AppNavItem = NavItem & { soon?: boolean; tabs?: NavTab[]; also?: string[] };
 
 export type SkyApp = {
   id: AppId;
@@ -225,16 +227,23 @@ const UPCOMING: SkyApp[] = [
     billing: "included",
     features: ["Devis et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
     nav: [
-      { href: "/app/compta", label: "Vue d'ensemble", icon: "chart", permission: "invoices.view" },
-      { href: "/app/factures/liste", label: "Factures", icon: "file", permission: "invoices.view" },
-      { href: "/app/factures/devis", label: "Devis", icon: "quote", permission: "invoices.view" },
-      { href: "/app/depenses", label: "Dépenses", icon: "receipt", permission: "invoices.view" },
-      { href: "/app/factures/recues", label: "Reçues (Peppol)", icon: "inbox", permission: "invoices.view" },
-      { href: "/app/factures/catalogue", label: "Catalogue", icon: "package", permission: "invoices.view" },
-      { href: "/app/compta/declaration", label: "Déclaration TVA", icon: "calculator", permission: "invoices.view" },
-      { href: "/app/compta/listing", label: "Listing clients", icon: "contacts", permission: "invoices.view" },
-      { href: "/app/compta/guide", label: "Guide comptable", icon: "help", permission: "invoices.view" },
-      { href: "/app/factures/reglages", label: "Paramètres", icon: "settings", permission: "invoices.view" },
+      { href: "/app/compta", label: "Accueil", icon: "checklist", permission: "invoices.view" },
+      { href: "/app/factures/liste", label: "Vendre", icon: "file", permission: "invoices.view", also: ["/app/factures"], tabs: [
+        { href: "/app/factures/liste", label: "Factures" },
+        { href: "/app/factures/devis", label: "Devis" },
+        { href: "/app/factures/externes", label: "Faites ailleurs" },
+        { href: "/app/factures/catalogue", label: "Catalogue" },
+      ] },
+      { href: "/app/depenses", label: "Dépenses", icon: "receipt", permission: "invoices.view", tabs: [
+        { href: "/app/depenses", label: "Dépenses" },
+        { href: "/app/factures/recues", label: "Reçues par Peppol" },
+      ] },
+      { href: "/app/compta/declaration", label: "Déclarer", icon: "calculator", permission: "invoices.view", tabs: [
+        { href: "/app/compta/declaration", label: "Déclaration TVA" },
+        { href: "/app/compta/listing", label: "Listing clients" },
+        { href: "/app/compta/guide", label: "Mon guide" },
+      ] },
+      { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },
     ],
     match: ["/app/factures", "/app/depenses"],
   },
@@ -513,9 +522,9 @@ export function appForPath<T extends Pick<SkyApp, "nav" | "match">>(apps: T[], p
   let best: T | null = null;
   let len = 0;
   for (const app of apps)
-    for (const prefix of [...app.nav.map((n) => n.href), ...(app.match ?? [])])
+    for (const prefix of [...app.nav.flatMap((n) => [n.href, ...((n as AppNavItem).tabs ?? []).map((t) => t.href)]), ...(app.match ?? [])])
       // À longueur égale (ex. /app/factures/devis, partagé avec Signature), l'app dont c'est le dossier gagne.
-      if (starts(path, prefix) && (prefix.length > len || (prefix.length === len && starts(prefix, app.nav[0]?.href.split("/").slice(0, 3).join("/") ?? "")))) {
+      if (starts(path, prefix) && (prefix.length > len || (prefix.length === len && (starts(prefix, app.nav[0]?.href.split("/").slice(0, 3).join("/") ?? "") || (app.match ?? []).some((m) => starts(path, m)))))) {
         best = app;
         len = prefix.length;
       }
@@ -523,8 +532,13 @@ export function appForPath<T extends Pick<SkyApp, "nav" | "match">>(apps: T[], p
 }
 
 /** Menu actif dans une app : le plus long début d'adresse qui correspond. */
-export function activeNavHref(nav: { href: string }[], path: string) {
-  return nav.filter((n) => starts(path, n.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
+export function activeNavHref(nav: { href: string; tabs?: { href: string }[]; also?: string[] }[], path: string) {
+  let best: string | null = null;
+  let len = -1;
+  for (const n of nav)
+    for (const prefix of [n.href, ...(n.tabs ?? []).map((t) => t.href), ...(n.also ?? [])])
+      if (starts(path, prefix) && prefix.length > len) { best = n.href; len = prefix.length; }
+  return best;
 }
 
 /* ───────── Questionnaire de départ : ce que l'entreprise veut faire → apps mises sur l'accueil ───────── */

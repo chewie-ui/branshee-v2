@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Camera, Download, FilePlus2, GraduationCap, Info, Landmark, ListChecks } from "lucide-react";
+import { AlertTriangle, ArrowRight, Camera, CheckCircle2, Download, FilePlus2, Info, Landmark, ListChecks } from "lucide-react";
 import { buildGuide, isComplete, nextDeadlines } from "@/lib/compta-guide";
 import { comptaAnswers } from "@/server/compta-guide";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -9,6 +9,9 @@ import { cn } from "@/lib/cn";
 import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period } from "@/lib/accounting";
 import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
+import { comptaTodos } from "@/lib/compta-todo";
+import { returnPending } from "@/server/vat-return";
+import { peppolConnection } from "@/server/sales-peppol";
 import { requireContext } from "@/server/context";
 import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { getSellerSettings } from "@/server/invoicing";
@@ -33,9 +36,12 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const answers = await comptaAnswers(ctx.business.id);
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
+  const [pending, peppol] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id)]);
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
+  const late = rec.rows.filter((r) => r.due && r.due < today);
+  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol });
   const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.expenses.vat });
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
@@ -48,18 +54,25 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   ];
   return (
     <>
-      <PageHeader title={t("Comptabilité")} description={t("Vos chiffres au même endroit : factures, caisse, boutique en ligne, dépenses, TVA et argent à encaisser. Les commandes à table comptent quand elles passent par la Caisse.")} />
-      <Link href="/app/compta/guide" className="mb-4 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 text-accent-soft-foreground hover:bg-accent-soft/80 focus-visible:outline-2 focus-visible:outline-accent">
-        <GraduationCap className="size-6 shrink-0" aria-hidden="true" />
-        <span className="flex-1 text-sm">
-          {guide ? (
-            <><b>{guide.regimeLabel}.</b> {nextDue ? <>Prochaine échéance : {/^TVA/.test(nextDue.label) ? nextDue.label : nextDue.label.charAt(0).toLowerCase() + nextDue.label.slice(1)}, avant le {nextDue.date.split("-").reverse().join("/")}.</> : guide.summary} Voir votre guide.</>
-          ) : (
-            <><b>Vous n&apos;y connaissez rien en compta ?</b> Répondez à quelques questions : Skydev vous explique votre situation TVA, ce que vous devez faire et quand.</>
-          )}
-        </span>
-        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-      </Link>
+      <PageHeader title={t("Comptabilité")} description={t("Ce que vous devez faire, puis vos chiffres.")} />
+      <Card className="mb-4">
+        <CardHeader title={t("À faire maintenant")} description={guide ? `${guide.regimeLabel}.` : undefined} />
+        {todos.length === 0 ? (
+          <p className="flex items-center gap-2 px-5 py-4 text-sm"><CheckCircle2 className="size-5 text-success" aria-hidden="true" />{t("Tout est à jour. Rien à faire pour l'instant.")}</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {todos.map((x) => (
+              <li key={x.id}>
+                <Link href={x.href} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:outline-accent">
+                  <span className={cn("size-2.5 shrink-0 rounded-full", x.tone === "urgent" ? "bg-danger" : "bg-warning")} aria-hidden="true" />
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{x.title}</span><span className="block text-sm text-muted">{x.text}</span></span>
+                  <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-accent sm:inline-flex">{x.cta}<ArrowRight className="size-4" aria-hidden="true" /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <nav aria-label={t("Que voulez-vous faire ?")} className="mb-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           { href: regime === "assujetti" ? "/app/compta/declaration" : "/app/compta/guide", icon: Landmark, title: regime === "assujetti" ? t("Faire ma déclaration TVA") : t("Mes obligations TVA"), text: regime === "assujetti" ? t("Pas à pas, jusqu'à Intervat") : t("Ce que je dois faire, et quand") },
