@@ -104,8 +104,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         canEdit={canEdit}
         admin={admin}
         personal={[
-          { href: "/app/compte", label: t("Mon compte"), hint: t("Profil, mot de passe, sécurité"), icon: "users" },
-          { href: "/app/reglages/personnalisation", label: t("Personnalisation"), hint: t("Thème et affichage, pour vous"), icon: "layout" },
+          ...(ctx.can("settings.manage") ? [] : [{ href: "/app/reglages", label: t("Réglages"), hint: t("Personnalisation, agenda connecté"), icon: "settings" as const }]),
+          { href: "/app/compte", label: t("Mon compte"), hint: t("Profil, thème, mot de passe, sécurité"), icon: "users" },
+          { href: "/app/compte#personnalisation", label: t("Personnalisation"), hint: t("Thème et affichage, pour vous"), icon: "layout" },
         ]}
         afterApps={
           myPage || score || askReview ? (

@@ -4,5 +4,7 @@ import { currentBrand } from "@/server/brand";
 
 export default async function SettingsIndex() {
   const ctx = await requireContext();
-  redirect(ctx.can("business.manage") ? "/app/reglages/etablissement" : (await currentBrand()).id === "skydev" ? "/app/rdv/parametres" : "/app/reglages/reservation");
+  if (ctx.can("business.manage")) redirect("/app/reglages/etablissement");
+  if (!ctx.can("settings.manage")) redirect("/app/reglages/personnalisation");
+  redirect((await currentBrand()).id === "skydev" ? "/app/rdv/parametres" : "/app/reglages/reservation");
 }
