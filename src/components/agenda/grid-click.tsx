@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Ban, CalendarPlus } from "lucide-react";
 import { useT } from "@/components/app-locale";
@@ -22,24 +23,48 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
   const drag = useRef<{ anchor: number; lane: number; y: number; moved: boolean } | null>(null);
   const [sel, setSel] = useState<Range | null>(null);
   const [menu, setMenu] = useState<(Range & { x: number }) | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // Position du menu à l'écran (fixe, hors de la zone qui défile) : sous la sélection, ou au-dessus s'il n'y a pas la place.
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
     if (!menu) return;
     // pointerdown (et non mousedown) : sur mobile, le « mousedown » simulé qui suit un tap refermait aussitôt le menu.
     // Un appui dans la couche elle-même est géré par la couche (nouvelle sélection).
     const close = (e: PointerEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node) && !menuRef.current?.contains(e.target as Node)) {
         setMenu(null);
         setSel(null);
       }
     };
+    // Le menu est fixe à l'écran : on le ferme si l'agenda défile, plutôt que de le laisser au mauvais endroit.
+    const onScroll = (e: Event) => { if (!menuRef.current?.contains(e.target as Node)) { setMenu(null); setSel(null); } };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
     return () => {
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
     };
   }, [menu]);
+
+  useLayoutEffect(() => {
+    if (!menu || !ref.current) { setPos(null); return; }
+    const rect = ref.current.getBoundingClientRect();
+    const h = menuRef.current?.offsetHeight ?? 140;
+    const w = menuRef.current?.offsetWidth ?? 192;
+    const y = (min: number) => rect.top + ((min - startHour * 60) / 60) * hourPx;
+    const below = y(menu.to > menu.from ? menu.to : menu.from) + 4;
+    const above = y(menu.from) - h - 4;
+    const vh = window.innerHeight, vw = window.innerWidth;
+    let top = below + h <= vh - 8 ? below : above >= 8 ? above : Math.max(8, vh - h - 8);
+    top = Math.min(Math.max(8, top), vh - h - 8);
+    const left = Math.min(Math.max(8, rect.left + menu.x - w / 2), vw - w - 8);
+    setPos({ top, left });
+  }, [menu, startHour, hourPx]);
 
   if (!canManage) return null;
 
@@ -109,17 +134,18 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
     >
       {shown && shown.to > shown.from ? (
         <div
-          className="pointer-events-none absolute z-20 rounded-md border-2 border-accent bg-accent-soft/80 px-1.5 py-1 text-xs font-semibold text-accent-soft-foreground"
-          style={{ top: top(shown.from), height: Math.max(top(shown.to) - top(shown.from), 12), left: `calc(${shown.lane * laneW}% + 2px)`, width: `calc(${laneW}% - 4px)` }}
+          className="pointer-events-none absolute z-20 overflow-hidden rounded-md border-2 border-accent bg-accent-soft/80 px-1.5 text-xs leading-4 font-semibold text-accent-soft-foreground"
+          style={{ top: top(shown.from), height: Math.max(top(shown.to) - top(shown.from), 12), left: `calc(${shown.lane * laneW}% + 2px)`, width: `calc(${laneW}% - 4px)`, paddingTop: top(shown.to) - top(shown.from) >= 24 ? 4 : 0 }}
           aria-hidden="true"
         >
-          {hhmm(shown.from)} – {hhmm(shown.to)}
+          {top(shown.to) - top(shown.from) >= 18 ? `${hhmm(shown.from)} – ${hhmm(shown.to)}` : null}
         </div>
       ) : null}
-      {menu ? (
+      {menu && typeof document !== "undefined" ? createPortal(
         <div
-          className="absolute z-30 w-48 overflow-hidden rounded-lg border border-border bg-surface text-sm shadow-lg"
-          style={{ top: top(menu.to > menu.from ? menu.to : menu.from) + 4, left: Math.max(0, menu.x - 96) }}
+          ref={menuRef}
+          className="fixed z-50 w-48 overflow-hidden rounded-lg border border-border bg-surface text-sm shadow-lg"
+          style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, visibility: pos ? "visible" : "hidden" }}
           role="menu"
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -134,7 +160,8 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
             <Ban className="size-4 text-muted" aria-hidden="true" />
             {t("Bloquer ce créneau")}
           </Link>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </div>
   );
