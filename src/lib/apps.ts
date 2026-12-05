@@ -231,6 +231,7 @@ const UPCOMING: SkyApp[] = [
       { href: "/app/depenses", label: "Dépenses", icon: "receipt", permission: "invoices.view" },
       { href: "/app/factures/recues", label: "Reçues (Peppol)", icon: "inbox", permission: "invoices.view" },
       { href: "/app/factures/catalogue", label: "Catalogue", icon: "package", permission: "invoices.view" },
+      { href: "/app/compta/declaration", label: "Déclaration TVA", icon: "calculator", permission: "invoices.view" },
       { href: "/app/compta/listing", label: "Listing clients", icon: "contacts", permission: "invoices.view" },
       { href: "/app/compta/guide", label: "Guide comptable", icon: "help", permission: "invoices.view" },
       { href: "/app/factures/reglages", label: "Paramètres", icon: "settings", permission: "invoices.view" },

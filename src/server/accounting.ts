@@ -5,7 +5,7 @@ import { expenses, externalSales, posSales, salesDocuments, shopOrders } from "@
 import { periodRange, sumByRate, type RateRow } from "@/lib/accounting";
 import { totals, type SalesLine } from "@/lib/invoicing";
 import { cartTotals, type CartLine } from "@/lib/stock";
-import { deductibleVat, purchaseGrid, reverseVat, vatShare } from "@/lib/expenses";
+import { deductibleVat, purchaseGrid, purchaseGridAmount, reverseVat } from "@/lib/expenses";
 import { buildListing } from "@/lib/listing";
 
 const c = (euros: number) => Math.round(euros * 100);
@@ -67,7 +67,11 @@ export async function accountingFor(businessId: string, from: string, to: string
     shopTtc += o.total;
   }
   const extRows: RateRow[] = ext.flatMap((e) => e.lines.map((l) => (asg ? { rate: l.rate, base: l.base, vat: l.vat } : { rate: 0, base: l.base + l.vat, vat: 0 })));
-  const sales = sumByRate([...invoiceRows, ...posRows, ...shopRows, ...extRows]);
+  const all = [...invoiceRows, ...posRows, ...shopRows, ...extRows];
+  const sales = sumByRate(all);
+  // Pour la déclaration : ventes brutes (grilles 00-03, 54) et notes de crédit / remboursements à part (grilles 49, 64).
+  const salesGross = sumByRate(all.filter((r) => r.base > 0 || (r.base === 0 && r.vat > 0)));
+  const creditRows = sumByRate(all.filter((r) => r.base < 0 || (r.base === 0 && r.vat < 0)).map((r) => ({ rate: r.rate, base: -r.base, vat: -r.vat })));
   const expTtc = exp.reduce((a, e) => a + e.amount, 0);
   // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
   const expVat = asg ? exp.reduce((a, e) => a + deductibleVat({ vatCents: e.vat, category: e.category }), 0) : 0;
@@ -78,17 +82,19 @@ export async function accountingFor(businessId: string, from: string, to: string
   const rc = { euBase: 0, euVat: 0, nonEuBase: 0, nonEuVat: 0, deductible: 0 };
   for (const e of exp) {
     const ht = e.amount - e.vat;
-    grids[purchaseGrid(e.category)] += ht;
+    const v = e.rc ? reverseVat(ht, e.rcRate) : 0;
+    grids[purchaseGrid(e.category)] += purchaseGridAmount({ amountCents: e.amount, vatCents: e.vat, category: e.category, reverseVatCents: v });
     if (e.rc) {
-      const v = reverseVat(ht, e.rcRate);
       if (e.rc === "eu") { rc.euBase += ht; rc.euVat += v; } else { rc.nonEuBase += ht; rc.nonEuVat += v; }
-      rc.deductible += asg ? Math.floor(v * vatShare(e.category)) : 0;
+      rc.deductible += asg ? deductibleVat({ vatCents: v, category: e.category }) : 0;
       // Franchise / exempté : la TVA payée en déclaration spéciale est un coût.
       if (!asg) byCat.set(e.category, (byCat.get(e.category) ?? 0) + v);
     }
   }
   return {
     purchases: grids,
+    salesGross,
+    creditRows,
     reverseCharge: rc,
     sales,
     salesHt: sales.reduce((a, r) => a + r.base, 0),

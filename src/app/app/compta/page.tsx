@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Download, GraduationCap, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Camera, Download, FilePlus2, GraduationCap, Info, Landmark, ListChecks } from "lucide-react";
 import { buildGuide, isComplete, nextDeadlines } from "@/lib/compta-guide";
 import { comptaAnswers } from "@/server/compta-guide";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
-import { FRANCHISE_THRESHOLD, GRID, parsePeriod, periodKey, periodRange, vatBalance, type Period } from "@/lib/accounting";
+import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period } from "@/lib/accounting";
 import { todayIn } from "@/lib/planning";
+import { declarationGrids } from "@/lib/vat-return";
 import { requireContext } from "@/server/context";
 import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { getSellerSettings } from "@/server/invoicing";
@@ -34,9 +35,8 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
-  const deductible = a.expenses.vat + a.reverseCharge.deductible;
-  const balance = vatBalance(a.vatDue + rcDue, deductible);
   const result = a.salesHt - a.expenses.ht;
+  const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.expenses.vat });
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
   const choices: [string, Period][] = [
@@ -53,13 +53,26 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <GraduationCap className="size-6 shrink-0" aria-hidden="true" />
         <span className="flex-1 text-sm">
           {guide ? (
-            <><b>{guide.regimeLabel}.</b> {nextDue ? <>Prochaine échéance : {nextDue.label.charAt(0).toLowerCase() + nextDue.label.slice(1)}, avant le {nextDue.date.split("-").reverse().join("/")}.</> : guide.summary} Voir votre guide.</>
+            <><b>{guide.regimeLabel}.</b> {nextDue ? <>Prochaine échéance : {/^TVA/.test(nextDue.label) ? nextDue.label : nextDue.label.charAt(0).toLowerCase() + nextDue.label.slice(1)}, avant le {nextDue.date.split("-").reverse().join("/")}.</> : guide.summary} Voir votre guide.</>
           ) : (
             <><b>Vous n&apos;y connaissez rien en compta ?</b> Répondez à quelques questions : Skydev vous explique votre situation TVA, ce que vous devez faire et quand.</>
           )}
         </span>
         <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
       </Link>
+      <nav aria-label={t("Que voulez-vous faire ?")} className="mb-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {[
+          { href: regime === "assujetti" ? "/app/compta/declaration" : "/app/compta/guide", icon: Landmark, title: regime === "assujetti" ? t("Faire ma déclaration TVA") : t("Mes obligations TVA"), text: regime === "assujetti" ? t("Pas à pas, jusqu'à Intervat") : t("Ce que je dois faire, et quand") },
+          { href: "/app/factures/nouvelle", icon: FilePlus2, title: t("Faire une facture"), text: t("Ou un devis, conforme et envoyé") },
+          { href: "/app/depenses", icon: Camera, title: t("Ajouter une dépense"), text: t("Une photo du ticket suffit") },
+          { href: "/app/compta/listing", icon: ListChecks, title: t("Listing clients"), text: t("À déposer avant le 31 mars") },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} className="flex min-h-20 items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent hover:bg-accent-soft/40 focus-visible:outline-2 focus-visible:outline-accent">
+            <x.icon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
+            <span><span className="block text-sm font-semibold">{x.title}</span><span className="block text-xs text-muted">{x.text}</span></span>
+          </Link>
+        ))}
+      </nav>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Période")}>
           {choices.map(([l, p]) => <Link key={l} href={`/app/compta?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-8 rounded-md px-3 text-sm leading-8 font-medium", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</Link>)}
@@ -78,26 +91,17 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {regime === "assujetti" ? (
           <Card>
-            <CardHeader title={t("Aide à la déclaration TVA")} description={t("À recopier dans Intervat (vérifiez avec votre comptable)")} />
+            <CardHeader title={t("Aide à la déclaration TVA")} description={t("Les cases à recopier dans Intervat pour cette période")} />
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left text-xs text-muted"><th className="px-5 py-3">Grille</th><th className="px-2 py-3">Opérations</th><th className="px-5 py-3 text-right">{t("Montant")}</th></tr></thead>
+              <thead><tr className="border-b border-border text-left text-xs text-muted"><th className="px-5 py-3">Case</th><th className="px-2 py-3">{t("Ce que c'est")}</th><th className="px-5 py-3 text-right">{t("Montant")}</th></tr></thead>
               <tbody className="divide-y divide-border">
-                {a.sales.length === 0 ? <tr><td colSpan={3} className="px-5 py-4 text-muted">{t("Aucune vente sur la période.")}</td></tr> : null}
-                {a.sales.map((r) => <tr key={r.rate}><td className="px-5 py-2 font-mono">{GRID[r.rate] ?? "—"}</td><td className="px-2 py-2">Ventes à {r.rate} % (base HTVA)</td><td className="px-5 py-2 text-right tabular-nums">{eur(r.base)}</td></tr>)}
-                {a.invoices.credits ? <tr><td className="px-5 py-2 font-mono">49</td><td className="px-2 py-2">{t("Notes de crédit émises (déjà déduites ci-dessus)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.invoices.credits)}</td></tr> : null}
-                {a.purchases["81"] ? <tr><td className="px-5 py-2 font-mono">81</td><td className="px-2 py-2">{t("Achats de marchandises (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["81"])}</td></tr> : null}
-                {a.purchases["82"] ? <tr><td className="px-5 py-2 font-mono">82</td><td className="px-2 py-2">{t("Services et biens divers (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["82"])}</td></tr> : null}
-                {a.purchases["83"] ? <tr><td className="px-5 py-2 font-mono">83</td><td className="px-2 py-2">{t("Biens d'investissement : matériel (HTVA)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.purchases["83"])}</td></tr> : null}
-                {a.reverseCharge.euBase ? <tr><td className="px-5 py-2 font-mono">88</td><td className="px-2 py-2">{t("Services achetés dans l'UE sans TVA (autoliquidation)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.euBase)}</td></tr> : null}
-                {a.reverseCharge.nonEuBase ? <tr><td className="px-5 py-2 font-mono">87</td><td className="px-2 py-2">{t("Services achetés hors UE sans TVA (autoliquidation)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.nonEuBase)}</td></tr> : null}
-                <tr><td className="px-5 py-2 font-mono">54</td><td className="px-2 py-2">{t("TVA due sur vos ventes")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.vatDue)}</td></tr>
-                {a.reverseCharge.euVat ? <tr><td className="px-5 py-2 font-mono">55</td><td className="px-2 py-2">{t("TVA due sur les services de l'UE (case 88)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.euVat)}</td></tr> : null}
-                {a.reverseCharge.nonEuVat ? <tr><td className="px-5 py-2 font-mono">56</td><td className="px-2 py-2">{t("TVA due sur les services hors UE (case 87)")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(a.reverseCharge.nonEuVat)}</td></tr> : null}
-                <tr><td className="px-5 py-2 font-mono">59</td><td className="px-2 py-2">{t("TVA déductible sur vos dépenses")}{a.reverseCharge.deductible ? t(" (autoliquidation comprise)") : ""}</td><td className="px-5 py-2 text-right tabular-nums">{eur(deductible)}</td></tr>
-                <tr className="font-semibold"><td className="px-5 py-2 font-mono">{balance >= 0 ? "71" : "72"}</td><td className="px-2 py-2">{balance >= 0 ? t("TVA à payer") : t("TVA à récupérer")}</td><td className="px-5 py-2 text-right tabular-nums">{eur(Math.abs(balance))}</td></tr>
+                {grids.lines.map((l) => <tr key={l.grid} className={l.total ? "font-semibold" : ""}><td className="px-5 py-2 font-mono">{l.grid}</td><td className="px-2 py-2">{l.label}</td><td className="px-5 py-2 text-right tabular-nums">{eur(l.cents)}</td></tr>)}
               </tbody>
             </table>
-            <p className="flex gap-2 px-5 py-3 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t("Calcul à partir de vos factures émises, tickets de caisse et dépenses validées dans Skydev, autoliquidation des services étrangers comprise. Pas encore couverts : achats de biens dans l'UE (case 86), importations, relevé intracommunautaire de vos ventes.")}</p>
+            <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+              <Link href={period.kind === "year" ? "/app/compta/declaration" : `/app/compta/declaration?p=${periodKey(period)}`} className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground hover:bg-accent-hover">{t("Faire ma déclaration pas à pas")}<ArrowRight className="size-4" aria-hidden="true" /></Link>
+              <p className="flex flex-1 gap-2 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />{t("Le pas-à-pas vérifie d'abord qu'il ne manque rien (dépenses à valider, factures en brouillon…).")}</p>
+            </div>
           </Card>
         ) : (
           <Card>

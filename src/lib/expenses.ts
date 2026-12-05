@@ -53,6 +53,16 @@ export const vatFromGross = (grossCents: number, rate: number) => Math.round(gro
 export const purchaseGrid = (category: string): "81" | "82" | "83" =>
   category === "Achats de marchandises" ? "81" : category === "Matériel et équipement" || category === "Matériel informatique" ? "83" : "82";
 
+/**
+ * Montant d'une dépense dans les cases d'achat 81/82/83 : hors TVA DÉDUCTIBLE (manuel Intervat, SPF Finances).
+ * La TVA non récupérable (restaurant, part privée d'un véhicule…) reste dans la case ; en autoliquidation,
+ * la part non déductible de la TVA autoliquidée aussi.
+ */
+export const purchaseGridAmount = (e: { amountCents: number; vatCents: number; category: string; reverseVatCents?: number }) => {
+  const rc = e.reverseVatCents ?? 0;
+  return e.amountCents - deductibleVat({ vatCents: e.vatCents, category: e.category }) + (rc - deductibleVat({ vatCents: rc, category: e.category }));
+};
+
 /** TVA belge due en autoliquidation (service étranger facturé sans TVA). */
 export const reverseVat = (baseCents: number, rate: number | null | undefined) => Math.round((baseCents * (rate ?? 21)) / 100);
 
