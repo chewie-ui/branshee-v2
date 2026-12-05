@@ -46,3 +46,10 @@ test("UBL : pays ISO, caractères de contrôle, remise négative, prix à 3 déc
   assert.ok(xml.includes('<cbc:LineExtensionAmount currencyID="EUR">3.70</cbc:LineExtensionAmount>'));
   assert.equal(countryCode("Pays-Bas"), "NL");
 });
+
+test("Vendeur sans n° de TVA saisi : franchise → BE + n° d'entreprise ; exonéré → identifiant d'entreprise (BR-E-02)", () => {
+  const f = buildUbl({ ...base, seller: { ...base.seller, vatNumber: "", bce: "0123.456.749", vatRegime: "franchise" } });
+  assert.match(f, /<cbc:CompanyID>BE0123456749<\/cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT<\/cbc:ID>/);
+  const e = buildUbl({ ...base, seller: { ...base.seller, vatNumber: "", bce: "0123.456.749", vatRegime: "exempt" } });
+  assert.match(e, /<cbc:CompanyID>BE0123456749<\/cbc:CompanyID><cac:TaxScheme><cbc:ID>LOC<\/cbc:ID>/);
+});

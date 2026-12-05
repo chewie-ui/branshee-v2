@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { isDay } from "@/lib/planning";
@@ -10,6 +11,7 @@ import { addDays, bceValid, cleanLines, clientMissing, formatNumber, ibanValid, 
 import { requireContext, type AppContext } from "@/server/context";
 import { clientSnapshot, getDocument, getSellerSettings, sellerSnapshot } from "@/server/invoicing";
 import { signedSignature } from "@/server/signatures";
+import { autoSendOnIssue } from "@/server/sales-peppol";
 
 type Result = { ok: true; id?: string; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
@@ -212,6 +214,9 @@ export async function issueDocument(id: string): Promise<Result> {
   });
   if ("error" in res) return { ok: false, error: res.error! };
   await log(ctx, "invoice.issue", `${type === "credit" ? "Note de crédit" : "Facture"} émise : ${res.number} (${money(t.ttc)})`);
+  // Client entreprise et Peppol relié : envoi automatique juste après la réponse (statut visible sur la facture).
+  const businessId = ctx.business.id;
+  after(() => autoSendOnIssue(businessId, d.id).then(() => undefined));
   refresh();
   return { ok: true, id: d.id, message: `${type === "credit" ? "Note de crédit" : "Facture"} ${res.number} émise.` };
 }

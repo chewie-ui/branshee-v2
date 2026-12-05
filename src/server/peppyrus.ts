@@ -25,8 +25,13 @@ export class PeppyrusError extends Error {
   }
 }
 
-async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<T | null> {
-  const { key, url } = peppyrusConfig();
+/** Compte Peppyrus à utiliser : celui de Skydev (variables d'environnement) ou celui d'une entreprise cliente. */
+export type PeppyrusCred = { key: string; url?: string };
+
+async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown, cred?: PeppyrusCred): Promise<T | null> {
+  const env = peppyrusConfig();
+  const key = cred ? cred.key : env.key;
+  const url = cred?.url ?? env.url;
   if (!key) throw new PeppyrusError("Peppyrus non configuré (PEPPYRUS_API_KEY)", 0, "");
   const res = await fetch(`${url}${path}`, {
     method,
@@ -49,21 +54,21 @@ async function call<T>(method: "GET" | "POST" | "PATCH", path: string, body?: un
 
 export type LookupResult = { participantId?: string; services?: { documentType?: string }[] };
 /** Le participant peut-il recevoir ce type de document (Peppol BIS Billing 3.0) ? */
-export async function canReceive(participantId: string, docType: keyof typeof DOC_TYPES) {
-  const r = await call<LookupResult>("GET", `/peppol/lookup?participantId=${encodeURIComponent(participantId)}`);
+export async function canReceive(participantId: string, docType: keyof typeof DOC_TYPES, cred?: PeppyrusCred) {
+  const r = await call<LookupResult>("GET", `/peppol/lookup?participantId=${encodeURIComponent(participantId)}`, undefined, cred);
   const root = docType === "credit" ? "creditnote-2::creditnote##" : "invoice-2::invoice##";
   return !!r?.services?.some((s) => { const d = (s.documentType ?? "").toLowerCase(); return d.includes(root) && d.includes("poacc:billing:3.0"); });
 }
 
 export type SentMessage = { id: string };
-export async function sendMessage(sender: string, recipient: string, docType: keyof typeof DOC_TYPES, xml: string) {
+export async function sendMessage(sender: string, recipient: string, docType: keyof typeof DOC_TYPES, xml: string, cred?: PeppyrusCred) {
   const r = await call<SentMessage>("POST", "/message", {
     sender,
     recipient,
     processType: PROCESS_TYPE,
     documentType: DOC_TYPES[docType],
     fileContent: Buffer.from(xml, "utf8").toString("base64"),
-  });
+  }, cred);
   if (!r?.id) throw new PeppyrusError("Peppyrus : envoi sans identifiant de message", 200, "");
   return r.id;
 }
@@ -71,10 +76,10 @@ export async function sendMessage(sender: string, recipient: string, docType: ke
 export type ListedMessage = { id: string; direction?: string; created?: string; sender?: string; recipient?: string; documentType?: string };
 type ListPage = { items?: ListedMessage[]; meta?: { pages?: number } };
 /** Messages d'un dossier : INBOX (reçus), OUTBOX (en attente), SENT (transmis), FAILED (non remis). */
-export async function listFolder(folder: "INBOX" | "OUTBOX" | "SENT" | "FAILED", opts: { unconfirmed?: boolean; maxPages?: number } = {}) {
+export async function listFolder(folder: "INBOX" | "OUTBOX" | "SENT" | "FAILED", opts: { unconfirmed?: boolean; maxPages?: number } = {}, cred?: PeppyrusCred) {
   const out: ListedMessage[] = [];
   for (let page = 1; page <= (opts.maxPages ?? 5); page++) {
-    const r = await call<ListPage>("GET", `/message/list?folder=${folder}&perPage=100&page=${page}${opts.unconfirmed ? "&confirmed=false" : ""}`);
+    const r = await call<ListPage>("GET", `/message/list?folder=${folder}&perPage=100&page=${page}${opts.unconfirmed ? "&confirmed=false" : ""}`, undefined, cred);
     const items = r?.items ?? [];
     out.push(...items.filter((m) => m?.id));
     if (!items.length || page >= (r?.meta?.pages ?? 1)) break;
@@ -83,8 +88,9 @@ export async function listFolder(folder: "INBOX" | "OUTBOX" | "SENT" | "FAILED",
 }
 
 export type FullMessage = ListedMessage & { fileContent?: string };
-export const getMessage = (id: string) => call<FullMessage>("GET", `/message/${encodeURIComponent(id)}`);
-export const confirmMessage = (id: string) => call<boolean>("PATCH", `/message/${encodeURIComponent(id)}/confirm`);
+export const getMessage = (id: string, cred?: PeppyrusCred) => call<FullMessage>("GET", `/message/${encodeURIComponent(id)}`, undefined, cred);
+export const confirmMessage = (id: string, cred?: PeppyrusCred) => call<boolean>("PATCH", `/message/${encodeURIComponent(id)}/confirm`, undefined, cred);
 export type Report = { validationRules?: { type?: string; id?: string; location?: string; message?: string }[]; transmissionRules?: unknown };
-export const messageReport = (id: string) => call<Report>("GET", `/message/${encodeURIComponent(id)}/report`);
-export const organizationInfo = () => call<{ name?: string }>("GET", "/organization/info");
+export const messageReport = (id: string, cred?: PeppyrusCred) => call<Report>("GET", `/message/${encodeURIComponent(id)}/report`, undefined, cred);
+export type OrganizationInfo = { name?: string; street?: string; houseNumber?: string; zipCode?: string; city?: string; country?: string; VAT?: string };
+export const organizationInfo = (cred?: PeppyrusCred) => call<OrganizationInfo>("GET", "/organization/info", undefined, cred);

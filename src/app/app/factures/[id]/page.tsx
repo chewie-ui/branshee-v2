@@ -13,7 +13,9 @@ import { requireContext } from "@/server/context";
 import { customerOptions, getDocument, getSellerSettings, paymentQr, relatedDocuments } from "@/server/invoicing";
 import { SignPanel, type SigView } from "@/components/signature/sign-panel";
 import { signOrigin, signaturesOfDoc } from "@/server/signatures";
-import { ublMissing } from "@/lib/ubl";
+import { enterpriseNumber, ublMissing } from "@/lib/ubl";
+import { PeppolDocPanel } from "@/components/invoicing/peppol-doc-panel";
+import { peppolConnection, peppolStatusOf } from "@/server/sales-peppol";
 import { InvoiceMailPanel } from "@/components/invoicing/invoice-mail-panel";
 import { currentBrand } from "@/server/brand";
 import { invoiceUrl, mailingOf, reminderRuleOf } from "@/server/invoice-mailing";
@@ -42,6 +44,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const isQuote = d.docType === "quote";
   const sigs = isQuote ? await signaturesOfDoc(ctx.business.id, d.id) : [];
   // Skydev : envoi de la facture par email depuis la plateforme, avec rappels automatiques.
+  const peppol = !isQuote && d.number && d.seller && d.client
+    ? await (async () => {
+        const client = d.client!;
+        const vat = String(client.vat ?? "").trim();
+        const [conn, status] = await Promise.all([peppolConnection(ctx.business.id), peppolStatusOf(ctx.business.id, d.id)]);
+        const missing = ublMissing({ docType: d.docType as "invoice" | "credit", number: d.number!, issueDate: d.issueDate, dueDate: d.dueDate, serviceDate: d.serviceDate, comm: d.comm, notes: d.notes, lines: d.lines, seller: d.seller!, client });
+        return {
+          connected: !!conn,
+          b2b: !!enterpriseNumber(client as Record<string, string>) || /^[A-Z]{2}\s*\d/i.test(vat),
+          missing,
+          status: status ? { status: status.status, reason: status.reason, sentAt: status.sentAt?.toISOString() ?? null, partyPeppolId: status.partyPeppolId } : null,
+        };
+      })()
+    : null;
   const mailable = !isQuote && !!d.number && d.status !== "draft" && (await currentBrand()).id === "skydev";
   const [mailing, rule] = mailable ? await Promise.all([mailingOf(ctx.business.id, d.id), reminderRuleOf(ctx.business.id)]) : [null, null];
   const last = sigs.find((x) => x.signedAt) ?? sigs.find((x) => !x.cancelledAt) ?? null;
@@ -87,18 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               credit={d.docType === "credit"}
             />
           ) : null}
-          {!isQuote && d.number && d.seller && d.client ? (() => {
-            const missing = ublMissing({ docType: d.docType as "invoice" | "credit", number: d.number, issueDate: d.issueDate, dueDate: d.dueDate, serviceDate: d.serviceDate, comm: d.comm, notes: d.notes, lines: d.lines, seller: d.seller, client: d.client });
-            return (
-              <Card>
-                <CardHeader title={t("Facture électronique (Peppol)")} description={t("Obligatoire entre entreprises assujetties en Belgique depuis 2026.")} />
-                <div className="space-y-2 p-5 text-sm">
-                  {missing.includes(t("n° de TVA ou d'entreprise du client")) ? <p className="text-muted">{t("Client sans n° de TVA ni n° d'entreprise : s'il s'agit d'un particulier, pas de Peppol, le PDF suffit.")}</p> : missing.length ? <p className="text-warning">Il manque : {missing.join(", ")}. Complétez la fiche du client et les réglages de Factures, puis refaites une facture.</p> : <a href={`/app/factures/${d.id}/ubl`} download className="inline-flex h-9 items-center rounded-lg border border-border-strong px-3 font-medium hover:bg-surface-muted">{t("Télécharger le fichier UBL")}</a>}
-                  <p className="text-xs text-muted">{t("Fichier au format Peppol BIS 3.0, à déposer chez votre point d'accès Peppol. Pour un client particulier, le PDF suffit.")}</p>
-                </div>
-              </Card>
-            );
-          })() : null}
+          {peppol ? <PeppolDocPanel documentId={d.id} number={d.number ?? ""} connected={peppol.connected} b2b={peppol.b2b} missing={peppol.missing} status={peppol.status} canManage={ctx.can("invoices.manage")} /> : null}
           {isQuote ? <SignPanel documentId={d.id} defaultEmail={String(client?.email ?? "")} current={sig} canManage={ctx.can("invoices.manage")} editable={d.status !== "invoiced" && d.status !== "refused"} /> : null}
           <Card>
             <CardHeader title="Détails" />

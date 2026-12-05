@@ -8,6 +8,7 @@ import { autoStamps } from "@/server/loyalty";
 import { cleanupDemos } from "@/server/demo";
 import { sendDueReminders } from "@/server/notifications";
 import { peppolInbox, peppolTrack } from "@/server/peppol";
+import { salesPeppolInbox, salesPeppolTrack } from "@/server/sales-peppol";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
     const webhooksRetried = await retryWebhooks().catch(note("webhooks"));
     const peppolReceived = await peppolInbox().catch(note("Peppol réception"));
     const peppolTracked = await peppolTrack().catch(note("Peppol suivi"));
-    return { ...result, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked };
+    const clientsPeppolReceived = await salesPeppolInbox().catch(note("Peppol entreprises réception"));
+    const clientsPeppolTracked = await salesPeppolTrack().catch(note("Peppol entreprises suivi"));
+    return { ...result, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
   }));
 }

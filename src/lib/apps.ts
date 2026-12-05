@@ -393,6 +393,7 @@ export const APPS: SkyApp[] = [
       { href: "/app/factures/liste", label: "Factures", icon: "file", permission: "invoices.view" },
       { href: "/app/factures/devis", label: "Devis", icon: "quote", permission: "invoices.view" },
       { href: "/app/factures/catalogue", label: "Catalogue", icon: "package", permission: "invoices.view" },
+      { href: "/app/factures/recues", label: "Reçues (Peppol)", icon: "inbox", permission: "invoices.view" },
       { href: "/app/factures/reglages", label: "Paramètres", icon: "settings", permission: "invoices.view" },
     ],
   },

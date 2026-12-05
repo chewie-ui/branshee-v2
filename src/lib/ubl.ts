@@ -93,12 +93,17 @@ export function ublMissing(i: UblInput) {
 
 function party(p: Party, role: "AccountingSupplierParty" | "AccountingCustomerParty", name: string, regName = name) {
   const ent = enterpriseNumber(p);
-  const vat = vatId(p);
+  const seller = role === "AccountingSupplierParty";
+  // Vendeur belge sans n° de TVA saisi : en franchise, il est identifié à la TVA sous BE + n° d'entreprise ;
+  // exonéré (art. 44, ex. kiné), il s'identifie par son n° d'entreprise (BT-32, exigé par BR-E-02).
+  const regime = s(p.vatRegime);
+  const vat = vatId(p) ?? (seller && ent && regime === "franchise" ? `BE${ent}` : null);
+  const taxReg = seller && !vat && ent ? `<cac:PartyTaxScheme><cbc:CompanyID>BE${ent}</cbc:CompanyID><cac:TaxScheme><cbc:ID>LOC</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : "";
   const country = countryCode(p.country);
   // Adresse Peppol imposée (celle sous laquelle le client est réellement inscrit), sinon BCE puis TVA.
   const pid = /^(\d{4}):(.+)$/.exec(s(p.peppolId));
   const endpoint = pid ? `<cbc:EndpointID schemeID="${pid[1]}">${x(pid[2])}</cbc:EndpointID>` : ent ? `<cbc:EndpointID schemeID="0208">${ent}</cbc:EndpointID>` : vat ? `<cbc:EndpointID schemeID="9925">${x(vat)}</cbc:EndpointID>` : "";
-  return `<cac:${role}><cac:Party>${endpoint}<cac:PartyName><cbc:Name>${x(name)}</cbc:Name></cac:PartyName><cac:PostalAddress>${s(p.street) ? `<cbc:StreetName>${x(p.street)}</cbc:StreetName>` : ""}${s(p.city) ? `<cbc:CityName>${x(p.city)}</cbc:CityName>` : ""}${s(p.zip) ? `<cbc:PostalZone>${x(p.zip)}</cbc:PostalZone>` : ""}<cac:Country><cbc:IdentificationCode>${country}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${vat ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(vat)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : ""}<cac:PartyLegalEntity><cbc:RegistrationName>${x(regName)}</cbc:RegistrationName>${ent ? `<cbc:CompanyID schemeID="0208">${ent}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>${s(p.email) ? `<cac:Contact><cbc:ElectronicMail>${x(p.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:${role}>`;
+  return `<cac:${role}><cac:Party>${endpoint}<cac:PartyName><cbc:Name>${x(name)}</cbc:Name></cac:PartyName><cac:PostalAddress>${s(p.street) ? `<cbc:StreetName>${x(p.street)}</cbc:StreetName>` : ""}${s(p.city) ? `<cbc:CityName>${x(p.city)}</cbc:CityName>` : ""}${s(p.zip) ? `<cbc:PostalZone>${x(p.zip)}</cbc:PostalZone>` : ""}<cac:Country><cbc:IdentificationCode>${country}</cbc:IdentificationCode></cac:Country></cac:PostalAddress>${vat ? `<cac:PartyTaxScheme><cbc:CompanyID>${x(vat)}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>` : taxReg}<cac:PartyLegalEntity><cbc:RegistrationName>${x(regName)}</cbc:RegistrationName>${ent ? `<cbc:CompanyID schemeID="0208">${ent}</cbc:CompanyID>` : ""}</cac:PartyLegalEntity>${s(p.email) ? `<cac:Contact><cbc:ElectronicMail>${x(p.email)}</cbc:ElectronicMail></cac:Contact>` : ""}</cac:Party></cac:${role}>`;
 }
 
 export function buildUbl(i: UblInput) {
