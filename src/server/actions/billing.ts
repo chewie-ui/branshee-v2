@@ -260,6 +260,7 @@ export async function setModuleAddon(key: string, on: boolean): Promise<Result> 
   const label = SKYDEV_ADDONS[mod].label;
   await log(ctx, "billing.module", on ? `Option ${label} ajoutée` : `Option ${label} retirée`);
   revalidatePath("/app", "layout");
+  if (on && mod === "assistant_ia") return { ok: true, message: `${label} ajouté : il vous attend dans l'assistant, en bas à droite.` };
   return { ok: true, message: on ? `${label} ajouté à votre abonnement. On vous contacte pour le configurer.` : `${label} retiré de votre abonnement.` };
 }
 

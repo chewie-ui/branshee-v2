@@ -29,6 +29,7 @@ node -e '
     ["STRIPE_PRICE_SKYDEV_YEARLY", "Skydev", [29000, 25000, 22000, 20000, 18000, 16000, 15000], "year"],
     ["STRIPE_PRICE_SKYDEV_DOMAIN", "Skydev — Nom de domaine", 600, "month"],
     ["STRIPE_PRICE_MODULE_TEL_IA", "Skydev — Tél IA", 3900, "month"],
+    ["STRIPE_PRICE_MODULE_ASSISTANT_IA", "Skydev — Collaborateur IA", 1500, "month"],
   ];
   (async () => {
     const products = {};

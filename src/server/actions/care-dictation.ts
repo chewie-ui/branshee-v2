@@ -64,6 +64,7 @@ export async function summarizeDictation(episodeId: string, transcript: unknown)
   if (q !== "ok") return { ok: false, error: quotaError(q) };
   try {
     const r = await summarizeSession(text, {
+      bill: { businessId: ctx.business.id, timezone: ctx.business.timezone },
       patientNames: [c.fullName, c.firstName, c.lastName],
       fullName: c.fullName,
       profession: ctx.business.businessType || "professionnel de santé",
@@ -166,7 +167,7 @@ export async function tidyVoiceNoteAction(customerId: string, transcript: unknow
   if (q === "plan") return { ok: false, error: "La mise au propre par IA est incluse dans l'abonnement Skydev." };
   if (q !== "ok") return { ok: false, error: quotaError(q) };
   try {
-    const r = await tidyVoiceNote(text, { names: [c.fullName, c.firstName, c.lastName], fullName: c.fullName, profession: ctx.business.businessType ?? "", health });
+    const r = await tidyVoiceNote(text, { names: [c.fullName, c.firstName, c.lastName], fullName: c.fullName, profession: ctx.business.businessType ?? "", health, bill: { businessId: ctx.business.id, timezone: ctx.business.timezone } });
     return { ok: true, ...r };
   } catch {
     return { ok: false, error: "L'IA ne répond pas pour le moment. Votre texte est gardé : réessayez." };

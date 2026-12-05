@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, CreditCard, Globe, MessageSquareText, Minus, PhoneCall, Plus, WandSparkles } from "lucide-react";
+import { Bot, Check, CreditCard, Globe, MessageSquareText, Minus, PhoneCall, Plus, WandSparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -37,7 +37,7 @@ const daysLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime()
  * Abonnement Skydev : un seul abonnement pour toutes les apps, payé par utilisateur (prix dégressif), et des options
  * sur le même abonnement. `teamUsers` = personnes de l'équipe aujourd'hui (base de l'abonnement).
  */
-export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pricing = PUBLIC_PRICING, savedCard = null }: { current: SkydevCurrent; enabled: boolean; canManage: boolean; teamUsers: number; pricing?: UserPricing; savedCard?: { id: string; label: string } | null }) {
+export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pricing = PUBLIC_PRICING, savedCard = null, aiTestLeft = null }: { current: SkydevCurrent; enabled: boolean; canManage: boolean; teamUsers: number; pricing?: UserPricing; savedCard?: { id: string; label: string } | null; aiTestLeft?: number | null }) {
   const router = useRouter();
   const t = useT();
   const [interval, setInterval_] = useState<"month" | "year">(current.interval ?? "month");
@@ -72,6 +72,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
   const planName = current.plan === "free" ? null : SKYDEV_NAME;
   const isCurrent = paid && current.billedUsers != null && (current.interval ?? "month") === interval;
   const telIa = current.modules.includes("tel_ia");
+  const aiUser = current.modules.includes("assistant_ia");
   const lockedReason = !paid ? t("Les options s'ajoutent à votre abonnement : abonnez-vous d'abord.") : null;
 
   return (
@@ -239,6 +240,14 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
         <CardHeader title={t("Options")} description={t("Elles s'ajoutent à votre abonnement, sur la même facture. Vous les retirez quand vous voulez.")} />
         <div className="divide-y divide-border">
           {lockedReason ? <p className="bg-surface-muted px-5 py-3 text-sm text-muted">{lockedReason}</p> : null}
+          <AddonRow
+            icon={<Bot />}
+            title={t(SKYDEV_ADDONS.assistant_ia.label)}
+            price={`${eur(SKYDEV_ADDONS.assistant_ia.monthly)} TVAC / mois`}
+            text={`${t(SKYDEV_ADDONS.assistant_ia.description)}${!aiUser && aiTestLeft != null ? ` ${t("Reste de votre essai :")} ${new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).format(aiTestLeft)}.` : ""}`}
+            active={aiUser}
+            action={canManage ? <Button size="sm" variant={aiUser ? "ghost" : "primary"} disabled={!paid} loading={busy === "ai"} onClick={() => run("ai", () => setModuleAddon("assistant_ia", !aiUser))}>{aiUser ? t("Retirer") : t("Ajouter")}</Button> : null}
+          />
           <AddonRow
             icon={<PhoneCall />}
             title={t(SKYDEV_ADDONS.tel_ia.label)}

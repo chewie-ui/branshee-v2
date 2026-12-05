@@ -17,6 +17,7 @@ import { SkydevBillingPanel } from "@/components/settings/skydev-billing-panel";
 import { listPaymentMethods } from "@/server/billing-methods";
 import { businessModules } from "@/db/schema";
 import { businessBrand } from "@/server/brand";
+import { aiAddonStatus } from "@/server/assistant";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
 
@@ -62,6 +63,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </Link>
         ) : null}
         <SkydevBillingPanel
+          aiTestLeft={(await aiAddonStatus(ctx.business.id)).testLeftMicro / 1_000_000}
           canManage={canManage}
           enabled={billingEnabled("skydev")}
           teamUsers={teamUsers}

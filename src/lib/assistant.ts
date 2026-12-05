@@ -42,12 +42,28 @@ const envInt = (k: string, d: number) => {
 };
 export const dailyLimit = (p: { source: string; isTrial: boolean }) => (p.source === "free" ? 0 : p.isTrial ? envInt("AI_DAY_TRIAL", 20) : envInt("AI_DAY", 100));
 export const monthlyLimit = (p: { isTrial: boolean }) => (p.isTrial ? envInt("AI_MONTH_TRIAL", 150) : envInt("AI_MONTH", 1000));
+/** Crédit d'essai sans l'option « Collaborateur IA », en millionièmes d'euro (0,10 € par défaut), une seule fois par entreprise. */
+export const aiTestCredit = () => envInt("AI_TEST_CREDIT_MICRO", 100_000);
+
+/**
+ * Coût réel d'un appel, en millionièmes, d'après les tokens renvoyés par l'API. Tarif de Claude Haiku 5.5 :
+ * 0,10 $ / million de tokens en entrée, 0,50 $ en sortie ; cache : écriture ×1,25, lecture ×0,1 de l'entrée.
+ * Réglable par AI_PRICE_IN / AI_PRICE_OUT (prix par million de tokens, en millionièmes… soit 0,10 $ = 100000).
+ */
+export function aiCostMicro(u: { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number } | null | undefined) {
+  if (!u) return 0;
+  const pin = envInt("AI_PRICE_IN", 100_000) / 1_000_000;
+  const pout = envInt("AI_PRICE_OUT", 500_000) / 1_000_000;
+  const n = (x?: number) => (typeof x === "number" && x > 0 ? x : 0);
+  return Math.ceil(n(u.input_tokens) * pin + n(u.cache_creation_input_tokens) * pin * 1.25 + n(u.cache_read_input_tokens) * pin * 0.1 + n(u.output_tokens) * pout);
+}
 export const globalDailyLimit = () => envInt("AI_DAY_GLOBAL", 3000);
 
-export type Quota = "ok" | "plan" | "full" | "month" | "busy";
+export type Quota = "ok" | "plan" | "addon" | "full" | "month" | "busy";
 /** Message à afficher quand un plafond est atteint ("plan" : chaque écran a son propre message d'abonnement). */
 export function quotaError(q: Exclude<Quota, "ok" | "plan">) {
   if (q === "month") return "Votre entreprise a atteint la limite d'IA de ce mois-ci. Écrivez-nous dans le chat si vous avez besoin de plus.";
+  if (q === "addon") return "Vos 0,10 € d'essai de l'IA sont utilisés. Ajoutez le collaborateur IA (15 € par mois) dans Réglages › Abonnement pour continuer.";
   if (q === "busy") return "L'IA est en pause pour aujourd'hui. Elle revient demain.";
   return "Votre entreprise a atteint la limite d'IA d'aujourd'hui. Elle revient demain.";
 }

@@ -46,15 +46,16 @@ export const SKYDEV_FEATURES = [
 ];
 
 /** Options facturées sur le même abonnement. `tel_ia` est une app en option (table business_modules). */
-export type SkydevAddonKey = "tel_ia" | "domain";
+export type SkydevAddonKey = "tel_ia" | "assistant_ia" | "domain";
 
 export const SKYDEV_ADDONS: Record<SkydevAddonKey, { label: string; monthly: number; description: string }> = {
   tel_ia: { label: "Tél IA", monthly: 39, description: "Une IA répond à vos appels manqués et vous envoie le résumé. 100 minutes par mois incluses." },
+  assistant_ia: { label: "Collaborateur IA", monthly: 15, description: "Un membre de l'équipe en plus, qui est une IA : il répond à vos questions, met vos notes dictées au propre et fait les tâches dans Skydev à votre place, avec votre validation. 0,10 € d'essai offert." },
   domain: { label: "Votre nom de domaine", monthly: 6, description: "Votre page sur votre-nom.skydev.be, activée tout de suite (et bientôt sur votre propre adresse, ex. votre-cabinet.be)." },
 };
 
 /** Clé de module (table `modules`) des options qui sont des apps. */
-export const MODULE_ADDONS = ["tel_ia"] as const;
+export const MODULE_ADDONS = ["tel_ia", "assistant_ia"] as const;
 export type ModuleAddon = (typeof MODULE_ADDONS)[number];
 
 /**

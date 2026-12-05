@@ -293,7 +293,7 @@ async function syncModules(businessId: string, items: Map<ModuleAddon, string>) 
   if (gone.length) await db.delete(businessModules).where(and(eq(businessModules.businessId, businessId), inArray(businessModules.moduleKey, gone)));
   for (const [key, itemId] of items) {
     await db.insert(businessModules).values({ businessId, moduleKey: key, stripeSubscriptionItemId: itemId }).onConflictDoUpdate({ target: [businessModules.businessId, businessModules.moduleKey], set: { stripeSubscriptionItemId: itemId } });
-    if (!had.has(key)) await notifyModuleActivated(businessId, key).catch((e) => console.error("[billing] alerte module :", e));
+    if (!had.has(key) && key !== "assistant_ia") await notifyModuleActivated(businessId, key).catch((e) => console.error("[billing] alerte module :", e));
   }
 }
 

@@ -2,8 +2,8 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLogs, appointments, assistantSettings, assistantUsage, bookingSettings, customers, products, salesDocuments, weeklyHours } from "@/db/schema";
-import { assistantBlockedFor, dailyLimit, globalDailyLimit, monthlyLimit, quotaError, type ChatTurn, type Quota } from "@/lib/assistant";
+import { activityLogs, appointments, assistantSettings, assistantUsage, businessModules, bookingSettings, customers, products, salesDocuments, weeklyHours } from "@/db/schema";
+import { aiCostMicro, aiTestCredit, assistantBlockedFor, dailyLimit, globalDailyLimit, monthlyLimit, quotaError, type ChatTurn, type Quota } from "@/lib/assistant";
 import { sendEmail } from "@/server/email/mailer";
 import { currentBrand } from "@/server/brand";
 import { parsePeriod, periodRange } from "@/lib/accounting";
@@ -52,6 +52,36 @@ async function alertGlobal(day: string) {
   await sendEmail({ to, subject: "Skydev : plafond d'IA du jour atteint", text, html: `<p>${text}</p>`, template: "ai_global_limit" }).catch(() => {});
 }
 
+/** Option payante « Collaborateur IA » active sur l'abonnement. */
+export async function hasAiAddon(businessId: string) {
+  const [m] = await db.select({ k: businessModules.moduleKey }).from(businessModules).where(and(eq(businessModules.businessId, businessId), eq(businessModules.moduleKey, "assistant_ia")));
+  return !!m;
+}
+
+/** Coût déjà consommé par l'entreprise depuis toujours (pour le crédit d'essai), en millionièmes. */
+async function totalCost(businessId: string) {
+  const [r] = await db.select({ n: sql<string>`coalesce(sum(${assistantUsage.costMicro}), 0)` }).from(assistantUsage).where(eq(assistantUsage.businessId, businessId));
+  return Number(r?.n ?? 0);
+}
+
+/** État de l'IA pour l'écran Abonnement : option active, et ce qui reste du crédit d'essai. */
+export async function aiAddonStatus(businessId: string) {
+  const [active, used] = await Promise.all([hasAiAddon(businessId), totalCost(businessId)]);
+  return { active, testLeftMicro: Math.max(0, aiTestCredit() - used) };
+}
+
+/** Ajoute le coût réel d'un appel (tokens renvoyés par l'API) au compteur du jour de l'entreprise. */
+export async function recordAiCost(businessId: string, timezone: string, usage: Parameters<typeof aiCostMicro>[0]) {
+  const cost = aiCostMicro(usage);
+  if (!cost) return;
+  const day = todayIn(timezone);
+  await db
+    .insert(assistantUsage)
+    .values({ businessId, day, count: 0, costMicro: cost })
+    .onConflictDoUpdate({ target: [assistantUsage.businessId, assistantUsage.day], set: { costMicro: sql`${assistantUsage.costMicro} + ${cost}` } })
+    .catch((e) => console.error("[ia] coût non enregistré :", e));
+}
+
 /**
  * Compte `units` appels à l'IA pour l'entreprise. "plan" sans abonnement, "full" / "month" quand son plafond du jour
  * ou du mois est atteint, "busy" quand le garde-fou de toute la plateforme est atteint. Rien n'est compté si on refuse.
@@ -60,6 +90,8 @@ export async function takeQuota(ctx: AppContext, units = 1): Promise<Quota> {
   const plan = await effectivePlan(ctx.business.id);
   const limit = dailyLimit(plan);
   if (!limit) return "plan";
+  // Sans l'option « Collaborateur IA » : 0,10 € d'essai, une seule fois.
+  if (!(await hasAiAddon(ctx.business.id)) && (await totalCost(ctx.business.id)) >= aiTestCredit()) return "addon";
   const day = todayIn(ctx.business.timezone);
   const [g] = await db.select({ n: sql<number>`coalesce(sum(${assistantUsage.count}), 0)::int` }).from(assistantUsage).where(eq(assistantUsage.day, day));
   if (Number(g?.n ?? 0) + units > globalDailyLimit()) {
@@ -339,7 +371,7 @@ const TOOLS: Tool[] = [
 type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
 type ApiMessage = { role: "user" | "assistant"; content: string | unknown[] };
 
-async function callApi(body: Record<string, unknown>) {
+async function callApi(ctx: AppContext, body: Record<string, unknown>) {
   const res = await fetch(`${API()}/v1/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01" },
@@ -347,7 +379,9 @@ async function callApi(body: Record<string, unknown>) {
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) throw new Error(`assistant ${res.status}`);
-  return (await res.json()) as { content: Block[]; stop_reason: string };
+  const data = (await res.json()) as { content: Block[]; stop_reason: string; usage?: Parameters<typeof aiCostMicro>[0] };
+  await recordAiCost(ctx.business.id, ctx.business.timezone, data.usage);
+  return data;
 }
 
 /* ── Actions à valider : jeton signé (l'action exacte, l'entreprise, la personne, 10 minutes, usage unique) ── */
@@ -414,7 +448,7 @@ export type StepOut =
 
 type Run = { u: string; b: string; pilot: boolean; messages: ApiMessage[]; results: unknown[]; waiting: ClientCall[]; steps: number; exp: number; system: string; tools: unknown[] };
 const RUNS = new Map<string, Run>();
-const MAX_STEPS = 20;
+const MAX_STEPS = 15;
 
 async function setup(ctx: AppContext, pilot: boolean) {
   const visible = await visibleApps(ctx);
@@ -475,7 +509,7 @@ export async function assistantStep(ctx: AppContext, input: { history?: ChatTurn
       }
     }
     counted = false;
-    const r = await callApi({ model: MODEL(), max_tokens: 1200, system: run.system, tools: run.tools, messages: run.messages });
+    const r = await callApi(ctx, { model: MODEL(), max_tokens: 1200, system: [{ type: "text", text: run.system, cache_control: { type: "ephemeral" } }], tools: run.tools, messages: run.messages });
     const said = r.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map((b) => b.text).join("\n").trim();
     const uses = r.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
     if (r.stop_reason !== "tool_use" || !uses.length) {

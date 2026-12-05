@@ -1,4 +1,4 @@
-import { date, integer, pgTable, primaryKey, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, date, integer, pgTable, primaryKey, timestamp, uuid } from "drizzle-orm/pg-core";
 import { businesses } from "./businesses";
 import { users } from "./users";
 
@@ -11,7 +11,7 @@ export const assistantSettings = pgTable("assistant_settings", {
   enabledById: uuid("enabled_by_id").references(() => users.id, { onDelete: "set null" }),
 });
 
-/** Questions posées par jour (plafond contre les abus et les coûts). */
+/** Appels à l'IA par jour et leur coût réel (plafonds contre les abus, crédit d'essai de 0,10 €). */
 export const assistantUsage = pgTable(
   "assistant_usage",
   {
@@ -20,6 +20,8 @@ export const assistantUsage = pgTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     day: date("day").notNull(),
     count: integer("count").notNull().default(0),
+    /** Coût réel des appels du jour, en millionièmes (tokens × tarif du modèle). */
+    costMicro: bigint("cost_micro", { mode: "number" }).notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.businessId, t.day] })],
 );
