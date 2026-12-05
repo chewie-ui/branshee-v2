@@ -15,11 +15,13 @@ const c = (euros: number) => Math.round(euros * 100);
  * boutique en ligne (commandes confirmées), dépenses, sur une période (AAAA-MM-JJ inclus).
  * Chaque facture utilise le régime de TVA figé sur le document au moment de son émission.
  */
+const SPECIAL_GRID: Record<string, "44" | "45" | "46" | "47"> = { intracom: "44", autoliquidation: "45", intracom_biens: "46", hors_ue: "47" };
+
 export async function accountingFor(businessId: string, from: string, to: string, regime: "franchise" | "assujetti" | "exempt", tz: string) {
   const inPeriod = (col: AnyColumn) => sql`(${col} at time zone ${tz})::date between ${from}::date and ${to}::date`;
   const [docs, pos, refunds, shop, ext, exp] = await Promise.all([
     db
-      .select({ docType: salesDocuments.docType, lines: salesDocuments.lines, ht: salesDocuments.htCents, vat: salesDocuments.vatCents, seller: salesDocuments.seller })
+      .select({ docType: salesDocuments.docType, lines: salesDocuments.lines, ht: salesDocuments.htCents, vat: salesDocuments.vatCents, seller: salesDocuments.seller, client: salesDocuments.client })
       .from(salesDocuments)
       .where(and(eq(salesDocuments.businessId, businessId), inArray(salesDocuments.docType, ["invoice", "credit"]), isNotNull(salesDocuments.number), gte(salesDocuments.issueDate, from), lte(salesDocuments.issueDate, to))),
     // Un ticket remboursé plus tard reste une vente de son mois ; le remboursement est déduit le mois où il a lieu.
@@ -42,8 +44,24 @@ export async function accountingFor(businessId: string, from: string, to: string
   ]);
   const invoiceRows: RateRow[] = [];
   let invoicesHt = 0, invoicesVat = 0, credits = 0, creditsVat = 0;
+  // Factures sans TVA belge choisies sur le document : cases 44 (services UE), 45 (autoliquidation BE),
+  // 46 (biens UE), 47 (hors UE) ; leurs notes de crédit en 48 (pour 44 et 46) ou 49 (pour 45 et 47).
+  const special = { "44": 0, "45": 0, "46": 0, "47": 0, "48": 0, "49": 0 };
+  const intracom: { vat: string; country: string; name: string; code: "S" | "L"; cents: number }[] = [];
   for (const d of docs) {
     const sign = d.docType === "credit" ? -1 : 1;
+    const sv = String(d.seller?.vatRegime ?? "");
+    if (sv in SPECIAL_GRID) {
+      const grid = SPECIAL_GRID[sv]!;
+      const ht = (d.lines as SalesLine[]).length ? c(totals(d.lines as SalesLine[], sv).ht) : d.ht;
+      if (sign > 0) { special[grid] += ht; invoicesHt += d.ht; }
+      else { special[grid === "44" || grid === "46" ? "48" : "49"] += ht; credits += d.ht; }
+      if (grid === "44" || grid === "46") {
+        const vat = String(d.client?.vat ?? "").replace(/[\s.\-]/g, "").toUpperCase();
+        intracom.push({ vat, country: vat.slice(0, 2), name: String(d.client?.name ?? ""), code: grid === "46" ? "L" : "S", cents: sign * ht });
+      }
+      continue;
+    }
     const docRegime = d.seller?.vatRegime === "assujetti" || d.seller?.vatRegime === "franchise" || d.seller?.vatRegime === "exempt" ? d.seller.vatRegime : regime;
     const t = totals(d.lines as SalesLine[], docRegime);
     // Document sans lignes (ancienne note de crédit, import) : ses montants enregistrés font foi, comme dans l'export.
@@ -77,15 +95,24 @@ export async function accountingFor(businessId: string, from: string, to: string
   const expVat = asg ? exp.reduce((a, e) => a + deductibleVat({ vatCents: e.vat, category: e.category }), 0) : 0;
   const byCat = new Map<string, number>();
   for (const e of exp) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount - (asg ? deductibleVat({ vatCents: e.vat, category: e.category }) : 0));
-  // Cases d'achat (HTVA) et autoliquidation : 88/55 (service UE), 87/56 (service hors UE), TVA déductible en 59.
+  // Cases d'achat (hors TVA déductible) et autoliquidation : 88 (service UE) ou 86 (biens UE) avec 55,
+  // 87/56 (service hors UE). TVA déductible en 59. Notes de crédit reçues à part : base en 85, TVA à reverser en 63.
   const grids = { "81": 0, "82": 0, "83": 0 };
-  const rc = { euBase: 0, euVat: 0, nonEuBase: 0, nonEuVat: 0, deductible: 0 };
+  const rc = { euBase: 0, euGoodsBase: 0, euVat: 0, nonEuBase: 0, nonEuVat: 0, deductible: 0 };
+  const purchaseCredits = { base: 0, vat: 0 };
+  let deductiblePurchases = 0;
   for (const e of exp) {
     const ht = e.amount - e.vat;
+    if (e.amount < 0 && !e.rc) {
+      purchaseCredits.base += purchaseGridAmount({ amountCents: -e.amount, vatCents: -e.vat, category: e.category });
+      purchaseCredits.vat += asg ? deductibleVat({ vatCents: -e.vat, category: e.category }) : 0;
+      continue;
+    }
     const v = e.rc ? reverseVat(ht, e.rcRate) : 0;
     grids[purchaseGrid(e.category)] += purchaseGridAmount({ amountCents: e.amount, vatCents: e.vat, category: e.category, reverseVatCents: v });
+    deductiblePurchases += asg ? deductibleVat({ vatCents: e.vat, category: e.category }) : 0;
     if (e.rc) {
-      if (e.rc === "eu") { rc.euBase += ht; rc.euVat += v; } else { rc.nonEuBase += ht; rc.nonEuVat += v; }
+      if (e.rc === "eu") { rc.euBase += ht; rc.euVat += v; } else if (e.rc === "eu_goods") { rc.euGoodsBase += ht; rc.euVat += v; } else { rc.nonEuBase += ht; rc.nonEuVat += v; }
       rc.deductible += asg ? deductibleVat({ vatCents: v, category: e.category }) : 0;
       // Franchise / exempté : la TVA payée en déclaration spéciale est un coût.
       if (!asg) byCat.set(e.category, (byCat.get(e.category) ?? 0) + v);
@@ -95,9 +122,13 @@ export async function accountingFor(businessId: string, from: string, to: string
     purchases: grids,
     salesGross,
     creditRows,
+    special,
+    intracom,
+    purchaseCredits,
+    deductiblePurchases,
     reverseCharge: rc,
     sales,
-    salesHt: sales.reduce((a, r) => a + r.base, 0),
+    salesHt: sales.reduce((a, r) => a + r.base, 0) + special["44"] + special["45"] + special["46"] + special["47"] - special["48"] - special["49"],
     vatDue: sales.reduce((a, r) => a + r.vat, 0),
     invoices: { count: docs.filter((d) => d.docType === "invoice").length, ht: invoicesHt, vat: invoicesVat, credits, creditsVat },
     pos: { count: pos.length, ttc: posTtc - refundTtc, vat: posVat, refunds: refunds.length },

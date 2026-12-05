@@ -145,7 +145,7 @@ export const expenses = pgTable(
     validatedById: uuid("validated_by_id").references(() => users.id, { onDelete: "set null" }),
     validatedAt: timestamp("validated_at", { withTimezone: true }),
     /** Facture étrangère sans TVA (autoliquidation) : service d'un prestataire de l'UE ou hors UE ; null sinon. */
-    reverseCharge: text("reverse_charge").$type<"eu" | "non_eu">(),
+    reverseCharge: text("reverse_charge").$type<"eu" | "eu_goods" | "non_eu">(),
     /** Taux belge à appliquer en autoliquidation (21 % le plus souvent). */
     reverseRate: integer("reverse_rate"),
     /** Validée sans intervention : Peppol ou double lecture identique, tous les contrôles passés. */

@@ -42,7 +42,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
   const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol });
-  const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.expenses.vat });
+  const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
   const choices: [string, Period][] = [
@@ -127,7 +127,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
               {rcDue ? (
                 <div className="mt-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-warning">
                   <p className="font-medium">{t("Déclaration spéciale TVA (formulaire 629) à faire pour cette période")}</p>
-                  <p className="mt-1">Services achetés à l&apos;étranger sans TVA : base <b className="tabular-nums">{eur(a.reverseCharge.euBase + a.reverseCharge.nonEuBase)}</b>, TVA belge à payer <b className="tabular-nums">{eur(rcDue)}</b>. {t("Sans déclaration périodique, cette TVA se déclare et se paie via la déclaration spéciale dans Intervat (« Déclaration par écran », formulaire 629), dans le mois qui suit le trimestre. Elle ne se récupère pas : c'est un coût.")}</p>
+                  <p className="mt-1">Achats à l&apos;étranger sans TVA : base <b className="tabular-nums">{eur(a.reverseCharge.euBase + a.reverseCharge.euGoodsBase + a.reverseCharge.nonEuBase)}</b>, TVA belge à payer <b className="tabular-nums">{eur(rcDue)}</b>. {t("Sans déclaration périodique, cette TVA se déclare et se paie via la déclaration spéciale dans Intervat (« Déclaration par écran », formulaire 629), dans le mois qui suit le trimestre. Elle ne se récupère pas : c'est un coût.")}</p>
                 </div>
               ) : null}
             </div>

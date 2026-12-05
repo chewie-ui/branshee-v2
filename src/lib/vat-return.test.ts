@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { declarationGrids, periodToDeclare, unsupportedRates, vatDueDate, vatReturnChecks } from "./vat-return";
+import { declarationGrids, intracomListing, periodToDeclare, unsupportedRates, vatDueDate, vatReturnChecks } from "./vat-return";
 import { purchaseGridAmount } from "./expenses";
 import { buildGuide, type Answers } from "./compta-guide";
 
@@ -78,4 +78,50 @@ test("Vérifications : bloque sans guide, période ouverte, pièces à vérifier
   assert.ok(vatReturnChecks({ ...base, guide, periodTo: "2026-12-31", period: { kind: "quarter", year: 2026, index: 4 } }).some((c) => c.id === "open" && c.status === "block"));
   assert.ok(vatReturnChecks({ ...base, guide, sellerRegime: "franchise" }).some((c) => c.id === "regime" && c.status === "block"));
   assert.ok(vatReturnChecks({ ...base, guide, period: { kind: "month", year: 2026, index: 9 } }).some((c) => c.id === "period" && c.status === "block"));
+});
+
+test("Ventes à l'étranger : cases 44 à 49, notes de crédit reçues en 85/63, biens UE en 86", () => {
+  const { lines, balance } = declarationGrids({
+    salesGross: [],
+    creditRows: [],
+    purchases: { "81": 30000, "82": 0, "83": 0 },
+    reverseCharge: { euBase: 0, euGoodsBase: 30000, euVat: 6300, nonEuBase: 0, nonEuVat: 0, deductible: 6300 },
+    expensesVat: 0,
+    special: { "44": 100000, "45": 50000, "46": 20000, "47": 10000, "48": 5000, "49": 2000 },
+    purchaseCredits: { base: 1000, vat: 210 },
+  });
+  assert.equal(g(lines, "44"), 100000);
+  assert.equal(g(lines, "45"), 50000);
+  assert.equal(g(lines, "46"), 20000);
+  assert.equal(g(lines, "47"), 10000);
+  assert.equal(g(lines, "48"), 5000);
+  assert.equal(g(lines, "49"), 2000);
+  assert.equal(g(lines, "86"), 30000);
+  assert.equal(g(lines, "55"), 6300);
+  assert.equal(g(lines, "85"), 1000);
+  assert.equal(g(lines, "63"), 210);
+  assert.equal(g(lines, "54"), 0);
+  assert.equal(balance, 6300 + 210 - 6300);
+});
+
+test("Relevé intracommunautaire : regroupé par client et par code, notes de crédit déduites", () => {
+  const r = intracomListing([
+    { vat: "FR12345678901", country: "FR", name: "A", code: "S", cents: 100000 },
+    { vat: "FR12345678901", country: "FR", name: "A", code: "S", cents: -10000 },
+    { vat: "DE123456789", country: "DE", name: "B", code: "L", cents: 50000 },
+    { vat: "", country: "", name: "C", code: "S", cents: 1000 },
+  ]);
+  assert.equal(r.rows.length, 3);
+  assert.equal(r.totalS, 91000);
+  assert.equal(r.totalL, 50000);
+  assert.equal(r.invalid.length, 1);
+});
+
+test("Facture « hors UE » et « biens UE » : mention légale, pas de TVA", async () => {
+  const { vatMention, totals, isVatOverride } = await import("./invoicing");
+  assert.match(vatMention("intracom_biens")!, /39bis/);
+  assert.match(vatMention("hors_ue")!, /hors de l'Union européenne/);
+  assert.equal(totals([{ id: "1", desc: "x", qty: 1, unit: "pièce", price: 100, vat: 21 }], "hors_ue").tva, 0);
+  assert.equal(isVatOverride("intracom_biens"), true);
+  assert.equal(isVatOverride("assujetti"), false);
 });

@@ -9,12 +9,17 @@ export type DocType = "invoice" | "credit" | "quote";
 export type DocStatus = "draft" | "sent" | "paid" | "cancelled" | "accepted" | "refused" | "invoiced";
 export type VatRegime = "franchise" | "assujetti" | "exempt";
 /** Régime appliqué à un document : celui du vendeur, ou une autoliquidation choisie sur la facture. */
-export type DocVatRegime = VatRegime | "autoliquidation" | "intracom";
+export type DocVatRegime = VatRegime | "autoliquidation" | "intracom" | "intracom_biens" | "hors_ue";
 /** Autoliquidation : l'assujetti facture sans TVA, c'est le client (assujetti) qui la déclare. */
 export const REVERSE_CHARGE = {
   autoliquidation: "Autoliquidation — travaux immobiliers pour un client assujetti (cocontractant)",
-  intracom: "Autoliquidation — client assujetti dans un autre pays de l'UE",
+  intracom: "Client entreprise dans un autre pays de l'UE — services (autoliquidation)",
+  intracom_biens: "Client entreprise dans un autre pays de l'UE — livraison de biens",
+  hors_ue: "Client hors de l'Union européenne (service ou exportation)",
 } as const;
+/** Facture sans TVA belge choisie sur le document (assujetti seulement). */
+export const VAT_OVERRIDES = Object.keys(REVERSE_CHARGE) as (keyof typeof REVERSE_CHARGE)[];
+export const isVatOverride = (v: unknown): v is keyof typeof REVERSE_CHARGE => typeof v === "string" && (VAT_OVERRIDES as string[]).includes(v);
 export const isReverseCharge = (regime: string | null | undefined) => regime === "autoliquidation" || regime === "intracom";
 /** Pas de TVA sur les factures : franchise des petites entreprises ou exonération (art. 44, soins de santé). */
 export const noVat = (regime: string | null | undefined) => (regime || "franchise") !== "assujetti";
@@ -23,6 +28,8 @@ export function vatMention(regime: string | null | undefined, quote = false) {
   if ((regime || "franchise") === "exempt") return "Exonération de TVA — article 44, § 1er, du Code de la TVA.";
   if (regime === "autoliquidation") return "Autoliquidation — TVA due par le cocontractant (article 51, § 2, alinéa 1er, 5°, du Code de la TVA et article 20 de l'arrêté royal n° 1).";
   if (regime === "intracom") return "Autoliquidation — TVA due par le preneur (article 21, § 2, du Code de la TVA ; article 196 de la directive 2006/112/CE).";
+  if (regime === "intracom_biens") return "Livraison intracommunautaire exemptée — article 39bis, alinéa 1er, 1°, du Code de la TVA (article 138 de la directive 2006/112/CE).";
+  if (regime === "hors_ue") return "TVA belge non applicable — client établi hors de l'Union européenne (service : article 21, § 2, du Code de la TVA ; exportation de biens : article 39).";
   if (noVat(regime)) return quote ? "Régime particulier de franchise des petites entreprises — prix sans TVA." : "Régime particulier de franchise des petites entreprises.";
   return null;
 }

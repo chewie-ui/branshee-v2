@@ -241,6 +241,7 @@ const UPCOMING: SkyApp[] = [
       { href: "/app/compta/declaration", label: "Déclarer", icon: "calculator", permission: "invoices.view", tabs: [
         { href: "/app/compta/declaration", label: "Déclaration TVA" },
         { href: "/app/compta/listing", label: "Listing clients" },
+        { href: "/app/compta/releve", label: "Relevé UE" },
         { href: "/app/compta/guide", label: "Mon guide" },
       ] },
       { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },

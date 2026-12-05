@@ -66,7 +66,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
   const title = isQuote ? (doc.number ? `Devis ${doc.number}` : t("Nouveau devis")) : isCredit ? t("Note de crédit") : doc.id ? t("Brouillon de facture") : t("Nouvelle facture");
   const back = doc.id ? `/app/factures/${doc.id}` : isQuote ? "/app/factures/devis" : "/app/factures/liste";
 
-  const payload = () => ({ id: doc.id, docType: doc.docType, customerId: doc.customerId, issueDate: doc.issueDate, serviceDate: doc.serviceDate, dueDate: doc.dueDate, validUntil: doc.validUntil, notes: doc.notes, lines: doc.lines, relatedId: doc.relatedId ?? null, appointmentId: doc.appointmentId ?? null, vatOverride: (override as "autoliquidation" | "intracom" | null) ?? null });
+  const payload = () => ({ id: doc.id, docType: doc.docType, customerId: doc.customerId, issueDate: doc.issueDate, serviceDate: doc.serviceDate, dueDate: doc.dueDate, validUntil: doc.validUntil, notes: doc.notes, lines: doc.lines, relatedId: doc.relatedId ?? null, appointmentId: doc.appointmentId ?? null, vatOverride: (override as "autoliquidation" | "intracom" | "intracom_biens" | "hors_ue" | null) ?? null });
 
   function save(then?: "issue") {
     setError(null);
@@ -166,7 +166,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                   </>
                 )}
                 {seller.vatRegime === "assujetti" ? (
-                  <Field label={t("TVA")} htmlFor="e-vat" className="sm:col-span-2" hint={override ? t("Facture sans TVA avec la mention d'autoliquidation. Le client doit avoir un n° de TVA.") : undefined}>
+                  <Field label={t("TVA")} htmlFor="e-vat" className="sm:col-span-2" hint={override === "hors_ue" ? t("Facture sans TVA belge, avec la mention légale. Gardez une preuve que le client est hors de l'UE (et, pour des biens, la preuve d'exportation).") : override ? t("Facture sans TVA, avec la mention légale. Le client doit avoir un n° de TVA valide.") : undefined}>
                     <Select id="e-vat" value={doc.vatOverride ?? ""} onChange={(e) => set({ vatOverride: e.target.value || null })}>
                       <option value="">{t("TVA normale (taux par ligne)")}</option>
                       {Object.entries(REVERSE_CHARGE).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}

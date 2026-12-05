@@ -102,6 +102,7 @@ export async function sendSalesDocument(businessId: string, documentId: string, 
   if (!data) return { status: "blocked", reason: "Seules les factures et notes de crédit émises partent par Peppol." };
   const { input, missing } = data;
   if (!isB2B(input.client)) return { status: "b2c", reason: "Client particulier : pas de Peppol, envoyez le PDF." };
+  if (["intracom_biens", "hors_ue"].includes(String(input.seller.vatRegime ?? ""))) return { status: "skipped", reason: "Client à l'étranger : Peppol n'est pas obligatoire, envoyez le PDF par e-mail." };
 
   const [prev] = await db.select().from(salesPeppol).where(eq(salesPeppol.salesDocumentId, documentId));
   if (prev && ["sent", "delivered"].includes(prev.status)) return { status: prev.status, reason: null };

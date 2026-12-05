@@ -83,8 +83,8 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   const due = vatDueDate(period);
   const regime = seller.vatRegime;
   const [a, pending] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz), returnPending(ctx.business.id)]);
-  const { lines, balance } = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.expenses.vat });
-  const checks = vatReturnChecks({ guide, sellerRegime: regime, period, periodTo: range.to, today, piecesToCheck: pending.pieces, draftInvoices: pending.drafts, pendingExternal: pending.external, unsupportedRates: unsupportedRates([...a.salesGross, ...a.creditRows]), foreignSales: answers?.foreign === "oui" });
+  const { lines, balance } = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
+  const checks = vatReturnChecks({ guide, sellerRegime: regime, period, periodTo: range.to, today, piecesToCheck: pending.pieces, draftInvoices: pending.drafts, pendingExternal: pending.external, unsupportedRates: unsupportedRates([...a.salesGross, ...a.creditRows]), hasIntracom: a.intracom.length > 0, intracomMissingVat: a.intracom.some((r) => !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(r.vat) || r.country === "BE") });
   const blocked = checks.some((c) => c.status === "block");
   const late = due && due < today;
   const daysLeft = due ? Math.round((new Date(`${due}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000) : null;

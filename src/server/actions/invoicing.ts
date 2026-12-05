@@ -7,7 +7,7 @@ import { z } from "@/lib/zod";
 import { isDay } from "@/lib/planning";
 import { db } from "@/db";
 import { activityLogs, appointments, customers, invoiceProducts, invoiceSettings, salesDocuments, type SalesLine } from "@/db/schema";
-import { addDays, bceValid, cleanLines, clientMissing, formatNumber, ibanValid, money, newLine, num, settingsMissing, structComm, todayIso, totals, type DocType } from "@/lib/invoicing";
+import { addDays, bceValid, cleanLines, clientMissing, formatNumber, ibanValid, isVatOverride, money, newLine, num, settingsMissing, structComm, todayIso, totals, type DocType } from "@/lib/invoicing";
 import { requireContext, type AppContext } from "@/server/context";
 import { clientSnapshot, getDocument, getSellerSettings, sellerSnapshot } from "@/server/invoicing";
 import { signedSignature } from "@/server/signatures";
@@ -42,7 +42,7 @@ const docSchema = z.object({
   lines: z.array(lineSchema).max(200),
   relatedId: uuid.nullable().optional(),
   appointmentId: uuid.nullable().optional(),
-  vatOverride: z.enum(["autoliquidation", "intracom"]).nullable().optional(),
+  vatOverride: z.enum(["autoliquidation", "intracom", "intracom_biens", "hors_ue"]).nullable().optional(),
 });
 export type DocInput = z.input<typeof docSchema>;
 
@@ -161,7 +161,7 @@ export async function issueDocument(id: string): Promise<Result> {
   if (!lines.some((l) => l.desc.trim())) return { ok: false, error: "Ajoutez au moins une prestation avec une description." };
   if (lines.some((l) => l.desc.trim() && num(l.qty) <= 0)) return { ok: false, error: "Chaque ligne doit avoir une quantité supérieure à 0." };
   if (d.docType === "invoice" && d.dueDate && d.dueDate < d.issueDate) return { ok: false, error: "L'échéance ne peut pas être avant la date d'émission." };
-  const override = seller.vatRegime === "assujetti" && (d.vatOverride === "autoliquidation" || d.vatOverride === "intracom") ? d.vatOverride : null;
+  const override = seller.vatRegime === "assujetti" && isVatOverride(d.vatOverride) ? d.vatOverride : null;
   if (override && !customer.vatNumber?.trim()) return { ok: false, error: `Autoliquidation : ajoutez le n° de TVA de ${customer.fullName} (fiche client, Facturation).` };
   const t = totals(lines, override ?? seller.vatRegime);
   if (t.ht === 0) return { ok: false, error: "Le montant total est de 0 €. Vérifiez les prix." };

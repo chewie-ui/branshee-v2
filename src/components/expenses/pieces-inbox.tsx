@@ -199,15 +199,16 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
         </fieldset>
         {showRc ? (
           <div className={cn("grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_120px]", !rc ? "border-warning" : "border-border")}>
-            <Field label="Pourquoi pas de TVA sur cette facture ?" htmlFor={`rc-${piece.id}`} hint={rc === "eu" || rc === "non_eu" ? `TVA belge à déclarer : ${t ? eur(Math.round((t.amount * rcRate) / 100)) : "—"} (et récupérable si vous êtes assujetti).` : undefined}>
+            <Field label="Pourquoi pas de TVA sur cette facture ?" htmlFor={`rc-${piece.id}`} hint={rc === "eu" || rc === "eu_goods" || rc === "non_eu" ? `TVA belge à déclarer : ${t ? eur(Math.round((t.amount * rcRate) / 100)) : "—"} (et récupérable si vous êtes assujetti).` : undefined}>
               <Select id={`rc-${piece.id}`} value={rc} onChange={(e) => setRc(e.target.value)} disabled={!canManage}>
                 <option value="">Choisir…</option>
                 <option value="eu">Service d&apos;une entreprise de l&apos;UE (autoliquidation)</option>
+                <option value="eu_goods">Biens achetés à une entreprise de l&apos;UE (acquisition intracommunautaire)</option>
                 <option value="non_eu">Service d&apos;une entreprise hors UE (autoliquidation)</option>
                 <option value="none">Pas de TVA, c&apos;est normal (exonéré, hors champ…)</option>
               </Select>
             </Field>
-            {rc === "eu" || rc === "non_eu" ? (
+            {rc === "eu" || rc === "eu_goods" || rc === "non_eu" ? (
               <Field label="Taux belge" htmlFor={`rr-${piece.id}`}>
                 <Select id={`rr-${piece.id}`} value={rcRate} onChange={(e) => setRcRate(Number(e.target.value))} disabled={!canManage}>{[21, 12, 6].map((r) => <option key={r} value={r}>{r} %</option>)}</Select>
               </Field>
