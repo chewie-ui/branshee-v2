@@ -3,6 +3,9 @@ import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { expenses } from "@/db/schema";
 import { ExpensesBoard } from "@/components/expenses/expenses-board";
+import { PiecesInbox } from "@/components/expenses/pieces-inbox";
+import { piecesToCheck } from "@/server/expense-pieces";
+import { assistantConfigured } from "@/server/assistant";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
@@ -20,8 +23,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const current = Number(today.slice(0, 4));
   const q = Number((await searchParams).annee);
   const year = q >= 2000 && q <= 2100 ? q : current;
-  const [rows, [span], seller] = await Promise.all([
-    db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), gte(expenses.date, `${year}-01-01`), lte(expenses.date, `${year}-12-31`))).orderBy(desc(expenses.date), desc(expenses.createdAt)).limit(2000),
+  const [toCheck, rows, [span], seller] = await Promise.all([
+    piecesToCheck(ctx.business.id),
+    db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), eq(expenses.status, "validated"), gte(expenses.date, `${year}-01-01`), lte(expenses.date, `${year}-12-31`))).orderBy(desc(expenses.date), desc(expenses.createdAt)).limit(2000),
     db.select({ first: sql<string | null>`min(${expenses.date})::text` }).from(expenses).where(eq(expenses.businessId, ctx.business.id)),
     getSellerSettings(ctx.business.id),
   ]);
@@ -29,7 +33,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const years = Array.from({ length: Math.max(year, current) - from + 1 }, (_, i) => from + i).slice(-5);
   return (
     <>
-      <PageHeader title={t("Dépenses")} description={t("Vos achats et frais professionnels, avec leurs justificatifs.")} />
+      <PageHeader title={t("Dépenses")} description={t("Vos achats et frais professionnels, avec leurs justificatifs. Photographiez une pièce : elle est lue, vérifiée et rangée toute seule.")} />
+      <PiecesInbox
+        canManage={ctx.can("invoices.manage")}
+        scan={assistantConfigured()}
+        today={today}
+        pieces={toCheck.map((e) => ({ id: e.id, source: e.source, date: e.date, supplier: e.supplier ?? "", supplierVat: e.supplierVat ?? "", number: e.invoiceNumber ?? "", category: e.category, description: e.description ?? "", credit: e.amountCents < 0, lines: (e.vatLines ?? []).map((l) => ({ rate: l.rate, base: Math.abs(l.base), vat: Math.abs(l.vat) })), issues: e.issues ?? [], proofType: e.proofType, hasProof: !!e.proofRef }))}
+      />
       <ExpensesBoard
         year={year}
         years={years}

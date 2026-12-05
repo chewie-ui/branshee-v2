@@ -4,6 +4,7 @@ import { expenses, posSales, salesDocuments, shopOrders } from "@/db/schema";
 import { parsePeriod, periodKey, periodRange } from "@/lib/accounting";
 import { todayIn } from "@/lib/planning";
 import { cartTotals } from "@/lib/stock";
+import { deductibleVat, vatShare } from "@/lib/expenses";
 import { requireContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 import { csvResponse, toCsv } from "@/server/csv";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
     db.select({ number: posSales.number, total: posSales.totalCents, vat: posSales.vatCents, method: posSales.method, status: posSales.status, day: sql<string>`to_char(${posSales.createdAt} at time zone ${tz}, 'YYYY-MM-DD')` }).from(posSales).where(and(eq(posSales.businessId, ctx.business.id), inArray(posSales.status, ["paid", "refunded"]), inP(posSales.createdAt))).orderBy(asc(posSales.createdAt)),
     db.select({ number: posSales.number, total: posSales.totalCents, vat: posSales.vatCents, day: sql<string>`to_char(${posSales.refundedAt} at time zone ${tz}, 'YYYY-MM-DD')` }).from(posSales).where(and(eq(posSales.businessId, ctx.business.id), eq(posSales.status, "refunded"), isNotNull(posSales.refundedAt), inP(posSales.refundedAt))),
     db.select({ number: shopOrders.number, name: shopOrders.name, lines: shopOrders.lines, delivery: shopOrders.deliveryCents, total: shopOrders.totalCents, paid: shopOrders.paidAt, day: sql<string>`to_char(${shopOrders.createdAt} at time zone ${tz}, 'YYYY-MM-DD')` }).from(shopOrders).where(and(eq(shopOrders.businessId, ctx.business.id), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inP(shopOrders.createdAt))),
-    db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), gte(expenses.date, from), lte(expenses.date, to))).orderBy(asc(expenses.date)),
+    db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))).orderBy(asc(expenses.date)),
   ]);
   const n = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   const rows: (string | null)[][] = [
@@ -29,7 +30,7 @@ export async function GET(req: Request) {
     ...pos.map((t) => [t.day, "Ticket de caisse", t.number, "", "", n(t.total - t.vat), n(t.vat), n(t.total), `${t.method === "cash" ? "Espèces" : t.method === "card" ? "Carte" : "Autre"}${t.status === "refunded" ? " · remboursé ensuite" : ""}`]),
     ...refunds.map((t) => [t.day, "Remboursement caisse", t.number, "", "", n(-(t.total - t.vat)), n(-t.vat), n(-t.total), "Remboursement du ticket"]),
     ...shop.map((o) => { const v = !assujetti ? 0 : cartTotals([...o.lines, ...(o.delivery ? [{ qty: 1, unitCents: o.delivery, vatRate: 21 }] : [])]).vat; return [o.day, "Commande en ligne", `C${o.number}`, o.name, "", n(o.total - v), n(v), n(o.total), o.paid ? "Payée" : "À encaisser"]; }),
-    ...exp.map((e) => [e.date, "Dépense", "", e.supplier, "", n(-(e.amountCents - e.vatCents)), n(-e.vatCents), n(-e.amountCents), `${e.category}${e.proofName ? "" : " · justificatif manquant"}`]),
+    ...exp.map((e) => { const share = vatShare(e.category); return [e.date, "Dépense", e.invoiceNumber ?? "", e.supplier, e.supplierVat ?? "", n(-(e.amountCents - e.vatCents)), n(-e.vatCents), n(-e.amountCents), `${e.category}${share < 1 ? ` · TVA déductible ${share * 100} % : ${n(deductibleVat(e))}` : ""}${e.proofName ? "" : " · justificatif manquant"}`]; }),
   ].sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const csv = toCsv(["Date", "Type", "Numéro", "Tiers", "N° TVA du client", "HTVA", "TVA", "TVAC", "Remarque"], rows);
   return csvResponse(`comptabilite-${periodKey(p)}.csv`, csv);

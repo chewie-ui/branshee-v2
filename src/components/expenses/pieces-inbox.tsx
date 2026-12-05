@@ -1,0 +1,195 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { CircleAlert, CircleCheck, FileText, Loader2, Plus, ScanLine, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Field, Input, Select } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
+import { BE_RATES, checkPiece, pieceTotals, toCents, type Issue } from "@/lib/expense-check";
+import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
+import { deleteExpense } from "@/server/actions/expenses";
+import { scanPiece, validatePieceAction } from "@/server/actions/expense-pieces";
+
+type Line = { rate: number; base: number; vat: number };
+export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; proofType: string | null; hasProof: boolean };
+type Upload = { name: string; state: "reading" | "done" | "check" | "error"; text: string };
+
+const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
+const toEuroText = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+
+/** Photo réduite dans le navigateur avant l'envoi (2000 px, JPEG) : rapide, et sous la limite de l'IA. */
+async function shrink(file: File): Promise<Blob> {
+  if (file.type === "application/pdf" || !file.type.startsWith("image/")) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (k === 1 && file.size < 3_500_000 && file.type !== "image/heic") return file;
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.88));
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Pièces d'achat automatiques : ajouter des photos ou PDF (lus deux fois, contrôlés), et vérifier celles qui posent
+ * une question. Une pièce n'entre dans la compta que validée — par les contrôles quand tout est sûr, sinon ici.
+ */
+export function PiecesInbox({ pieces, canManage, scan, today }: { pieces: Piece[]; canManage: boolean; scan: boolean; today: string }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const busy = uploads.some((u) => u.state === "reading");
+
+  const add = async (files: FileList | null) => {
+    const list = [...(files ?? [])].slice(0, 20);
+    if (!list.length) return;
+    setUploads(list.map((f) => ({ name: f.name, state: "reading", text: "Lecture…" })));
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i]!;
+      const fd = new FormData();
+      const blob = await shrink(f);
+      fd.set("file", blob, f.name);
+      const r = await scanPiece(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
+      setUploads((all) => all.map((x, k) => (k === i ? u : x)));
+      router.refresh();
+    }
+    if (input.current) input.current.value = "";
+  };
+
+  return (
+    <div className="mb-6 space-y-4">
+      {canManage && scan ? (
+        <Card className="p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <p className="font-medium">Ajouter des tickets et factures d&apos;achat</p>
+              <p className="mt-1 text-sm text-muted">Photo ou PDF. Chaque pièce est lue deux fois et tous les montants sont recalculés. Si tout est juste, elle est rangée toute seule ; au moindre doute, Skydev vous pose la question. Les factures reçues par Peppol arrivent ici sans rien faire.</p>
+            </div>
+            <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file" onChange={(e) => void add(e.target.files)} disabled={busy} />
+            <Button onClick={() => input.current?.click()} loading={busy} icon={<ScanLine className="size-4" aria-hidden="true" />}>Ajouter des pièces</Button>
+          </div>
+          {uploads.length ? (
+            <ul className="mt-4 space-y-1.5 text-sm" aria-live="polite">
+              {uploads.map((u, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  {u.state === "reading" ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted" aria-hidden="true" /> : u.state === "done" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" /> : <CircleAlert className={cn("mt-0.5 size-4 shrink-0", u.state === "error" ? "text-danger" : "text-warning")} aria-hidden="true" />}
+                  <span><span className="font-medium">{u.name}</span> — <span className={u.state === "error" ? "text-danger" : "text-muted"}>{u.text}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {pieces.length ? (
+        <Card>
+          <CardHeader title={`À vérifier (${pieces.length})`} description="Ces pièces ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez." />
+          <div className="divide-y divide-border">
+            {pieces.map((p) => <PieceCard key={p.id} piece={p} canManage={canManage} today={today} />)}
+          </div>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
+
+function PieceCard({ piece, canManage, today }: { piece: Piece; canManage: boolean; today: string }) {
+  const router = useRouter();
+  const [f, setF] = useState({ supplier: piece.supplier, supplierVat: piece.supplierVat, number: piece.number, date: piece.date, category: piece.category === "Autre" && piece.issues.some((i) => i.field === "category") ? "" : piece.category, description: piece.description });
+  const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map((l) => ({ rate: l.rate, base: toEuroText(l.base), vat: toEuroText(l.vat) })));
+  const [notDup, setNotDup] = useState(false);
+  const [issues, setIssues] = useState<Issue[]>(piece.issues);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const parsed = lines.map((l) => ({ rate: Number(l.rate), base: toCents(l.base), vat: toCents(l.vat) }));
+  const valid = parsed.every((l) => l.base != null && l.vat != null && l.base >= 0 && l.vat >= 0);
+  const t = valid ? pieceTotals(parsed as Line[]) : null;
+  // Contrôles refaits en direct pendant la correction (le serveur les refait à la validation).
+  const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today) : [];
+  const has = (field: string) => issues.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines"))) || live.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines")));
+  const dup = issues.some((i) => i.field === "duplicate");
+  const proofUrl = `/app/depenses/${piece.id}/justificatif`;
+
+  const validate = () =>
+    start(async () => {
+      setErr(null);
+      if (!valid) { setErr("Un montant n'est pas un nombre."); return; }
+      const r = await validatePieceAction(piece.id, { ...f, notDuplicate: notDup, lines: parsed }).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      if (r.ok) router.refresh();
+      else { setErr(r.error); if ("issues" in r && r.issues) setIssues(r.issues); }
+    });
+  const remove = () => start(async () => { await deleteExpense(piece.id); router.refresh(); });
+
+  const shown = [...issues.filter((i) => i.field !== "duplicate" || !notDup), ...live.filter((l) => !issues.some((i) => i.message === l.message))];
+  return (
+    <div className="grid gap-5 p-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="space-y-2">
+        {piece.hasProof && piece.proofType?.startsWith("image/") ? (
+          <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-border">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={proofUrl} alt="Pièce d'origine (ouvrir en grand)" className="max-h-72 w-full object-contain bg-surface-muted" />
+          </a>
+        ) : piece.hasProof ? (
+          <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-lg border border-border p-3 text-sm font-medium hover:bg-surface-muted"><FileText className="size-4" aria-hidden="true" />Voir la pièce d&apos;origine</a>
+        ) : null}
+        <Badge tone={piece.source === "peppol" ? "accent" : "neutral"}>{piece.source === "peppol" ? "Reçue par Peppol" : "Photo / PDF"}</Badge>
+        {piece.credit ? <Badge tone="warning">Note de crédit</Badge> : null}
+      </div>
+      <div className="space-y-4">
+        {shown.length ? (
+          <ul className="space-y-1.5 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning" role="status">
+            {shown.map((i, k) => <li key={k} className="flex gap-2"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{i.message}</span></li>)}
+          </ul>
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-success"><CircleCheck className="size-4" aria-hidden="true" />Tous les contrôles sont bons : vérifiez d&apos;un coup d&apos;œil avec la pièce, puis validez.</p>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Fournisseur" htmlFor={`s-${piece.id}`}><Input id={`s-${piece.id}`} value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} aria-invalid={has("supplier") || undefined} className={cn(has("supplier") && "border-warning")} disabled={!canManage} /></Field>
+          <Field label="N° de TVA du fournisseur" htmlFor={`v-${piece.id}`}><Input id={`v-${piece.id}`} value={f.supplierVat} onChange={(e) => setF({ ...f, supplierVat: e.target.value })} aria-invalid={has("supplierVat") || undefined} className={cn(has("supplierVat") && "border-warning")} placeholder="BE0…" disabled={!canManage} /></Field>
+          <Field label="N° de la facture" htmlFor={`n-${piece.id}`}><Input id={`n-${piece.id}`} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} aria-invalid={has("number") || undefined} className={cn(has("number") && "border-warning")} disabled={!canManage} /></Field>
+          <Field label="Date" htmlFor={`d-${piece.id}`}><Input id={`d-${piece.id}`} type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} aria-invalid={has("date") || undefined} className={cn(has("date") && "border-warning")} disabled={!canManage} /></Field>
+          <Field label="Catégorie" htmlFor={`c-${piece.id}`} hint={f.category && vatShare(f.category) < 1 ? (vatShare(f.category) === 0 ? "TVA non déductible pour cette catégorie (loi belge)." : "TVA déductible à 50 % au plus (véhicule).") : undefined}>
+            <Select id={`c-${piece.id}`} value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-invalid={has("category") || undefined} className={cn(has("category") && "border-warning")} disabled={!canManage}>
+              <option value="">Choisir…</option>
+              {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+          </Field>
+          <Field label="Note (facultatif)" htmlFor={`o-${piece.id}`}><Input id={`o-${piece.id}`} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={300} disabled={!canManage} /></Field>
+        </div>
+        <fieldset className={cn("rounded-lg border p-3", has("lines") || has("total") ? "border-warning" : "border-border")}>
+          <legend className="px-1 text-sm font-medium">Montants par taux de TVA (comme sur la pièce)</legend>
+          <div className="space-y-2">
+            {lines.map((l, i) => (
+              <div key={i} className="grid grid-cols-[88px_1fr_1fr_40px] items-end gap-2">
+                <Field label={i ? "" : "Taux"} htmlFor={`r-${piece.id}-${i}`}><Select id={`r-${piece.id}-${i}`} value={l.rate} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, rate: Number(e.target.value) } : x)))} disabled={!canManage}>{BE_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}</Select></Field>
+                <Field label={i ? "" : "Hors TVA (€)"} htmlFor={`b-${piece.id}-${i}`}><Input id={`b-${piece.id}-${i}`} inputMode="decimal" value={l.base} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, base: e.target.value } : x)))} className="tabular-nums" disabled={!canManage} /></Field>
+                <Field label={i ? "" : "TVA (€)"} htmlFor={`t-${piece.id}-${i}`}><Input id={`t-${piece.id}-${i}`} inputMode="decimal" value={l.vat} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, vat: e.target.value } : x)))} className="tabular-nums" disabled={!canManage} /></Field>
+                {canManage && lines.length > 1 ? <button type="button" onClick={() => setLines(lines.filter((_, k) => k !== i))} aria-label="Retirer cette ligne" className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger"><Trash2 className="size-4" aria-hidden="true" /></button> : <span />}
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            {canManage && lines.length < 4 ? <Button variant="ghost" size="sm" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setLines([...lines, { rate: 6, base: "0,00", vat: "0,00" }])}>Ajouter un taux</Button> : <span />}
+            <span className="font-medium tabular-nums">Total TVA comprise : {t ? eur(t.amount) : "—"}{piece.credit ? " (à déduire)" : ""}</span>
+          </div>
+        </fieldset>
+        {dup ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={notDup} onChange={(e) => setNotDup(e.target.checked)} disabled={!canManage} />Ce n&apos;est pas un doublon</label> : null}
+        {err ? <p className="text-sm text-danger" role="alert">{err}</p> : null}
+        {canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={validate} loading={pending} disabled={!valid} icon={<CircleCheck className="size-4" aria-hidden="true" />}>Valider</Button>
+            <Button variant="ghost" onClick={remove} disabled={pending} icon={<Trash2 className="size-4" aria-hidden="true" />}>Supprimer</Button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

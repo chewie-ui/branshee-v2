@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const ctx = await requireContext("invoices.view");
   const y = Number(new URL(req.url).searchParams.get("annee"));
   const year = y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
-  const rows = await db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), gte(expenses.date, `${year}-01-01`), lte(expenses.date, `${year}-12-31`))).orderBy(asc(expenses.date));
+  const rows = await db.select().from(expenses).where(and(eq(expenses.businessId, ctx.business.id), eq(expenses.status, "validated"), gte(expenses.date, `${year}-01-01`), lte(expenses.date, `${year}-12-31`))).orderBy(asc(expenses.date));
   const n = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   const csv = toCsv(
     ["Date", "Fournisseur", "Catégorie", "Description", "Montant TVAC", "TVA", "Montant HTVA", "Justificatif"],

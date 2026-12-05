@@ -10,6 +10,7 @@ import { recordError } from "@/server/health";
 import { getDocument, getSellerSettings } from "@/server/invoicing";
 import { canReceive, confirmMessage, getMessage, listFolder, messageReport, organizationInfo, peppyrusConfig, PeppyrusError, sendMessage, type PeppyrusCred } from "@/server/peppyrus";
 import { readUbl } from "@/server/peppol";
+import { pieceFromPeppol } from "@/server/expense-pieces";
 
 /**
  * Peppol des entreprises clientes de Skydev (app Factures). Chaque entreprise relie son propre compte Peppyrus
@@ -241,14 +242,17 @@ export async function salesPeppolInbox() {
           const u = readUbl(xml);
           const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
           const response = u.root === "ApplicationResponse";
-          await db
+          const [row] = await db
             .insert(salesPeppol)
             .values({
               businessId, direction: "in", peppyrusId: it.id, docType: u.kind, docNumber: u.number, issueDate: day(u.issueDate), dueDate: day(u.dueDate),
               totalCents: u.totalCents != null && u.kind === "credit" ? -Math.abs(u.totalCents) : u.totalCents, partyName: u.supplier, partyPeppolId: full.sender ?? it.sender ?? null,
               status: "received", reason: response ? `Réponse du client (${u.responseCode ?? "?"}) à la facture ${u.responseFor ?? "?"}` : null, xml,
             })
-            .onConflictDoNothing();
+            .onConflictDoNothing()
+            .returning({ id: salesPeppol.id });
+          // Facture ou note de crédit d'un fournisseur : elle arrive aussi dans Dépenses (validée seule si tout est sûr).
+          if (row && (u.kind === "invoice" || u.kind === "credit")) await pieceFromPeppol(businessId, row.id, xml).catch((e) => console.error("[peppol] dépense :", e));
           if (!response) fresh.push({ supplier: u.supplier, number: u.number, total: u.totalCents });
           n++;
         }

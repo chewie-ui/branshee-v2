@@ -561,6 +561,13 @@
       "when": 1795800000000,
       "tag": "0079_peppol_entreprises",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1795900000000,
+      "tag": "0080_depenses_auto",
+      "breakpoints": true
     }
   ]
 }

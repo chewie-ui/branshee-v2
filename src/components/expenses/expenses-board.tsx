@@ -9,7 +9,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { cn } from "@/lib/cn";
-import { EXPENSE_CATEGORIES, vatFromGross } from "@/lib/expenses";
+import { EXPENSE_CATEGORIES, deductibleVat, vatFromGross } from "@/lib/expenses";
 import { deleteExpense, saveExpense } from "@/server/actions/expenses";
 import { useT } from "@/components/app-locale";
 
@@ -25,10 +25,11 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today }
   const [edit, setEdit] = useState<ExpenseRow | "new" | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const total = rows.reduce((a, r) => a + r.amountCents, 0);
-  const vat = rows.reduce((a, r) => a + r.vatCents, 0);
+  // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
+  const vat = franchise ? 0 : rows.reduce((a, r) => a + deductibleVat(r), 0);
   const missing = rows.filter((r) => !r.hasProof).length;
   const byCat = new Map<string, number>();
-  for (const r of rows) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amountCents - r.vatCents);
+  for (const r of rows) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amountCents - (franchise ? 0 : deductibleVat(r)));
   const cats = [...byCat].sort((a, b) => b[1] - a[1]);
   const max = cats[0]?.[1] ?? 1;
 
@@ -55,8 +56,8 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today }
           <Card className="p-4"><p className="text-sm text-muted">{t("Votre coût réel")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total)}</p><p className="text-xs text-muted">{t("En franchise, la TVA payée n'est pas récupérable : elle fait partie du coût.")}</p></Card>
         ) : (
           <>
-            <Card className="p-4"><p className="text-sm text-muted">{t("Hors TVA")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total - vat)}</p><p className="text-xs text-muted">{t("Ce qui réduit votre bénéfice")}</p></Card>
-            <Card className="p-4"><p className="text-sm text-muted">{t("TVA récupérable")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(vat)}</p><p className="text-xs text-muted">{t("À déduire dans votre déclaration TVA")}</p></Card>
+            <Card className="p-4"><p className="text-sm text-muted">{t("Hors TVA")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total - vat)}</p><p className="text-xs text-muted">{t("Ce qui réduit votre bénéfice (TVA non récupérable comprise)")}</p></Card>
+            <Card className="p-4"><p className="text-sm text-muted">{t("TVA récupérable")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(vat)}</p><p className="text-xs text-muted">{t("À déduire dans votre déclaration TVA (restaurant : 0 %, voiture : 50 % au plus)")}</p></Card>
           </>
         )}
       </div>

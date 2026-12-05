@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { customers } from "./appointments";
@@ -130,8 +130,24 @@ export const expenses = pgTable(
     proofRef: text("proof_ref"),
     proofName: text("proof_name"),
     proofType: text("proof_type"),
+    /** validated : compte dans la compta ; to_check : lue automatiquement, attend une vérification humaine. */
+    status: text("status").$type<"validated" | "to_check">().notNull().default("validated"),
+    /** D'où vient la pièce : saisie à la main, photo/PDF lu par l'IA, facture Peppol reçue. */
+    source: text("source").$type<"manual" | "scan" | "peppol">().notNull().default("manual"),
+    supplierVat: text("supplier_vat"),
+    invoiceNumber: text("invoice_number"),
+    /** TVA par taux telle que sur la pièce (centimes). */
+    vatLines: jsonb("vat_lines").$type<{ rate: number; base: number; vat: number }[]>(),
+    /** Points à vérifier trouvés par les contrôles (vide = tout est juste). */
+    issues: jsonb("issues").$type<{ field: string; message: string }[]>(),
+    /** Facture Peppol reçue d'où vient la dépense (une seule dépense par facture). */
+    salesPeppolId: uuid("sales_peppol_id").unique(),
+    validatedById: uuid("validated_by_id").references(() => users.id, { onDelete: "set null" }),
+    validatedAt: timestamp("validated_at", { withTimezone: true }),
+    /** Validée sans intervention : Peppol ou double lecture identique, tous les contrôles passés. */
+    autoValidated: boolean("auto_validated").notNull().default(false),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (t) => [index("expenses_business_date_idx").on(t.businessId, t.date)],
+  (t) => [index("expenses_business_date_idx").on(t.businessId, t.date), index("expenses_status_idx").on(t.businessId, t.status)],
 );

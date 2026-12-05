@@ -5,6 +5,7 @@ import { expenses, posSales, salesDocuments, shopOrders } from "@/db/schema";
 import { periodRange, sumByRate, type RateRow } from "@/lib/accounting";
 import { totals, type SalesLine } from "@/lib/invoicing";
 import { cartTotals, type CartLine } from "@/lib/stock";
+import { deductibleVat } from "@/lib/expenses";
 
 const c = (euros: number) => Math.round(euros * 100);
 
@@ -33,7 +34,8 @@ export async function accountingFor(businessId: string, from: string, to: string
       .select({ lines: shopOrders.lines, delivery: shopOrders.deliveryCents, total: shopOrders.totalCents })
       .from(shopOrders)
       .where(and(eq(shopOrders.businessId, businessId), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inPeriod(shopOrders.createdAt))),
-    db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category }).from(expenses).where(and(eq(expenses.businessId, businessId), gte(expenses.date, from), lte(expenses.date, to))),
+    // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
+    db.select({ amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
   ]);
   const invoiceRows: RateRow[] = [];
   let invoicesHt = 0, invoicesVat = 0, credits = 0, creditsVat = 0;
@@ -63,9 +65,10 @@ export async function accountingFor(businessId: string, from: string, to: string
   }
   const sales = sumByRate([...invoiceRows, ...posRows, ...shopRows]);
   const expTtc = exp.reduce((a, e) => a + e.amount, 0);
-  const expVat = asg ? exp.reduce((a, e) => a + e.vat, 0) : 0;
+  // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
+  const expVat = asg ? exp.reduce((a, e) => a + deductibleVat({ vatCents: e.vat, category: e.category }), 0) : 0;
   const byCat = new Map<string, number>();
-  for (const e of exp) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount - (asg ? e.vat : 0));
+  for (const e of exp) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.amount - (asg ? deductibleVat({ vatCents: e.vat, category: e.category }) : 0));
   return {
     sales,
     salesHt: sales.reduce((a, r) => a + r.base, 0),
