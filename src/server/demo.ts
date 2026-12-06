@@ -5,14 +5,15 @@ import { addDays, startOfWeek } from "date-fns";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  appointments, businessPlans, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
+  appointments, bookingPageSettings, businessPlans, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
   products, salesDocuments, serviceHours, serviceMembers, services, todoLists, todoTasks, users,
 } from "@/db/schema";
 import { encrypt } from "@/lib/field-crypto";
 import { formatNumber, structComm } from "@/lib/invoicing";
 import { hashPassword } from "@/server/auth/password";
 import { createBusiness } from "@/server/business";
-import { parseDurationMin, parsePriceCents } from "@/lib/prospect-pages";
+import type { BookingTheme } from "@/db/schema";
+import { parseDurationMin, parsePriceCents, vibeFor } from "@/lib/prospect-pages";
 import { PROFESSIONS, professionKey } from "@/lib/professions";
 
 /** Démo à l'image d'un prospect (page Propositions) : son nom, son métier, sa ville, ses prestations. */
@@ -59,9 +60,17 @@ async function seed(userId: string, profile?: DemoProfile) {
   await db.insert(businessPlans).values({ businessId: bid, plan: "pro_plus", status: "active", isTrial: false, grantedUntil: new Date("2099-12-31T00:00:00Z"), stripeSubscriptionId: null, grantReminder: {} });
   await db.update(notificationSettings).set({ smsReminders: false }).where(eq(notificationSettings.businessId, bid));
 
+  // Ambiance du métier (prospect) : design de la page, texte de présentation, descriptions des prestations.
+  const vibe = p ? vibeFor(p.sector) : null;
+  if (vibe) {
+    const first = vibe.designs[0]!;
+    await applyDemoDesign(bid, first.theme);
+    if (vibe.about) await db.update(businesses).set({ aboutHtml: vibe.about }).where(eq(businesses.id, bid));
+  }
+
   // Prestations.
   const palette = [p?.accent ?? "#4f46e5", "#0d9488", "#db2777", "#ea580c", "#2563eb", "#7c3aed"];
-  const fromProfile = (p?.items ?? []).filter((i) => i.name.trim()).slice(0, 6).map((i, k) => ({ name: i.name.trim().slice(0, 120), durationMin: Math.min(480, parseDurationMin(i.detail) ?? 45), priceCents: parsePriceCents(i.price), color: palette[k % palette.length]! }));
+  const fromProfile = (p?.items ?? []).filter((i) => i.name.trim()).slice(0, 6).map((i, k) => ({ name: i.name.trim().slice(0, 120), durationMin: Math.min(480, parseDurationMin(i.detail) ?? 45), priceCents: parsePriceCents(i.price), color: palette[k % palette.length]!, description: vibe?.descriptions?.[i.name.trim()] ?? null }));
   const svcDefs = fromProfile.length ? fromProfile : p ? [{ name: "Rendez-vous", durationMin: 45, priceCents: null, color: palette[0]! }] : [
     { name: "Séance de kinésithérapie", durationMin: 30, priceCents: 3000, color: "#4f46e5" },
     { name: "Bilan initial", durationMin: 60, priceCents: 4500, color: "#0d9488" },
@@ -133,4 +142,12 @@ async function seed(userId: string, profile?: DemoProfile) {
   await db.insert(loyaltySettings).values({ businessId: bid, goal: 10, reward: p ? "Un rendez-vous offert" : "Une séance offerte", qrEnabled: true, autoAppointment: true });
   await db.insert(loyaltyCards).values([0, 1, 4].map((i, k) => ({ businessId: bid, customerId: cust[i]!.id, stamps: [7, 3, 10][k]!, token: randomBytes(16).toString("base64url"), lastStampAt: new Date() })));
   return bid;
+}
+
+/** Pose un design sur la page de réservation d'une démo (créée au besoin). */
+export async function applyDemoDesign(businessId: string, theme: Partial<BookingTheme>) {
+  const [cur] = await db.select({ theme: bookingPageSettings.theme }).from(bookingPageSettings).where(eq(bookingPageSettings.businessId, businessId));
+  const next = { ...(cur?.theme ?? {}), ...theme } as BookingTheme;
+  if (cur) await db.update(bookingPageSettings).set({ theme: next }).where(eq(bookingPageSettings.businessId, businessId));
+  else await db.insert(bookingPageSettings).values({ businessId, theme: next });
 }

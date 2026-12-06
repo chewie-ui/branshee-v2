@@ -21,7 +21,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const p = await prospectPageBySlug(slug);
   if (!p) return NextResponse.redirect(`${origin()}/demo`, 303);
   // ?vue=page : sa page publique, comme un client qui réserve (un bandeau permet de revenir à la proposition).
-  const asPage = new URL(req.url).searchParams.get("vue") === "page";
+  const vue = new URL(req.url).searchParams.get("vue");
+  const asPage = vue === "page";
+  // ?vue=apparence : « Personnaliser à votre manière » → l'éditeur d'apparence de sa démo.
   const me = await getSessionUser();
   const realUser = !!me && !me.user.isDemo;
   if (realUser && !asPage) return NextResponse.redirect(`${origin()}/app`, 303);
@@ -46,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     }
   }
   await writeAuthCookie(BUSINESS_COOKIE, businessId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
-  return NextResponse.redirect(`${origin()}${p.kind === "boutique" ? "/app" : "/app/agenda"}`, 303);
+  return NextResponse.redirect(`${origin()}${vue === "apparence" ? "/app/page-de-reservation/apparence" : p.kind === "boutique" ? "/app" : "/app/agenda"}`, 303);
 }
 
 /** Vers la page publique de la démo, en retenant d'où l'on vient (pour le bouton « Retour à la proposition »). */

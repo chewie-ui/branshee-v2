@@ -199,7 +199,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       className="group min-h-dvh bg-cover bg-fixed bg-center text-text"
       style={{ ...(vars as React.CSSProperties), background: undefined, backgroundColor: "var(--background)", backgroundImage: theme.pageBgImage ? `url("${theme.pageBgImage}")` : undefined, fontFamily: "var(--font-sans)" }}
     >
-      {b.isDemo && !embedded ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} /> : null}
+      {b.isDemo && !embedded && !sp.apercu ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} businessId={b.id} /> : null}
       {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
       {!embedded ? (
         <script

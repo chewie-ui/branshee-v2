@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efe7db"/>
+      <stop offset="1" stop-color="#e3eadf"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d9bf"/>
+      <stop offset="1" stop-color="#ead2c4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="600" fill="url(#bg)"/>
+  <circle cx="860" cy="210" r="150" fill="url(#sun)" opacity=".9"/>
+  <path d="M0 430 C 200 360, 380 470, 600 410 S 980 330, 1200 400 L1200 600 L0 600Z" fill="#cfdccf"/>
+  <path d="M0 490 C 240 430, 460 540, 700 480 S 1040 420, 1200 470 L1200 600 L0 600Z" fill="#a9c0ae"/>
+  <path d="M0 545 C 260 500, 520 590, 820 540 S 1100 510, 1200 530 L1200 600 L0 600Z" fill="#7f9c88"/>
+  <!-- plante -->
+  <g transform="translate(250 250)">
+    <path d="M60 230 L100 230 L92 300 L68 300Z" fill="#c9a98a"/>
+    <path d="M80 230 C 70 170, 30 130, -10 120 C 30 150, 50 190, 76 230Z" fill="#5f7f6c"/>
+    <path d="M80 230 C 90 160, 130 110, 175 95 C 140 135, 110 180, 84 230Z" fill="#6f8f7b"/>
+    <path d="M80 230 C 78 160, 82 90, 95 40 C 102 100, 96 170, 84 230Z" fill="#54735f"/>
+    <path d="M80 230 C 60 190, 10 185, -30 200 C 15 205, 50 215, 78 232Z" fill="#7d9c88"/>
+  </g>
+  <!-- feuilles flottantes -->
+  <path d="M640 150 c 20 -25 55 -25 70 0 c -20 20 -50 22 -70 0z" fill="#b7c9b9" opacity=".8"/>
+  <path d="M1010 120 c 14 -18 40 -18 50 0 c -14 14 -36 16 -50 0z" fill="#c8b8d8" opacity=".7"/>
+  <circle cx="540" cy="260" r="9" fill="#c8b8d8" opacity=".7"/>
+  <circle cx="1080" cy="300" r="6" fill="#ffffff" opacity=".7"/>
+</svg>

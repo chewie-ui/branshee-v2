@@ -98,7 +98,8 @@ export const getPublicBusiness = cache(async (slug: string) => {
     .filter((q) => q.options.some((o) => o.serviceIds.length > 0));
 
   return {
-    business: biz,
+    // Démo d'un prospect : son nom, sans le « (démo) » technique.
+    business: biz.isDemo ? { ...biz, name: biz.name.replace(/ \(démo\)$/, "") } : biz,
     /** Réservation en ligne fermée : mise en pause par le pro, ou pas d'abonnement actif (essai terminé). */
     closed: !!biz.pausedAt || !bookingOpen(plan.plan),
     intake,

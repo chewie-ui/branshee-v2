@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BellRing, Eye, Boxes, CalendarCheck, Check, FileText, Gift, Globe, Mail, QrCode, Receipt, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
-import { FEATURES, initials, onAccent, type FeatureKey } from "@/lib/prospect-pages";
+import { FEATURES, initials, onAccent, vibeKey, type FeatureKey } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { getSessionUser } from "@/server/auth/session";
 import { prospectPageBySlug, recordProspectView } from "@/server/prospect-pages";
@@ -30,6 +30,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
   const what = p.kind === "boutique" ? "commander chez vous en ligne" : p.kind === "both" ? "réserver et commander chez vous en ligne" : "réserver chez vous en ligne, 24 h/24";
   const features = (p.features as FeatureKey[]).filter((f) => f in FEATURES);
   const cta = `/pour/${p.slug}/essai`;
+  const who = vibeKey(p.sector) === "psy" || vibeKey(p.sector) === "sante" ? "patients" : "clients";
   const pageUrl = `/pour/${p.slug}/demo?vue=page`;
 
   return (
@@ -46,7 +47,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
           <div className="max-w-xl">
             {p.contactName ? <p className="text-lg text-muted">Bonjour {p.contactName},</p> : null}
             <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{p.businessName}, voici à quoi pourrait ressembler votre page en ligne</h1>
-            <p className="mt-4 text-lg leading-relaxed text-muted">Vos clients pourraient {what}, depuis leur téléphone, sans vous appeler. Je l&apos;ai préparée avec votre nom{p.items.length ? (booking ? " et vos prestations" : " et votre carte") : ""}.</p>
+            <p className="mt-4 text-lg leading-relaxed text-muted">Vos {who} pourraient {what}, depuis leur téléphone, sans vous appeler. Je l&apos;ai préparée pour vous{p.items.length ? (booking ? ", avec des prestations" : ", avec une carte") : ""} : tout se change en quelques minutes.</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a href={pageUrl} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px"><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</a>
               <a href={cta} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface px-6 text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Essayer gratuitement 1 mois</a>

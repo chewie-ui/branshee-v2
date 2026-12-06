@@ -2,6 +2,7 @@
  * Pages de proposition pour les prospects (skydev.be/pour/<slug>) : contenu, préréglages par métier, messages.
  * Règle : on ne promet que ce que Skydev fait vraiment, et l'offre telle qu'elle est (30 jours, sans carte).
  */
+import type { BookingTheme } from "@/db/schema";
 import { z } from "./zod";
 import { slugify } from "./slug";
 
@@ -29,7 +30,7 @@ export type Kind = keyof typeof KINDS;
 export const PRESETS: Record<string, { label: string; kind: Kind; features: FeatureKey[]; accent: string; items: { name: string; detail?: string; price?: string }[] }> = {
   coiffure: { label: "Coiffeur / barbier", kind: "rdv", accent: "#7c3aed", features: ["rdv", "rappels", "fidelite", "avis", "caisse", "site"], items: [{ name: "Coupe femme", detail: "45 min", price: "35 €" }, { name: "Coupe homme", detail: "30 min", price: "22 €" }, { name: "Couleur", detail: "1 h 30", price: "60 €" }] },
   beaute: { label: "Esthétique / ongles", kind: "rdv", accent: "#db2777", features: ["rdv", "rappels", "fidelite", "avis", "boutique", "site"], items: [{ name: "Soin du visage", detail: "1 h", price: "55 €" }, { name: "Pose de vernis semi-permanent", detail: "45 min", price: "30 €" }, { name: "Épilation jambes", detail: "30 min", price: "25 €" }] },
-  psy: { label: "Psy / thérapeute", kind: "rdv", accent: "#6d5bd0", features: ["rdv", "rappels", "factures", "site"], items: [{ name: "Consultation individuelle", detail: "50 min", price: "70 €" }, { name: "Première séance", detail: "1 h" }, { name: "Séance en ligne", detail: "50 min" }] },
+  psy: { label: "Psy / thérapeute", kind: "rdv", accent: "#4f6f62", features: ["rdv", "rappels", "factures", "site"], items: [{ name: "Première consultation", detail: "60 min", price: "70 €" }, { name: "Consultation individuelle", detail: "50 min", price: "65 €" }, { name: "Consultation en ligne", detail: "50 min", price: "65 €" }, { name: "Thérapie de couple", detail: "75 min", price: "90 €" }, { name: "Accompagnement ado (12-17 ans)", detail: "50 min", price: "60 €" }, { name: "Stress, anxiété et burn-out", detail: "50 min", price: "65 €" }] },
   sante: { label: "Kiné / ostéo / santé", kind: "rdv", accent: "#0d9488", features: ["rdv", "rappels", "factures", "avis", "site"], items: [{ name: "Séance", detail: "30 min" }, { name: "Première consultation", detail: "45 min" }] },
   coach: { label: "Coach / bien-être", kind: "rdv", accent: "#ea580c", features: ["rdv", "rappels", "boutique", "fidelite", "avis", "site"], items: [{ name: "Séance individuelle", detail: "1 h", price: "45 €" }, { name: "Carte 10 séances", price: "400 €" }] },
   friterie: { label: "Friterie / snack", kind: "boutique", accent: "#ca8a04", features: ["boutique", "qr", "caisse", "fidelite", "avis", "site"], items: [{ name: "Grande frite", price: "4,00 €" }, { name: "Fricadelle", price: "2,80 €" }, { name: "Mitraillette", price: "8,50 €" }] },
@@ -100,4 +101,62 @@ export function parsePriceCents(price: string | null | undefined): number | null
   if (/gratuit|offert/.test(s)) return 0;
   const m = s.replace(/\s/g, "").match(/(\d+)(?:[.,](\d{1,2}))?/);
   return m ? Number(m[1]) * 100 + Number((m[2] ?? "0").padEnd(2, "0")) : null;
+}
+
+/* ---------- Ambiance par métier : designs de la page de réservation de la démo ---------- */
+
+/** Un design prêt à essayer en 1 clic sur l'aperçu (thème de la page de réservation). */
+export type Design = { key: string; name: string; swatch: [string, string]; theme: Partial<BookingTheme> };
+type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, string> };
+
+const D = (key: string, name: string, accent: string, pageBg: string, card: string, text: string, font: BookingTheme["font"], extra: Partial<BookingTheme> = {}): Design => ({
+  key, name, swatch: [accent, pageBg],
+  theme: { accentColor: accent, accentText: "#ffffff", pageBg, calBg: card, dayBg: card, textColor: text, font, radius: "lg", borderStyle: "subtle", shadowStyle: "subtle", layout: "classic", ...extra },
+});
+
+const GENERIC: Design[] = [
+  D("clair", "Clair", "#2563eb", "#f6f7f9", "#ffffff", "#18181b", "Inter", { radius: "md" }),
+  D("doux", "Doux", "#7c6f57", "#f7f3ec", "#fffdf9", "#2e2a24", "Lato"),
+  D("elegant", "Élégant", "#1f2937", "#f5f5f4", "#ffffff", "#111827", "Playfair Display", { radius: "sm" }),
+  D("nuit", "Nuit", "#a78bfa", "#0f0f14", "#1a1a22", "#f4f4f5", "DM Sans", { accentText: "#1e1b4b", radius: "md", shadowStyle: "none" }),
+];
+
+const VIBES: Record<string, Vibe> = {
+  psy: {
+    designs: [
+      D("sauge", "Sauge", "#4f6f62", "#f6f1ea", "#fffdf9", "#263029", "Lato"),
+      D("lavande", "Lavande", "#6b5b95", "#f5f2fa", "#ffffff", "#2a2438", "Nunito"),
+      D("terracotta", "Terracotta", "#9a4f35", "#faf4ee", "#fffaf5", "#3a2a22", "Playfair Display", { radius: "md" }),
+      D("ocean", "Océan", "#2f5d7c", "#f1f6f9", "#ffffff", "#1c2b36", "DM Sans"),
+    ],
+    about: "<p>Un espace calme et bienveillant pour déposer ce qui pèse, comprendre ce qui se joue et avancer à votre rythme.</p><p>J'accompagne adultes, adolescents et couples : anxiété, stress, burn-out, deuil, confiance en soi, difficultés relationnelles. Les séances ont lieu au cabinet ou en ligne, en toute confidentialité.</p><p>Vous pouvez réserver directement un créneau ci-dessous. Une question avant de vous lancer ? Écrivez-moi, je vous réponds personnellement.</p>",
+    descriptions: {
+      "Première consultation": "Un premier temps pour faire connaissance, parler de ce qui vous amène et voir ensemble comment avancer.",
+      "Consultation individuelle": "Une séance de suivi, à votre rythme, dans un cadre confidentiel.",
+      "Consultation en ligne": "La même séance, en visioconférence, depuis chez vous.",
+      "Thérapie de couple": "Pour retrouver le dialogue, traverser une crise ou prendre une décision à deux.",
+      "Accompagnement ado (12-17 ans)": "Un espace à lui, avec un point régulier avec les parents si besoin.",
+      "Stress, anxiété et burn-out": "Comprendre ce qui vous épuise et retrouver des repères concrets au quotidien.",
+    },
+  },
+  beaute: { designs: [D("rose", "Rose poudré", "#be185d", "#fdf2f8", "#ffffff", "#3b0a24", "Poppins"), D("nude", "Nude", "#8a5a44", "#f8f1ec", "#fffaf7", "#33241d", "Playfair Display", { radius: "md" }), GENERIC[2]!, GENERIC[3]!] },
+  coiffure: { designs: [D("barber", "Barber", "#b45309", "#18181b", "#232327", "#f4f4f5", "Montserrat", { accentText: "#ffffff", radius: "sm" }), GENERIC[0]!, GENERIC[2]!, D("rose", "Salon", "#be185d", "#fdf2f8", "#ffffff", "#3b0a24", "Poppins")] },
+  sante: { designs: [D("sante", "Santé", "#0f766e", "#f0f7f6", "#ffffff", "#102a27", "Nunito"), GENERIC[0]!, GENERIC[1]!, GENERIC[2]!] },
+  coach: { designs: [D("energie", "Énergie", "#ea580c", "#f4f4f5", "#ffffff", "#18181b", "Montserrat", { radius: "sm" }), GENERIC[1]!, GENERIC[0]!, GENERIC[3]!] },
+};
+
+/** Le métier d'une proposition (ex. « Psy / thérapeute », « psychologue ») → son ambiance. */
+export function vibeKey(sector: string | null | undefined): string | null {
+  const s = (sector ?? "").toLowerCase();
+  if (/psy|th[ée]rap|sophro|hypno/.test(s)) return "psy";
+  if (/coiff|barb/.test(s)) return "coiffure";
+  if (/esth[ée]t|ongle|beaut|cil|maquill/.test(s)) return "beaute";
+  if (/kin[ée]|ost[ée]o|sant[ée]|m[ée]decin|infirm|dent/.test(s)) return "sante";
+  if (/coach|bien-?[êe]tre|yoga|sport|fitness/.test(s)) return "coach";
+  return null;
+}
+
+export function vibeFor(sector: string | null | undefined): Vibe {
+  const k = vibeKey(sector);
+  return (k && VIBES[k]) || { designs: GENERIC };
 }
