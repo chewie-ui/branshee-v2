@@ -54,6 +54,16 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       ) : null}
       {sp.demo ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground" role="status">{en ? "This part (account, subscription, team) isn't available in the demo. Create your free account to start with your own data: 30-day trial, no card." : "Cette partie (compte, abonnement, équipe) n'est pas disponible dans la démo. Créez votre compte gratuit pour commencer avec vos propres données : 30 jours d'essai, sans carte."}</p> : null}
       {sp.ref ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground">{en ? `You were invited by a business already on ${brand.name}. Create your business space: free trial, no card.` : `Vous êtes invité par un professionnel déjà sur ${brand.name}. Créez votre espace entreprise : essai gratuit, sans carte.`}</p> : null}
+      {brand.id === "skydev" && !client ? (
+        <div className="mt-4 rounded-xl border border-success/30 bg-success-soft p-4 text-sm">
+          <p className="font-semibold text-text">{en ? "Your first month is free" : "Votre 1er mois est offert"}</p>
+          <ul className="mt-1.5 space-y-1 text-muted">
+            <li>{en ? "Nothing to activate: it starts as soon as your business is created." : "Rien à activer : il démarre dès que votre entreprise est créée."}</li>
+            <li>{en ? "No bank card asked. Nothing is charged at the end unless you subscribe." : "Aucune carte bancaire demandée. Rien n'est prélevé à la fin, sauf si vous choisissez de vous abonner."}</li>
+            <li>{en ? "Then from €29 per month, all apps included, no commitment." : "Ensuite : dès 29 € par mois TVA comprise, toutes les apps incluses, sans engagement."}</li>
+          </ul>
+        </div>
+      ) : null}
       <Card className="mt-6 p-6">
         {googleConfigured() ? <GoogleButton suite={sp.ref ? undefined : (sp.suite ?? (client ? "/espace-client" : undefined))} refCode={sp.ref?.slice(0, 40)} label={en ? "Sign up with Google" : "S'inscrire avec Google"} locale={l} /> : null}
         <RegisterForm client={client} next={sp.suite} refCode={sp.ref?.slice(0, 40)} defaults={{ email: sp.email?.slice(0, 200), fullName: sp.nom?.slice(0, 120) }} locale={l} formToken={formToken("register")} />

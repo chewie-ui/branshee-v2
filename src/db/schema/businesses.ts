@@ -79,7 +79,7 @@ export const businesses = pgTable(
      */
     /** Entreprise de démonstration (données fictives, réinitialisées chaque jour). */
     isDemo: boolean("is_demo").notNull().default(false),
-    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[] }>().notNull().default({}),
+    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[] }>().notNull().default({}),
 
     /**
      * Marque de l'établissement (« skydev » ou « branshee »), fixée à la création. C'est elle, et jamais

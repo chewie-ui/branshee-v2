@@ -28,7 +28,8 @@ export function AppSetup({ firstName, initial }: { firstName: string; initial?: 
       setError(null);
       const r = await saveAppSetup({ teamSize: size ?? "solo", needs });
       if (!r.ok) return setError(r.error);
-      router.push("/app?pret=1");
+      // Rendez-vous choisis : on enchaîne sur le guide pas à pas de la page de réservation.
+      router.push(needs.includes("rdv" as NeedId) ? "/app/demarrer/rdv" : "/app?pret=1");
       router.refresh();
     });
 

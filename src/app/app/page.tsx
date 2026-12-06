@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Gift } from "lucide-react";
+import { ArrowRight, CalendarCheck, Gift } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TodayPage } from "@/components/app/today";
@@ -73,7 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     db.select({ key: businessModules.moduleKey }).from(businessModules).where(eq(businessModules.businessId, ctx.business.id)),
     visibleApps(ctx).then((a) => (canEdit ? markRestricted(ctx.business.id, a) : a)),
     showPage ? pageFacts(ctx.business.id) : null,
-    db.select({ prefs: members.prefs, since: businesses.createdAt }).from(members).innerJoin(businesses, eq(businesses.id, members.businessId)).where(eq(members.id, ctx.member.id)),
+    db.select({ prefs: members.prefs, since: businesses.createdAt, onboarding: businesses.onboarding }).from(members).innerJoin(businesses, eq(businesses.id, members.businessId)).where(eq(members.id, ctx.member.id)),
   ]);
   // Avis Google sur Skydev : demandé au responsable après 2 semaines d'utilisation, jamais deux fois (« plus tard » = 30 jours).
   const r = ask?.prefs.reviewAsk;
@@ -98,6 +98,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("Bonjour {name}", { name: firstName ?? "" })}</h1>
         <p className="mt-1 text-sm text-muted">{ready ? t("Votre espace est prêt. Ouvrez une app pour commencer.") : ctx.user.locale === "en" ? t("Les apps de {business}.", { business: ctx.business.name }) : `Les apps ${de(ctx.business.name)}.`}</p>
       </div>
+      {canEdit && appIds.has("rdv") && !ask?.onboarding.rdvSetupAt ? (
+        <Link href="/app/demarrer/rdv" className="group mx-auto mb-8 flex max-w-3xl items-center gap-4 rounded-2xl border border-accent/30 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true"><CalendarCheck className="size-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{t("Mettez votre page de rendez-vous en ligne")}</span><span className="block text-sm text-muted">{t("5 étapes guidées, environ 10 minutes : le style, vos prestations, vos horaires, et c'est en ligne.")}</span></span>
+          <ArrowRight className="size-5 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      ) : null}
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}
         activeAddons={active}

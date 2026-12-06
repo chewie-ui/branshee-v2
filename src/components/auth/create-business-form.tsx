@@ -26,8 +26,13 @@ export function CreateBusinessForm({ professions, company = false, countries = [
   // Pays proposé : celui du navigateur s'il est dans la liste, sinon la Belgique.
   const [country, setCountry] = useState("BE");
   useEffect(() => {
+    // Le fuseau horaire d'abord (un téléphone belge réglé en « français (France) » est bien en Belgique), puis la langue.
+    const TZ: Record<string, string> = { "Europe/Brussels": "BE", "Europe/Paris": "FR", "Europe/Luxembourg": "LU", "Europe/Amsterdam": "NL", "Europe/Zurich": "CH", "Europe/Berlin": "DE", "Europe/Madrid": "ES", "Europe/Rome": "IT", "Europe/Lisbon": "PT", "Europe/London": "GB", "Europe/Dublin": "IE" };
+    let tz = "";
+    try { tz = TZ[Intl.DateTimeFormat().resolvedOptions().timeZone] ?? ""; } catch { /* navigateur ancien */ }
     const r = (navigator.language.split("-")[1] ?? "").toUpperCase();
-    setCountry((COUNTRY_CODES as readonly string[]).includes(r) ? r : locale === "en" ? "GB" : "BE"); // eslint-disable-line react-hooks/set-state-in-effect -- valeur du navigateur, connue seulement après l'affichage
+    const known = (c: string) => (COUNTRY_CODES as readonly string[]).includes(c);
+    setCountry(known(tz) ? tz : known(r) ? r : locale === "en" ? "GB" : "BE"); // eslint-disable-line react-hooks/set-state-in-effect -- valeur du navigateur, connue seulement après l'affichage
   }, [locale]);
   const [state, action, pending] = useActionState<CreateBusinessState, FormData>(createBusinessAction, undefined);
   const err = state?.fieldErrors ?? {};

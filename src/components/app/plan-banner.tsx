@@ -54,7 +54,7 @@ export function PlanBanner({ plan, canManage, timezone, brand = "branshee", loca
         <p className={cn("font-medium", soon ? "text-warning" : "text-accent-soft-foreground")}>
           {sky ? (days === 1 ? t("Essai gratuit de Skydev : dernier jour") : t("Essai gratuit de Skydev : encore {n} jours", { n: days })) : <>Essai gratuit du forfait Pro : {days === 1 ? "dernier jour" : `encore ${days} jours`}</>}
         </p>
-        <p className="text-text">{sky ? t("Toutes les apps sont ouvertes pour cette entreprise jusqu'au {date}. Ensuite, abonnez-vous pour continuer (dès 29 € par mois, toutes les apps). Un abonnement par entreprise.", { date: until }) : <>Jusqu&apos;au {until}. Ensuite, la réservation en ligne se ferme si vous n&apos;êtes pas abonné.</>}</p>
+        <p className="text-text">{sky ? t("Votre mois gratuit est actif : rien à activer, aucune carte demandée. Toutes les apps sont ouvertes jusqu'au {date}. Ensuite, si vous voulez continuer : dès 29 € par mois, toutes les apps.", { date: until }) : <>Jusqu&apos;au {until}. Ensuite, la réservation en ligne se ferme si vous n&apos;êtes pas abonné.</>}</p>
       </div>
       {canManage ? <ButtonLink href="/app/reglages/abonnement" size="sm" variant={soon ? "primary" : "secondary"}>{sky ? t("Choisir mon abonnement") : "Choisir mon forfait"}</ButtonLink> : null}
     </div>

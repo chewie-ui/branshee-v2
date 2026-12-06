@@ -68,6 +68,13 @@ export async function markLinkShared() {
   revalidatePath("/app");
 }
 
+/** Guide « Ma page de rendez-vous » terminé : la carte de l'accueil disparaît. */
+export async function markRdvSetupDone() {
+  const ctx = await requireContext(undefined, { allowLocked: true });
+  await db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ rdvSetupAt: new Date().toISOString() })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
+  revalidatePath("/app");
+}
+
 /** Masque la checklist « Bien démarrer ». */
 export async function dismissOnboarding() {
   const ctx = await requireContext(undefined, { allowLocked: true });

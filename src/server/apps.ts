@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, grades, members } from "@/db/schema";
 import { can, type Permissions } from "@/lib/permissions";
@@ -85,7 +85,10 @@ export function gradeOpens(permissions: Permissions | null, appAccess: string[] 
  * Un grade voit une app si elle fait partie de ses apps (ou « toutes ») ET qu'au moins un de ses menus lui est permis.
  */
 export async function markRestricted(businessId: string, apps: VisibleApp[]): Promise<VisibleApp[]> {
-  const gs = await db.select({ name: grades.name, permissions: grades.permissions, appAccess: grades.appAccess }).from(grades).where(eq(grades.businessId, businessId));
+  // Seulement les grades vraiment portés par quelqu'un de l'équipe : seul, on ne voit aucun bouclier.
+  const used = await db.selectDistinct({ id: members.gradeId }).from(members).where(and(eq(members.businessId, businessId), eq(members.isOwner, false), eq(members.isActive, true), isNotNull(members.gradeId)));
+  const ids = used.map((u) => u.id!).filter(Boolean);
+  const gs = ids.length ? await db.select({ name: grades.name, permissions: grades.permissions, appAccess: grades.appAccess }).from(grades).where(and(eq(grades.businessId, businessId), inArray(grades.id, ids))) : [];
   if (!gs.length) return apps;
   const opens = (g: (typeof gs)[number], id: string) => gradeOpens(g.permissions, g.appAccess, id);
   // Personnes à qui l'app est ouverte en plus de leur grade.
