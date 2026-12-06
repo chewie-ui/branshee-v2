@@ -107,7 +107,17 @@ export function parsePriceCents(price: string | null | undefined): number | null
 
 /** Un design prêt à essayer en 1 clic sur l'aperçu (thème de la page de réservation). */
 export type Design = { key: string; name: string; swatch: [string, string]; theme: Partial<BookingTheme> };
-type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, string> };
+/** Un souci du quotidien → ce que Skydev fait pour le régler (seulement ce que Skydev fait vraiment). */
+export type Problem = { pain: string; fix: string };
+type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, string>; problems?: Problem[] };
+
+/** Les soucis réglés pour une activité sur rendez-vous ({who} = clients ou patients). */
+export const RDV_PROBLEMS = (who: string): Problem[] => [
+  { pain: `Des ${who} qui oublient leur rendez-vous`, fix: "Un rappel part tout seul la veille, par email, SMS ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
+  { pain: "Les annulations de dernière minute", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Fini les créneaux perdus pour rien." },
+  { pain: "Un créneau qui se libère et reste vide", fix: `Vos ${who} annulent ou déplacent en ligne, tout seuls, et votre liste d'attente est prévenue : le créneau se remplit à nouveau.` },
+  { pain: "Le téléphone qui sonne pendant que vous travaillez", fix: `Vos ${who} réservent seuls, 24 h/24, en voyant vos vraies disponibilités. Vous gardez la main sur vos horaires et vos congés.` },
+];
 
 const D = (key: string, name: string, accent: string, pageBg: string, card: string, text: string, font: BookingTheme["font"], extra: Partial<BookingTheme> = {}): Design => ({
   key, name, swatch: [accent, pageBg],
@@ -128,6 +138,10 @@ const VIBES: Record<string, Vibe> = {
       D("lavande", "Lavande", "#6b5b95", "#f5f2fa", "#ffffff", "#2a2438", "Nunito"),
       D("terracotta", "Terracotta", "#9a4f35", "#faf4ee", "#fffaf5", "#3a2a22", "Playfair Display", { radius: "md" }),
       D("ocean", "Océan", "#2f5d7c", "#f1f6f9", "#ffffff", "#1c2b36", "DM Sans"),
+    ],
+    problems: [
+      ...RDV_PROBLEMS("patients"),
+      { pain: "Les notes et factures à faire à la main", fix: "Vos notes de séance sont chiffrées et rangées dans le dossier de chaque patient, et vos factures se font en deux clics." },
     ],
     about: "<p>Un espace calme et bienveillant pour déposer ce qui pèse, comprendre ce qui se joue et avancer à votre rythme.</p><p>J'accompagne adultes, adolescents et couples : anxiété, stress, burn-out, deuil, confiance en soi, difficultés relationnelles. Les séances ont lieu au cabinet ou en ligne, en toute confidentialité.</p><p>Vous pouvez réserver directement un créneau ci-dessous. Une question avant de vous lancer ? Écrivez-moi, je vous réponds personnellement.</p>",
     descriptions: {

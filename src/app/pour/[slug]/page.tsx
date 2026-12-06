@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BellRing, Eye, Boxes, CalendarCheck, Check, FileText, Gift, Globe, Mail, QrCode, Receipt, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
-import { FEATURES, initials, onAccent, vibeKey, type FeatureKey } from "@/lib/prospect-pages";
+import { BellRing, Eye, Boxes, CalendarCheck, Check, FileText, Gift, Globe, Mail, QrCode, Receipt, ShoppingBag, Star, Users, X, type LucideIcon } from "lucide-react";
+import { FEATURES, RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey, type FeatureKey } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { getSessionUser } from "@/server/auth/session";
 import { prospectPageBySlug, recordProspectView } from "@/server/prospect-pages";
@@ -31,6 +31,8 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
   const features = (p.features as FeatureKey[]).filter((f) => f in FEATURES);
   const cta = `/pour/${p.slug}/essai`;
   const who = vibeKey(p.sector) === "psy" || vibeKey(p.sector) === "sante" ? "patients" : "clients";
+  // Ses soucis, réglés : mis en avant juste sous l'aperçu (activités sur rendez-vous).
+  const problems = p.kind === "boutique" ? [] : (vibeFor(p.sector).problems ?? RDV_PROBLEMS(who));
   const pageUrl = `/pour/${p.slug}/demo?vue=page`;
 
   return (
@@ -52,7 +54,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
               <a href={pageUrl} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px"><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</a>
               <a href={cta} className="inline-flex min-h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border-strong bg-surface px-6 text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Essayer gratuitement 1 mois</a>
             </div>
-            <p className="mt-3 text-sm text-muted">{booking ? "Réservez comme le ferait un client : c'est un test, rien n'est enregistré chez vous." : "Commandez comme le ferait un client : c'est un test, rien n'est enregistré chez vous."} Un bouton vous ramène ici.</p>
+            <p className="mt-3 text-sm text-muted">{booking ? `Réservez comme le ferait un ${who === "patients" ? "patient" : "client"} : c'est un test, rien n'est enregistré chez vous.` : "Commandez comme le ferait un client : c'est un test, rien n'est enregistré chez vous."} Un bouton vous ramène ici.</p>
             <p className="mt-2 text-sm text-muted">Et de l&apos;autre côté ? <a href={`/pour/${p.slug}/demo`} className="font-medium text-accent hover:underline">Ouvrir votre espace de gestion</a>, à votre nom, {booking ? "avec un agenda déjà rempli" : "avec des exemples"}, sans inscription.</p>
           </div>
 
@@ -96,6 +98,21 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             <figcaption className="mt-3 text-center text-xs text-muted">Aperçu. Votre vraie page aura sa propre adresse, à mettre sur Google, Instagram ou WhatsApp.</figcaption>
           </figure>
         </section>
+
+        {problems.length ? (
+          <section className="mb-12" aria-labelledby="soucis">
+            <h2 id="soucis" className="text-2xl font-semibold tracking-tight sm:text-3xl">Vos soucis du quotidien, réglés</h2>
+            <p className="mt-2 max-w-2xl text-lg text-muted">Ce qui vous fait perdre du temps et de l&apos;argent aujourd&apos;hui, Skydev s&apos;en occupe.</p>
+            <ul className="mt-6 grid gap-4 md:grid-cols-2">
+              {problems.map((x) => (
+                <li key={x.pain} className="rounded-2xl border border-border bg-surface p-5">
+                  <p className="flex items-start gap-2.5 text-base font-semibold"><span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger" aria-hidden="true"><X className="size-3.5" /></span><span><span className="sr-only">Problème : </span>{x.pain}</span></p>
+                  <p className="mt-3 flex items-start gap-2.5 text-[15px] leading-relaxed"><span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden="true"><Check className="size-3.5" /></span><span><span className="sr-only">Avec Skydev : </span>{x.fix}</span></p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {p.message ? (
           <section className="mb-12 max-w-2xl rounded-2xl border border-border bg-surface p-6">
