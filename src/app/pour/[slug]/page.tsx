@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ExternalLink, Eye, Phone, ShieldCheck, Star } from "lucide-react";
 import { RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
+import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
 import { getSessionUser } from "@/server/auth/session";
 import { prospectPageBySlug, recordProspectView } from "@/server/prospect-pages";
 
@@ -16,13 +17,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const CONTACT = process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be";
 const PHONE = process.env.SKYDEV_CONTACT_PHONE || "+32 477 44 39 88";
-/** Vrais avis Google de la fiche Skydev (recopiés tels quels, coupés à la fin d'une phrase). */
-const GOOGLE = { rating: "5,0", count: 8, url: "https://maps.google.com/?cid=2884371001958558869" };
-const REVIEWS = [
-  { name: "Cécile L.", who: "Réflexologue", text: "Un super outil de gestion des rdv pour mon activité de réflexologue avec des concepteurs à l'écoute pour que cet outil corresponde à nos besoins. Il me facilite grandement la vie. Je vous le recommande vivement." },
-  { name: "Morgane F.", who: "Kinésithérapeute", text: "Je recommande Quentin à 100% ! Il a créé mon site internet et développé un agenda en ligne sur mesure pour mon cabinet de kiné." },
-  { name: "Margot R.", who: "Cliente Skydev", text: "Une solution complète et simple à utiliser pour gérer son entreprise. Prix honnête, équipe réactive et à l'écoute. Je recommande !" },
-];
 
 /** Aperçu personnalisé envoyé à un prospect + offre d'essai (30 jours, sans carte). */
 export default async function ProspectPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -147,10 +141,10 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
         <section className="mb-12" aria-labelledby="avis">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <h2 id="avis" className="text-2xl font-semibold tracking-tight">Ils l&apos;utilisent déjà</h2>
-            <a href={GOOGLE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"><Star className="size-4 fill-current text-amber-500" aria-hidden="true" />{GOOGLE.rating} sur 5 · {GOOGLE.count} avis Google<ExternalLink className="size-3.5" aria-hidden="true" /></a>
+            <a href={GOOGLE_RATING.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"><Star className="size-4 fill-current text-amber-500" aria-hidden="true" />{GOOGLE_RATING.rating} sur 5 · {GOOGLE_RATING.count} avis Google<ExternalLink className="size-3.5" aria-hidden="true" /></a>
           </div>
           <ul className="mt-5 grid gap-3 md:grid-cols-3">
-            {REVIEWS.map((r) => (
+            {GOOGLE_REVIEWS.map((r) => (
               <li key={r.name} className="flex flex-col rounded-2xl border border-border bg-surface p-5">
                 <span className="flex gap-0.5 text-amber-500" aria-label="5 étoiles sur 5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} className="size-4 fill-current" aria-hidden="true" />)}</span>
                 <blockquote className="mt-3 flex-1 text-[15px] leading-relaxed">« {r.text} »</blockquote>

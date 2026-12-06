@@ -4,6 +4,7 @@ import { SITE_FROM_EUR } from "@/lib/custom-services";
 import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, Eye, FileText, Gift, Globe, Home, LayoutTemplate, Mail, MapPin, Phone, ShieldCheck, Smartphone, Store, UsersRound } from "lucide-react";
+import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
 import { SHOWN_APPS, CATEGORY_LABEL, appById, type AppCategory, type AppId } from "@/lib/apps";
 import { storeHref } from "@/lib/app-store";
 import { AppIcon } from "@/components/apps/app-icon";
@@ -176,6 +177,21 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
             ))}
           </ol>
           {signedIn ? null : <div className="find-cta"><Link className="btn btn-primary btn-lg" href="/inscription">Créer mon compte gratuit<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link></div>}
+        </div>
+      </section>
+
+      <section className="block" id="avis">
+        <div className="wrap">
+          <div className="head"><span className="eyebrow">Avis clients</span><h2>Ils l&apos;utilisent déjà.</h2><p><a className="rev-link" href={GOOGLE_RATING.url} target="_blank" rel="noopener noreferrer">★ {GOOGLE_RATING.rating} sur 5 · {GOOGLE_RATING.count} avis Google</a></p></div>
+          <ul className="reviews">
+            {GOOGLE_REVIEWS.map((r) => (
+              <li key={r.name} className="lk review">
+                <span className="stars" aria-label="5 étoiles sur 5">★★★★★</span>
+                <blockquote>« {r.text} »</blockquote>
+                <p className="who"><b>{r.name}</b> · {r.who} · avis Google</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

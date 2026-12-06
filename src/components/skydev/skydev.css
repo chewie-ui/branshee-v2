@@ -329,3 +329,14 @@
 .sky .step-n { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; }
 .sky .builder-solo { margin-top: 0; }
 .sky .faq-w { max-width: 760px; }
+
+/* Avis Google */
+.sky .reviews { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 768px) { .sky .reviews { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sky .review { display: flex; flex-direction: column; }
+.sky .review .stars { color: #d97706; letter-spacing: 2px; font-size: 16px; }
+.sky .review blockquote { margin: 12px 0 0; flex: 1; font-size: 15px; line-height: 1.55; color: var(--text); }
+.sky .review .who { margin-top: 14px; font-size: 14px; }
+.sky .review .who b { color: var(--text); }
+.sky .rev-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+.sky .rev-link:hover { text-decoration: underline; }
