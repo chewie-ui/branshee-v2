@@ -108,13 +108,14 @@ export function parsePriceCents(price: string | null | undefined): number | null
 /** Un design prêt à essayer en 1 clic sur l'aperçu (thème de la page de réservation). */
 export type Design = { key: string; name: string; swatch: [string, string]; theme: Partial<BookingTheme> };
 /** Un souci du quotidien → ce que Skydev fait pour le régler (seulement ce que Skydev fait vraiment). */
-export type Problem = { pain: string; fix: string };
+export type Problem = { pain: string; fix: string; /** Une ligne, pour la page de proposition. */ short?: string };
 type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, string>; problems?: Problem[] };
 
 /** Les soucis réglés pour une activité sur rendez-vous ({who} = clients ou patients). */
 export const RDV_PROBLEMS = (who: string): Problem[] => [
-  { pain: `Des ${who} qui oublient leur rendez-vous`, fix: "Un rappel part tout seul avant le rendez-vous, par email ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
-  { pain: "Les annulations de dernière minute", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Fini les créneaux perdus pour rien." },
+  { pain: `Des ${who} qui oublient leur rendez-vous`, short: "Un rappel part tout seul avant chaque rendez-vous.", fix: "Un rappel part tout seul avant le rendez-vous, par email ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
+  { pain: "Les annulations de dernière minute", short: "Carte en garantie avec votre règle : si on annule trop tard, c'est prélevé tout seul.", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Fini les créneaux perdus pour rien." },
+  { pain: "Le téléphone qui sonne pendant vos rendez-vous", short: `Vos ${who} réservent, annulent ou déplacent seuls, 24 h/24.`, fix: "Réservation, annulation et report en ligne, sans vous déranger." },
   { pain: "Un créneau qui se libère et reste vide", fix: `Vos ${who} annulent ou déplacent en ligne, tout seuls, et votre liste d'attente est prévenue : le créneau se remplit à nouveau.` },
   { pain: "Le téléphone qui sonne pendant que vous travaillez", fix: `Vos ${who} réservent seuls, 24 h/24, en voyant vos vraies disponibilités. Vous gardez la main sur vos horaires et vos congés.` },
 ];
