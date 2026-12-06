@@ -1,4 +1,5 @@
 import type { NavItem } from "@/lib/navigation";
+import { NO_PERMISSIONS, type PermissionKey, type Permissions } from "@/lib/permissions";
 
 /**
  * Catalogue des apps de la plateforme Skydev. Ajouter une app = une entrée ici + ses pages sous /app.
@@ -574,4 +575,36 @@ export function hiddenAppsFor(teamSize: TeamSize, needs: NeedId[]): AppId[] {
   for (const n of NEEDS) if (needs.includes(n.id)) n.apps.forEach((a) => shown.add(a));
   if (teamSize !== "solo") shown.add("employes");
   return APPS.map((a) => a.id).filter((id) => !shown.has(id));
+}
+
+/** Droits trop larges pour être donnés en ouvrant une app : ils restent réglés dans le grade. */
+const NOT_GRANTED_BY_APP = new Set<string>(["settings.manage", "billing.manage", "business.manage", "business.delete", "team.manage", "grades.manage"]);
+
+/**
+ * Droits qu'il faut pour se servir d'une app (ses menus et onglets), hors droits d'administration.
+ * Ouvrir une app à un grade ou à une personne lui donne ces droits ; sinon l'app resterait vide.
+ */
+export function appGrants(appId: string): PermissionKey[] {
+  const app = APPS.find((a) => a.id === appId);
+  if (!app) return [];
+  const keys = new Set<PermissionKey>();
+  for (const n of app.nav) {
+    if (n.permission) keys.add(n.permission);
+    for (const tb of n.tabs ?? []) if (tb.permission) keys.add(tb.permission);
+  }
+  return [...keys].filter((k) => !NOT_GRANTED_BY_APP.has(k));
+}
+
+/** Une app ne s'ouvre qu'avec un droit d'administration (ex. Marketing : réglages) : à donner dans le grade. */
+export function appNeedsAdmin(appId: string) {
+  const app = APPS.find((a) => a.id === appId);
+  return !!app && app.nav.every((n) => n.permission && NOT_GRANTED_BY_APP.has(n.permission));
+}
+
+/** Ajoute aux droits ceux des apps ouvertes en plus. */
+export function withAppGrants(perms: Permissions | null, appIds: readonly string[] | null | undefined): Permissions | null {
+  if (!appIds?.length) return perms;
+  const out = JSON.parse(JSON.stringify(perms ?? NO_PERMISSIONS)) as Record<string, Record<string, boolean>>;
+  for (const id of appIds) for (const k of appGrants(id)) { const [d, a] = k.split("."); (out[d!] ??= {})[a!] = true; }
+  return out as Permissions;
 }

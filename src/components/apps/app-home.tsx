@@ -238,7 +238,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
 
 /** Petit bouclier sur l'icône : app que tous les grades ne voient pas (visible par le responsable uniquement). */
 function LockBadge({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
-  const label = app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") });
+  const label = (app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") })) + (app.openTo?.length ? ` · ${t("ouverte à {names}", { names: app.openTo.join(", ") })}` : "");
   return (
     <span title={label} className="absolute -top-2 -left-2 flex size-7 items-center justify-center rounded-full border-2 border-background bg-warning text-surface shadow-sm">
       <ShieldCheck className="size-4" aria-hidden="true" />

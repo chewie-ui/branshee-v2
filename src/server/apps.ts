@@ -1,8 +1,8 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, grades, members } from "@/db/schema";
-import { can } from "@/lib/permissions";
+import { can, type Permissions } from "@/lib/permissions";
 import { APPS, APP_GROUPS, SHOWN_APPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
@@ -13,7 +13,7 @@ import { tr } from "@/lib/i18n/app";
 /** App indispensable à une autre : son raccourci reste dans les menus même si elle est rangée hors de l'accueil. */
 const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stock" };
 
-export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; adminOnly?: boolean };
+export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
 
 /**
  * Apps visibles pour ce membre : chaque app ne garde que les menus permis (permissions, menus masqués
@@ -72,6 +72,14 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
     });
 }
 
+/** Un grade (droits + apps choisies) donne-t-il accès à cette app ? */
+export function gradeOpens(permissions: Permissions | null, appAccess: string[] | null, id: string) {
+  const app = APPS.find((a) => a.id === id);
+  if (!app) return true;
+  const listed = !appAccess || appAccess.includes(id) || APP_GROUPS.some((grp) => grp.includes(id as never) && grp.some((x) => appAccess.includes(x)));
+  return listed && app.nav.some((n) => !n.permission || can(permissions, n.permission, false));
+}
+
 /**
  * Pour l'accueil du responsable : quelles apps ne sont pas ouvertes à toute l'équipe ?
  * Un grade voit une app si elle fait partie de ses apps (ou « toutes ») ET qu'au moins un de ses menus lui est permis.
@@ -79,16 +87,14 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
 export async function markRestricted(businessId: string, apps: VisibleApp[]): Promise<VisibleApp[]> {
   const gs = await db.select({ name: grades.name, permissions: grades.permissions, appAccess: grades.appAccess }).from(grades).where(eq(grades.businessId, businessId));
   if (!gs.length) return apps;
-  const opens = (g: (typeof gs)[number], id: string) => {
-    const app = APPS.find((a) => a.id === id);
-    if (!app) return true;
-    const listed = !g.appAccess || g.appAccess.includes(id) || APP_GROUPS.some((grp) => grp.includes(id as never) && grp.some((x) => g.appAccess!.includes(x)));
-    return listed && app.nav.some((n) => !n.permission || can(g.permissions, n.permission, false));
-  };
+  const opens = (g: (typeof gs)[number], id: string) => gradeOpens(g.permissions, g.appAccess, id);
+  // Personnes à qui l'app est ouverte en plus de leur grade.
+  const extras = await db.select({ name: members.displayName, apps: members.extraApps }).from(members).where(and(eq(members.businessId, businessId), eq(members.isOwner, false), isNotNull(members.extraApps)));
   return apps.map((a) => {
     if (a.id === "reglages") return a;
     const hiddenFor = gs.filter((g) => !opens(g, a.id)).map((g) => g.name);
-    return hiddenFor.length ? { ...a, hiddenFor, adminOnly: hiddenFor.length === gs.length } : a;
+    const openTo = extras.filter((m) => m.apps?.includes(a.id)).map((m) => m.name);
+    return hiddenFor.length ? { ...a, hiddenFor, openTo, adminOnly: hiddenFor.length === gs.length && !openTo.length } : a;
   });
 }
 

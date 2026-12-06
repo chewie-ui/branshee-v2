@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { APPS } from "@/lib/apps";
+import { appGrants, APPS } from "@/lib/apps";
 import { activityLogs, grades, members, users } from "@/db/schema";
 import { NO_PERMISSIONS, PERMISSIONS, type Permissions } from "@/lib/permissions";
 import { requireContext, type AppContext } from "@/server/context";
@@ -193,6 +193,8 @@ export async function saveGrade(gradeId: string | null, _prev: TeamState, fd: Fo
   const appAccess = mode === "some" ? APPS.filter((a) => a.id !== "reglages" && fd.get(`app.${a.id}`) === "on").map((a) => a.id) : null;
   const appSet = mode === "all" || mode === "some" ? { appAccess } : {};
   if (mode === "some" && !appAccess!.length) return { error: "Cochez au moins une app, ou choisissez « Toutes les apps »." };
+  // Ouvrir une app à un grade lui donne aussi les droits pour s'en servir (sinon l'app resterait vide).
+  if (appAccess) for (const id of appAccess) for (const k of appGrants(id)) { const [d, a] = k.split("."); permissions[d!]![a!] = true; }
 
   // Pas d'élévation : hors titulaire, on ne modifie pas son propre grade, et on ne donne que ce qu'on a soi-même.
   if (!ctx.member.isOwner) {
@@ -306,3 +308,22 @@ export async function setMemberAccessEmail(memberId: string, rawEmail: string): 
   revalidatePath("/app/equipe");
   return { ok: true, message: linkNow ? `${m.displayName} a maintenant accès avec son compte (${email}).` : `Invitation envoyée à ${email}. ${m.displayName} aura accès dès qu'il aura créé son compte avec cette adresse.` };
 }
+
+/** Apps ouvertes à une personne en plus de son grade (null ou [] = juste celles de son grade). */
+export async function setMemberApps(memberId: string, apps: string[]): Promise<{ ok: true } | { error: string }> {
+  const ctx = await requireContext("team.manage", { write: true, app: "employes" });
+  const id = z.uuid().safeParse(memberId);
+  if (!id.success) return { error: "Personne introuvable." };
+  const list = [...new Set(apps)].filter((a) => APPS.some((x) => x.id === a) && a !== "reglages");
+  const [m] = await db.select({ isOwner: members.isOwner }).from(members).where(and(eq(members.id, id.data), eq(members.businessId, ctx.business.id)));
+  if (!m) return { error: "Personne introuvable." };
+  if (m.isOwner) return { error: "Le titulaire a déjà toutes les apps." };
+  if (!ctx.member.isOwner) {
+    if (id.data === ctx.member.id) return { error: "Vous ne pouvez pas modifier vos propres accès : demandez au titulaire." };
+    if (list.some((a) => !ctx.canApp(a) || appGrants(a).some((k) => !ctx.can(k)))) return { error: "Vous ne pouvez pas ouvrir une app que vous n'avez pas vous-même." };
+  }
+  await db.update(members).set({ extraApps: list.length ? list : null }).where(eq(members.id, id.data));
+  revalidatePath(`/app/equipe/${id.data}`);
+  return { ok: true };
+}
+

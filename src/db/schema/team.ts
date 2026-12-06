@@ -47,6 +47,8 @@ export const members = pgTable(
     gradeId: uuid("grade_id").references(() => grades.id, { onDelete: "set null" }),
     /** Peut gérer ses congés lui-même (null = suit le grade). */
     canManageOwnTimeOff: boolean("can_manage_own_time_off"),
+    /** Skydev : apps ouvertes à cette personne en plus de celles de son grade (avec les droits pour s'en servir). */
+    extraApps: jsonb("extra_apps").$type<string[]>(),
     isActive: boolean("is_active").notNull().default(true),
     /** Réservable par les clients (apparaît dans le choix du praticien). */
     isBookable: boolean("is_bookable").notNull().default(true),

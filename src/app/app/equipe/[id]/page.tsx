@@ -14,6 +14,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
+import { MemberApps } from "@/components/team/member-apps";
+import { gradeOpens, visibleApps } from "@/server/apps";
+import { appNeedsAdmin } from "@/lib/apps";
 
 export const generateMetadata = appMetadata("Membre de l'équipe");
 
@@ -29,7 +32,12 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const access: MemberAccessState =
     m.status === "invited" ? { kind: "invited", email: m.inviteEmail ?? acct?.email ?? "" } : acct ? { kind: "account", email: acct.email } : m.inviteEmail ? { kind: "pending", email: m.inviteEmail } : { kind: "none" };
   const brand = (await currentBrand()).name;
-  const list = await db.select({ id: grades.id, name: grades.name }).from(grades).where(eq(grades.businessId, ctx.business.id)).orderBy(asc(grades.createdAt));
+  const list = await db.select({ id: grades.id, name: grades.name, permissions: grades.permissions, appAccess: grades.appAccess }).from(grades).where(eq(grades.businessId, ctx.business.id)).orderBy(asc(grades.createdAt));
+  // Skydev : apps en plus de son grade, pour cette personne seulement.
+  const grade = list.find((g) => g.id === m.gradeId) ?? null;
+  const appRows = (await currentBrand()).id === "skydev" && !m.isOwner && ctx.can("team.manage")
+    ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, viaGrade: !!grade && gradeOpens(grade.permissions, grade.appAccess, a.id), needsAdmin: appNeedsAdmin(a.id) }))
+    : null;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -40,7 +48,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       <PageHeader title={m.displayName} description={m.status === "invited" ? `Invitation en attente : ${m.inviteEmail}` : undefined} />
       {!m.isOwner ? <MemberAccess memberId={m.id} name={m.displayName} state={access} brand={brand} /> : null}
       <EditMemberForm
-        grades={list}
+        grades={list.map((g) => ({ id: g.id, name: g.name }))}
         m={{
           id: m.id,
           displayName: m.displayName,
@@ -58,6 +66,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           isSelf: m.id === ctx.member.id,
         }}
       />
+      {appRows ? <MemberApps memberId={m.id} name={m.displayName} gradeName={grade?.name ?? null} apps={appRows} extra={m.extraApps ?? []} /> : null}
     </div>
   );
 }

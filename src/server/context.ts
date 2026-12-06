@@ -1,4 +1,4 @@
-import { APP_GROUPS, type AppId } from "@/lib/apps";
+import { withAppGrants, APP_GROUPS, type AppId } from "@/lib/apps";
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
@@ -55,8 +55,10 @@ const resolveContext = cache(async (): Promise<Resolved> => {
   const wanted = api ? api.businessId : await readAuthCookie(BUSINESS_COOKIE);
   const row = rows.find((r) => r.business.id === wanted) ?? rows[0]!;
   const isOwner = row.member.isOwner;
-  const permissions = row.permissions ?? null;
-  const appAccess = isOwner ? null : (row.appAccess ?? null);
+  // Apps ouvertes à cette personne en plus de son grade : elle les voit, avec les droits pour s'en servir.
+  const extra = isOwner ? [] : (row.member.extraApps ?? []);
+  const permissions = withAppGrants(row.permissions ?? null, extra);
+  const appAccess = isOwner ? null : row.appAccess ? [...new Set([...row.appAccess, ...extra])] : null;
   // Une entreprise = un seul jeu d'apps : celles que le responsable n'a pas activées sont fermées à l'équipe.
   const manager = isOwner || can(permissions, "settings.manage", isOwner);
   const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));

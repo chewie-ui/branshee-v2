@@ -54,6 +54,7 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps, appAccess = 
                 {apps.map((a) => <label key={a.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name={`app.${a.id}`} defaultChecked={appAccess?.includes(a.id) ?? false} className="size-4 accent-[var(--accent)]" />{a.name}</label>)}
               </div>
             ) : null}
+            {mode === "some" ? <p className="pl-6 text-xs text-muted">{t("Une app cochée donne aussi les droits pour s'en servir. Pour une seule personne, ouvrez sa fiche dans Équipe.")}</p> : null}
           </fieldset>
         </Card>
       ) : null}
