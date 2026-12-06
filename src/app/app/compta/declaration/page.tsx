@@ -104,10 +104,25 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
       <>
         {header}
         <Card className="mb-4 p-6">
-          <p className="text-sm font-semibold text-success">Rien à déclarer pour l&apos;instant</p>
+          <p className="text-sm font-semibold text-success">Rien à faire ici pour le moment</p>
           <h2 className="mt-1 text-lg font-semibold first-letter:uppercase">Votre première déclaration : {fr1.label}</h2>
           <p className="mt-1 max-w-prose text-[15px] text-muted">Elle se fera après le {fr(fr1.to)}, au plus tard le {due1 ? fr(due1) : "—"}. Skydev vous le rappellera, et cette page vous guidera pas à pas.</p>
-          <p className="mt-3 max-w-prose text-[15px]">Vous pouvez la préparer dès maintenant : ajoutez vos factures et dépenses au fur et à mesure, les cases se remplissent toutes seules. À la fin du trimestre, il ne restera qu&apos;à vérifier, recopier et payer.</p>
+          <p className="mt-4 text-[15px] font-medium">Pour la préparer, ajoutez au fur et à mesure :</p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+            {[
+              { href: "/app/factures/liste", title: "Vos factures", text: "Celles que vous faites à vos clients" },
+              { href: "/app/depenses", title: "Vos dépenses", text: "Tickets et factures d'achat, en photo" },
+              { href: "/app/factures/externes", title: "Ventes faites ailleurs", text: "Factures faites hors de Skydev" },
+            ].map((x) => (
+              <li key={x.href}>
+                <Link href={x.href} className="flex h-full min-h-11 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <span className="min-w-0"><span className="block text-sm font-semibold">{x.title}</span><span className="block text-xs text-muted">{x.text}</span></span>
+                  <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 max-w-prose text-sm text-muted">Les cases de la déclaration se remplissent toutes seules. À la fin du trimestre, il ne restera qu&apos;à vérifier, recopier dans Intervat et payer.</p>
           <Link href={`/app/compta/declaration?p=${periodKey(first)}`} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Voir où j&apos;en suis<ArrowRight className="size-4" aria-hidden="true" /></Link>
         </Card>
         {sinceCard}
