@@ -63,6 +63,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             ) : null}
             <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{booking ? `Vos ${who} réservent seuls. Vous ne perdez plus de ${health ? "séances" : "rendez-vous"}.` : "Vos clients commandent en ligne, sans vous appeler."}</h1>
             <p className="mt-4 text-lg leading-relaxed text-muted">{named ? <>Voici la page en ligne que j&apos;ai préparée pour {named}. </> : <>Voici à quoi ressemblerait votre page en ligne. </>}Testez-la comme le ferait un {health ? "patient" : "client"} : c&apos;est un essai, rien n&apos;est enregistré.</p>
+            {booking ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : une page web où vos {who} choisissent un créneau libre dans votre agenda. Vous voyez tout sur votre téléphone, et vous pouvez continuer à prendre des rendez-vous par téléphone.</p> : null}
             <a href={pageUrl} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px sm:w-auto"><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</a>
           </div>
           {/* Aperçu de LEUR page, dans un téléphone */}
@@ -141,7 +142,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
           <ul className="mt-4 grid gap-2.5 text-[15px] sm:grid-cols-2">
             {[
               "Hébergées en Europe (OVH), conformes au RGPD.",
-              health ? "Dossiers et notes de séance chiffrés : seuls vous, et ceux à qui vous donnez accès, les voyez." : "Seuls vous, et ceux à qui vous donnez accès, voyez vos données.",
+              health ? "Si vous y prenez des notes de séance (c'est facultatif), elles sont chiffrées : seuls vous, et ceux à qui vous donnez accès, les voyez." : "Seuls vous, et ceux à qui vous donnez accès, voyez vos données.",
               "Vous exportez votre fichier quand vous voulez ; si vous partez, tout est supprimé sur simple demande.",
               "Rappels par e-mail ; WhatsApp seulement si vous le choisissez.",
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>)}
@@ -154,9 +155,9 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
           <ul className="mx-auto mt-5 flex max-w-md flex-col gap-2.5 text-left text-[15px]">
             {[
               "Aucune carte bancaire demandée pour l'essai.",
-              "Au bout du mois, si vous ne faites rien : rien n'est prélevé, votre compte se met en pause.",
+              "Au bout du mois, si vous ne faites rien : rien n'est prélevé. Votre compte se met en pause, vos données restent là.",
               `Ensuite ${USER_TIERS[0]} € par mois TVA comprise, tout compris, sans engagement.`,
-              "On installe tout ensemble, par téléphone, en 20 minutes.",
+              "On installe tout ensemble par téléphone (20 minutes, offert) : vos prestations, vos horaires, vos rendez-vous déjà pris. Ou vous le faites seul, un guide vous accompagne.",
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>)}
           </ul>
           <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
