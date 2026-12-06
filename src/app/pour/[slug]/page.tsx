@@ -114,6 +114,23 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
           </section>
         ) : null}
 
+        {who === "patients" && booking ? (
+          <section className="mb-12" aria-labelledby="video">
+            <h2 id="video" className="text-2xl font-semibold tracking-tight sm:text-3xl">En vidéo : ce que ça change pour vous</h2>
+            <div className="mt-6 grid max-w-3xl gap-6 sm:grid-cols-2">
+              {[
+                { src: "/videos/reservation-rappel", t: "Votre patiente réserve seule, puis reçoit son rappel" },
+                { src: "/videos/annulation-absence", t: "Annulation tardive ou absence : vous êtes payée quand même" },
+              ].map((v) => (
+                <figure key={v.src} className="overflow-hidden rounded-2xl border border-border bg-surface">
+                  <video src={`${v.src}.mp4`} poster={`${v.src}.jpg`} className="aspect-[9/16] w-full bg-surface-muted object-cover" autoPlay muted loop playsInline controls preload="metadata" aria-label={v.t} />
+                  <figcaption className="px-4 py-3 text-sm font-medium">{v.t}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {p.message ? (
           <section className="mb-12 max-w-2xl rounded-2xl border border-border bg-surface p-6">
             <p className="whitespace-pre-line text-base leading-relaxed">{p.message}</p>
@@ -156,6 +173,8 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
 
         <section className="mb-16 rounded-2xl bg-surface p-6 text-center shadow-sm ring-1 ring-border sm:p-10">
           <h2 className="text-2xl font-semibold tracking-tight">On essaie ?</h2>
+          <p className="mt-4"><span className="text-4xl font-semibold tracking-tight tabular-nums">{USER_TIERS[0]} €</span> <span className="text-base text-muted">par mois, TVA comprise</span></p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Pour une personne, toutes les apps incluses : réservation en ligne illimitée, rappels automatiques (30 WhatsApp par mois inclus), factures, votre page. Le 1er mois est offert.</p>
           <ul className="mx-auto mt-4 flex max-w-md flex-col gap-2 text-left text-sm sm:items-center">
             {["1 mois gratuit, sans carte bancaire", "Aucun engagement : vous arrêtez quand vous voulez", "Je vous aide à tout installer"].map((x) => (
               <li key={x} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>

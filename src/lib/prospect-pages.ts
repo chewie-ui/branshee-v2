@@ -113,7 +113,7 @@ type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, s
 
 /** Les soucis réglés pour une activité sur rendez-vous ({who} = clients ou patients). */
 export const RDV_PROBLEMS = (who: string): Problem[] => [
-  { pain: `Des ${who} qui oublient leur rendez-vous`, fix: "Un rappel part tout seul la veille, par email, SMS ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
+  { pain: `Des ${who} qui oublient leur rendez-vous`, fix: "Un rappel part tout seul avant le rendez-vous, par email ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
   { pain: "Les annulations de dernière minute", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Fini les créneaux perdus pour rien." },
   { pain: "Un créneau qui se libère et reste vide", fix: `Vos ${who} annulent ou déplacent en ligne, tout seuls, et votre liste d'attente est prévenue : le créneau se remplit à nouveau.` },
   { pain: "Le téléphone qui sonne pendant que vous travaillez", fix: `Vos ${who} réservent seuls, 24 h/24, en voyant vos vraies disponibilités. Vous gardez la main sur vos horaires et vos congés.` },
