@@ -24,6 +24,12 @@ const fr = (d: string) => d.split("-").reverse().join("/");
 const INTERVAT = "https://finances.belgium.be/fr/E-services/Intervat";
 const MYMINFIN = "https://eservices.minfin.fgov.be/myminfin-web/";
 
+function nextDay(d: string) {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + 1);
+  return x.toISOString().slice(0, 10);
+}
+
 function shift(p: Period, n: number): Period {
   if (p.kind === "month") { const i = p.year * 12 + (p.index - 1) - n; return { kind: "month", year: Math.floor(i / 12), index: (i % 12) + 1 }; }
   const i = p.year * 4 + (p.index - 1) - n;
@@ -89,7 +95,8 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
     </Card>
   );
   const latestDue = periodToDeclare(today, periodicity);
-  if (since && beforeSince(periodRange(latestDue).to, since)) {
+  const sp = (await searchParams).p;
+  if (!sp && since && beforeSince(periodRange(latestDue).to, since)) {
     const first = firstPeriod(since, periodicity);
     const fr1 = periodRange(first);
     const due1 = vatDueDate(first);
@@ -100,12 +107,13 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
           <p className="text-sm font-semibold text-success">Rien à déclarer pour l&apos;instant</p>
           <h2 className="mt-1 text-lg font-semibold first-letter:uppercase">Votre première déclaration : {fr1.label}</h2>
           <p className="mt-1 max-w-prose text-[15px] text-muted">Elle se fera après le {fr(fr1.to)}, au plus tard le {due1 ? fr(due1) : "—"}. Skydev vous le rappellera, et cette page vous guidera pas à pas.</p>
+          <p className="mt-3 max-w-prose text-[15px]">Vous pouvez la préparer dès maintenant : ajoutez vos factures et dépenses au fur et à mesure, les cases se remplissent toutes seules. À la fin du trimestre, il ne restera qu&apos;à vérifier, recopier et payer.</p>
+          <Link href={`/app/compta/declaration?p=${periodKey(first)}`} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Voir où j&apos;en suis<ArrowRight className="size-4" aria-hidden="true" /></Link>
         </Card>
         {sinceCard}
       </>
     );
   }
-  const sp = (await searchParams).p;
   const period = sp ? parsePeriod(sp, today) : latestDue;
   const range = periodRange(period);
   const due = vatDueDate(period);
@@ -113,12 +121,17 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   const [a, pending] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), returnPending(ctx.business.id)]);
   const { lines, balance } = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const checks = vatReturnChecks({ guide, sellerRegime: regime, period, periodTo: range.to, today, piecesToCheck: pending.pieces, draftInvoices: pending.drafts, pendingExternal: pending.external, unsupportedRates: unsupportedRates([...a.salesGross, ...a.creditRows]), hasIntracom: a.intracom.length > 0, intracomMissingVat: a.intracom.some((r) => !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(r.vat) || r.country === "BE") });
-  const blocked = checks.some((c) => c.status === "block");
+  // Période pas encore finie : on prépare (les cases bougent encore), on ne recopie pas.
+  const inProgress = range.to >= today;
+  // En préparation, le bandeau du haut explique déjà que la période n'est pas finie.
+  if (inProgress) checks.splice(0, checks.length, ...checks.filter((c) => c.id !== "open"));
+  const checksBlock = checks.some((c) => c.status === "block");
+  const blocked = inProgress || checksBlock;
   const late = !!since && !!due && due < today;
   const unknownLate = !since && !!due && due < today;
   const daysLeft = due ? Math.round((new Date(`${due}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000) : null;
   const latest = periodToDeclare(today, periodicity);
-  const choices = [0, 1, 2, 3].map((n) => shift(latest, n)).filter((p) => !beforeSince(periodRange(p).to, since));
+  const choices = [-1, 0, 1, 2, 3].map((n) => shift(latest, n)).filter((p) => !beforeSince(periodRange(p).to, since));
   if (beforeSince(range.to, since)) {
     return (
       <>
@@ -134,10 +147,21 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
       {header}
       {since ? null : sinceCard}
       <nav className="mb-4 inline-flex flex-wrap rounded-lg bg-surface-muted p-1" aria-label="Période à déclarer">
-        {choices.map((p) => <Link key={periodKey(p)} href={`/app/compta/declaration?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-9 rounded-md px-3 text-sm leading-9 font-medium first-letter:uppercase", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{periodRange(p).label}</Link>)}
+        {choices.map((p) => <Link key={periodKey(p)} href={`/app/compta/declaration?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-9 rounded-md px-3 text-sm leading-9 font-medium first-letter:uppercase", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{periodRange(p).label}{periodRange(p).to >= today ? " (en cours)" : ""}</Link>)}
       </nav>
 
-      <Card className={cn("mb-4 p-5", late ? "border-danger/40" : "")}>
+      {inProgress ? (
+        <Card className="mb-4 border-accent/30 bg-accent-soft p-5">
+          <p className="text-sm font-semibold text-accent-soft-foreground">En préparation</p>
+          <p className="mt-1 text-lg font-semibold first-letter:uppercase">{range.label} n&apos;est pas encore fini.</p>
+          <p className="mt-1 max-w-prose text-[15px]">Ajoutez vos factures et vos dépenses au fur et à mesure : les cases ci-dessous se mettent à jour toutes seules. Vous pourrez envoyer la déclaration à partir du {fr(nextDay(range.to))}{due ? <>, au plus tard le {fr(due)}</> : null}. Ce jour-là, il ne restera qu&apos;à vérifier, recopier et payer.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/app/factures/liste" className="inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-muted">Mes factures</Link>
+            <Link href="/app/depenses" className="inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-muted">Mes dépenses</Link>
+          </div>
+        </Card>
+      ) : null}
+      <Card className={cn("mb-4 p-5", late ? "border-danger/40" : "", inProgress && "hidden")}>
         <p className="text-sm text-muted first-letter:uppercase">{range.label} · du {fr(range.from)} au {fr(range.to)}</p>
         {due ? (
           <p className={cn("mt-1 text-lg font-semibold", late && "text-danger")}>
@@ -148,7 +172,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
       </Card>
 
       <Card className="mb-4">
-        <CardHeader title="1. On vérifie que tout est prêt" description={blocked ? "Réglez d'abord les points en rouge : sinon la déclaration serait fausse." : "Tout est en ordre pour déclarer."} />
+        <CardHeader title="1. On vérifie que tout est prêt" description={inProgress && !checksBlock ? "Pour l'instant, tout est en ordre." : checksBlock ? "Réglez d'abord les points en rouge : sinon la déclaration serait fausse." : "Tout est en ordre pour déclarer."} />
         <ul className="divide-y divide-border">
           {checks.map((c) => (
             <li key={c.id} className="flex gap-3 px-5 py-3">
@@ -163,8 +187,8 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         </ul>
       </Card>
 
-      <Card className={cn("mb-4", blocked && "opacity-60")}>
-        <CardHeader title="2. Vos cases à recopier" description={blocked ? "Ne recopiez pas encore : réglez d'abord l'étape 1." : "Recopiez seulement ces cases dans Intervat. Laissez toutes les autres vides."} />
+      <Card className={cn("mb-4", checksBlock && "opacity-60")}>
+        <CardHeader title="2. Vos cases à recopier" description={inProgress ? `Aperçu : les montants changent encore jusqu'au ${fr(range.to)}. Ne recopiez rien avant.` : blocked ? "Ne recopiez pas encore : réglez d'abord l'étape 1." : "Recopiez seulement ces cases dans Intervat. Laissez toutes les autres vides."} />
         <table className="w-full text-sm">
           <thead><tr className="border-b border-border text-left text-xs text-muted"><th className="px-5 py-2">Case</th><th className="px-2 py-2">Ce que c&apos;est</th><th className="px-5 py-2 text-right">À taper</th></tr></thead>
           <tbody className="divide-y divide-border">
@@ -180,6 +204,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         <p className="flex gap-2 px-5 py-3 text-xs text-muted"><Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />Calculé à partir de vos factures émises, de votre caisse, de votre boutique, de vos ventes faites ailleurs validées et de vos dépenses validées. Les montants sont hors TVA, en euros, virgule pour les centimes.</p>
       </Card>
 
+      {inProgress ? null : <>
       <Card className="mb-4">
         <CardHeader title="3. Envoyez dans Intervat" />
         <ol className="list-decimal space-y-2 px-10 py-4 text-[15px]">
@@ -206,6 +231,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
           )}
         </div>
       </Card>
+      </>}
 
       {since ? sinceCard : null}
       <p className="flex gap-2 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Skydev prépare la déclaration, mais c&apos;est vous qui l&apos;envoyez et en êtes responsable. Au moindre doute, demandez à l&apos;Assistance ou faites relire par un comptable avec l&apos;export de la période.</p>
