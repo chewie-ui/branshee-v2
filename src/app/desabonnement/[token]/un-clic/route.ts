@@ -17,5 +17,5 @@ export async function POST(_req: Request, { params }: { params: Promise<{ token:
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
-  return Response.redirect(new URL(`/desabonnement/${(await params).token}`, req.url), 303);
+  return new Response(null, { status: 303, headers: { Location: `/desabonnement/${(await params).token}` } });
 }

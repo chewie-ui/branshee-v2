@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getSessionUser } from "@/server/auth/session";
 import { prospectPageBySlug, recordProspectCta } from "@/server/prospect-pages";
 
@@ -6,10 +5,11 @@ import { prospectPageBySlug, recordProspectCta } from "@/server/prospect-pages";
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = await prospectPageBySlug(slug);
-  const to = new URL("/inscription?client=0", req.url);
+  // Adresse relative : derrière nginx, req.url vaut localhost:3070 (le lien partait sur une page morte).
+  const to = "/inscription?client=0";
   if (p) {
     const s = await getSessionUser().catch(() => null);
     if (!s?.user.isSuperadmin) await recordProspectCta(p.id).catch(() => {});
   }
-  return NextResponse.redirect(to, 303);
+  return new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store" } });
 }
