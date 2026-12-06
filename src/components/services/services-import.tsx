@@ -30,7 +30,8 @@ type Row = ImportedService & { keep: boolean; price: string; duration: string };
 const euros = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ",").replace(/,00$/, ""));
 
 /** Captures d'écran → l'IA lit les prestations → on vérifie → on ajoute. */
-export function ServicesImport() {
+/** `back` : où revenir après l'import (le guide « Ma page de rendez-vous » reprend à l'étape suivante). */
+export function ServicesImport({ back = "/app/prestations" }: { back?: string }) {
   const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -61,7 +62,7 @@ export function ServicesImport() {
     const r = await importServices(items).catch(() => ({ ok: false as const, error: "Enregistrement impossible. Vérifiez votre connexion." }));
     if (!r.ok) return setError(r.error);
     setDone(r.message);
-    router.push("/app/prestations");
+    router.push(back);
     router.refresh();
   });
 

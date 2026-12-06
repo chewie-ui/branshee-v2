@@ -12,7 +12,8 @@ import { RdvSetup } from "@/components/onboarding/rdv-setup";
 export const metadata: Metadata = { title: "Ma page de rendez-vous en 5 étapes" };
 
 /** Guide pas à pas : design → prestations → horaires → oublis et annulations → page en ligne et ses liens. */
-export default async function RdvSetupPage() {
+export default async function RdvSetupPage({ searchParams }: { searchParams: Promise<{ etape?: string }> }) {
+  const etape = Math.min(5, Math.max(1, Number((await searchParams).etape) || 1));
   const ctx = await requireContext("services.manage", { app: "rdv" });
   const bid = ctx.business.id;
   const [[page], svc, hours] = await Promise.all([
@@ -42,6 +43,7 @@ export default async function RdvSetupPage() {
       previewPath={appPagePath(ctx.business.slug)}
       canDesign={ctx.can("customization.manage")}
       canHours={ctx.can("availability.manageShared")}
+      initialStep={etape - 1}
     />
   );
 }

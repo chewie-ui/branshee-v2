@@ -53,7 +53,7 @@ export function CreateBusinessForm({ professions, company = false, countries = [
     <form onSubmit={submitKeepingValues(action)} className="space-y-5" noValidate>
       <ol className="flex items-center gap-2" aria-label={t("Étapes")}>
         {steps.map((s, i) => (
-          <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === step ? "step" : undefined}>
+          <li key={s} className={cn("flex items-center gap-2", i < steps.length - 1 && "flex-1")} aria-current={i === step ? "step" : undefined}>
             <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold", i < step ? "bg-success text-white" : i === step ? "bg-accent text-accent-foreground" : "bg-surface-muted text-muted")}>
               {i < step ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
             </span>

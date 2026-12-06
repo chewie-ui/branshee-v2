@@ -30,11 +30,11 @@ const DAY_LABEL: Record<number, string> = { 0: "Dimanche", 1: "Lundi", 2: "Mardi
 const euros = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ",").replace(",00", ""));
 
 /** Guide « Ma page de rendez-vous » : chaque étape enregistre tout de suite, on peut revenir en arrière ou passer. */
-export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours }: {
-  who: string; theme: FullTheme; designs: Design[]; existing: Svc[]; suggestions: Svc[]; week: Record<number, Day>; url: string; previewPath: string; canDesign: boolean; canHours: boolean;
+export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours, initialStep = 0 }: {
+  who: string; theme: FullTheme; designs: Design[]; existing: Svc[]; suggestions: Svc[]; week: Record<number, Day>; url: string; previewPath: string; canDesign: boolean; canHours: boolean; initialStep?: number;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initialStep);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [design, setDesign] = useState<string | null>(designs.find((d) => d.theme.accentColor === theme.accentColor && d.theme.pageBg === theme.pageBg)?.key ?? null);
@@ -113,7 +113,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
               {!canDesign ? <p className="mt-3 text-sm text-muted">Le style de la page est réglé par le responsable.</p> : null}
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <Button onClick={() => go(1)} icon={<ArrowRight className="size-4" aria-hidden="true" />}>Continuer</Button>
-                <Link href="/app/page-de-reservation/apparence" className="text-sm font-medium text-accent hover:underline">Tout personnaliser moi-même</Link>
+                <Link href="/app/page-de-reservation/apparence" target="_blank" className="text-sm font-medium text-accent hover:underline">Tout personnaliser moi-même</Link>
               </div>
             </Card>
           ) : null}
@@ -139,7 +139,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
               ) : null}
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
                 <button type="button" onClick={() => setPicked((l) => [...l, { name: "", durationMin: 60, priceCents: null }])} className="font-medium text-accent hover:underline">+ Ajouter une prestation</button>
-                <Link href="/app/prestations/importer" className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline"><ImagePlus className="size-4" aria-hidden="true" />Vos prestations sont ailleurs ? Importez-les depuis des captures d&apos;écran</Link>
+                <Link href="/app/prestations/importer?guide=1" className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline"><ImagePlus className="size-4" aria-hidden="true" />Vos prestations sont ailleurs ? Importez-les depuis des captures d&apos;écran</Link>
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button variant="secondary" onClick={() => go(0)} icon={<ArrowLeft className="size-4" aria-hidden="true" />}>Retour</Button>
@@ -168,7 +168,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
                   );
                 })}
               </ul>
-              <Link href="/app/horaires" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">Une pause midi, plusieurs plages par jour ? Horaires détaillés</Link>
+              <Link href="/app/horaires" target="_blank" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">Une pause midi, plusieurs plages par jour ? Horaires détaillés</Link>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button variant="secondary" onClick={() => go(1)} icon={<ArrowLeft className="size-4" aria-hidden="true" />}>Retour</Button>
                 <Button onClick={() => (canHours ? saveHours() : go(3))} loading={pending} icon={<ArrowRight className="size-4" aria-hidden="true" />}>Enregistrer et continuer</Button>
@@ -182,12 +182,12 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
                 <li className="flex gap-3 rounded-xl border border-border p-4">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success"><BellRing className="size-5" aria-hidden="true" /></span>
                   <div><p className="font-semibold">Rappels automatiques : activés</p><p className="mt-1 text-sm text-muted">Chacun reçoit sa confirmation et un rappel avant son rendez-vous, sans rien faire. Il peut annuler ou déplacer lui-même, en ligne.</p>
-                    <Link href="/app/reglages/notifications" className="mt-2 inline-block text-sm font-medium text-accent hover:underline">Ajouter les rappels WhatsApp</Link></div>
+                    <Link href="/app/reglages/notifications" target="_blank" className="mt-2 inline-block text-sm font-medium text-accent hover:underline">Ajouter les rappels WhatsApp</Link></div>
                 </li>
                 <li className="flex gap-3 rounded-xl border border-border p-4">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground"><ShieldCheck className="size-5" aria-hidden="true" /></span>
                   <div><p className="font-semibold">Fini les annulations de dernière minute</p><p className="mt-1 text-sm text-muted">Demandez une carte en garantie ou le paiement à la réservation, avec votre règle (par exemple 50 % si on annule moins de 24 h avant). La règle est acceptée en réservant ; s&apos;il annule trop tard ou ne vient pas, c&apos;est prélevé tout seul.</p>
-                    <Link href="/app/reglages/paiements" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Activer (5 minutes)<ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
+                    <Link href="/app/reglages/paiements" target="_blank" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Activer (5 minutes)<ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
                 </li>
               </ul>
               <div className="mt-6 flex flex-wrap gap-3">
