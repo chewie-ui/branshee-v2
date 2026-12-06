@@ -79,6 +79,8 @@ export const businesses = pgTable(
      */
     /** Entreprise de démonstration (données fictives, réinitialisées chaque jour). */
     isDemo: boolean("is_demo").notNull().default(false),
+    /** Masquée de l'annuaire (comptes de test, fiches pas sérieuses) : la page reste accessible par son lien. */
+    hiddenFromDirectory: boolean("hidden_from_directory").notNull().default(false),
     onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[] }>().notNull().default({}),
 
     /**

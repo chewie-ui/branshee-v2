@@ -26,7 +26,12 @@ export async function allowedProfession(name: string, opts: { allActivities?: bo
 }
 
 /** Établissements visibles publiquement : ni supprimés, ni en pause, propriétaire actif. */
-export const visible = and(isNull(businesses.deletedAt), isNull(businesses.pausedAt), isNull(users.disabledAt), eq(businesses.isDemo, false));
+/** Dans l'annuaire : fiches actives, pas de test, avec un vrai nom et au moins une prestation (sinon on ne peut pas réserver). */
+export const visible = and(
+  isNull(businesses.deletedAt), isNull(businesses.pausedAt), isNull(users.disabledAt), eq(businesses.isDemo, false), eq(businesses.hiddenFromDirectory, false),
+  sql`trim(${businesses.name}) <> 'Mon établissement'`,
+  sql`exists (select 1 from services s where s.business_id = ${businesses.id} and s.is_active)`,
+);
 const like = (s: string) => `%${s.replace(/[%_\\]/g, (c) => `\\${c}`).replace(/[\s'-]+/g, "%")}%`;
 
 export type DirectoryEntry = { id: string; name: string; slug: string; type: string | null; city: string | null; photoUrl: string | null; rating: number | null; reviews: number };
