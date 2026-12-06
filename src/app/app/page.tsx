@@ -103,8 +103,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         activeAddons={active}
         canEdit={canEdit}
         admin={admin}
-        personal={[
-          ...(ctx.can("settings.manage") ? [] : [{ href: "/app/reglages", label: t("Réglages"), hint: t("Personnalisation, agenda connecté"), icon: "settings" as const }]),
+        // Le responsable a déjà Réglages (et son compte via l'avatar) : « Mon espace » ne sert qu'à l'équipe.
+        personal={ctx.can("settings.manage") ? [] : [
+          { href: "/app/reglages", label: t("Réglages"), hint: t("Personnalisation, agenda connecté"), icon: "settings" as const },
           { href: "/app/compte", label: t("Mon compte"), hint: t("Profil, thème, mot de passe, sécurité"), icon: "users" },
           { href: "/app/compte#personnalisation", label: t("Personnalisation"), hint: t("Thème et affichage, pour vous"), icon: "layout" },
         ]}
