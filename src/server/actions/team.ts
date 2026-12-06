@@ -192,7 +192,7 @@ export async function saveGrade(gradeId: string | null, _prev: TeamState, fd: Fo
   const mode = fd.get("appMode");
   const appAccess = mode === "some" ? APPS.filter((a) => a.id !== "reglages" && fd.get(`app.${a.id}`) === "on").map((a) => a.id) : null;
   const appSet = mode === "all" || mode === "some" ? { appAccess } : {};
-  if (mode === "some" && !appAccess!.length) return { error: "Cochez au moins une app, ou choisissez « Toutes les apps »." };
+  if (mode === "some" && !appAccess!.length) return { error: "Allumez au moins une app pour ce grade." };
   // Ouvrir une app à un grade lui donne aussi les droits pour s'en servir (sinon l'app resterait vide).
   if (appAccess) for (const id of appAccess) for (const k of appGrants(id)) { const [d, a] = k.split("."); permissions[d!]![a!] = true; }
 
