@@ -348,10 +348,12 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
 
   return (
     <>
-      {!open ? (
-        <button type="button" data-ai-ignore onClick={() => { setOpen(true); if (team.unread) setView("equipe"); }} className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-accent-foreground shadow-lg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden">
-          <LifeBuoy className="size-5" aria-hidden="true" />{t("Assistance")}
-          {team.unread ? <span className="flex size-5 items-center justify-center rounded-full bg-danger text-xs font-semibold text-white" aria-label={t("{n} message(s) de l'équipe", { n: team.unread })}>{team.unread}</span> : running || action ? <span className="size-2 animate-pulse rounded-full bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
+      {/* Pas sur les écrans de démarrage (questionnaire, guide) : sur téléphone, il passait devant « Continuer ».
+          Sur téléphone : une petite pastille discrète, le texte n'apparaît qu'à partir de la tablette. */}
+      {!open && !(pathname.startsWith("/app/demarrer") && !team.unread) ? (
+        <button type="button" data-ai-ignore aria-label={t("Assistance")} onClick={() => { setOpen(true); if (team.unread) setView("equipe"); }} className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 inline-flex size-11 items-center justify-center gap-2 rounded-full border border-border bg-surface/95 text-accent shadow-md backdrop-blur transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:right-4 sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:h-12 sm:w-auto sm:border-0 sm:bg-accent sm:px-4 sm:font-medium sm:text-accent-foreground sm:shadow-lg sm:hover:bg-accent-hover print:hidden">
+          <LifeBuoy className="size-5" aria-hidden="true" /><span className="hidden sm:inline">{t("Assistance")}</span>
+          {team.unread ? <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-danger text-xs font-semibold text-white sm:static" aria-label={t("{n} message(s) de l'équipe", { n: team.unread })}>{team.unread}</span> : running || action ? <span className="absolute top-1 right-1 size-2 animate-pulse rounded-full bg-accent sm:static sm:bg-accent-foreground" aria-label={action ? t("Une action attend votre validation") : t("L'assistant travaille")} /> : null}
         </button>
       ) : null}
       {open ? (

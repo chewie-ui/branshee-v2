@@ -215,3 +215,29 @@ export const externalSales = pgTable(
   },
   (t) => [index("external_sales_business_idx").on(t.businessId, t.status, t.date)],
 );
+
+/**
+ * Devis faits ailleurs (Word, autre logiciel…) : le PDF et quelques infos recopiées à la main, pour tout retrouver
+ * au même endroit et suivre la réponse du client. N'entre pas dans la numérotation des devis Skydev ni dans la compta.
+ */
+export const externalQuotes = pgTable(
+  "external_quotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    number: text("number"),
+    clientName: text("client_name"),
+    amountCents: integer("amount_cents"),
+    status: text("status").$type<"sent" | "accepted" | "refused">().notNull().default("sent"),
+    note: text("note"),
+    proofRef: text("proof_ref"),
+    proofName: text("proof_name"),
+    proofType: text("proof_type"),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("external_quotes_business_idx").on(t.businessId, t.date)],
+);

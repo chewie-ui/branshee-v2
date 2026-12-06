@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { BE_RATES, checkPiece, pieceTotals, toCents, type Issue } from "@/lib/expense-check";
 import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
 import { deleteExpense } from "@/server/actions/expenses";
-import { deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
+import { addSaleByHand, deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
 
 type Line = { rate: number; base: number; vat: number };
 export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; reverseCharge: string | null; reverseRate: number | null; proofType: string | null; hasProof: boolean };
@@ -51,10 +51,11 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
   const k = KIND[kind];
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const manualInput = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const busy = uploads.some((u) => u.state === "reading");
 
-  const add = async (files: FileList | null) => {
+  const add = async (files: FileList | null, manual = false) => {
     const list = [...(files ?? [])].slice(0, 20);
     if (!list.length) return;
     setUploads(list.map((f) => ({ name: f.name, state: "reading", text: "Lecture…" })));
@@ -63,17 +64,18 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
       const fd = new FormData();
       const blob = await shrink(f);
       fd.set("file", blob, f.name);
-      const r = await (kind === "sale" ? scanSale : scanPiece)(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
-      const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
+      const r = await (manual ? addSaleByHand : kind === "sale" ? scanSale : scanPiece)(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
+      const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : manual ? { name: f.name, state: "check", text: "ajoutée : recopiez ses infos ci-dessous (n°, client, montants), puis validez." } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
       setUploads((all) => all.map((x, k) => (k === i ? u : x)));
       router.refresh();
     }
     if (input.current) input.current.value = "";
+    if (manualInput.current) manualInput.current.value = "";
   };
 
   return (
     <div className="mb-6 space-y-4">
-      {canManage && scan ? (
+      {canManage && (scan || kind === "sale") ? (
         <Card className="p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="flex-1">
@@ -81,7 +83,15 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
               <p className="mt-1 text-sm text-muted">{k.intro}</p>
             </div>
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file" onChange={(e) => void add(e.target.files)} disabled={busy} />
-            <Button onClick={() => input.current?.click()} loading={busy} icon={<ScanLine className="size-4" aria-hidden="true" />}>{k.add}</Button>
+            <div className="flex flex-col gap-2 sm:items-end">
+              {scan ? <Button onClick={() => input.current?.click()} loading={busy} icon={<ScanLine className="size-4" aria-hidden="true" />}>{k.add}</Button> : null}
+              {kind === "sale" ? (
+                <>
+                  <input ref={manualInput} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file-manual" onChange={(e) => void add(e.target.files, true)} disabled={busy} />
+                  <Button variant="secondary" onClick={() => manualInput.current?.click()} disabled={busy}>Ajouter le PDF, je remplis moi-même</Button>
+                </>
+              ) : null}
+            </div>
           </div>
           {uploads.length ? (
             <ul className="mt-4 space-y-1.5 text-sm" aria-live="polite">

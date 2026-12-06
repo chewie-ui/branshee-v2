@@ -46,6 +46,20 @@ export async function saleFromScan(ctx: { businessId: string; timezone: string; 
   return { id: row!.id, status: row!.status, issues, client: a.supplier, total: a.total };
 }
 
+/** Facture ajoutée à la main : le fichier est gardé, tout est à recopier (rien ne compte avant la validation). */
+export async function saleByHand(ctx: { businessId: string; timezone: string; userId: string }, file: { data: Buffer; mime: string; name: string }) {
+  const ref = await savePrivateFile(file.data);
+  const [row] = await db
+    .insert(externalSales)
+    .values({
+      businessId: ctx.businessId, source: "scan", date: todayIn(ctx.timezone), clientName: null, clientVat: null, number: null, vatLines: [], amountCents: 0, vatCents: 0,
+      issues: [{ field: "number", message: "Recopiez les infos de la facture : n°, date, client et montants." }],
+      status: "to_check", proofRef: ref, proofName: file.name.slice(0, 200), proofType: file.mime, createdById: ctx.userId,
+    })
+    .returning({ id: externalSales.id });
+  return row!.id;
+}
+
 export type SaleInput = { supplier: string; supplierVat: string; number: string; date: string; lines: VatLine[]; notDuplicate: boolean; credit?: boolean };
 
 export async function validateSale(businessId: string, userId: string, userName: string, id: string, input: SaleInput): Promise<{ ok: true } | { ok: false; issues: Issue[] }> {

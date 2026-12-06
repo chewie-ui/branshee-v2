@@ -7,7 +7,7 @@ import type { Issue } from "@/lib/expense-check";
 import { assistantConfigured, takeQuota } from "@/server/assistant";
 import { requireContext } from "@/server/context";
 import { pieceFromScan, validatePiece } from "@/server/expense-pieces";
-import { deleteSale, saleFromScan, validateSale } from "@/server/sale-pieces";
+import { deleteSale, saleByHand, saleFromScan, validateSale } from "@/server/sale-pieces";
 import { isPdf, sniffImage } from "@/server/storage";
 
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -91,6 +91,21 @@ export async function scanSale(fd: FormData): Promise<ScanResult> {
     console.error("[ventes] lecture :", e);
     return { ok: false, error: "La lecture n'a pas abouti. Réessayez." };
   }
+}
+
+/** Facture faite ailleurs, sans lecture automatique : on garde le PDF, la personne recopie les infos elle-même. */
+export async function addSaleByHand(fd: FormData): Promise<ScanResult> {
+  const ctx = await requireContext("invoices.manage", { app: "compta" });
+  if (ctx.impersonating) return SUPERVISION;
+  const f = fd.get("file");
+  if (!(f instanceof File) || f.size === 0) return { ok: false, error: "Choisissez une photo ou un PDF." };
+  const data = Buffer.from(await f.arrayBuffer());
+  const mime = isPdf(data) ? "application/pdf" : sniffImage(data);
+  if (!mime || mime === "image/gif") return { ok: false, error: "Une photo (JPG, PNG, WebP) ou un PDF, s'il vous plaît." };
+  if (mime === "application/pdf" ? data.length > MAX_PDF : data.length > MAX_IMAGE) return { ok: false, error: mime === "application/pdf" ? "PDF trop lourd (10 Mo maximum)." : "Photo trop lourde : reprenez-la ou réduisez-la." };
+  const id = await saleByHand({ businessId: ctx.business.id, timezone: ctx.business.timezone, userId: ctx.user.id }, { data, mime, name: f.name || "facture" });
+  revalidatePath("/app/factures/externes");
+  return { ok: true, id, validated: false, questions: 1, supplier: null };
 }
 
 export async function validateSaleAction(id: string, input: unknown): Promise<{ ok: true; message: string } | { ok: false; error: string; issues?: Issue[] }> {
