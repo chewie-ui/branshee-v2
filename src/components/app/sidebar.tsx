@@ -4,6 +4,7 @@ import Link from "next/link";
 import { NotificationBell } from "@/components/app/personalization";
 import { useSpacePath } from "@/lib/use-space-path";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CalendarHeart, Check, ChevronsUpDown, Building2, Gift, LifeBuoy, LogOut, Menu, Plus, Search, Settings, Shield, Wand2, X } from "lucide-react";
 import { openSwitcher } from "@/components/app/app-switcher";
 import { NAV_ICONS } from "@/components/app/nav-icons";
@@ -136,7 +137,7 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
           <Link href="/app" className="flex h-9 items-center rounded-lg px-1" aria-label={t("Accueil")}>
             <Brand brand={brand} small />
           </Link>
-          {!drawer ? <NotificationBell align="left" /> : null}
+          {!drawer && brand !== "skydev" ? <NotificationBell align="left" /> : null}
         </div>
         <BusinessSwitcher current={business} all={businesses} brand={brand} />
         {switcher ? (
@@ -220,6 +221,14 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
   const help = footer.find((i) => i.href === "/app/aide");
   const invite = footer.find((i) => i.href === "/app/parrainage");
   const t = useT();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+  const row = "flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   const iconBtn = "relative flex size-10 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text sm:w-auto sm:gap-2 sm:px-3 sm:text-sm sm:font-medium";
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface">
@@ -227,10 +236,15 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
         <Link href="/app" className="flex h-10 shrink-0 items-center rounded-lg px-1" aria-label={`${brand === "skydev" ? "Skydev" : "Branshee"}, ${t("Accueil").toLowerCase()}`}>
           <Brand brand={brand} small />
         </Link>
-        <div className="order-last min-w-0 basis-full sm:order-none sm:w-60 sm:basis-auto">
+        <div className="hidden min-w-0 sm:block sm:w-60">
           <BusinessSwitcher current={business} all={businesses} brand={brand} />
         </div>
-        <nav className="ml-auto flex items-center gap-1" aria-label={t("Compte")}>
+        {/* Téléphone : juste le logo et un menu ; tout le reste (entreprise, réglages, compte…) est dedans. */}
+        <button type="button" onClick={() => setMenu(true)} className="-mr-2 ml-auto flex size-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent sm:hidden" aria-label={t("Ouvrir le menu")} aria-expanded={menu}>
+          <Menu className="size-6" aria-hidden="true" />
+          {supportUnread ? <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden="true" /> : null}
+        </button>
+        <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label={t("Compte")}>
           {switcher ? <button type="button" onClick={openSwitcher} className={iconBtn} aria-label={t("Aller à une app (Ctrl+K)")} title={t("Aller à une app (Ctrl+K)")}><Search className="size-5 sm:size-4" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">{t("Aller à…")}</span></button> : null}
           {invite ? (
             <Link href={invite.href} className="flex h-10 items-center gap-2 rounded-lg bg-accent-soft px-3 text-sm font-medium text-accent-soft-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={t("Parrainage : 1 mois offert par pro invité")}>
@@ -238,7 +252,7 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
             </Link>
           ) : null}
           {user.isSuperadmin ? <Link href="/admin" className={iconBtn} aria-label={t("Administration de la plateforme")}><Shield className="size-5 sm:size-4" aria-hidden="true" /><span className="hidden lg:inline">Admin</span></Link> : null}
-          <NotificationBell />
+          {brand !== "skydev" ? <NotificationBell /> : null}
           {settings ? <Link href={settings.href} className={iconBtn} aria-label={t("Réglages")}><Settings className="size-5 sm:size-4" aria-hidden="true" /><span className="hidden sm:inline">{t("Réglages")}</span></Link> : null}
           {help ? (
             <Link href={help.href} className={iconBtn} aria-label={supportUnread ? t("Aide et support, {n} message(s) non lu(s)", { n: supportUnread }) : t("Aide et support")}>
@@ -257,6 +271,36 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
           </form>
         </nav>
       </div>
+      {/* Portail : le header (sticky, z-30) enfermerait le menu sous le bouton Assistance. */}
+      {menu ? createPortal(
+        <div className="fixed inset-0 z-[80] sm:hidden" role="dialog" aria-modal="true" aria-label={t("Menu")}>
+          <button type="button" className="absolute inset-0 bg-black/30" onClick={() => setMenu(false)} aria-label={t("Fermer le menu")} />
+          <div className="absolute inset-y-0 right-0 flex w-80 max-w-[88vw] flex-col overflow-y-auto overscroll-contain bg-surface p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <Brand brand={brand} small />
+              <button type="button" onClick={() => setMenu(false)} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-muted hover:bg-surface-muted" aria-label={t("Fermer le menu")}><X className="size-5" aria-hidden="true" /></button>
+            </div>
+            <BusinessSwitcher current={business} all={businesses} brand={brand} />
+            <nav className="mt-4 flex flex-col gap-1" aria-label={t("Compte")} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setMenu(false); }}>
+              {switcher ? <button type="button" onClick={() => { setMenu(false); openSwitcher(); }} className={row}><Search className="size-5 text-muted" aria-hidden="true" />{t("Aller à une app")}</button> : null}
+              {settings ? <Link href={settings.href} className={row}><Settings className="size-5 text-muted" aria-hidden="true" />{t("Réglages")}</Link> : null}
+              {help ? <Link href={help.href} className={row}><LifeBuoy className="size-5 text-muted" aria-hidden="true" />{t("Aide et support")}{supportUnread ? <span className="ml-auto rounded-full bg-accent px-1.5 text-[11px] leading-5 font-semibold text-accent-foreground">{supportUnread}</span> : null}</Link> : null}
+              {invite ? <Link href={invite.href} className={row}><Gift className="size-5 text-accent" aria-hidden="true" />{t("1 mois offert par pro invité")}</Link> : null}
+              {user.isSuperadmin ? <Link href="/admin" className={row}><Shield className="size-5 text-muted" aria-hidden="true" />{t("Administration de la plateforme")}</Link> : null}
+            </nav>
+            <div className="mt-auto border-t border-border pt-3">
+              <Link href="/app/compte" onClick={() => setMenu(false)} className={row}>
+                <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+                <span className="min-w-0"><span className="block truncate">{user.name}</span><span className="block truncate text-xs font-normal text-muted">{t("Mon compte")}</span></span>
+              </Link>
+              <form action={logout}>
+                <button type="submit" className={cn(row, "w-full text-danger")}><LogOut className="size-5" aria-hidden="true" />{t("Se déconnecter")}</button>
+              </form>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      ) : null}
     </header>
   );
 }
@@ -284,7 +328,7 @@ export function Sidebar(props: Props) {
           <Menu className="size-5" aria-hidden="true" />
         </button>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{props.business.name}</span>
-        <NotificationBell className="size-11" />
+        {props.brand !== "skydev" ? <NotificationBell className="size-11" /> : null}
         {props.switcher ? <button type="button" onClick={openSwitcher} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted" aria-label={t("Aller à une app")}><Search className="size-5" aria-hidden="true" /></button> : null}
       </div>
 
