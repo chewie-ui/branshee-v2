@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check, ExternalLink, Eye, Phone, ShieldCheck, Star } from "lucide-react";
-import { RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey, type Problem } from "@/lib/prospect-pages";
+import { FEATURES, RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey, type Problem } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
 import { getSessionUser } from "@/server/auth/session";
@@ -117,6 +117,22 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             <figcaption className="mt-3 text-center text-xs text-muted">Prestations et prix d&apos;exemple : vous mettez les vôtres.</figcaption>
           </figure>
         </section>
+
+        {p.selfMade && (p.features.length || p.wish) ? (
+          <section className="mb-12" aria-labelledby="demande">
+            <h2 id="demande" className="text-2xl font-semibold tracking-tight">Ce que vous avez demandé</h2>
+            <p className="mt-1 text-[15px] text-muted">Tout est compris dans le même abonnement.</p>
+            <ul className="mt-5 grid gap-3 md:grid-cols-2">
+              {p.features.filter((k): k is keyof typeof FEATURES => k in FEATURES).map((k) => (
+                <li key={k} className="rounded-2xl border border-border bg-surface p-5">
+                  <p className="flex items-start gap-2 text-base font-semibold"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{FEATURES[k].title}</p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{FEATURES[k].text}</p>
+                </li>
+              ))}
+            </ul>
+            {p.wish ? <p className="mt-4 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Vous avez aussi écrit : « {p.wish} ». Nous regardons votre demande. Pour en parler tout de suite : {CONTACT} ou {PHONE}.</p> : null}
+          </section>
+        ) : null}
 
         {short3.length ? (
           <section className="mb-12" aria-labelledby="soucis">

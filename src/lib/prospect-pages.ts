@@ -57,32 +57,37 @@ export const SELF_TRADES: { key: string; label: string; preset: keyof typeof PRE
   { key: "autre", label: "Autre métier", preset: "artisan", sector: "", items: [{ name: "Rendez-vous", detail: "30 min" }, { name: "Premier rendez-vous", detail: "45 min" }] },
 ];
 
-/** Ce que le visiteur veut faire (question posée sur /ma-page) : décide de ce qu'on lui montre. */
-export const SELF_NEEDS: { key: Kind; label: string; hint: string }[] = [
-  { key: "rdv", label: "Prendre des rendez-vous", hint: "Mes clients réservent en ligne, avec un rappel" },
-  { key: "boutique", label: "Vendre en ligne", hint: "Commande à emporter, livraison, paiement" },
-  { key: "both", label: "Les deux", hint: "Des rendez-vous et une boutique" },
-  { key: "factures", label: "Faire des devis et des factures", hint: "Propres, rapides, et savoir qui a payé" },
+/** Ce que le visiteur veut faire (cases à cocher sur /ma-page, plusieurs possibles) : décide de ce qu'on lui montre. */
+export const SELF_NEEDS: { key: string; label: string; hint: string; features: FeatureKey[] }[] = [
+  { key: "rdv", label: "Prendre des rendez-vous", hint: "Mes clients réservent en ligne, avec un rappel", features: ["rdv", "rappels"] },
+  { key: "boutique", label: "Vendre en ligne", hint: "Commande à emporter, livraison, paiement", features: ["boutique"] },
+  { key: "factures", label: "Faire des devis et des factures", hint: "Propres, rapides, et savoir qui a payé", features: ["factures"] },
+  { key: "site", label: "Avoir un site internet", hint: "À mon nom, que je modifie moi-même", features: ["site"] },
+  { key: "caisse", label: "Encaisser et suivre mon stock", hint: "Caisse sur tablette, tickets, commande à table", features: ["caisse", "qr", "stock"] },
+  { key: "fidelite", label: "Faire revenir mes clients", hint: "Carte de fidélité, e-mails, avis Google", features: ["fidelite", "campagnes", "avis"] },
+  { key: "equipe", label: "Gérer mon équipe", hint: "Planning, congés, pointage", features: ["equipe"] },
 ];
 
-/** Contenu d'exemple d'une page créée par le visiteur, selon son métier et son besoin. */
-export function selfPageContent(tradeKey: string, need: Kind) {
+/** Contenu d'exemple d'une page créée par le visiteur, selon son métier et ce qu'il a coché. */
+export function selfPageContent(tradeKey: string, needKeys: string[]) {
   const trade = SELF_TRADES.find((t) => t.key === tradeKey);
   if (!trade) return null;
+  const needs = SELF_NEEDS.filter((n) => needKeys.includes(n.key));
+  const has = (k: string) => needs.some((n) => n.key === k);
   const preset = PRESETS[trade.preset]!;
   const own = trade.items ?? preset.items;
   const sells = preset.kind === "boutique";
   const services = sells ? [{ name: "Rendez-vous", detail: "30 min" }, { name: "Premier rendez-vous", detail: "45 min" }] : own;
   const products = sells ? own : PRESETS.commerce!.items;
-  const pick = (...keys: FeatureKey[]) => [...new Set(keys)].slice(0, 6);
-  if (need === "factures") {
+  // Ce qu'on montre en premier : ce qu'il a coché ; s'il n'a coché ni rendez-vous, ni vente, ni factures, l'habitude de son métier.
+  const kind: Kind = has("rdv") && has("boutique") ? "both" : has("rdv") ? "rdv" : has("boutique") ? "boutique" : has("factures") ? "factures" : preset.kind;
+  const features = [...new Set(needs.flatMap((n) => n.features))];
+  let items = kind === "boutique" ? products : services;
+  if (kind === "factures") {
     const priced = own.filter((i) => i.price && /\d/.test(i.price)).slice(0, 3);
-    const lines = sells ? [{ name: "Commande traiteur", price: "180,00 €" }, { name: "Livraison", price: "15,00 €" }] : priced.length ? priced : [{ name: "Prestation", price: "120,00 €" }, { name: "Déplacement", price: "30,00 €" }];
-    return { trade, accent: preset.accent, features: pick("factures", "site", "avis", "campagnes"), items: lines };
+    items = sells ? [{ name: "Commande traiteur", price: "180,00 €" }, { name: "Livraison", price: "15,00 €" }] : priced.length ? priced : [{ name: "Prestation", price: "120,00 €" }, { name: "Déplacement", price: "30,00 €" }];
   }
-  if (need === "boutique") return { trade, accent: preset.accent, features: sells ? preset.features : pick("boutique", "caisse", "stock", "fidelite", "avis", "site"), items: products };
-  if (need === "both") return { trade, accent: preset.accent, features: pick("rdv", "rappels", "boutique", "fidelite", "avis", "site"), items: services };
-  return { trade, accent: preset.accent, features: sells ? pick("rdv", "rappels", "avis", "site") : preset.features, items: services };
+  return { trade, kind, accent: preset.accent, features: features.length ? features : preset.features, items, labels: needs.map((n) => n.label) };
 }
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur au format #RRGGBB");

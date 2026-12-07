@@ -19,14 +19,17 @@ export function OwnPageForm({ trades, needs }: { trades: { key: string; label: s
       </div>
       <fieldset>
         <legend className="text-lg font-semibold">2. Ce que vous voulez faire</legend>
-        <div className="mt-2 grid gap-2">
+        <p className="mt-1 text-base text-muted">Cochez tout ce qui vous intéresse, autant que vous voulez.</p>
+        <div className="mt-3 grid gap-2">
           {needs.map((n) => (
             <label key={n.key} className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-border-strong bg-surface px-4 py-3 transition-colors duration-150 hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-              <input type="radio" name="need" value={n.key} required defaultChecked={state?.values?.need === n.key} className="size-5 shrink-0 accent-[var(--color-accent)]" />
+              <input type="checkbox" name="need" value={n.key} defaultChecked={state?.values?.needs.includes(n.key)} className="size-5 shrink-0 accent-[var(--color-accent)]" />
               <span><span className="block text-lg font-medium leading-tight">{n.label}</span><span className="block text-base text-muted">{n.hint}</span></span>
             </label>
           ))}
         </div>
+        <label htmlFor="own-wish" className="mt-4 block text-base font-medium">Autre chose ? Écrivez-le ici (facultatif)</label>
+        <input id="own-wish" name="wish" maxLength={200} defaultValue={state?.values?.wish} autoComplete="off" placeholder="Exemple : des bons cadeaux, un planning de cours…" className={field} />
       </fieldset>
       <div>
         <label htmlFor="own-trade" className="text-lg font-semibold">3. Votre métier</label>

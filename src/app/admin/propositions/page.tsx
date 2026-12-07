@@ -54,6 +54,7 @@ export default async function AdminProspectPages({ searchParams }: { searchParam
                         <span className="size-3 shrink-0 rounded-full" style={{ background: p.accent }} aria-hidden="true" />
                         <span className="font-medium">{p.businessName}</span>
                         {p.selfMade ? <Badge tone="accent">Créée par le visiteur</Badge> : null}
+                        {p.wish ? <span className="basis-full text-sm text-muted">A écrit : « {p.wish} »</span> : null}
                         <span className="text-xs text-muted">{[p.sector, p.city, KINDS[p.kind as Kind]].filter(Boolean).join(" · ")}</span>
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">

@@ -32,6 +32,8 @@ export const prospectPages = pgTable(
     firstDemoAt: timestamp("first_demo_at", { withTimezone: true }),
     /** Page créée par le visiteur lui-même depuis /ma-page (et non préparée par l'équipe). */
     selfMade: boolean("self_made").notNull().default(false),
+    /** « Autre chose ? » : ce que le visiteur a écrit en plus des cases cochées. */
+    wish: text("wish"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...timestamps,
   },

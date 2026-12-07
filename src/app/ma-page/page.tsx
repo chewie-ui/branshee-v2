@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description: "Rendez-vous en ligne, boutique avec livraison, devis et factures : dites ce qu'il vous faut et voyez tout de suite le résultat à votre nom. Gratuit, sans inscription.",
 };
 
+const CONTACT = process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be";
 const PHONE = process.env.SKYDEV_CONTACT_PHONE || "+32 477 44 39 88";
 
 /** Le visiteur crée lui-même son aperçu : nom + métier, puis il arrive sur sa page de présentation. */
@@ -29,9 +30,9 @@ export default function OwnPage() {
           ))}
         </ul>
         <div className="relative mt-8 overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-8">
-          <OwnPageForm trades={SELF_TRADES.map(({ key, label }) => ({ key, label }))} needs={SELF_NEEDS} />
+          <OwnPageForm trades={SELF_TRADES.map(({ key, label }) => ({ key, label }))} needs={SELF_NEEDS.map(({ key, label, hint }) => ({ key, label, hint }))} />
         </div>
-        <p className="mt-6 text-base text-muted">Une question ? Appelez Quentin au <a href={`tel:${PHONE.replace(/\s/g, "")}`} className="font-medium text-accent underline">{PHONE}</a>.</p>
+        <p className="mt-6 text-base text-muted">Une question ? Contactez-nous par e-mail à <a href={`mailto:${CONTACT}`} className="font-medium text-accent underline">{CONTACT}</a> ou par téléphone au <a href={`tel:${PHONE.replace(/\s/g, "")}`} className="font-medium text-accent underline">{PHONE}</a>.</p>
         <p className="mt-10 text-sm text-muted">Skydev · entreprise belge · TVA BE 1044.474.917</p>
       </main>
     </div>
