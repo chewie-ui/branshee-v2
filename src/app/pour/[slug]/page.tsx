@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Check, ExternalLink, Eye, Phone, ShieldCheck, Star } from "lucide-react";
-import { RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey } from "@/lib/prospect-pages";
+import { RDV_PROBLEMS, initials, onAccent, vibeFor, vibeKey, type Problem } from "@/lib/prospect-pages";
 import { USER_TIERS } from "@/lib/skydev-plans";
 import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
 import { getSessionUser } from "@/server/auth/session";
@@ -14,6 +14,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const p = await prospectPageBySlug((await params).slug);
   return { title: p ? `${p.businessName} · votre page en ligne avec Skydev` : "Skydev", robots: { index: false, follow: false } };
 }
+
+/** Besoin « devis et factures » : ce que ça règle. */
+const INVOICE_PROBLEMS: Problem[] = [
+  { pain: "Des factures faites sur Word ou Excel", fix: "Une facture propre en deux minutes, numérotée toute seule" },
+  { pain: "Vous ne savez plus qui a payé", fix: "Payé, en attente, en retard : tout se voit d'un coup d'œil" },
+  { pain: "Le devis accepté qu'il faut retaper", fix: "Le client signe le devis en ligne, il devient une facture en un clic" },
+];
 
 const CONTACT = process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be";
 const PHONE = process.env.SKYDEV_CONTACT_PHONE || "+32 477 44 39 88";
@@ -27,12 +34,13 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
   if (!s?.user.isSuperadmin) await recordProspectView(p.id).catch(() => {});
 
   const ink = onAccent(p.accent);
-  const booking = p.kind !== "boutique";
-  const shop = p.kind !== "rdv";
+  const invoicing = p.kind === "factures";
+  const booking = p.kind === "rdv" || p.kind === "both";
+  const shop = p.kind === "boutique" || p.kind === "both";
   const cta = `/pour/${p.slug}/essai`;
   const who = vibeKey(p.sector) === "psy" || vibeKey(p.sector) === "sante" ? "patients" : "clients";
   // Ses soucis, réglés : mis en avant juste sous l'aperçu (activités sur rendez-vous).
-  const problems = p.kind === "boutique" ? [] : (vibeFor(p.sector).problems ?? RDV_PROBLEMS(who));
+  const problems = invoicing ? INVOICE_PROBLEMS : p.kind === "boutique" ? [] : (vibeFor(p.sector).problems ?? RDV_PROBLEMS(who));
   const pageUrl = `/pour/${p.slug}/demo?vue=page`;
 
   // Pas de vrai nom (« Votre cabinet ») : on ne fait pas semblant que c'est personnalisé.
@@ -62,14 +70,17 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
                 </div>
               </figure>
             ) : null}
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{booking ? `Vos ${who} réservent seuls. Vous ne perdez plus de ${health ? "séances" : "rendez-vous"}.` : "Vos clients commandent en ligne, sans vous appeler."}</h1>
-            <p className="mt-4 text-lg leading-relaxed text-muted">{p.selfMade ? <>Voici à quoi ressemblerait la page en ligne de {p.businessName}. Les prestations et les prix sont des exemples : vous mettrez les vôtres. </> : named ? <>Voici la page en ligne que j&apos;ai préparée pour {named}. </> : <>Voici à quoi ressemblerait votre page en ligne. </>}Testez-la comme le ferait un {health ? "patient" : "client"} : c&apos;est un essai, rien n&apos;est enregistré.</p>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{invoicing ? "Vos devis et vos factures en deux minutes, depuis votre téléphone." : booking ? `Vos ${who} réservent seuls. Vous ne perdez plus de ${health ? "séances" : "rendez-vous"}.` : "Vos clients commandent en ligne, sans vous appeler."}</h1>
+            {invoicing ? <p className="mt-4 text-lg leading-relaxed text-muted">Voici à quoi ressemblerait une facture de {p.businessName}. Les lignes et les prix sont des exemples : vous mettrez les vôtres.</p> : null}
+            <p hidden={invoicing} className="mt-4 text-lg leading-relaxed text-muted">{p.selfMade ? <>Voici à quoi ressemblerait la page en ligne de {p.businessName}. Les prestations et les prix sont des exemples : vous mettrez les vôtres. </> : named ? <>Voici la page en ligne que j&apos;ai préparée pour {named}. </> : <>Voici à quoi ressemblerait votre page en ligne. </>}Testez-la comme le ferait un {health ? "patient" : "client"} : c&apos;est un essai, rien n&apos;est enregistré.</p>
+            {invoicing ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : vous choisissez le client, vous ajoutez vos lignes, le devis ou la facture part par e-mail. Aussi au format Peppol pour vos clients entreprises.</p> : null}
+            {shop && !booking ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : une page web avec vos produits. Vos clients commandent depuis leur téléphone, à emporter ou en livraison, et vous recevez la commande en direct.</p> : null}
             {booking ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : une page web où vos {who} choisissent un créneau libre dans votre agenda. Vous voyez tout sur votre téléphone, et vous pouvez continuer à prendre des rendez-vous par téléphone.</p> : null}
-            <a href={pageUrl} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px sm:w-auto"><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</a>
+            <a href={invoicing ? cta : pageUrl} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px sm:w-auto">{invoicing ? "Essayer 1 mois gratuit" : <><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</>}</a>
           </div>
           {/* Aperçu de LEUR page, dans un téléphone */}
           <figure className="mx-auto w-[290px] shrink-0">
-            <a href={pageUrl} aria-label={`Ouvrir l'aperçu de la page de ${p.businessName}`} className="block rounded-[2.2rem] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
+            <a href={invoicing ? cta : pageUrl} aria-label={invoicing ? "Essayer 1 mois gratuit" : `Ouvrir l'aperçu de la page de ${p.businessName}`} className="block rounded-[2.2rem] transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
             <div className="overflow-hidden rounded-[2.2rem] border-[10px] border-text bg-surface shadow-xl" aria-hidden="true">
               <div className="relative h-28" style={{ background: p.accent }}>
                 {p.photoUrl ? (
@@ -80,14 +91,14 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
               </div>
               <div className="px-4 pb-4 pt-9">
                 <p className="text-base font-semibold leading-tight">{p.businessName}</p>
-                <p className="text-xs text-muted">{[p.sector, p.city].filter(Boolean).join(" · ") || (booking ? "Réservation en ligne" : "Commande en ligne")}</p>
+                <p className="text-xs text-muted">{[p.sector, p.city].filter(Boolean).join(" · ") || (invoicing ? "Devis et factures" : booking ? "Réservation en ligne" : "Commande en ligne")}</p>
                 {booking && shop ? (
                   <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-1 text-center text-xs font-medium">
                     <span className="rounded-md bg-surface py-1.5 shadow-sm">Rendez-vous</span>
                     <span className="py-1.5 text-muted">Boutique</span>
                   </div>
                 ) : null}
-                <p className="mt-3 text-xs font-medium tracking-wide text-muted uppercase">{booking ? "Prestations" : "La carte"}</p>
+                <p className="mt-3 text-xs font-medium tracking-wide text-muted uppercase">{invoicing ? "Facture 2026-001" : booking ? "Prestations" : "La carte"}</p>
                 <ul className="mt-1.5 divide-y divide-border">
                   {(p.items.length ? p.items : [{ name: booking ? "Votre prestation" : "Votre produit" }]).slice(0, 5).map((it, i) => (
                     <li key={i} className="flex items-center justify-between gap-2 py-2">
@@ -95,11 +106,11 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
                         <span className="block truncate text-sm font-medium">{it.name}</span>
                         {it.detail || it.price ? <span className="block text-xs text-muted">{[it.detail, it.price].filter(Boolean).join(" · ")}</span> : null}
                       </span>
-                      <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: p.accent, color: ink }}>{booking ? "Réserver" : "Ajouter"}</span>
+                      <span className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" style={invoicing ? undefined : { background: p.accent, color: ink }}>{invoicing ? "" : booking ? "Réserver" : "Ajouter"}</span>
                     </li>
                   ))}
                 </ul>
-                <span className="mt-3 flex h-10 items-center justify-center rounded-xl text-sm font-semibold" style={{ background: p.accent, color: ink }}>{booking ? "Choisir un créneau" : "Voir ma commande"}</span>
+                <span className="mt-3 flex h-10 items-center justify-center rounded-xl text-sm font-semibold" style={{ background: p.accent, color: ink }}>{invoicing ? "Envoyer la facture" : booking ? "Choisir un créneau" : "Voir ma commande"}</span>
               </div>
             </div>
             </a>
@@ -161,7 +172,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
               "Hébergées en Europe (OVH), conformes au RGPD.",
               health ? "Si vous y prenez des notes de séance (c'est facultatif), elles sont chiffrées : seuls vous, et ceux à qui vous donnez accès, les voyez." : "Seuls vous, et ceux à qui vous donnez accès, voyez vos données.",
               "Vous exportez votre fichier quand vous voulez ; si vous partez, tout est supprimé sur simple demande.",
-              "Rappels par e-mail ; WhatsApp seulement si vous le choisissez.",
+              ...(booking ? ["Rappels par e-mail ; WhatsApp seulement si vous le choisissez."] : []),
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>)}
           </ul>
           <Link href="/confidentialite" className="mt-3 inline-block text-sm font-medium text-accent hover:underline">Notre politique de confidentialité</Link>
@@ -174,7 +185,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
               "Aucune carte bancaire demandée pour l'essai.",
               "Au bout du mois, si vous ne faites rien : rien n'est prélevé. Votre compte se met en pause, vos données restent là.",
               `Ensuite ${USER_TIERS[0]} € par mois TVA comprise, tout compris, sans engagement.`,
-              "On installe tout ensemble par téléphone (20 minutes, offert) : vos prestations, vos horaires, vos rendez-vous déjà pris. Ou vous le faites seul, un guide vous accompagne.",
+              booking ? "On installe tout ensemble par téléphone (20 minutes, offert) : vos prestations, vos horaires, vos rendez-vous déjà pris. Ou vous le faites seul, un guide vous accompagne." : "On installe tout ensemble par téléphone (20 minutes, offert). Ou vous le faites seul, à votre rythme.",
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>)}
           </ul>
           <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

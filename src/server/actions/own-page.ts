@@ -7,41 +7,43 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { prospectPages } from "@/db/schema";
 import { clientIp } from "@/lib/client-ip";
-import { PRESETS, SELF_TRADES, prospectSlug } from "@/lib/prospect-pages";
+import { SELF_NEEDS, selfPageContent, prospectSlug } from "@/lib/prospect-pages";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { notifyAdmins } from "@/server/web-push";
 
-export type OwnPageState = { error?: string; values?: { name: string; trade: string } } | undefined;
+export type OwnPageState = { error?: string; values?: { name: string; trade: string; need: string } } | undefined;
 
 /** /ma-page : le visiteur donne son nom et son métier, on crée son aperçu (prestations d'exemple) et on l'y emmène. */
 export async function createOwnPage(_prev: OwnPageState, fd: FormData): Promise<OwnPageState> {
   const name = String(fd.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   const tradeKey = String(fd.get("trade") ?? "");
-  const values = { name, trade: tradeKey };
+  const need = SELF_NEEDS.find((n) => n.key === String(fd.get("need") ?? ""));
+  const values = { name, trade: tradeKey, need: need?.key ?? "" };
   // Anti-robots : champ piège rempli, ou formulaire envoyé en moins de 2 secondes.
   const started = Number(fd.get("t") ?? 0);
   if (String(fd.get("website") ?? "") || !started || Date.now() - started < 2000) return { error: "Un instant, puis réessayez.", values };
   if (name.length < 2 || !/\p{L}/u.test(name)) return { error: "Écrivez votre nom ou celui de votre activité.", values };
   if (/https?:|www\.|<|>/i.test(name)) return { error: "Écrivez simplement un nom, sans lien.", values };
-  const trade = SELF_TRADES.find((t) => t.key === tradeKey);
-  if (!trade) return { error: "Choisissez votre métier dans la liste.", values };
+  if (!need) return { error: "Choisissez ce que vous voulez faire.", values };
+  const content = selfPageContent(tradeKey, need.key);
+  if (!content) return { error: "Choisissez votre métier dans la liste.", values };
+  const trade = content.trade;
   const ip = clientIp(await headers()) ?? "?";
   if (!rateLimit(`own-page:${ip}`, 6, 3600_000).ok || !rateLimit("own-page:all", 80, 3600_000).ok) return { error: "Beaucoup de pages viennent d'être créées. Réessayez dans une heure, ou appelez-nous.", values };
 
   // Ménage : les pages créées par des visiteurs il y a plus de 60 jours et jamais utilisées.
   await db.delete(prospectPages).where(and(eq(prospectPages.selfMade, true), eq(prospectPages.ctaClicks, 0), eq(prospectPages.demoOpens, 0), sql`${prospectPages.createdAt} < now() - interval '60 days'`)).catch(() => {});
 
-  const preset = PRESETS[trade.preset]!;
   let slug = "";
   for (let i = 0; i < 5 && !slug; i++) {
     const [r] = await db
       .insert(prospectPages)
-      .values({ slug: prospectSlug(name, randomBytes(6).toString("base64url")), businessName: name, kind: preset.kind, sector: trade.sector || null, accent: preset.accent, features: preset.features, items: trade.items ?? preset.items, selfMade: true })
+      .values({ slug: prospectSlug(name, randomBytes(6).toString("base64url")), businessName: name, kind: need.key, sector: trade.sector || null, accent: content.accent, features: content.features, items: content.items, selfMade: true })
       .onConflictDoNothing()
       .returning({ slug: prospectPages.slug });
     slug = r?.slug ?? "";
   }
   if (!slug) return { error: "La page n'a pas pu être créée. Réessayez.", values };
-  await notifyAdmins({ title: "Nouvelle page créée par un visiteur", body: `${name} · ${trade.label}`, url: "/admin/propositions", tag: "own-page" }).catch(() => {});
+  await notifyAdmins({ title: "Nouvelle page créée par un visiteur", body: `${name} · ${trade.label} · ${need.label}`, url: "/admin/propositions", tag: "own-page" }).catch(() => {});
   redirect(`/pour/${slug}`);
 }

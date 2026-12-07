@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { createOwnPage, type OwnPageState } from "@/server/actions/own-page";
 
 /** Deux questions, un gros bouton : pensé pour quelqu'un qui n'est pas à l'aise avec l'informatique. */
-export function OwnPageForm({ trades }: { trades: { key: string; label: string }[] }) {
+export function OwnPageForm({ trades, needs }: { trades: { key: string; label: string }[]; needs: { key: string; label: string; hint: string }[] }) {
   const [state, action, pending] = useActionState<OwnPageState, FormData>(createOwnPage, undefined);
   const [t] = useState(() => Date.now());
   const field = "mt-2 block h-14 w-full rounded-xl border border-border-strong bg-surface px-4 text-lg text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -17,8 +17,19 @@ export function OwnPageForm({ trades }: { trades: { key: string; label: string }
         <label htmlFor="own-name" className="text-lg font-semibold">1. Votre nom, ou le nom de votre activité</label>
         <input id="own-name" name="name" required maxLength={60} defaultValue={state?.values?.name} autoComplete="organization" placeholder="Exemple : Salon Marie" className={field} />
       </div>
+      <fieldset>
+        <legend className="text-lg font-semibold">2. Ce que vous voulez faire</legend>
+        <div className="mt-2 grid gap-2">
+          {needs.map((n) => (
+            <label key={n.key} className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-border-strong bg-surface px-4 py-3 transition-colors duration-150 hover:border-accent has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+              <input type="radio" name="need" value={n.key} required defaultChecked={state?.values?.need === n.key} className="size-5 shrink-0 accent-[var(--color-accent)]" />
+              <span><span className="block text-lg font-medium leading-tight">{n.label}</span><span className="block text-base text-muted">{n.hint}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div>
-        <label htmlFor="own-trade" className="text-lg font-semibold">2. Votre métier</label>
+        <label htmlFor="own-trade" className="text-lg font-semibold">3. Votre métier</label>
         <select id="own-trade" name="trade" required defaultValue={state?.values?.trade ?? ""} className={field}>
           <option value="" disabled>Choisissez dans la liste</option>
           {trades.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}

@@ -23,7 +23,7 @@ export const FEATURES = {
 export type FeatureKey = keyof typeof FEATURES;
 export const FEATURE_KEYS = Object.keys(FEATURES) as FeatureKey[];
 
-export const KINDS = { rdv: "Rendez-vous", boutique: "Commande en ligne", both: "Rendez-vous et boutique" } as const;
+export const KINDS = { rdv: "Rendez-vous", boutique: "Commande en ligne", both: "Rendez-vous et boutique", factures: "Devis et factures" } as const;
 export type Kind = keyof typeof KINDS;
 
 /** Préréglages par métier : de quoi remplir le formulaire en un clic (tout reste modifiable). */
@@ -57,11 +57,39 @@ export const SELF_TRADES: { key: string; label: string; preset: keyof typeof PRE
   { key: "autre", label: "Autre métier", preset: "artisan", sector: "", items: [{ name: "Rendez-vous", detail: "30 min" }, { name: "Premier rendez-vous", detail: "45 min" }] },
 ];
 
+/** Ce que le visiteur veut faire (question posée sur /ma-page) : décide de ce qu'on lui montre. */
+export const SELF_NEEDS: { key: Kind; label: string; hint: string }[] = [
+  { key: "rdv", label: "Prendre des rendez-vous", hint: "Mes clients réservent en ligne, avec un rappel" },
+  { key: "boutique", label: "Vendre en ligne", hint: "Commande à emporter, livraison, paiement" },
+  { key: "both", label: "Les deux", hint: "Des rendez-vous et une boutique" },
+  { key: "factures", label: "Faire des devis et des factures", hint: "Propres, rapides, et savoir qui a payé" },
+];
+
+/** Contenu d'exemple d'une page créée par le visiteur, selon son métier et son besoin. */
+export function selfPageContent(tradeKey: string, need: Kind) {
+  const trade = SELF_TRADES.find((t) => t.key === tradeKey);
+  if (!trade) return null;
+  const preset = PRESETS[trade.preset]!;
+  const own = trade.items ?? preset.items;
+  const sells = preset.kind === "boutique";
+  const services = sells ? [{ name: "Rendez-vous", detail: "30 min" }, { name: "Premier rendez-vous", detail: "45 min" }] : own;
+  const products = sells ? own : PRESETS.commerce!.items;
+  const pick = (...keys: FeatureKey[]) => [...new Set(keys)].slice(0, 6);
+  if (need === "factures") {
+    const priced = own.filter((i) => i.price && /\d/.test(i.price)).slice(0, 3);
+    const lines = sells ? [{ name: "Commande traiteur", price: "180,00 €" }, { name: "Livraison", price: "15,00 €" }] : priced.length ? priced : [{ name: "Prestation", price: "120,00 €" }, { name: "Déplacement", price: "30,00 €" }];
+    return { trade, accent: preset.accent, features: pick("factures", "site", "avis", "campagnes"), items: lines };
+  }
+  if (need === "boutique") return { trade, accent: preset.accent, features: sells ? preset.features : pick("boutique", "caisse", "stock", "fidelite", "avis", "site"), items: products };
+  if (need === "both") return { trade, accent: preset.accent, features: pick("rdv", "rappels", "boutique", "fidelite", "avis", "site"), items: services };
+  return { trade, accent: preset.accent, features: sells ? pick("rdv", "rappels", "avis", "site") : preset.features, items: services };
+}
+
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur au format #RRGGBB");
 const txt = (max: number) => z.string().trim().max(max);
 export const prospectInput = z.object({
   businessName: txt(80).min(2, "Nom du commerce trop court"),
-  kind: z.enum(["rdv", "boutique", "both"]),
+  kind: z.enum(["rdv", "boutique", "both", "factures"]),
   sector: txt(60).optional().default(""),
   city: txt(60).optional().default(""),
   contactName: txt(60).optional().default(""),

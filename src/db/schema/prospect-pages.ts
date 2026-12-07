@@ -14,7 +14,7 @@ export const prospectPages = pgTable(
     slug: text("slug").notNull().unique(),
     businessName: text("business_name").notNull(),
     /** Ce qu'on montre en premier : rendez-vous, commande en ligne, ou les deux. */
-    kind: text("kind").$type<"rdv" | "boutique" | "both">().notNull(),
+    kind: text("kind").$type<"rdv" | "boutique" | "both" | "factures">().notNull(),
     sector: text("sector"),
     city: text("city"),
     contactName: text("contact_name"),
