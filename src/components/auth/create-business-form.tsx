@@ -41,6 +41,12 @@ export function CreateBusinessForm({ professions, company = false, countries = [
   const [type, setType] = useState(state?.values?.businessType ?? "");
   const [stepError, setStepError] = useState<string | null>(null);
   const known = professions.some((p) => norm(p) === norm(type));
+  // Une erreur renvoyée par le serveur doit se voir : on revient à l'étape du champ concerné (sinon elle reste cachée et on croit que « rien ne se passe »).
+  useEffect(() => {
+    if (!state) return;
+    const e = state.fieldErrors ?? {};
+    setStep(e.name ? 0 : e.businessType ? 1 : 2); // eslint-disable-line react-hooks/set-state-in-effect -- suit la réponse du serveur
+  }, [state]);
 
   const next = () => {
     if (step === 0 && name.trim().length < 2) return setStepError(company ? t("Indiquez le nom de votre entreprise.") : t("Indiquez le nom de votre établissement."));

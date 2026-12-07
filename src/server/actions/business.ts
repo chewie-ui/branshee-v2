@@ -44,7 +44,13 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
   // Essai gratuit de 30 jours : seulement pour le premier établissement du compte (même supprimé depuis).
   const firstBusiness = (await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.ownerId, user.id)).limit(1)).length === 0;
   const country = String(formData.get("country") ?? "BE").toUpperCase();
-  const { business } = await createBusiness(owner!, { name: parsed.data.name, businessType: job, city: parsed.data.city || null, countryCode: isCountryCode(country) ? country : "BE" }, { trial: firstBusiness, trialPlan: brand === "skydev" ? SKYDEV_PLAN : "pro", brand });
+  let business: Awaited<ReturnType<typeof createBusiness>>["business"];
+  try {
+    ({ business } = await createBusiness(owner!, { name: parsed.data.name, businessType: job, city: parsed.data.city || null, countryCode: isCountryCode(country) ? country : "BE" }, { trial: firstBusiness, trialPlan: brand === "skydev" ? SKYDEV_PLAN : "pro", brand }));
+  } catch (e) {
+    console.error("[createBusiness] échec", e);
+    return { error: "La création n'a pas abouti. Réessayez dans un instant, ou écrivez-nous via le bouton Assistance : on s'en occupe tout de suite.", values };
+  }
   if (firstBusiness) after(() => notifyWelcomePro(user.id, business.name));
   await writeAuthCookie(BUSINESS_COOKIE, business.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
   // Sur Skydev, l'accueil est le lanceur d'apps : la carte de bienvenue (étapes RDV) s'affiche dans l'app RDV.
