@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { accessLinks, activityLogs, businesses, featureFlags, jobTitles, promoCampaigns, promoCodes, users } from "@/db/schema";
+import { accessLinks, activityLogs, businesses, businessPlans, featureFlags, jobTitles, promoCampaigns, promoCodes, users } from "@/db/schema";
 import { APP_FEATURES, HIDDEN_FEATURES, PAGE_FEATURES, navKey } from "@/lib/features";
 import { professionKey } from "@/lib/professions";
 import { deleteUserAccount } from "@/server/account-deletion";
@@ -39,6 +39,32 @@ export async function adminDeleteUser(userId: string, confirmEmail: string): Pro
   await deleteUserAccount(id, { id: admin.id, name: "Équipe Branshee" }, "par l'équipe Branshee (suppression du compte)");
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Compte supprimé." };
+}
+
+/**
+ * Remise à zéro d'un compte de TEST : ses entreprises sont effacées pour de bon (tout ce qu'elles contiennent part avec),
+ * le compte reste. À la prochaine connexion, il repasse par « Bienvenue » avec le mois gratuit, comme un nouvel inscrit.
+ * Garde-fous : jamais un super-admin, jamais un compte avec un abonnement Stripe, email à retaper.
+ */
+export async function adminResetTestAccount(userId: string, confirmEmail: string): Promise<Result> {
+  const admin = await requireSuperadmin();
+  const id = z.uuid().parse(userId);
+  if (id === admin.id) return fail("Impossible sur votre propre compte.");
+  const [u] = await db.select({ email: users.email, isSuperadmin: users.isSuperadmin }).from(users).where(eq(users.id, id));
+  if (!u) return fail("Utilisateur introuvable.");
+  if (u.isSuperadmin) return fail("Impossible sur un compte super-admin.");
+  if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'email saisi ne correspond pas.");
+  const owned = await db
+    .select({ id: businesses.id, name: businesses.name, sub: businessPlans.stripeSubscriptionId })
+    .from(businesses)
+    .leftJoin(businessPlans, eq(businessPlans.businessId, businesses.id))
+    .where(eq(businesses.ownerId, id));
+  const paying = owned.find((b) => b.sub);
+  if (paying) return fail(`Refusé : « ${paying.name} » a un abonnement payant. Ce n'est pas un compte de test.`);
+  await db.delete(businesses).where(eq(businesses.ownerId, id));
+  console.info(`[admin] compte de test remis à zéro : ${id} (${owned.length} entreprise(s)) par ${admin.id}`);
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: owned.length ? "Compte remis à zéro. À sa prochaine connexion, il repart de « Bienvenue »." : "Ce compte n'avait aucune entreprise : il est déjà à zéro." };
 }
 
 /** Suppression (corbeille) d'un établissement : il disparaît des pages publiques et de l'espace pro. */

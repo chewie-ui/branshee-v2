@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Eye, Trash2 } from "lucide-react";
+import { Check, Copy, Eye, RotateCcw, Trash2, TriangleAlert } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import {
   adminDeleteBusiness,
+  adminResetTestAccount,
   adminDeleteUser,
   adminUpdateBusiness,
   createAccessLink,
@@ -64,6 +65,52 @@ export function TypeToDelete({ kind, id, expected }: { kind: "user" | "business"
       </div>
       <Status s={status} />
     </div>
+  );
+}
+
+/** Remise à zéro d'un compte de test : grande fenêtre d'avertissement, case à cocher et email à retaper. */
+export function ResetTestAccount({ id, email, businesses }: { id: string; email: string; businesses: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [value, setValue] = useState("");
+  const { status, pending, run } = useAction();
+  const close = () => { setOpen(false); setSure(false); setValue(""); };
+  const ready = sure && value.trim().toLowerCase() === email.trim().toLowerCase();
+  return (
+    <>
+      <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>Remettre à zéro (compte de test)</Button>
+      {!open && status ? <Status s={status} /> : null}
+      {open ? (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="reset-title" onKeyDown={(e) => e.key === "Escape" && close()}>
+          <div className="max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border-2 border-danger bg-surface p-6 shadow-xl">
+            <div className="flex items-center gap-3 text-danger">
+              <TriangleAlert className="size-8 shrink-0" aria-hidden="true" />
+              <h2 id="reset-title" className="text-xl font-semibold">Êtes-vous sûr ? C’est bien un compte de test ?</h2>
+            </div>
+            <p className="text-sm">
+              Tout ce que ce compte a créé sera <strong>effacé pour de bon</strong> : entreprise, prestations, rendez-vous, clients, factures, page de réservation, réglages. <strong>Impossible de revenir en arrière.</strong>
+            </p>
+            <p className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm font-medium">Si c’est le compte d’un vrai client, ses données sont perdues. N’utilisez ce bouton que sur vos comptes de test.</p>
+            <div className="text-sm">
+              <p className="font-medium">Compte : <span className="break-all">{email}</span></p>
+              <p className="mt-1 text-muted">{businesses.length ? `Sera effacé : ${businesses.join(", ")}` : "Ce compte n'a aucune entreprise."}</p>
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 size-4" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+              <span>Oui, c’est un compte de test et je veux tout effacer.</span>
+            </label>
+            <Field label="Tapez l'email du compte pour confirmer" htmlFor="reset-confirm">
+              <Input id="reset-confirm" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
+            </Field>
+            <Status s={status} />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={close} autoFocus>Annuler</Button>
+              <Button variant="danger" loading={pending} disabled={!ready} onClick={() => run(() => adminResetTestAccount(id, value), (r) => r.ok && close())}>Tout effacer et remettre à zéro</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

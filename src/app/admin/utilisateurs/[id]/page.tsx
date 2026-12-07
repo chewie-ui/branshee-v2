@@ -7,7 +7,7 @@ import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { businesses, members, supervisionRequests, users } from "@/db/schema";
 import { DisableUserButton } from "@/components/admin/admin-actions";
-import { SupervisionControl, TypeToDelete } from "@/components/admin/platform";
+import { ResetTestAccount, SupervisionControl, TypeToDelete } from "@/components/admin/platform";
 import { AutoRefresh } from "@/components/admin/relations";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -110,6 +110,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
         {!deleted && u.id !== admin.id ? (
           <Card className="flex flex-wrap items-start gap-3 p-5">
             <DisableUserButton id={u.id} disabled={!!u.disabledAt} />
+            {!u.isSuperadmin ? <ResetTestAccount id={u.id} email={u.email} businesses={memberships.filter((m) => m.isOwner).map((m) => m.name)} /> : null}
             {!u.isSuperadmin ? <TypeToDelete kind="user" id={u.id} expected={u.email} /> : null}
           </Card>
         ) : null}
