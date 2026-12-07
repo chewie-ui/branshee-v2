@@ -9,3 +9,20 @@ self.addEventListener("fetch", (e) => {
     ),
   );
 });
+
+/* Notifications (Web Push) : affiche le message reçu et ouvre la bonne page au clic. */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
+  e.waitUntil(self.registration.showNotification(d.title || "Skydev", { body: d.body || "", icon: "/skydev-icon-192.png", badge: "/skydev-icon-192.png", tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url || "/" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c && "navigate" in c) return c.navigate(url).then((w) => (w || c).focus());
+      return self.clients.openWindow(url);
+    }),
+  );
+});

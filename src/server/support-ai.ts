@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyAdmins } from "@/server/web-push";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assistantSettings, businesses, helpSections, members, supportMessages, supportThreads } from "@/db/schema";
@@ -174,6 +175,7 @@ export async function requestHuman(userId: string, firstName: string, email: str
 async function handOff(userId: string, firstName: string, email: string, question: string, reply: string) {
   await db.insert(supportMessages).values({ threadUserId: userId, sender: "admin", kind: "message", body: reply.slice(0, 4000), byAi: true });
   await db.update(supportThreads).set({ unreadByUser: sql`${supportThreads.unreadByUser} + 1`, unreadByAdmin: sql`greatest(${supportThreads.unreadByAdmin}, 1)`, lastMessageAt: new Date(), adminTypingAt: null }).where(eq(supportThreads.userId, userId));
+  await notifyAdmins({ title: `${firstName || "Un pro"} attend un humain`, body: question || "(image)", url: `/admin/support?u=${userId}`, tag: `support-${userId}` });
   const to = process.env.SUPPORT_EMAIL;
   if (!to) return;
   const base = (process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");

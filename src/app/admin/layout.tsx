@@ -11,6 +11,8 @@ import { getSessionUser } from "@/server/auth/session";
 import { PersonalizationProvider } from "@/components/app/personalization";
 import { cleanPrefs } from "@/lib/ui-prefs";
 import { currentBrand } from "@/server/brand";
+import { AdminPush } from "@/components/admin/admin-push";
+import { webPushPublicKey } from "@/server/web-push";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,7 +53,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <AdminNav badges={{ support: Number(b?.support ?? 0), reports: Number(b?.reports ?? 0), jobs: Number(b?.jobs ?? 0), health: Number(b?.health ?? 0) }} />
           </div>
         </aside>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1">
+          <div className="mb-4 empty:hidden"><AdminPush publicKey={webPushPublicKey()} /></div>
+          {children}
+        </main>
       </div>
     </div>
     </PersonalizationProvider>

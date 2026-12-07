@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyAdmins } from "@/server/web-push";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -64,6 +65,8 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
       await sendEmail({ to, ...mail, template: "support_new_message", replyTo: user.email });
     });
   }
+  // Notification sur le téléphone de l'équipe : à chaque message quand un humain suit la discussion (une seule bulle par personne).
+  if (!aiFirst) after(() => notifyAdmins({ title: `Assistance : ${user.name}`, body: text || "(image)", url: `/admin/support?u=${user.id}`, tag: `support-${user.id}` }));
   // Premier niveau : l'assistant IA répond s'il est activé et qu'aucun humain n'a repris la discussion.
   if (skydev) after(() => maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? "", user.email));
   return { ok: true, id: m?.id };

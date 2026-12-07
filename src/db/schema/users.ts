@@ -136,6 +136,18 @@ export const pushTokens = pgTable("push_tokens", {
   ...timestamps,
 });
 
+/** Notifications du navigateur (Web Push) : un abonnement par appareil, pour l'app web installée sur le téléphone. */
+export const webPushSubscriptions = pgTable("web_push_subscriptions", {
+  id: id(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  ...timestamps,
+});
+
 /** Connexion Google Agenda d'un utilisateur (jetons chiffrés). */
 export const googleCalendarConnections = pgTable("google_calendar_connections", {
   userId: uuid("user_id")
