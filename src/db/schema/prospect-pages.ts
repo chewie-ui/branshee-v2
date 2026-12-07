@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { timestamps } from "./_shared";
 
 /**
@@ -30,6 +30,8 @@ export const prospectPages = pgTable(
     firstCtaAt: timestamp("first_cta_at", { withTimezone: true }),
     demoOpens: integer("demo_opens").notNull().default(0),
     firstDemoAt: timestamp("first_demo_at", { withTimezone: true }),
+    /** Page créée par le visiteur lui-même depuis /ma-page (et non préparée par l'équipe). */
+    selfMade: boolean("self_made").notNull().default(false),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     ...timestamps,
   },

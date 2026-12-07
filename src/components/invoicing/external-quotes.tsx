@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Trash2, Upload } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -22,6 +22,15 @@ export function ExternalQuotes({ rows, canManage, today }: { rows: Row[]; canMan
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
+  // Le bouton « Importer un devis (PDF) » du haut de la page mène ici : on ouvre le formulaire directement.
+  useEffect(() => {
+    const openForm = () => { setOpen(true); setMsg(null); };
+    const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement | null)?.closest?.('a[href$="#devis-ailleurs"]')) openForm(); };
+    if (location.hash === "#devis-ailleurs") openForm();
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
   const submit = (fd: FormData) =>
     start(async () => {
       setMsg(null);
@@ -36,7 +45,7 @@ export function ExternalQuotes({ rows, canManage, today }: { rows: Row[]; canMan
     <Card className="mt-6 scroll-mt-24" id="devis-ailleurs">
       <CardHeader title={`Devis déjà faits ailleurs (${rows.length})`} description="Vos anciens devis (Word, autre logiciel…) : déposez le PDF et recopiez l'essentiel. Ils ne changent pas la numérotation de vos devis Skydev." />
       {canManage ? (
-        <div className="px-5 pb-5">
+        <div className="p-5">
           {!open ? (
             <Button variant="secondary" onClick={() => { setOpen(true); setMsg(null); }} icon={<Upload className="size-4" aria-hidden="true" />}>Importer un devis (PDF)</Button>
           ) : (

@@ -39,6 +39,24 @@ export const PRESETS: Record<string, { label: string; kind: Kind; features: Feat
   artisan: { label: "Artisan / indépendant", kind: "rdv", accent: "#475569", features: ["rdv", "factures", "avis", "site", "campagnes"], items: [{ name: "Visite et devis", detail: "1 h", price: "Gratuit" }, { name: "Intervention", detail: "2 h" }] },
 };
 
+/**
+ * Métiers proposés sur /ma-page (le visiteur crée lui-même son aperçu) : libellé simple → préréglage + métier affiché.
+ * `items` remplace ceux du préréglage quand le métier n'en a pas de bien à lui.
+ */
+export const SELF_TRADES: { key: string; label: string; preset: keyof typeof PRESETS; sector: string; items?: { name: string; detail?: string; price?: string }[] }[] = [
+  { key: "coiffure", label: "Coiffeur, barbier", preset: "coiffure", sector: "Coiffeur" },
+  { key: "beaute", label: "Esthéticienne, ongles, cils", preset: "beaute", sector: "Esthéticienne" },
+  { key: "massage", label: "Massage, bien-être", preset: "coach", sector: "Massage bien-être", items: [{ name: "Massage relaxant", detail: "1 h", price: "60 €" }, { name: "Massage du dos", detail: "30 min", price: "35 €" }, { name: "Massage aux pierres chaudes", detail: "1 h 15", price: "75 €" }] },
+  { key: "psy", label: "Psychologue, thérapeute", preset: "psy", sector: "Psychologue" },
+  { key: "sante", label: "Kiné, ostéopathe, santé", preset: "sante", sector: "Kinésithérapeute" },
+  { key: "coach", label: "Coach, sport, yoga", preset: "coach", sector: "Coach sportif" },
+  { key: "friterie", label: "Friterie, snack", preset: "friterie", sector: "Friterie" },
+  { key: "resto", label: "Restaurant, sandwicherie", preset: "resto", sector: "Restaurant" },
+  { key: "commerce", label: "Magasin, boutique", preset: "commerce", sector: "Commerce" },
+  { key: "artisan", label: "Artisan, travaux, dépannage", preset: "artisan", sector: "Artisan" },
+  { key: "autre", label: "Autre métier", preset: "artisan", sector: "", items: [{ name: "Rendez-vous", detail: "30 min" }, { name: "Premier rendez-vous", detail: "45 min" }] },
+];
+
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur au format #RRGGBB");
 const txt = (max: number) => z.string().trim().max(max);
 export const prospectInput = z.object({
