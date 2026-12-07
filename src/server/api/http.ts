@@ -4,6 +4,7 @@ import { apiAuth } from "@/server/api/als";
 import { verifyAccess } from "@/server/api/tokens";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { clientIp } from "@/lib/client-ip";
+import { bodyLimit, readText } from "@/lib/api-body";
 
 /** Erreur renvoyée à l'application : `{ error, message }` avec le code HTTP. */
 export class ApiError extends Error {
@@ -96,17 +97,8 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
   if (!rateLimit(`api:${ip}`, 600, 60_000).ok) return json({ error: "rate_limited", message: "Trop de requêtes. Réessayez dans une minute." }, 429);
 
   const url = new URL(req.url);
-  let body: Record<string, unknown> = {};
-  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
-    try {
-      const text = await req.text();
-      const parsed = text.trim() ? JSON.parse(text) : {};
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
-    } catch {
-      return json({ error: "invalid_json", message: "Requête illisible." }, 400);
-    }
-  }
 
+  // Authentification AVANT de lire le corps : un inconnu ne fait pas lire 15 Mo au serveur.
   let auth: ApiRequest["auth"] = null;
   if (!found.route.public) {
     const check = await verifyAccess(req.headers.get("authorization"));
@@ -115,6 +107,22 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
       return json({ error: check.error, message }, 401);
     }
     auth = { userId: check.userId, sessionId: check.sessionId };
+  }
+
+  // Taille maximale du corps : routes publiques (connexion, inscription…) 64 Ko, sinon 16 Mo (photos en base64).
+  const maxBody = bodyLimit(!!found.route.public);
+  if (Number(req.headers.get("content-length") ?? 0) > maxBody) return json({ error: "payload_too_large", message: "Envoi trop lourd." }, 413);
+
+  let body: Record<string, unknown> = {};
+  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
+    const text = await readText(req, maxBody);
+    if (text === null) return json({ error: "payload_too_large", message: "Envoi trop lourd." }, 413);
+    try {
+      const parsed = text.trim() ? JSON.parse(text) : {};
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "invalid_json", message: "Requête illisible." }, 400);
+    }
   }
 
   const request: ApiRequest = { method, params: found.params, query: url.searchParams, body, raw: req, auth };

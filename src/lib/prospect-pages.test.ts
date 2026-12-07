@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { initials, onAccent, PRESETS, FEATURE_KEYS, prospectInput, prospectMessages, prospectSlug } from "./prospect-pages";
 
 test("Lien : lisible et non devinable", () => {
-  assert.equal(prospectSlug("Chez l'Coq Friterie!", "A9b2zz"), "chez-l-coq-friterie-a9b2");
-  assert.match(prospectSlug("   ", "q1"), /^proposition-q1xx$/);
+  assert.equal(prospectSlug("Chez l'Coq Friterie!", "A9b2zz7f3c01"), "chez-l-coq-friterie-a9b2zz7f3c");
+  assert.match(prospectSlug("   ", "q1"), /^proposition-q1x{8}$/);
+  // reste sous la limite acceptée par la page (60 caractères)
+  assert.ok(prospectSlug("x".repeat(80), "0123456789abcdef").length <= 60);
 });
 
 test("Initiales et texte lisible sur la couleur", () => {

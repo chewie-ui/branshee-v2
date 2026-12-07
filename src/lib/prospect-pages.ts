@@ -55,10 +55,10 @@ export const prospectInput = z.object({
 });
 export type ProspectInput = z.infer<typeof prospectInput>;
 
-/** Lien non devinable : nom lisible + 4 caractères aléatoires. */
+/** Lien non devinable : nom lisible + 10 caractères aléatoires (≈ 40 bits : le nom du commerce, lui, est connu). */
 export function prospectSlug(name: string, rand: string) {
   const base = slugify(name).slice(0, 40).replace(/-+$/, "") || "proposition";
-  return `${base}-${rand.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 4).padEnd(4, "x")}`;
+  return `${base}-${rand.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10).padEnd(10, "x")}`;
 }
 
 /** Initiales pour le logo par défaut. */

@@ -1,3 +1,5 @@
+import { isPatientProfession } from "./terminology";
+
 /** Assistant IA : règles pures (testées), partagées serveur / client. */
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
@@ -81,6 +83,14 @@ export function assistantBlockedFor(businessType: string | null | undefined, isP
   if (!t || isPatient) return true;
   const words = t.split(/[^a-zà-ÿ]+/).filter(Boolean);
   return HEALTH.some((k) => (k.includes(" ") ? t.includes(k) : words.some((w) => w.startsWith(k))));
+}
+
+/**
+ * Les notes de ce métier peuvent contenir des données de santé : l'IA ne s'en sert qu'avec l'accord du cabinet.
+ * Plus large que « patient » (réflexologue, chiropraticien, dentiste, psy… et métier non renseigné).
+ */
+export function healthDataFor(businessType: string | null | undefined) {
+  return assistantBlockedFor(businessType, isPatientProfession(businessType));
 }
 
 export type Segment = { kind: "text"; text: string } | { kind: "bold"; text: string } | { kind: "link"; text: string; href: string };

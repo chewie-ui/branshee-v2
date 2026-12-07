@@ -59,7 +59,7 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps }: { id: stri
                       <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${isOn ? "bg-accent" : "bg-border-strong"}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-150 ${isOn ? "translate-x-5" : "translate-x-0.5"}`} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium">{a.name}</span>
-                        <span className="block text-xs text-muted">{isOn ? (a.needsAdmin ? t("Demande aussi « Réglages » plus bas") : t("Visible pour ce grade")) : t("Cachée")}</span>
+                        <span className="block text-xs text-muted">{isOn ? (a.needsAdmin ? t("Demande aussi un droit à cocher plus bas") : t("Visible pour ce grade")) : t("Cachée")}</span>
                       </span>
                     </label>
                   </li>

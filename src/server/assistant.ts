@@ -444,6 +444,8 @@ function safeAppPath(href: unknown, appHrefs: string[]) {
   const h = typeof href === "string" ? href.trim() : "";
   if (!/^\/app(\/[\w\-/]*)?(\?[\w\-=&%.]*)?$/.test(h) || h.includes("//") || h.length > 200) return null;
   const path = h.split("?")[0]!;
+  // Clés d'API et webhooks : jamais par l'assistant (une consigne cachée dans un texte client pourrait envoyer les données ailleurs).
+  if (["/app/reglages/integrations", "/app/reglages/site-connecte"].some((b) => path === b || path.startsWith(`${b}/`))) return null;
   const always = ["/app", "/app/reglages", "/app/compte", "/app/aide", "/app/equipe"];
   return always.some((a) => path === a || path.startsWith(`${a}/`)) || appHrefs.some((a) => path === a || path.startsWith(`${a}/`)) ? h : null;
 }

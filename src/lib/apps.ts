@@ -577,8 +577,12 @@ export function hiddenAppsFor(teamSize: TeamSize, needs: NeedId[]): AppId[] {
   return APPS.map((a) => a.id).filter((id) => !shown.has(id));
 }
 
-/** Droits trop larges pour être donnés en ouvrant une app : ils restent réglés dans le grade. */
-const NOT_GRANTED_BY_APP = new Set<string>(["settings.manage", "billing.manage", "business.manage", "business.delete", "team.manage", "grades.manage"]);
+/**
+ * Droits trop larges pour être donnés en ouvrant une app : ils restent réglés dans le grade.
+ * Valider les congés des autres (et donc les siens sans accord) et modifier la page publique de réservation
+ * ou le site sont des droits de responsable : allumer « Congés », « RDV » ou « Site web » ne les donne pas.
+ */
+export const NOT_GRANTED_BY_APP = new Set<string>(["settings.manage", "billing.manage", "business.manage", "business.delete", "team.manage", "grades.manage", "availability.manageOthersTimeOff", "availability.manageOthersSchedule", "customization.manage"]);
 
 /**
  * Droits qu'il faut pour se servir d'une app (ses menus et onglets), hors droits d'administration.

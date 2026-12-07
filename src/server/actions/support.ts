@@ -40,6 +40,8 @@ export async function startSupportChat(): Promise<Result> {
 /** Le pro écrit à l'équipe (texte et / ou image) ; rouvre la discussion si elle était terminée. */
 export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: string }> {
   const user = await requireUser();
+  // En supervision, l'équipe Skydev n'écrit pas au support au nom du pro.
+  if ((await getSessionUser())?.impersonatedById) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const text = String(fd.get("body") ?? "").trim();
   if (text.length > 4000) return { ok: false, error: "Message trop long (4 000 caractères maximum)." };
   // Anti-abus simple : pas plus de 30 messages en 10 minutes.

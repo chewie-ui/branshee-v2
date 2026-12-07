@@ -44,7 +44,7 @@ export function MemberApps({ memberId, name, gradeName, apps, extra }: { memberI
                 <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={on} disabled={locked || pending} onChange={(e) => toggle(a.id, e.target.checked)} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-text">{a.name}</span>
-                  {a.viaGrade ? <span className="block text-xs">Par son grade</span> : a.needsAdmin ? <span className="block text-xs">Demande le droit « Réglages » : à donner dans un grade</span> : picked.includes(a.id) ? <span className="block text-xs text-accent-soft-foreground">Ouverte pour {name}</span> : null}
+                  {a.viaGrade ? <span className="block text-xs">Par son grade</span> : a.needsAdmin ? <span className="block text-xs">Demande un droit de responsable : à donner dans un grade</span> : picked.includes(a.id) ? <span className="block text-xs text-accent-soft-foreground">Ouverte pour {name}</span> : null}
                 </span>
               </label>
             </li>

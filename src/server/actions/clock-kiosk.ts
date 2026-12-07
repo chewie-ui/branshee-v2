@@ -3,15 +3,17 @@
 import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, businesses, clockEntries, members, timeclockSettings } from "@/db/schema";
 import { clientIp } from "@/lib/client-ip";
-import { clockState, dayIn, workedMinutes } from "@/lib/timeclock";
+import { clockState, dayIn, pinAttempt, workedMinutes } from "@/lib/timeclock";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { PIN_LOCK_MS, PIN_MAX_FAILS, checkPin, hashPin, isPin } from "@/server/clock-pin";
 import { requireContext } from "@/server/context";
 import { timeclockRights } from "@/server/timeclock";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -57,7 +59,7 @@ export async function setKiosk(mode: "on" | "regenerate" | "off"): Promise<Resul
 
 async function kioskBusiness(token: string) {
   if (typeof token !== "string" || token.length < 20 || token.length > 64) return null;
-  const [b] = await db.select({ id: businesses.id, timezone: businesses.timezone }).from(timeclockSettings).innerJoin(businesses, eq(businesses.id, timeclockSettings.businessId)).where(eq(timeclockSettings.kioskToken, token));
+  const [b] = await db.select({ id: businesses.id, timezone: businesses.timezone }).from(timeclockSettings).innerJoin(businesses, eq(businesses.id, timeclockSettings.businessId)).where(and(eq(timeclockSettings.kioskToken, token), isNull(businesses.deletedAt), isNull(businesses.pausedAt)));
   return b ?? null;
 }
 
@@ -67,18 +69,29 @@ type KioskState = { ok: true; name: string; state: "off" | "working" | "break" |
 export async function kioskClock(token: string, memberId: string, pin: string, action: "status" | "in" | "break" | "resume" | "out"): Promise<KioskState> {
   const ip = clientIp(await headers()) ?? "?";
   if (!rateLimit(`kiosk:${ip}`, 60, 60_000).ok) return { ok: false, error: "Trop d'essais. Patientez une minute." };
+  if (typeof memberId !== "string" || !UUID.test(memberId)) return { ok: false, error: "Personne introuvable." };
   const biz = await kioskBusiness(token);
   if (!biz) return { ok: false, error: "Cette borne n'est plus active. Demandez un nouveau lien au responsable." };
-  const [m] = await db.select({ id: members.id, name: members.displayName, hash: members.clockPinHash, fails: members.clockPinFails, lockedUntil: members.clockPinLockedUntil }).from(members).where(and(eq(members.id, memberId), eq(members.businessId, biz.id), eq(members.isActive, true), inArray(members.status, ["active", "invited"])));
+  // Plafond par borne en plus du plafond par IP : on ne devine pas des codes en changeant d'adresse.
+  if (!rateLimit(`kiosk-biz:${biz.id}`, 120, 60_000).ok) return { ok: false, error: "Trop d'essais sur cette borne. Patientez une minute." };
+  const [m] = await db.select({ id: members.id, name: members.displayName, hash: members.clockPinHash }).from(members).where(and(eq(members.id, memberId), eq(members.businessId, biz.id), eq(members.isActive, true), inArray(members.status, ["active", "invited"])));
   if (!m) return { ok: false, error: "Personne introuvable." };
   if (!m.hash) return { ok: false, error: "Pas encore de code : choisissez-le dans votre compte Skydev (Mon compte › Code de pointage)." };
-  if (m.lockedUntil && m.lockedUntil > new Date()) return { ok: false, error: "Trop de codes faux : réessayez dans quelques minutes ou demandez au responsable." };
-  if (!checkPin(pin, m.hash)) {
-    const fails = m.fails + 1;
-    await db.update(members).set({ clockPinFails: fails >= PIN_MAX_FAILS ? 0 : fails, clockPinLockedUntil: fails >= PIN_MAX_FAILS ? new Date(Date.now() + PIN_LOCK_MS) : null }).where(eq(members.id, m.id));
-    return { ok: false, error: fails >= PIN_MAX_FAILS ? "Trop de codes faux : bloqué 15 minutes." : "Code incorrect." };
+  const LOCKED = "Trop de codes faux : réessayez dans quelques minutes ou demandez au responsable.";
+  // L'essai est réservé AVANT de vérifier le code, en une seule requête : des essais envoyés en même temps
+  // reçoivent chacun un numéro différent, et ceux au-delà de la limite sont refusés sans être vérifiés.
+  const [slot] = await db
+    .update(members)
+    .set({ clockPinFails: sql`${members.clockPinFails} + 1` })
+    .where(and(eq(members.id, m.id), or(isNull(members.clockPinLockedUntil), lt(members.clockPinLockedUntil, new Date()))))
+    .returning({ fails: members.clockPinFails });
+  if (!slot) return { ok: false, error: LOCKED };
+  const outcome = pinAttempt(slot.fails, PIN_MAX_FAILS, () => checkPin(pin, m.hash));
+  if (outcome !== "ok") {
+    if (outcome === "lock") await db.update(members).set({ clockPinFails: 0, clockPinLockedUntil: new Date(Date.now() + PIN_LOCK_MS) }).where(eq(members.id, m.id));
+    return { ok: false, error: outcome === "lock" ? "Trop de codes faux : bloqué 15 minutes." : outcome === "over" ? LOCKED : "Code incorrect." };
   }
-  if (m.fails) await db.update(members).set({ clockPinFails: 0 }).where(eq(members.id, m.id));
+  await db.update(members).set({ clockPinFails: 0 }).where(eq(members.id, m.id));
 
   const now = new Date();
   const [open] = await db.select().from(clockEntries).where(and(eq(clockEntries.memberId, m.id), isNull(clockEntries.clockOut))).limit(1);

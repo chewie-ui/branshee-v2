@@ -179,7 +179,9 @@ export function fillField(ref: string, value: string): FillResult {
 
 const FORBIDDEN = /pay(er|ez|ement)|paie|rembours|encaiss|virement|pr[ée]l[èe]vement|carte bancaire|mot de passe|password|stripe|abonnez|souscri/i;
 const CONFIRM = /enregistr|sauvegard|valid|confirm|cr[ée]er|envoy|publi|supprim|effac|retir|archiv|d[ée]sactiv|activer|bloqu|r[ée]sili|annuler l|[ée]mettre|import|invit|termin|appliqu|mettre [àa] jour|marquer|cl[ôo]tur|signer|r[ée]initialis|vider|fusionn|mettre en ligne|hors ligne/i;
-const DANGER = /supprim|effac|r[ée]sili|retir|bloqu|d[ée]sactiv|envoy|[ée]mettre|invit|vider|fusionn|cl[ôo]tur/i;
+const DANGER = /supprim|effac|r[ée]sili|retir|bloqu|d[ée]sactiv|envoy|[ée]mettre|invit|vider|fusionn|cl[ôo]tur|r[ée]voqu|webhook|cl[ée] api/i;
+/** Boutons qui ne font que naviguer ou afficher (jamais d'écriture) : libres. */
+const FREE = /^(fermer|annuler|retour|pr[ée]c[ée]dent|suivant|voir( plus| tout| moins)?|afficher|masquer|plus|moins|ouvrir|d[ée]plier|replier|aujourd'hui|semaine|mois|jour|liste|rechercher|filtrer|trier|menu|aide)\b/i;
 
 export type ClickPlan = { el: HTMLElement; label: string; mode: "free" | "confirm" | "forbidden"; danger: boolean } | { erreur: string };
 
@@ -194,7 +196,10 @@ export function planClick(ref: string): ClickPlan {
   }
   if (FORBIDDEN.test(label)) return { el, label, mode: "forbidden", danger: true };
   const submit = el.tagName === "BUTTON" && ((el as HTMLButtonElement).type === "submit" || (!el.getAttribute("type") && !!el.closest("form")));
-  const confirm = CONFIRM.test(label) || submit;
+  // Par défaut, un bouton peut écrire (« Ajouter le webhook », « Révoquer », « Accepter »…) : il demande la validation.
+  // Restent libres : les liens internes, les onglets, les menus qui s'ouvrent, et les boutons de navigation connus.
+  const navigates = el.tagName === "A" || el.getAttribute("role") === "tab" || el.hasAttribute("aria-expanded") || el.hasAttribute("aria-haspopup") || FREE.test(label);
+  const confirm = CONFIRM.test(label) || submit || !navigates;
   return { el, label, mode: confirm ? "confirm" : "free", danger: DANGER.test(label) };
 }
 

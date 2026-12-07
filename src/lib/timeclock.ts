@@ -48,8 +48,26 @@ export function zonedToUtc(day: string, time: string, tz: string): Date {
   const [y, mo, d] = day.split("-").map(Number);
   const [h, mi] = time.split(":").map(Number);
   const guess = Date.UTC(y, mo - 1, d, h, mi);
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess));
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const asTz = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
-  return new Date(guess - (asTz - guess));
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const offset = (t: number) => {
+    const parts = fmt.formatToParts(new Date(t));
+    const get = (k: string) => Number(parts.find((p) => p.type === k)?.value);
+    return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute")) - t;
+  };
+  // Deux passages : le décalage se lit à l'instant trouvé, pas à l'instant deviné (nuits de changement d'heure).
+  const first = guess - offset(guess);
+  const second = offset(first);
+  return new Date(second === offset(guess) ? first : guess - second);
+}
+
+/**
+ * Résultat d'un essai de code PIN déjà réservé (n° `slot`, compté avant la vérification).
+ * - "over" : la limite était déjà atteinte par d'autres essais en même temps → refusé sans vérifier ;
+ * - "lock" : ce dernier essai autorisé est faux → on bloque ;
+ * - "wrong" / "ok".
+ */
+export function pinAttempt(slot: number, max: number, check: () => boolean): "ok" | "wrong" | "lock" | "over" {
+  if (slot > max) return "over";
+  if (check()) return "ok";
+  return slot >= max ? "lock" : "wrong";
 }

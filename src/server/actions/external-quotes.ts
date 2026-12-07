@@ -56,6 +56,7 @@ export async function addExternalQuote(fd: FormData): Promise<Result> {
 
 export async function setExternalQuoteStatus(id: string, status: "sent" | "accepted" | "refused"): Promise<Result> {
   const ctx = await requireContext("invoices.manage", { app: "compta" });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte." };
   if (!z.uuid().safeParse(id).success || !["sent", "accepted", "refused"].includes(status)) return { ok: false, error: "Devis introuvable." };
   await db.update(externalQuotes).set({ status, updatedAt: new Date() }).where(and(eq(externalQuotes.id, id), eq(externalQuotes.businessId, ctx.business.id)));
   revalidatePath(PATH);
@@ -64,6 +65,7 @@ export async function setExternalQuoteStatus(id: string, status: "sent" | "accep
 
 export async function deleteExternalQuote(id: string): Promise<Result> {
   const ctx = await requireContext("invoices.manage", { app: "compta" });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte." };
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Devis introuvable." };
   await db.delete(externalQuotes).where(and(eq(externalQuotes.id, id), eq(externalQuotes.businessId, ctx.business.id)));
   revalidatePath(PATH);

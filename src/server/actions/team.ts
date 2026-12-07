@@ -344,6 +344,7 @@ export async function setMemberAccessEmail(memberId: string, rawEmail: string): 
 /** Apps ouvertes à une personne en plus de son grade (null ou [] = juste celles de son grade). */
 export async function setMemberApps(memberId: string, apps: string[]): Promise<{ ok: true } | { error: string }> {
   const ctx = await requireContext("team.manage", { write: true, app: "employes" });
+  if (ctx.impersonating) return { error: "Action réservée au titulaire du compte (session de supervision)." };
   const id = z.uuid().safeParse(memberId);
   if (!id.success) return { error: "Personne introuvable." };
   const list = [...new Set(apps)].filter((a) => APPS.some((x) => x.id === a) && a !== "reglages");
