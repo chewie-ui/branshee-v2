@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { saveTheme } from "@/server/actions/booking-page";
 import { importServices } from "@/server/actions/service-import";
 import { saveWeeklyHours } from "@/server/actions/schedule";
+import { saveReminderChoice } from "@/server/actions/sms";
 import { markRdvSetupDone } from "@/server/actions/business";
 import { cn } from "@/lib/cn";
 
@@ -30,8 +31,8 @@ const DAY_LABEL: Record<number, string> = { 0: "Dimanche", 1: "Lundi", 2: "Mardi
 const euros = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ",").replace(",00", ""));
 
 /** Guide « Ma page de rendez-vous » : chaque étape enregistre tout de suite, on peut revenir en arrière ou passer. */
-export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours, initialStep = 0 }: {
-  who: string; theme: FullTheme; designs: Design[]; existing: Svc[]; suggestions: Svc[]; week: Record<number, Day>; url: string; previewPath: string; canDesign: boolean; canHours: boolean; initialStep?: number;
+export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours, initialStep = 0, reminders }: {
+  who: string; theme: FullTheme; designs: Design[]; existing: Svc[]; suggestions: Svc[]; week: Record<number, Day>; url: string; previewPath: string; canDesign: boolean; canHours: boolean; initialStep?: number; reminders: { whatsapp: boolean; delayHours: number; waAvailable: boolean; canEdit: boolean };
 }) {
   const router = useRouter();
   const [step, setStep] = useState(initialStep);
@@ -43,6 +44,13 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
   const [hasServices, setHasServices] = useState(existing.length);
   const [days, setDays] = useState<Record<number, Day>>(week);
   const [copied, setCopied] = useState(false);
+  const [wa, setWa] = useState(reminders.whatsapp);
+  const [delay, setDelay] = useState(reminders.delayHours);
+  const [remSaved, setRemSaved] = useState(false);
+  const saveRem = (next: { whatsapp: boolean; delayHours: number }) => {
+    setWa(next.whatsapp); setDelay(next.delayHours); setRemSaved(false);
+    start(async () => { const r = await saveReminderChoice(next); if (!r.ok) { setWa(reminders.whatsapp); setMsg({ ok: false, text: r.error }); } else setRemSaved(true); });
+  };
 
   const go = (n: number) => { setMsg(null); setStep(n); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const run = (fn: () => Promise<{ ok: boolean; error?: string; message?: string }>, next?: number) =>
@@ -179,10 +187,29 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
           {step === 3 ? (
             <Card className="p-5 sm:p-6">
               <ul className="space-y-4">
-                <li className="flex gap-3 rounded-xl border border-border p-4">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success"><BellRing className="size-5" aria-hidden="true" /></span>
-                  <div><p className="font-semibold">Rappels automatiques : activés</p><p className="mt-1 text-sm text-muted">Chacun reçoit sa confirmation et un rappel avant son rendez-vous, sans rien faire. Il peut annuler ou déplacer lui-même, en ligne.</p>
-                    <Link href="/app/reglages/notifications" target="_blank" className="mt-2 inline-block text-sm font-medium text-accent hover:underline">Ajouter les rappels WhatsApp</Link></div>
+                <li className="rounded-xl border border-border p-4">
+                  <div className="flex gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success"><BellRing className="size-5" aria-hidden="true" /></span>
+                    <div className="min-w-0"><p className="font-semibold">Confirmations et rappels automatiques</p><p className="mt-1 text-sm text-muted">Chaque {who === "patients" ? "patient" : "client"} reçoit sa confirmation et un rappel, sans rien faire. Il peut annuler ou déplacer lui-même, en ligne.</p></div>
+                  </div>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2" role="group" aria-label="Par où envoyer">
+                    <div className="flex min-h-14 items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft px-3">
+                      <Check className="size-5 text-accent" aria-hidden="true" />
+                      <span><span className="block text-sm font-semibold">Par e-mail</span><span className="block text-xs text-muted">Toujours activé, gratuit</span></span>
+                    </div>
+                    <button type="button" role="switch" aria-checked={wa} disabled={!reminders.waAvailable || !reminders.canEdit || pending} onClick={() => saveRem({ whatsapp: !wa, delayHours: delay })}
+                      className={cn("flex min-h-14 items-center gap-3 rounded-xl border px-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60", wa ? "border-accent/40 bg-accent-soft" : "border-border hover:border-border-strong")}>
+                      <span aria-hidden="true" className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", wa ? "bg-accent" : "bg-border-strong")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-150", wa ? "translate-x-5" : "translate-x-0.5")} /></span>
+                      <span><span className="block text-sm font-semibold">Aussi par WhatsApp</span><span className="block text-xs text-muted">{reminders.waAvailable ? "30 messages par mois inclus, puis l'e-mail prend le relais" : "Bientôt disponible"}</span></span>
+                    </button>
+                  </div>
+                  <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">Rappel envoyé</span>
+                    <select value={delay} disabled={!reminders.canEdit || pending} onChange={(e) => saveRem({ whatsapp: wa, delayHours: Number(e.target.value) })} className="h-10 rounded-lg border border-border bg-surface px-2">
+                      <option value={2}>2 h avant</option><option value={12}>12 h avant</option><option value={24}>24 h avant (la veille)</option><option value={48}>48 h avant</option>
+                    </select>
+                    {remSaved ? <span className="inline-flex items-center gap-1 text-success"><Check className="size-4" aria-hidden="true" />Enregistré</span> : null}
+                  </label>
                 </li>
                 <li className="flex gap-3 rounded-xl border border-border p-4">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground"><ShieldCheck className="size-5" aria-hidden="true" /></span>

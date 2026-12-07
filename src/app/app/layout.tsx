@@ -111,7 +111,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             .map((i) => (i.href === "/app/clients" ? i : { ...i, label: t(i.label) })),
         }))
           // Réglages propres à RDV (règles de réservation, emails aux clients) : dans « Organisation », après Horaires.
-          .map((g) => (ctx.can("settings.manage") && g.items.some((i) => i.href === "/app/horaires") ? { ...g, items: [...g.items, { href: "/app/rdv/parametres", label: t("Réglages de RDV"), icon: "settings" as const }] } : g))
+          // Plus de groupe « En ligne » : la page de réservation devient « Personnaliser » dans Organisation, le site web a sa propre app.
+          .filter((g) => g.label !== t("En ligne"))
+          .map((g) => (g.items.some((i) => i.href === "/app/horaires") ? { ...g, items: [
+            ...g.items,
+            ...(ctx.can("customization.manage") && !hidden.has("/app/page-de-reservation") ? [{ href: "/app/page-de-reservation", label: t("Personnaliser"), icon: "wand" as const }] : []),
+            ...(ctx.can("settings.manage") ? [{ href: "/app/rdv/parametres", label: t("Réglages de RDV"), icon: "settings" as const }] : []),
+          ] } : g))
           .filter((g) => g.items.length > 0),
       ],
       // « Aide et support » : remplacé par le bouton Assistance (en bas à droite).

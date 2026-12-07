@@ -75,3 +75,14 @@ export async function saveAutoRecharge(input: { enabled: boolean; thresholdCents
   revalidatePath("/app/reglages/sms");
   return { ok: true, message: v.data.enabled ? "Recharge automatique activée." : "Recharge automatique désactivée." };
 }
+
+/** Guide « Ma page de rendez-vous » : par où partent confirmations et rappels, et combien de temps avant. */
+export async function saveReminderChoice(input: { whatsapp: boolean; delayHours: number }): Promise<Result> {
+  const ctx = await requireContext("settings.manage", { write: true });
+  const v = z.object({ whatsapp: z.boolean(), delayHours: z.number().int().refine((h) => [2, 12, 24, 48].includes(h)) }).safeParse(input);
+  if (!v.success) return { ok: false, error: "Réglages invalides." };
+  if (v.data.whatsapp && !whatsappConfigured()) return { ok: false, error: "WhatsApp n'est pas encore disponible." };
+  await db.update(notificationSettings).set({ whatsappReminders: v.data.whatsapp, whatsappConfirmations: v.data.whatsapp, reminderDelayHours: v.data.delayHours }).where(eq(notificationSettings.businessId, ctx.business.id));
+  revalidatePath("/app/reglages/sms");
+  return { ok: true, message: "Enregistré." };
+}
