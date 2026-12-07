@@ -200,9 +200,15 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
                     <button type="button" role="switch" aria-checked={wa} disabled={!reminders.waAvailable || !reminders.canEdit || pending} onClick={() => saveRem({ whatsapp: !wa, delayHours: delay })}
                       className={cn("flex min-h-14 items-center gap-3 rounded-xl border px-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60", wa ? "border-accent/40 bg-accent-soft" : "border-border hover:border-border-strong")}>
                       <span aria-hidden="true" className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", wa ? "bg-accent" : "bg-border-strong")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform duration-150", wa ? "translate-x-5" : "translate-x-0.5")} /></span>
-                      <span><span className="block text-sm font-semibold">Aussi par WhatsApp</span><span className="block text-xs text-muted">{reminders.waAvailable ? "30 messages par mois inclus, puis l'e-mail prend le relais" : "Bientôt disponible"}</span></span>
+                      <span><span className="block text-sm font-semibold">Aussi par WhatsApp</span><span className="block text-xs text-muted">{reminders.waAvailable ? "30 messages par mois inclus. Ensuite : vos crédits, ou l'e-mail" : "Bientôt disponible"}</span></span>
                     </button>
                   </div>
+                  {reminders.waAvailable && wa ? (
+                    <p className="mt-2 text-xs text-muted">
+                      Plus de 30 messages par mois ? Ajoutez des crédits (0,06 € par message) : les rappels continuent sur WhatsApp au lieu de passer par e-mail.{" "}
+                      <a href="/app/reglages/sms" target="_blank" rel="noreferrer" className="font-medium text-accent underline hover:text-accent-hover">Ajouter des crédits</a>
+                    </p>
+                  ) : null}
                   <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">Rappel envoyé</span>
                     <select value={delay} disabled={!reminders.canEdit || pending} onChange={(e) => saveRem({ whatsapp: wa, delayHours: Number(e.target.value) })} className="h-10 rounded-lg border border-border bg-surface px-2">
