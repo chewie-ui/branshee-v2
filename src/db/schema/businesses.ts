@@ -81,7 +81,7 @@ export const businesses = pgTable(
     isDemo: boolean("is_demo").notNull().default(false),
     /** Masquée de l'annuaire (comptes de test, fiches pas sérieuses) : la page reste accessible par son lien. */
     hiddenFromDirectory: boolean("hidden_from_directory").notNull().default(false),
-    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[] }>().notNull().default({}),
+    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; rdvGuideClosedAt?: string; rdvShareClosedAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[] }>().notNull().default({}),
 
     /**
      * Marque de l'établissement (« skydev » ou « branshee »), fixée à la création. C'est elle, et jamais

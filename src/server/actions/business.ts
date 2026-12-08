@@ -81,6 +81,15 @@ export async function markRdvSetupDone() {
   revalidatePath("/app");
 }
 
+/** Accueil : le responsable ferme la carte « premiers pas » (guide) ou la carte « partagez votre page ». */
+export async function closeStartCard(fd: FormData) {
+  const ctx = await requireContext(undefined, { allowLocked: true });
+  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return;
+  const key = fd.get("card") === "share" ? "rdvShareClosedAt" : "rdvGuideClosedAt";
+  await db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ [key]: new Date().toISOString() })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
+  revalidatePath("/app");
+}
+
 /** Masque la checklist « Bien démarrer ». */
 export async function dismissOnboarding() {
   const ctx = await requireContext(undefined, { allowLocked: true });

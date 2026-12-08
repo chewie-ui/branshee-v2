@@ -106,14 +106,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
          appts: ap?.n ?? 0, done: !!ask.onboarding.rdvSetupAt, url: myPage?.url ?? `${(process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}${await publicPagePath(ctx.business.slug)}` }))
     : null;
   // Nouveau venu qui n'a encore rien reçu : on ne montre que l'essentiel, le reste est rangé derrière « Afficher tout ».
-  const focus = start && !start.done && start.appts === 0 && isRecent(ask!.since) ? ["rdv", "clients"] : undefined;
+  const ob = ask?.onboarding;
+  const focus = start && !start.done && !ob?.rdvGuideClosedAt && start.appts === 0 && isRecent(ask!.since) ? ["rdv", "clients"] : undefined;
   return (
     <>
       <div className="mt-2 mb-8 text-center">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("Bonjour {name}", { name: firstName ?? "" })}</h1>
         <p className="mt-1 text-sm text-muted">{ready ? t("Votre espace est prêt. Ouvrez une app pour commencer.") : ctx.user.locale === "en" ? t("Les apps de {business}.", { business: ctx.business.name }) : `Les apps ${de(ctx.business.name)}.`}</p>
       </div>
-      {start && start.appts < 5 ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} /> : null}
+      {/* Le guide reste affiché tant qu'il n'est pas terminé, sauf si le responsable le ferme ; ensuite, la carte de partage jusqu'aux premiers rendez-vous. */}
+      {start && (start.done ? !ob?.rdvShareClosedAt && start.appts < 5 : !ob?.rdvGuideClosedAt) ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} /> : null}
+      {start && !start.done && ob?.rdvGuideClosedAt ? <p className="mx-auto mb-8 max-w-3xl text-center text-sm text-muted">{t("Votre page de rendez-vous n'est pas encore en ligne.")} <Link href="/app/demarrer/rdv" className="font-medium text-accent hover:underline">{t("Reprendre le guide")}</Link></p> : null}
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}
         activeAddons={active}
