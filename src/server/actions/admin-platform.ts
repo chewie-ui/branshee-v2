@@ -41,6 +41,16 @@ export async function adminDeleteUser(userId: string, confirmEmail: string): Pro
   return { ok: true, message: "Compte supprimé." };
 }
 
+/** Annuaire : masquer (ou remettre) un établissement dans la liste publique. Sa page de réservation reste accessible par son lien. */
+export async function adminSetDirectoryHidden(businessId: string, hidden: boolean): Promise<Result> {
+  await requireSuperadmin();
+  const id = z.uuid().parse(businessId);
+  await db.update(businesses).set({ hiddenFromDirectory: !!hidden }).where(eq(businesses.id, id));
+  revalidatePath("/admin", "layout");
+  revalidatePath("/annuaire", "layout");
+  return { ok: true, message: hidden ? "Masqué de l'annuaire." : "De nouveau visible dans l'annuaire." };
+}
+
 /**
  * Remise à zéro d'un compte de TEST : ses entreprises sont effacées pour de bon (tout ce qu'elles contiennent part avec),
  * le compte reste. À la prochaine connexion, il repasse par « Bienvenue » avec le mois gratuit, comme un nouvel inscrit.

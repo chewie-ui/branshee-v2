@@ -14,7 +14,7 @@ import { adminSubInfo } from "@/server/admin-billing";
 import { countBilledUsers } from "@/server/billing";
 import { pricingFrom, teamQuote } from "@/lib/skydev-plans";
 import { businessPlans } from "@/db/schema";
-import { BusinessInfoForm, TypeToDelete } from "@/components/admin/platform";
+import { BusinessInfoForm, DirectoryToggle, TypeToDelete } from "@/components/admin/platform";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { addYears, format } from "date-fns";
@@ -153,6 +153,13 @@ export default async function AdminBusiness({ params }: { params: Promise<{ id: 
           <CardHeader title="Réservation en ligne" description={b.pausedAt ? `En pause depuis le ${formatDay(b.pausedAt, tz, "d MMMM yyyy")}.` : "Les clients peuvent réserver sur la page publique."} />
           <div className="p-5">
             <PauseToggle id={b.id} paused={!!b.pausedAt} />
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Annuaire" description={b.hiddenFromDirectory ? "Masqué : n'apparaît pas dans la liste des professionnels. Sa page reste accessible par son lien." : "Visible dans la liste des professionnels (s'il a un nom et au moins une prestation)."} />
+          <div className="p-5">
+            <DirectoryToggle id={b.id} hidden={b.hiddenFromDirectory} />
           </div>
         </Card>
 

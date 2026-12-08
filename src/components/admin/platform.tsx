@@ -7,6 +7,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import {
   adminDeleteBusiness,
   adminResetTestAccount,
+  adminSetDirectoryHidden,
   adminDeleteUser,
   adminUpdateBusiness,
   createAccessLink,
@@ -63,6 +64,17 @@ export function TypeToDelete({ kind, id, expected }: { kind: "user" | "business"
           Supprimer définitivement
         </Button>
       </div>
+      <Status s={status} />
+    </div>
+  );
+}
+
+/** Annuaire : afficher ou masquer l'établissement dans la liste publique. */
+export function DirectoryToggle({ id, hidden }: { id: string; hidden: boolean }) {
+  const { status, pending, run } = useAction();
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" loading={pending} onClick={() => run(() => adminSetDirectoryHidden(id, !hidden))}>{hidden ? "Remettre dans l'annuaire" : "Masquer de l'annuaire"}</Button>
       <Status s={status} />
     </div>
   );
