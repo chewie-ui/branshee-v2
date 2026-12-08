@@ -17,7 +17,7 @@ function Close({ card, label }: { card: "guide" | "share"; label: string }) {
   );
 }
 
-export function StartCard({ services, hours, done, url }: { services: number; hours: boolean; done: boolean; url: string }) {
+export function StartCard({ services, hours, done, url, auto = false }: { services: number; hours: boolean; done: boolean; url: string; auto?: boolean }) {
   if (done) {
     const text = encodeURIComponent(`Prenez rendez-vous en ligne ici : ${url}`);
     const share = [
@@ -70,6 +70,7 @@ export function StartCard({ services, hours, done, url }: { services: number; ho
           <Link href={`/app/demarrer/rdv?etape=${started ? next.n : 1}`} className="group mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto">
             {started ? "Continuer" : "Commencer"}<ArrowRight className="size-5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
+          {auto && !services ? <p className="mt-3 text-sm text-muted">Pas envie de tout taper ? <Link href="/app/demarrer/rdv/auto" className="font-medium text-accent underline-offset-2 hover:underline">Envoyez une photo de vos tarifs, on prépare tout pour vous</Link>.</p> : null}
         </div>
       </div>
     </section>

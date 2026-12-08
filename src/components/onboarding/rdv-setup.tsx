@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BellRing, Check, Clock, Copy, ExternalLink, ImagePlus, ListChecks, MessageCircle, Palette, PartyPopper, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellRing, Check, Clock, Copy, ExternalLink, ImagePlus, ListChecks, MessageCircle, Palette, PartyPopper, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import type { BookingTheme } from "@/db/schema";
 import type { FullTheme } from "@/lib/booking-theme";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -31,7 +31,7 @@ const DAY_LABEL: Record<number, string> = { 0: "Dimanche", 1: "Lundi", 2: "Mardi
 const euros = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ",").replace(",00", ""));
 
 /** Guide « Ma page de rendez-vous » : chaque étape enregistre tout de suite, on peut revenir en arrière ou passer. */
-export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours, initialStep = 0, reminders }: {
+export function RdvSetup({ who, theme, designs, existing, suggestions, week, url, previewPath, canDesign, canHours, initialStep = 0, reminders, auto = false }: { auto?: boolean;
   who: string; theme: FullTheme; designs: Design[]; existing: Svc[]; suggestions: Svc[]; week: Record<number, Day>; url: string; previewPath: string; canDesign: boolean; canHours: boolean; initialStep?: number; reminders: { whatsapp: boolean; delayHours: number; waAvailable: boolean; canEdit: boolean };
 }) {
   const router = useRouter();
@@ -91,6 +91,14 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
     <div className="mx-auto max-w-5xl">
       <p className="text-sm font-medium text-accent">Ma page de rendez-vous · environ 10 minutes</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{STEPS[step]!.title === "En ligne" ? "Votre page est en ligne" : `Étape ${step + 1} sur 5 : ${STEPS[step]!.title.toLowerCase()}`}</h1>
+
+      {auto && step <= 2 && !existing.length ? (
+        <Link href="/app/demarrer/rdv/auto" className="group mt-4 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true"><Sparkles className="size-5" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">Pas envie de tout taper ? On le fait pour vous</span><span className="block text-sm text-muted">Envoyez une photo de vos tarifs : vos prestations, vos horaires et votre présentation sont préparés. Vous n&apos;avez plus qu&apos;à relire.</span></span>
+          <ArrowRight className="size-5 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      ) : null}
 
       <ol className="mt-5 flex gap-1.5" aria-label="Étapes">
         {STEPS.map((s, i) => (

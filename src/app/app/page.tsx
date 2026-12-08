@@ -24,6 +24,7 @@ import { pageFacts } from "@/server/directory";
 import { makeT } from "@/lib/i18n/app";
 import { MyPageCard } from "@/components/apps/my-page-card";
 import { StartCard } from "@/components/apps/start-card";
+import { assistantConfigured } from "@/server/assistant";
 import { onlineItems } from "@/server/online";
 import { publicPagePath } from "@/server/brand";
 
@@ -115,7 +116,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         <p className="mt-1 text-sm text-muted">{ready ? t("Votre espace est prêt. Ouvrez une app pour commencer.") : ctx.user.locale === "en" ? t("Les apps de {business}.", { business: ctx.business.name }) : `Les apps ${de(ctx.business.name)}.`}</p>
       </div>
       {/* Le guide reste affiché tant qu'il n'est pas terminé, sauf si le responsable le ferme ; ensuite, la carte de partage jusqu'aux premiers rendez-vous. */}
-      {start && (start.done ? !ob?.rdvShareClosedAt && start.appts < 5 : !ob?.rdvGuideClosedAt) ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} /> : null}
+      {start && (start.done ? !ob?.rdvShareClosedAt && start.appts < 5 : !ob?.rdvGuideClosedAt) ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} auto={assistantConfigured()} /> : null}
       {start && !start.done && ob?.rdvGuideClosedAt ? <p className="mx-auto mb-8 max-w-3xl text-center text-sm text-muted">{t("Votre page de rendez-vous n'est pas encore en ligne.")} <Link href="/app/demarrer/rdv" className="font-medium text-accent hover:underline">{t("Reprendre le guide")}</Link></p> : null}
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}

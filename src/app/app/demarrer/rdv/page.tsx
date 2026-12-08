@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { bookingPageSettings, notificationSettings, services, weeklyHours } from "@/db/schema";
 import { whatsappConfigured } from "@/server/sms";
 import { requireContext } from "@/server/context";
+import { assistantConfigured } from "@/server/assistant";
 import { publicPagePath } from "@/server/brand";
 import { appPagePath } from "@/lib/brand";
 import { resolveTheme } from "@/lib/booking-theme";
@@ -46,6 +47,7 @@ export default async function RdvSetupPage({ searchParams }: { searchParams: Pro
       canDesign={ctx.can("customization.manage")}
       canHours={ctx.can("availability.manageShared")}
       initialStep={etape - 1}
+      auto={assistantConfigured()}
       reminders={{ whatsapp: !!notif?.wa, delayHours: notif?.delay ?? 24, waAvailable: whatsappConfigured(), canEdit: ctx.can("settings.manage") }}
     />
   );
