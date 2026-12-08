@@ -34,13 +34,13 @@ const T: Record<SiteLocale, {
   fr: {
     skip: "Aller au contenu", promo: ["1er mois offert : 0 €", ", sans carte bancaire et sans engagement."], tryIt: "Essayer gratuitement", home: "Skydev, accueil",
     mainNav: "Navigation principale", mobileNav: "Navigation principale (mobile)",
-    nav: [{ href: "/apps", label: "Apps" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#realisations", label: "Réalisations" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/annuaire", label: "Trouver un pro" }],
+    nav: [{ href: "/apps", label: "Apps" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#realisations", label: "Réalisations" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/blog", label: "Blog" }, { href: "/annuaire", label: "Trouver un pro" }],
     space: "Mon espace", demo: "Voir la démo", login: "Se connecter", signup: ["Créer mon compte", "S'inscrire"],
     tagline: "Le logiciel de votre entreprise, composé app par app. Conçu à Wavre.",
     cols: [
       { title: "Sur mesure", links: [{ href: "/sur-mesure/creation-site-internet", label: "Création de site" }, { href: "/sur-mesure/creation-site-internet/wavre", label: "Site internet à Wavre" }, { href: "/sur-mesure/boutique-en-ligne", label: "Boutique en ligne" }, { href: "/sur-mesure/application-web-saas", label: "Apps web et SaaS" }, { href: "/sur-mesure/application-mobile", label: "Application mobile" }] },
       { title: "Apps", links: [{ href: "/apps", label: "Toutes les apps" }, { href: "/apps/rendez-vous", label: "Rendez-vous en ligne" }, { href: "/apps/factures", label: "Devis et factures" }, { href: "/peppol", label: "Facture Peppol obligatoire" }, { href: "/apps/caisse", label: "Caisse" }, { href: "/apps/site-web", label: "Site web" }, { href: "/logiciel/garage", label: "Logiciel pour garage" }, { href: "/logiciel/kine", label: "Logiciel pour kiné" }] },
-      { title: "Skydev", links: [{ href: "/annuaire", label: "Trouver un professionnel" }, { href: "/annuaire/coiffeur/wavre", label: "Coiffeur à Wavre" }, { href: "/annuaire/kine/wavre", label: "Kiné à Wavre" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/connexion", label: "Se connecter" }, { href: "/conditions-utilisation", label: "Conditions" }, { href: "/confidentialite", label: "Confidentialité" }] },
+      { title: "Skydev", links: [{ href: "/blog", label: "Blog : conseils pour indépendants" }, { href: "/annuaire", label: "Trouver un professionnel" }, { href: "/annuaire/coiffeur/wavre", label: "Coiffeur à Wavre" }, { href: "/annuaire/kine/wavre", label: "Kiné à Wavre" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/connexion", label: "Se connecter" }, { href: "/conditions-utilisation", label: "Conditions" }, { href: "/confidentialite", label: "Confidentialité" }] },
     ],
     contact: "Contact", place: "Wavre, Belgique", legal: "entreprise personne physique", lang: "English", langLabel: "View this page in English", langChoose: "Choisir la langue", review: "Laisser un avis Google ★",
   },
