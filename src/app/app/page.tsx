@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Gift } from "lucide-react";
+import { ArrowRight, Gift } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TodayPage } from "@/components/app/today";
@@ -9,9 +9,9 @@ import { appsSetupDone, markRestricted, visibleApps } from "@/server/apps";
 import { currentBrand } from "@/server/brand";
 import { getSessionUser } from "@/server/auth/session";
 import { requireContext } from "@/server/context";
-import { eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { businessModules, businesses, members } from "@/db/schema";
+import { appointments, businessModules, businesses, members, services, weeklyHours } from "@/db/schema";
 import { ReviewAsk } from "@/components/apps/review-ask";
 import { SKYDEV_GOOGLE_REVIEW } from "@/lib/legal";
 import { effectivePlan } from "@/server/plan";
@@ -23,6 +23,7 @@ import { cn, de } from "@/lib/cn";
 import { pageFacts } from "@/server/directory";
 import { makeT } from "@/lib/i18n/app";
 import { MyPageCard } from "@/components/apps/my-page-card";
+import { StartCard } from "@/components/apps/start-card";
 import { onlineItems } from "@/server/online";
 import { publicPagePath } from "@/server/brand";
 
@@ -31,6 +32,9 @@ function reviewAskDue(since: Date, r: { done?: boolean; later?: string } | undef
   const now = Date.now();
   return now - since.getTime() > 14 * 86400_000 && !r?.done && (!r?.later || new Date(r.later).getTime() < now);
 }
+
+/** Entreprise créée il y a moins de 30 jours. */
+const isRecent = (since: Date) => Date.now() - since.getTime() < 30 * 86400_000;
 
 /** Apps rangées dans « Administration » (patron et admins), pas dans la grille des apps. */
 const ADMIN_APPS = new Set(["employes", "reglages"]);
@@ -92,23 +96,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const myPage = canEdit && (appIds.has("rdv") || appIds.has("site"))
     ? { url: `${(process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "")}${await publicPagePath(ctx.business.slug)}`, items: await onlineItems(ctx) }
     : null;
+  // Premiers pas (app RDV) : où en est la mise en place, pour ne montrer qu'une chose à faire à la fois.
+  const start = canEdit && appIds.has("rdv") && ask
+    ? await Promise.all([
+        db.select({ n: count() }).from(services).where(and(eq(services.businessId, ctx.business.id), eq(services.isActive, true))),
+        db.select({ n: count() }).from(weeklyHours).where(eq(weeklyHours.businessId, ctx.business.id)),
+        db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, ctx.business.id), eq(appointments.kind, "appointment"))),
+      ]).then(async ([[sv], [wh], [ap]]) => ({ services: sv?.n ?? 0, hours: (wh?.n ?? 0) > 0 && (sv?.n ?? 0) > 0,
+         appts: ap?.n ?? 0, done: !!ask.onboarding.rdvSetupAt, url: myPage?.url ?? `${(process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}${await publicPagePath(ctx.business.slug)}` }))
+    : null;
+  // Nouveau venu qui n'a encore rien reçu : on ne montre que l'essentiel, le reste est rangé derrière « Afficher tout ».
+  const focus = start && !start.done && start.appts === 0 && isRecent(ask!.since) ? ["rdv", "clients"] : undefined;
   return (
     <>
       <div className="mt-2 mb-8 text-center">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("Bonjour {name}", { name: firstName ?? "" })}</h1>
         <p className="mt-1 text-sm text-muted">{ready ? t("Votre espace est prêt. Ouvrez une app pour commencer.") : ctx.user.locale === "en" ? t("Les apps de {business}.", { business: ctx.business.name }) : `Les apps ${de(ctx.business.name)}.`}</p>
       </div>
-      {canEdit && appIds.has("rdv") && !ask?.onboarding.rdvSetupAt ? (
-        <Link href="/app/demarrer/rdv" className="group mx-auto mb-8 flex max-w-3xl items-center gap-4 rounded-2xl border border-accent/30 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-5">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true"><CalendarCheck className="size-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold">{t("Mettez votre page de rendez-vous en ligne")}</span><span className="block text-sm text-muted">{t("5 étapes guidées, environ 10 minutes : le style, vos prestations, vos horaires, et c'est en ligne.")}</span></span>
-          <ArrowRight className="size-5 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
-        </Link>
-      ) : null}
+      {start && start.appts < 5 ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} /> : null}
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}
         activeAddons={active}
         canEdit={canEdit}
+        focus={focus}
         admin={admin}
         // Le responsable a déjà Réglages (et son compte via l'avatar) : « Mon espace » ne sert qu'à l'équipe.
         personal={ctx.can("settings.manage") ? [] : [

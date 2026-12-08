@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Pin, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from "lucide-react";
@@ -24,7 +24,7 @@ function tagOf(app: VisibleApp, activeAddons: string[], t: T) {
  * Accueil Skydev : les apps de l'entreprise en grandes icônes (comme un écran de téléphone),
  * puis la tuile « App store » pour en ajouter d'autres. Le responsable peut ranger son accueil.
  */
-export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = [], afterApps, footer }: { apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; personal?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
+export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = [], afterApps, footer, focus }: { focus?: string[]; apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; personal?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
   const router = useRouter();
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -80,6 +80,11 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
     saveOrder(list);
   };
   const others = apps.filter((a) => !a.pinned);
+  // Nouveau venu : seules les apps utiles pour démarrer, le reste derrière « Afficher tout » (choix retenu sur cet appareil).
+  const [all, setAll] = useState(false);
+  useEffect(() => { void Promise.resolve().then(() => { try { if (localStorage.getItem("sky-home-all") === "1") setAll(true); } catch {} }); }, []);
+  const focused = !!focus && !all && !editing;
+  const shown = focused ? pinned.filter((a) => focus!.includes(a.id)) : pinned;
   const favToggle = (id: string, fav: boolean) => {
     setBusy(id);
     start(async () => {
@@ -99,7 +104,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
 
   return (
     <div className="mx-auto max-w-4xl">
-      {admin.length || personal.length ? (
+      {!focused && (admin.length || personal.length) ? (
         <section aria-labelledby="admin-h" className="mb-10">
           {[{ id: "admin-h", title: t("Administration"), items: admin }, { id: "perso-h", title: t("Mon espace"), items: personal }].filter((g) => g.items.length).map((g, gi) => (
           <div key={g.id} className={gi ? "mt-8" : ""}>
@@ -121,7 +126,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
         </section>
       ) : null}
       <ul className="grid grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-5">
-        {pinned.map((app) => {
+        {shown.map((app) => {
           const tag = tagOf(app, activeAddons, t);
           const removable = editing && app.id !== "reglages";
           return (
@@ -200,6 +205,14 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
         </li> : null}
       </ul>
 
+      {focus && !editing ? (
+        <p className="mt-8 text-center text-sm text-muted">
+          {focused ? "On commence simple. Vos autres apps et les réglages sont rangés ici : " : ""}
+          <button type="button" onClick={() => { const v = !all; setAll(v); try { localStorage.setItem("sky-home-all", v ? "1" : "0"); } catch {} }} className="min-h-11 font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            {focused ? `Afficher tout (${pinned.length} apps)` : "N'afficher que l'essentiel"}
+          </button>
+        </p>
+      ) : null}
       {canEdit && pinned.some((a) => a.hiddenFor?.length) ? (
         <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
           <span className="flex size-5 items-center justify-center rounded-full bg-warning text-surface" aria-hidden="true"><ShieldCheck className="size-3" /></span>
@@ -217,7 +230,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
         </div>
       ) : null}
 
-      {afterApps ? <div className="mt-12">{afterApps}</div> : null}
+      {afterApps && !focused ? <div className="mt-12">{afterApps}</div> : null}
 
 
       {/* Sur mesure : demander n'importe quelle modif d'une app, ou une app nouvelle. */}
@@ -230,7 +243,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
         <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-accent sm:inline-flex">{t("Sur mesure")}<ArrowRight className="size-4" aria-hidden="true" /></span>
         <ArrowRight className="size-5 shrink-0 text-accent sm:hidden" aria-hidden="true" />
       </Link>
-      {footer}
+      {focused ? null : footer}
 
     </div>
   );
