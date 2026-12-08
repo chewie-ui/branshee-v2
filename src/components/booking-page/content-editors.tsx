@@ -146,7 +146,7 @@ const COUNTRIES = ["Belgique", "France", "Luxembourg", "Suisse", "Pays-Bas", "Al
 
 type Loc = { mode: "on_site" | "online" | "embed"; address: string; postalCode: string; city: string; country: string; mapsUrl: string; mapEmbed: string; languages: string[] };
 
-export function LocationEditor({ initial }: { initial: Loc }) {
+export function LocationEditor({ initial, title, description, compact = false }: { initial: Loc; title?: string; description?: string; compact?: boolean }) {
   const t = useT();
   const [saved, setSaved] = useState(initial);
   const [v, setV] = useState(initial);
@@ -157,7 +157,7 @@ export function LocationEditor({ initial }: { initial: Loc }) {
 
   return (
     <Card>
-      <CardHeader title="Localisation" description={t("Où se passent vos rendez-vous. Utilisé sur votre page et dans les emails aux clients.")} />
+      <CardHeader title={title ?? "Localisation"} description={description ?? t("Où se passent vos rendez-vous. Utilisé sur votre page et dans les emails aux clients.")} />
       <div className="space-y-5 p-5">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("Type de lieu")}>
           {[
@@ -204,7 +204,7 @@ export function LocationEditor({ initial }: { initial: Loc }) {
           </Field>
         ) : null}
 
-        <fieldset>
+        <fieldset hidden={compact}>
           <legend className="mb-2 text-sm font-medium">{t("Langues parlées")}</legend>
           <div className="flex flex-wrap gap-2">
             {LANGUAGES.map((l) => {
@@ -222,7 +222,7 @@ export function LocationEditor({ initial }: { initial: Loc }) {
           <iframe title={t("Aperçu de la carte")} src={`https://www.google.com/maps?q=${encodeURIComponent(fullAddress)}&output=embed`} className="h-48 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         ) : null}
       </div>
-      <SaveBar dirty={dirty} pending={pending} status={status} onReset={() => { setV(saved); setStatus(null); }} onSave={() => run(() => saveLocation(v), t("Localisation enregistrée."), () => setSaved(v))} />
+      <SaveBar dirty={dirty} pending={pending} status={status} onReset={() => { setV(saved); setStatus(null); }} onSave={() => run(() => saveLocation(v), compact ? "Adresse enregistrée." : t("Localisation enregistrée."), () => setSaved(v))} />
     </Card>
   );
 }

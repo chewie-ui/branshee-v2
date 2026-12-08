@@ -119,7 +119,9 @@ const locationSchema = z.object({
 });
 
 export async function saveLocation(input: unknown): Promise<Result> {
-  const ctx = await requireContext("customization.manage", { app: "rdv" });
+  // L'adresse appartient à l'entreprise : modifiable depuis Réglages › Établissement (même sans l'app RDV) ou depuis la page de réservation.
+  const ctx = await requireContext();
+  if (!ctx.can("business.manage") && !(ctx.can("customization.manage") && ctx.canApp("rdv"))) return { ok: false, error: "Vous n'avez pas le droit de modifier l'adresse." };
   const parsed = locationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
   const v = parsed.data;

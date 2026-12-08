@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { businesses } from "@/db/schema";
 import { BusinessForm } from "@/components/settings/business-form";
 import { LogoCard } from "@/components/settings/logo-card";
+import { LocationEditor } from "@/components/booking-page/content-editors";
 import { ContactModeForm } from "@/components/settings/contact-mode-form";
 import { contactModeOf } from "@/lib/contact-mode";
 import { requireContext } from "@/server/context";
@@ -25,6 +26,14 @@ export default async function BusinessSettingsPage() {
         professions={await professionList({ allActivities: ctx.business.brand === "skydev" })}
         b={{ name: b!.name, businessType: b!.businessType ?? "", description: b!.description ?? "", email: b!.email ?? "", phone: b!.phone ?? "" }}
       />
+      <div id="adresse" className="scroll-mt-20">
+        <LocationEditor
+          compact
+          title="Adresse"
+          description="L'adresse de votre cabinet, salon ou magasin. Vos clients la voient sur votre page, avec le plan, et dans leurs e-mails de confirmation."
+          initial={{ mode: b!.locationMode, address: b!.address ?? "", postalCode: b!.postalCode ?? "", city: b!.city ?? "", country: b!.country ?? "", mapsUrl: b!.mapsUrl ?? "", mapEmbed: b!.mapEmbedUrl ? `<iframe src="${b!.mapEmbedUrl}"></iframe>` : "", languages: b!.languages }}
+        />
+      </div>
       <ContactModeForm mode={contactModeOf(b!.contactMode)} note={b!.contactNote ?? ""} hasPhone={!!b!.phone} />
       {(await currentBrand()).id === "skydev" ? <CountryForm country={b!.countryCode} options={countryOptions(ctx.user.locale ?? "fr")} /> : null}
     </div>
