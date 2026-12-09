@@ -6,7 +6,7 @@ import type { BookingTheme } from "@/db/schema";
  * validation et traduction en variables CSS. Partagé entre l'éditeur (client) et la page publique.
  */
 
-export const FONTS = ["Inter", "Poppins", "Lato", "Montserrat", "Playfair Display", "Nunito", "Roboto", "Open Sans", "DM Sans", "Merriweather"] as const;
+export const FONTS = ["Inter", "Poppins", "Lato", "Montserrat", "Playfair Display", "Nunito", "Roboto", "Open Sans", "DM Sans", "Merriweather", "Raleway", "Quicksand", "Manrope", "Outfit", "Rubik", "Work Sans", "Josefin Sans", "Lora", "Cormorant Garamond", "Libre Baskerville", "Fraunces", "Caveat"] as const;
 
 export type FullTheme = Required<Omit<BookingTheme, "pageBgImage" | "customFontUrl" | "customFontFamily" | "texts" | "daySelectedBg" | "daySelectedText" | "dayHoverBg" | "btnHoverBg">> &
   Pick<BookingTheme, "pageBgImage" | "customFontUrl" | "customFontFamily" | "daySelectedBg" | "daySelectedText" | "dayHoverBg" | "btnHoverBg"> & {

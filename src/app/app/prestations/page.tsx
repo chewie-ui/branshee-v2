@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewPageLink } from "@/components/app/view-page-link";
 import { ImagePlus, Plus, Scissors } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { and, asc, eq } from "drizzle-orm";
@@ -42,7 +43,7 @@ export default async function ServicesPage() {
       <PageHeader
         title={t("Prestations")}
         description={`${rows.filter((s) => s.isActive).length} prestation${rows.length > 1 ? "s" : ""} proposée${rows.length > 1 ? "s" : ""} en ligne`}
-        action={canManage ? <div className="flex flex-wrap gap-2"><ButtonLink href="/app/prestations/importer" variant="secondary" icon={<ImagePlus className="size-4" aria-hidden="true" />}>{t("Importer depuis des captures")}</ButtonLink><ButtonLink href="/app/prestations/nouvelle" data-tour="new-service" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouvelle prestation")}</ButtonLink></div> : null}
+        action={canManage ? <div className="flex flex-wrap gap-2"><ViewPageLink /><ButtonLink href="/app/prestations/importer" variant="secondary" icon={<ImagePlus className="size-4" aria-hidden="true" />}>{t("Importer depuis des captures")}</ButtonLink><ButtonLink href="/app/prestations/nouvelle" data-tour="new-service" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouvelle prestation")}</ButtonLink></div> : null}
       />
       {canManage ? <ServiceTabs /> : null}
 

@@ -1,4 +1,5 @@
 import { appPagePath } from "@/lib/brand";
+import { ViewPageLink } from "@/components/app/view-page-link";
 import type { Metadata } from "next";
 import { format } from "date-fns";
 import { and, asc, eq, gte, isNotNull, isNull } from "drizzle-orm";
@@ -85,7 +86,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title={t("Horaires")} description={t("Les créneaux proposés à vos clients suivent ces horaires, moins les congés et les rendez-vous déjà pris.")} />
+      <PageHeader title={t("Horaires")} description={t("Les créneaux proposés à vos clients suivent ces horaires, moins les congés et les rendez-vous déjà pris.")} action={<ViewPageLink />} />
 
       <div className="space-y-6">
         {team.length > 1 ? <ScheduleMode value={mode} canEdit={ctx.can("availability.manageShared")} /> : null}

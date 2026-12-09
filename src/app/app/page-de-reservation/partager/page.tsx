@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewPageLink } from "@/components/app/view-page-link";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookingPageSettings } from "@/db/schema";
@@ -30,7 +31,7 @@ export default async function SharePage() {
   const subdomain = skydev && (await hasProSubdomain(ctx.business.id));
   return (
     <>
-      <PageHeader title={t("Page de réservation")} description={t("Partagez votre lien, imprimez votre QR code ou ajoutez le calendrier à votre site.")} />
+      <PageHeader title={t("Page de réservation")} description={t("Partagez votre lien, imprimez votre QR code ou ajoutez le calendrier à votre site.")} action={<ViewPageLink />} />
       <PageTabs />
       <div className="mx-auto max-w-3xl space-y-6">
         {skydev && !subdomain ? (

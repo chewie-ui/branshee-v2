@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewPageLink } from "@/components/app/view-page-link";
 import { Star } from "lucide-react";
 import { and, avg, count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -33,7 +34,7 @@ export default async function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title={t("Page de réservation")} description={t("Les avis laissés par vos clients sur votre page.")} />
+      <PageHeader title={t("Page de réservation")} description={t("Les avis laissés par vos clients sur votre page.")} action={<ViewPageLink />} />
       <PageTabs />
       <div className="mx-auto max-w-3xl space-y-6">
         <Card className="flex flex-wrap items-center gap-6 p-5">

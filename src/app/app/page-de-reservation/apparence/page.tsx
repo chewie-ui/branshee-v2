@@ -1,4 +1,5 @@
 import { appPagePath } from "@/lib/brand";
+import { ViewPageLink } from "@/components/app/view-page-link";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -8,6 +9,7 @@ import { ThemeEditor } from "@/components/booking-page/theme-editor";
 import { PageHeader } from "@/components/ui/page-header";
 import { resolveTheme } from "@/lib/booking-theme";
 import { requireContext } from "@/server/context";
+import { publicPagePath } from "@/server/brand";
 import { businessHas } from "@/server/plan";
 import { UpgradeNotice } from "@/components/app/upgrade-notice";
 import { appMetadata } from "@/server/app-locale";
@@ -22,10 +24,10 @@ export default async function AppearancePage() {
   const [page] = await db.select({ theme: bookingPageSettings.theme }).from(bookingPageSettings).where(eq(bookingPageSettings.businessId, ctx.business.id));
   return (
     <>
-      <PageHeader title={t("Page de réservation")} description={t("Couleurs, police et style de votre page : l'aperçu se met à jour en direct.")} />
+      <PageHeader title={t("Page de réservation")} description="Quatre étapes simples : un style, votre couleur, votre police, les formes. L'aperçu change en direct." action={<ViewPageLink />} />
       <PageTabs />
       {locked ? <div className="mb-4"><UpgradeNotice feature={t("Personnalisation de la page")} required="pro">{t("Essayez librement : l'aperçu montre le résultat. L'enregistrement est disponible à partir du forfait Pro.")}</UpgradeNotice></div> : null}
-      <ThemeEditor initial={resolveTheme(page?.theme)} previewUrl={`${appPagePath(ctx.business.slug)}?apercu=1`} locked={locked} />
+      <ThemeEditor initial={resolveTheme(page?.theme)} previewUrl={`${appPagePath(ctx.business.slug)}?apercu=1`} locked={locked} pageUrl={await publicPagePath(ctx.business.slug)} />
     </>
   );
 }
