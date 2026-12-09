@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { keptPage } from "@/server/keep-page";
 import { CreateBusinessForm } from "@/components/auth/create-business-form";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/server/context";
@@ -24,12 +25,14 @@ export default async function WelcomePage() {
   const invited = rows.some((r) => r.status === "invited");
   // L'essai gratuit ne vaut que pour la 1re entreprise du compte (même supprimée depuis) : on le dit avant la création.
   const ownsOne = (await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.ownerId, user.id)).limit(1)).length > 0;
+  const kept = sky && !ownsOne ? await keptPage().catch(() => null) : null;
   const locale = user.locale ?? "fr";
   const t = makeT(locale);
   return (
     <AppLocaleProvider locale={locale}>
       <h1 className="text-center text-2xl font-semibold tracking-tight">{t("Bienvenue {name}", { name: user.name.split(" ")[0] ?? "" })}</h1>
       <p className="mt-1 text-center text-sm text-muted">{sky ? t("Créons l'espace de votre entreprise. Tout se modifie ensuite.") : "Créons votre établissement. Tout se modifie ensuite."}</p>
+      {kept ? <p className="mt-6 rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" role="note">On reprend la page que vous avez préparée pour <b>{kept.businessName}</b> : son nom, ses prestations et son style. Vérifiez simplement les trois étapes ci-dessous.</p> : null}
       {invited ? <div className="mt-6"><InvitationsAndJoin brandName={sky ? "Skydev" : "Branshee"} rows={rows.filter((r) => r.status !== "active")} /></div> : null}
       {sky && ownsOne ? (
         <p className="mt-6 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm" role="note">
@@ -37,7 +40,7 @@ export default async function WelcomePage() {
         </p>
       ) : null}
       <Card className="mt-6 p-6">
-        <CreateBusinessForm professions={professions} company={sky} countries={countryOptions(locale)} />
+        <CreateBusinessForm professions={professions} company={sky} countries={countryOptions(locale)} initial={kept ? { name: kept.businessName, businessType: professions.find((x) => x.toLowerCase() === (kept.sector ?? "").toLowerCase()) ?? "" } : undefined} />
       </Card>
       {!invited ? (
         <details className="mt-6">

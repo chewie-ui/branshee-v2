@@ -17,7 +17,8 @@ import { FeatureStatusPage } from "@/components/feature-status";
 import { getSessionUser } from "@/server/auth/session";
 import { featureStatus, hiddenNavHrefs } from "@/server/features";
 import { NAV_FOOTER, NAV_GROUPS, navGroupsFor } from "@/lib/navigation";
-import { currentBrand } from "@/server/brand";
+import { currentBrand, publicPagePath } from "@/server/brand";
+import { cookies } from "next/headers";
 import { visibleApps } from "@/server/apps";
 import { SkydevShell, type ShellApp } from "@/components/app/skydev-shell";
 import { listPendingRequests } from "@/server/appointments";
@@ -70,12 +71,21 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   // Verrouillage après inactivité choisi par l'établissement (dossiers patients).
   const [{ lockMinutes } = { lockMinutes: null }] = await db.select({ lockMinutes: businesses.autoLockMinutes }).from(businesses).where(eq(businesses.id, ctx.business.id));
+  // Démo ouverte depuis une page de présentation (/pour/…) : on sait y revenir et garder ce qui a été préparé.
+  const apercu = ctx.user.isDemo ? ((await cookies()).get("sky_apercu")?.value ?? "") : "";
+  const demoFrom = /^[a-z0-9-]{3,80}$/.test(apercu) ? apercu : null;
+  const demoPage = ctx.user.isDemo ? await publicPagePath(ctx.business.slug) : "/";
   const banners = (
     <>
       {ctx.user.isDemo ? (
-        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 sm:flex-row sm:items-center" role="status">
-          <p className="min-w-0 flex-1 text-sm text-accent-soft-foreground"><b>Mode démo : essayez tout librement.</b> Créez une facture, un rendez-vous, un client… Ce cabinet est fictif et rien n&apos;est conservé : vos essais sont effacés automatiquement et aucun email ni message WhatsApp n&apos;est envoyé. Pour commencer pour de vrai, créez votre compte (30 jours gratuits).</p>
-          <Link href="/inscription?demo=1" className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover">Créer mon compte gratuit</Link>
+        <div className="sticky top-2 z-30 mb-6 flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 shadow-sm lg:flex-row lg:items-center" role="status">
+          <p className="min-w-0 flex-1 text-sm text-accent-soft-foreground">
+            {demoFrom ? <><b>Vous êtes dans l&apos;aperçu de votre espace.</b> Changez ce que vous voulez, puis regardez le résultat avec « Voir ma page ». Rien n&apos;est publié. Pour la garder, créez votre compte : on reprend ce que vous avez préparé.</> : <><b>Mode démo : essayez tout librement.</b> Créez une facture, un rendez-vous, un client… Ce cabinet est fictif et rien n&apos;est conservé : vos essais sont effacés automatiquement et aucun email ni message WhatsApp n&apos;est envoyé. Pour commencer pour de vrai, créez votre compte (30 jours gratuits).</>}
+          </p>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <a href={demoPage} className="inline-flex h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-muted">Voir ma page</a>
+            <a href={demoFrom ? `/pour/${demoFrom}/essai` : "/inscription?demo=1"} className="inline-flex h-11 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover">{demoFrom ? "Garder ma page (gratuit)" : "Créer mon compte gratuit"}</a>
+          </div>
         </div>
       ) : null}
       {!ctx.impersonating ? <SupervisionPrompt /> : null}

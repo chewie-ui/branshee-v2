@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { keptPage } from "@/server/keep-page";
 import { FeatureStatusPage } from "@/components/feature-status";
 import { featureStatus } from "@/server/features";
 import { redirect } from "next/navigation";
@@ -32,6 +33,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   // Visiteur de la démo : il peut créer son vrai compte (la démo ne s'enregistre pas).
   if (session && !session.user.isDemo) redirect(client ? "/espace-client" : "/app");
   const brand = await currentBrand();
+  const kept = brand.id === "skydev" && !client ? await keptPage().catch(() => null) : null;
   const l = await siteLocale();
   const en = l === "en";
   const L = (h: string) => localize(h, l);
@@ -54,6 +56,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       ) : null}
       {sp.demo ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground" role="status">{en ? "This part (account, subscription, team) isn't available in the demo. Create your free account to start with your own data: 30-day trial, no card." : "Cette partie (compte, abonnement, équipe) n'est pas disponible dans la démo. Créez votre compte gratuit pour commencer avec vos propres données : 30 jours d'essai, sans carte."}</p> : null}
       {sp.ref ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground">{en ? `You were invited by a business already on ${brand.name}. Create your business space: free trial, no card.` : `Vous êtes invité par un professionnel déjà sur ${brand.name}. Créez votre espace entreprise : essai gratuit, sans carte.`}</p> : null}
+      {kept ? <p className="mt-5 rounded-xl border border-accent/30 bg-accent-soft p-3 text-sm" role="note">Votre page <b>{kept.businessName}</b> vous attend. Créez votre compte : on reprend son nom, ses prestations et son style, vous ne recommencez pas.</p> : null}
       {brand.id === "skydev" && !client ? (
         <div className="mt-4 rounded-xl border border-success/30 bg-success-soft p-4 text-sm">
           <p className="font-semibold text-text">{en ? "Your first month is free" : "Votre 1er mois est offert"}</p>

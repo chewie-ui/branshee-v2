@@ -48,7 +48,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     }
   }
   await writeAuthCookie(BUSINESS_COOKIE, businessId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
-  return NextResponse.redirect(`${origin()}${vue === "apparence" ? "/app/page-de-reservation/apparence" : p.kind === "boutique" ? "/app" : "/app/agenda"}`, 303);
+  const res = NextResponse.redirect(`${origin()}${vue === "apparence" ? "/app/page-de-reservation/apparence" : p.kind === "boutique" ? "/app" : "/app/agenda"}`, 303);
+  // On retient d'où il vient : le bandeau de la démo propose « Voir ma page » et « Garder ma page ».
+  res.cookies.set("sky_apercu", p.slug, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: DEMO_HOURS * 3600 });
+  return res;
 }
 
 /** Vers la page publique de la démo, en retenant d'où l'on vient (pour le bouton « Retour à la proposition »). */

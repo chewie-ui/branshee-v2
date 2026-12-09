@@ -19,7 +19,7 @@ const COMPANY_STEPS = ["Votre entreprise", "Votre activité", "Où êtes-vous si
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Création de l'établissement en trois étapes courtes : nom, métier (liste officielle ou demande d'ajout), ville. */
-export function CreateBusinessForm({ professions, company = false, countries = [] }: { professions: string[]; company?: boolean; countries?: { code: string; name: string }[] }) {
+export function CreateBusinessForm({ professions, company = false, countries = [], initial }: { professions: string[]; company?: boolean; countries?: { code: string; name: string }[]; initial?: { name: string; businessType: string } }) {
   const t = useT();
   const steps = (company ? COMPANY_STEPS : STEPS).map((x) => t(x));
   const locale = useAppLocale();
@@ -37,8 +37,8 @@ export function CreateBusinessForm({ professions, company = false, countries = [
   const [state, action, pending] = useActionState<CreateBusinessState, FormData>(createBusinessAction, undefined);
   const err = state?.fieldErrors ?? {};
   const [step, setStep] = useState(err.name ? 0 : err.businessType ? 1 : state ? 2 : 0);
-  const [name, setName] = useState(state?.values?.name ?? "");
-  const [type, setType] = useState(state?.values?.businessType ?? "");
+  const [name, setName] = useState(state?.values?.name ?? initial?.name ?? "");
+  const [type, setType] = useState(state?.values?.businessType ?? initial?.businessType ?? "");
   const [stepError, setStepError] = useState<string | null>(null);
   const known = professions.some((p) => norm(p) === norm(type));
   // Une erreur renvoyée par le serveur doit se voir : on revient à l'étape du champ concerné (sinon elle reste cachée et on croit que « rien ne se passe »).

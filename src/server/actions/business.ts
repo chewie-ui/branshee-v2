@@ -1,5 +1,6 @@
 "use server";
 
+import { carryOverPage, forgetKeptPage, keptPage } from "@/server/keep-page";
 import { spaceHref } from "@/server/space-url";
 import { SKYDEV_PLAN } from "@/lib/skydev-plans";
 import { after } from "next/server";
@@ -45,11 +46,18 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
   const firstBusiness = (await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.ownerId, user.id)).limit(1)).length === 0;
   const country = String(formData.get("country") ?? "BE").toUpperCase();
   let business: Awaited<ReturnType<typeof createBusiness>>["business"];
+  let member: Awaited<ReturnType<typeof createBusiness>>["member"];
   try {
-    ({ business } = await createBusiness(owner!, { name: parsed.data.name, businessType: job, city: parsed.data.city || null, countryCode: isCountryCode(country) ? country : "BE" }, { trial: firstBusiness, trialPlan: brand === "skydev" ? SKYDEV_PLAN : "pro", brand }));
+    ({ business, member } = await createBusiness(owner!, { name: parsed.data.name, businessType: job, city: parsed.data.city || null, countryCode: isCountryCode(country) ? country : "BE" }, { trial: firstBusiness, trialPlan: brand === "skydev" ? SKYDEV_PLAN : "pro", brand }));
   } catch (e) {
     console.error("[createBusiness] échec", e);
     return { error: "La création n'a pas abouti. Réessayez dans un instant, ou écrivez-nous via le bouton Assistance : on s'en occupe tout de suite.", values };
+  }
+  // Il avait préparé sa page avant de s'inscrire : on reprend ses prestations et son style (sans bloquer la création si ça échoue).
+  if (firstBusiness && brand === "skydev") {
+    const kept = await keptPage().catch(() => null);
+    if (kept) await carryOverPage({ businessId: business.id, memberId: member.id }, kept).catch((e) => console.error("[keep-page]", e));
+    await forgetKeptPage().catch(() => {});
   }
   if (firstBusiness) after(() => notifyWelcomePro(user.id, business.name));
   await writeAuthCookie(BUSINESS_COOKIE, business.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });

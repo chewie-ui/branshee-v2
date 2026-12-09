@@ -1,5 +1,6 @@
 import { getSessionUser } from "@/server/auth/session";
 import { prospectPageBySlug, recordProspectCta } from "@/server/prospect-pages";
+import { keepPageCookie } from "@/server/keep-page";
 
 /** « Essayer gratuitement » : on note le clic (pour savoir qui relancer), puis l'inscription normale (30 jours, sans carte). */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -11,5 +12,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const s = await getSessionUser().catch(() => null);
     if (!s?.user.isSuperadmin) await recordProspectCta(p.id).catch(() => {});
   }
-  return new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store" } });
+  // On retient sa page : à la création de son espace, on reprendra son nom, ses prestations et son style.
+  const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+  if (p) h.append("Set-Cookie", await keepPageCookie(p.slug));
+  return new Response(null, { status: 303, headers: h });
 }

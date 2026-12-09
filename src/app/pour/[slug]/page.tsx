@@ -76,7 +76,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
             {invoicing ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : vous choisissez le client, vous ajoutez vos lignes, le devis ou la facture part par e-mail. Aussi au format Peppol pour vos clients entreprises.</p> : null}
             {shop && !booking ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : une page web avec vos produits. Vos clients commandent depuis leur téléphone, à emporter ou en livraison, et vous recevez la commande en direct.</p> : null}
             {booking ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : une page web où vos {who} choisissent un créneau libre dans votre agenda. Vous voyez tout sur votre téléphone, et vous pouvez continuer à prendre des rendez-vous par téléphone.</p> : null}
-            <a href={invoicing ? cta : pageUrl} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px sm:w-auto">{invoicing ? "Essayer 1 mois gratuit" : <><Eye className="size-5" aria-hidden="true" />Voir ma page en vrai</>}</a>
+            <a href={invoicing ? cta : pageUrl} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px sm:w-auto">{invoicing ? "Essayer 1 mois gratuit" : <><Eye className="size-5" aria-hidden="true" />Essayer ma page</>}</a>
           </div>
           {/* Aperçu de LEUR page, dans un téléphone */}
           <figure className="mx-auto w-[290px] shrink-0">
@@ -114,7 +114,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
               </div>
             </div>
             </a>
-            <figcaption className="mt-3 text-center text-xs text-muted">Prestations et prix d&apos;exemple : vous mettez les vôtres.</figcaption>
+            <figcaption className="mt-3 text-center text-xs text-muted">{invoicing ? "Lignes et prix d'exemple : vous mettez les vôtres." : "Ceci est une image de votre page. Touchez-la pour l'ouvrir et l'essayer. Prestations et prix d'exemple : vous mettez les vôtres."}</figcaption>
           </figure>
         </section>
 
