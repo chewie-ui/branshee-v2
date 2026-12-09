@@ -1,5 +1,6 @@
 "use server";
 
+import { SHOWN_APPS } from "@/lib/apps";
 import { randomBytes } from "node:crypto";
 import { TZDate } from "@date-fns/tz";
 import { revalidatePath } from "next/cache";
@@ -153,6 +154,19 @@ export async function setFeatureStatus(key: string, status: "active" | "maintena
   invalidateFlags();
   revalidatePath("/admin/fonctionnalites");
   return { ok: true };
+}
+
+/** App store : marque une app « à venir » (visible avec l'étiquette, mais pas encore ajoutable) ou la rouvre. */
+export async function setAppSoon(appId: string, soon: boolean, note: string): Promise<Result> {
+  await requireSuperadmin();
+  const app = SHOWN_APPS.find((a) => a.id === appId);
+  if (!app || app.id === "reglages") return fail("App inconnue.");
+  const msg = String(note ?? "").trim().slice(0, 200) || null;
+  await db.insert(featureFlags).values({ key: `soon:${app.id}`, label: `À venir : ${app.name}`, status: soon ? "disabled" : "active", message: msg }).onConflictDoUpdate({ target: featureFlags.key, set: { status: soon ? "disabled" : "active", message: msg } });
+  invalidateFlags();
+  revalidatePath("/admin/fonctionnalites");
+  revalidatePath("/app", "layout");
+  return { ok: true, message: soon ? "Marquée « à venir »." : "De nouveau disponible." };
 }
 
 /** Masque (ou réaffiche) un lien du menu de l'espace pro pour tout le monde. */

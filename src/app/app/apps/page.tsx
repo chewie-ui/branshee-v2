@@ -32,10 +32,10 @@ export default async function Page() {
     .map((a) => {
       const s0 = storeAppById(a.id);
       const s = s0 ? storeL(s0, locale) : null;
-      return { id: a.id, name: a.name, tagline: a.tagline, icon: a.icon, href: a.href, billing: a.billing, category: a.category, installed: a.pinned && a.available, features: appText(appById(a.id), locale).features, tags: s?.tags ?? [], slug: s0?.slug ?? null, metiers: METIERS.filter((m) => m.apps.some((x) => x.id === a.id)).map((m) => m.slug), available: a.available, reach: APP_REACH[a.id] };
+      return { id: a.id, name: a.name, tagline: a.tagline, icon: a.icon, href: a.href, billing: a.billing, category: a.category, installed: a.pinned && a.available, features: appText(appById(a.id), locale).features, tags: s?.tags ?? [], slug: s0?.slug ?? null, metiers: METIERS.filter((m) => m.apps.some((x) => x.id === a.id)).map((m) => m.slug), available: a.available, reach: APP_REACH[a.id], soon: a.soon && !(a.pinned && a.available) && !ctx.user.isSuperadmin, soonNote: a.soonNote };
     })
     // Apps indisponibles dans le pays : en fin de liste.
-    .sort((x, y) => Number(y.available) - Number(x.available));
+    .sort((x, y) => Number(y.available) - Number(x.available) || Number(x.soon) - Number(y.soon));
   return (
     <AppStore
       items={items}

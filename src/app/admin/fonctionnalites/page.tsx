@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { FeatureRow, NavToggle } from "@/components/admin/platform";
+import { FeatureRow, NavToggle, SoonRow } from "@/components/admin/platform";
+import { SHOWN_APPS } from "@/lib/apps";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { APP_FEATURES, HIDDEN_FEATURES, PAGE_FEATURES, navKey } from "@/lib/features";
@@ -29,6 +30,12 @@ export default async function AdminFeatures() {
           <ul className="divide-y divide-border">
             {APP_FEATURES.map((f) => <FeatureRow key={f.key} k={f.key} label={f.label} status={flags.get(f.key)?.status ?? "active"} message="" simple />)}
             {HIDDEN_FEATURES.map((f) => <FeatureRow key={f.key} k={f.key} label={f.label} status={flags.get(f.key)?.status ?? "disabled"} message="" simple />)}
+          </ul>
+        </Card>
+        <Card>
+          <CardHeader title="Apps à venir (App store)" description="Une app cochée reste affichée dans l'App store avec l'étiquette « Bientôt disponible », mais personne ne peut l'ajouter. Les entreprises qui l'utilisent déjà la gardent." />
+          <ul className="divide-y divide-border">
+            {SHOWN_APPS.filter((a) => a.id !== "reglages" && a.billing !== "quote").map((a) => <SoonRow key={a.id} id={a.id} name={a.name} soon={flags.get(`soon:${a.id}`)?.status === "disabled"} note={flags.get(`soon:${a.id}`)?.message ?? ""} />)}
           </ul>
         </Card>
         <Card>

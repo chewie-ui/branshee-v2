@@ -6,14 +6,14 @@ import { can, type Permissions } from "@/lib/permissions";
 import { APPS, APP_GROUPS, SHOWN_APPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
-import { hiddenNavHrefs } from "@/server/features";
+import { hiddenNavHrefs, soonApps } from "@/server/features";
 import { appAvailableIn, appText } from "@/lib/apps-i18n";
 import { tr } from "@/lib/i18n/app";
 
 /** App indispensable à une autre : son raccourci reste dans les menus même si elle est rangée hors de l'accueil. */
 const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stock" };
 
-export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
+export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
 
 /**
  * Apps visibles pour ce membre : chaque app ne garde que les menus permis (permissions, menus masqués
@@ -25,6 +25,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   const locale = ctx.user.locale ?? "fr";
   const t = (s: string) => tr(s, locale);
   const country = ctx.business.countryCode ?? "BE";
+  const soon = await soonApps();
   const [hidden, [biz], [me]] = await Promise.all([hiddenNavHrefs(), db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)), db.select({ p: members.prefs }).from(members).where(eq(members.id, ctx.member.id))]);
   // Apps favorites de ce membre : en tête, dans l'ordre où il les a épinglées.
   // Une app regroupée (Factures, Dépenses) épinglée ou rangée compte pour l'app qui la contient (Comptabilité).
@@ -43,6 +44,8 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
     icon: a.icon,
     match: a.match,
     status: a.status,
+    soon: soon.has(a.id),
+    soonNote: soon.get(a.id) ?? null,
     billing: a.billing,
     tagline: appText(a, locale).tagline,
     available: appAvailableIn(a.id, country),

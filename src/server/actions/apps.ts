@@ -1,5 +1,6 @@
 "use server";
 
+import { soonApps } from "@/server/features";
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
@@ -27,6 +28,8 @@ export async function saveAppSetup(input: { teamSize: string; needs: string[] })
   const hiddenApps = v.data.needs.length
     ? hiddenAppsFor(v.data.teamSize, v.data.needs).filter((id) => !rec.has(id))
     : APPS.map((a) => a.id).filter((id) => !rec.has(id) && !ALWAYS_SHOWN.includes(id) && !(id === "employes" && v.data.teamSize !== "solo"));
+  // Les apps « à venir » ne s'installent pas encore, même si le besoin coché y mène.
+  if (!ctx.user.isSuperadmin) for (const id of (await soonApps()).keys()) if (!hiddenApps.includes(id as AppId)) hiddenApps.push(id as AppId);
   const patch = { appsSetupAt: new Date().toISOString(), teamSize: v.data.teamSize, needs: v.data.needs, hiddenApps };
   await db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify(patch)}::jsonb` }).where(eq(businesses.id, ctx.business.id));
   revalidatePath("/app", "layout");
@@ -38,6 +41,7 @@ export async function setAppPinned(appId: string, pinned: boolean): Promise<Resu
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les apps de l'accueil." };
   if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
+  if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette app arrive bientôt : elle n'est pas encore disponible." };
   const [b] = await db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id));
   const hidden = new Set(b?.o.hiddenApps ?? []);
   // Apps indispensables à une autre (Boutique vend les produits du Stock) : ajoutées avec elle, et pas retirables tant qu'elle est là.

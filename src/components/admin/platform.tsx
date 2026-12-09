@@ -8,6 +8,7 @@ import {
   adminDeleteBusiness,
   adminResetTestAccount,
   adminSetDirectoryHidden,
+  setAppSoon,
   adminDeleteUser,
   adminUpdateBusiness,
   createAccessLink,
@@ -241,6 +242,29 @@ export function NavToggle({ href, label, hidden }: { href: string; label: string
         {h ? "Masqué" : "Visible"}
       </span>
     </label>
+  );
+}
+
+/** App store : une app « à venir » reste visible avec l'étiquette, mais ne peut pas être ajoutée. */
+export function SoonRow({ id, name, soon, note }: { id: string; name: string; soon: boolean; note: string }) {
+  const [on, setOn] = useState(soon);
+  const [text, setText] = useState(note);
+  const { status, pending, run } = useAction();
+  return (
+    <li className="flex flex-col gap-2 px-5 py-3 text-sm sm:flex-row sm:items-center">
+      <label className="flex min-w-0 flex-1 items-center gap-3">
+        <input type="checkbox" checked={on} disabled={pending} onChange={(e) => { setOn(e.target.checked); run(() => setAppSoon(id, e.target.checked, text)); }} className="size-4 accent-[var(--accent)]" />
+        <span className="font-medium">{name}</span>
+        <span className={on ? "rounded bg-accent-soft px-1.5 text-xs font-semibold text-accent-soft-foreground" : "text-xs text-muted"}>{on ? "À venir" : "Disponible"}</span>
+      </label>
+      {on ? (
+        <span className="flex items-center gap-2 sm:w-96">
+          <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Note facultative, ex. « Prévue pour février »" aria-label={`Note pour ${name}`} />
+          <Button size="sm" variant="secondary" loading={pending} onClick={() => run(() => setAppSoon(id, true, text))}>OK</Button>
+        </span>
+      ) : null}
+      {status && !status.ok ? <Status s={status} /> : null}
+    </li>
   );
 }
 

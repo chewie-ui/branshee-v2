@@ -37,6 +37,13 @@ export async function hiddenFeatureOn(key: string) {
   return (await getFlags()).get(key)?.status === "active";
 }
 
+/** Apps marquées « à venir » par le super-admin (App store : visibles, mais pas encore ajoutables), avec leur note éventuelle. */
+export async function soonApps() {
+  const out = new Map<string, string | null>();
+  for (const [k, f] of await getFlags()) if (k.startsWith("soon:") && f.status === "disabled") out.set(k.slice(5), f.message);
+  return out;
+}
+
 export async function hiddenNavHrefs() {
   const out = new Set<string>();
   for (const [k, f] of await getFlags()) if (k.startsWith("nav:") && f.hiddenInNav) out.add(k.slice(4));

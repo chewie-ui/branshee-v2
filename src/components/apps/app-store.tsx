@@ -13,7 +13,7 @@ import { setAppPinned } from "@/server/actions/apps";
 import { useAppLocale, useT } from "@/components/app-locale";
 import { CATEGORY_LABEL_EN } from "@/lib/apps-i18n";
 
-type Item = { id: string; name: string; tagline: string; icon: AppIconName; href: string; billing: SkyApp["billing"]; category: AppCategory; installed: boolean; features: string[]; tags: string[]; slug: string | null; metiers: string[]; available: boolean; reach: "world" | "eu" | "be" };
+type Item = { id: string; name: string; tagline: string; icon: AppIconName; href: string; billing: SkyApp["billing"]; category: AppCategory; installed: boolean; features: string[]; tags: string[]; slug: string | null; metiers: string[]; available: boolean; reach: "world" | "eu" | "be"; soon: boolean; soonNote: string | null };
 
 const ORDER: AppCategory[] = ["clients", "finance", "operations", "equipe", "marketing", "services"];
 
@@ -50,7 +50,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
   const card = (a: Item) => {
     const addon = a.billing === "addon";
     return (
-      <li key={a.id} className={cn("flex flex-col rounded-2xl border border-border bg-surface p-4", !a.available && "bg-surface-muted")}>
+      <li key={a.id} className={cn("flex flex-col rounded-2xl border border-border bg-surface p-4", (!a.available || a.soon) && "bg-surface-muted")}>
         <div className="flex items-start gap-3">
           <Link href={a.href} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-label={t("Ouvrir {app}", { app: a.name })}><AppIcon icon={a.icon} /></Link>
           <div className="min-w-0 flex-1">
@@ -76,7 +76,12 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
             </ul>
           </details>
         ) : null}
-        {!a.available ? (
+        {a.available && a.soon ? (
+          <div className="mt-auto pt-4 text-sm">
+            <p className="inline-flex items-center gap-1.5 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-soft-foreground"><Hammer className="size-3.5" aria-hidden="true" />Bientôt disponible</p>
+            <p className="mt-2 text-muted">{a.soonNote || "Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie."}</p>
+          </div>
+        ) : !a.available ? (
           <div className="mt-auto pt-4 text-sm">
             <p className="inline-flex rounded-md bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{t("Pas disponible dans votre pays")}</p>
             <p className="mt-2 text-muted">{a.reach === "be" ? t("Cette app suit des règles propres à la Belgique (TVA, mentions légales, organismes belges). Une version pour votre pays peut être créée sur mesure.") : t("Cette app fonctionne avec des paiements en euros (zone euro). Une version pour votre pays peut être créée sur mesure.")}</p>
@@ -97,7 +102,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
           {a.installed ? <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check className="size-3.5" aria-hidden="true" />{t("Installée")}</span> : null}
         </div>
         )}
-        {a.available && a.billing === "included" ? (
+        {a.available && !a.soon && a.billing === "included" ? (
           <Link href={`/app/sur-mesure?app=${a.id}`} className="group/p -mx-4 -mb-4 mt-4 flex items-center gap-2 rounded-b-2xl border-t border-border px-4 py-3 text-sm font-medium text-accent transition-colors duration-150 hover:bg-accent-soft">
             <Wand2 className="size-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">{t("Personnaliser {app} à votre façon", { app: a.name })}</span>
