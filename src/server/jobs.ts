@@ -9,6 +9,7 @@ import { indexNow } from "@/server/indexnow";
 import { effectivePlan, isLocked } from "@/server/plan";
 import { trialValues } from "@/server/business";
 import { syncSkydevUsers } from "@/server/billing";
+import { mailLoginUrl } from "@/server/auth/mail-login";
 
 /**
  * Tâches planifiées (appelées par la crontab du VPS via /api/cron/*).
@@ -83,8 +84,8 @@ export async function sendOnboardingNudges(now = new Date()) {
       const sky = (await db.select({ brand: businesses.brand }).from(businesses).where(eq(businesses.id, biz.id)))[0]?.brand === "skydev";
       if (target === 3 && !sky) { await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: 3 } }).where(eq(users.id, u.id)); continue; }
       const mail = target === 3
-        ? emails.helpOffer({ name: firstName(u.name), steps: status.missing, url: `${appUrl()}/app`, importUrl: `${appUrl()}/app/prestations/importer` })
-        : emails.onboardingNudge({ name: firstName(u.name), steps: status.missing, stage: target as 1 | 2, url: `${appUrl()}/app` });
+        ? emails.helpOffer({ name: firstName(u.name), steps: status.missing, url: mailLoginUrl(appUrl(), u.id), importUrl: `${appUrl()}/app/prestations/importer` })
+        : emails.onboardingNudge({ name: firstName(u.name), steps: status.missing, stage: target as 1 | 2, url: mailLoginUrl(appUrl(), u.id) });
       if (await sendEmail({ to: u.email, ...mail, template: target === 3 ? "help_offer" : "onboarding_nudge", businessId: biz.id, ...(target === 3 ? { replyTo: process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be" } : {}) })) {
         await db.update(users).set({ nudges: { ...u.nudges, onboardingStage: target } }).where(eq(users.id, u.id));
         sent++;

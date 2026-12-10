@@ -2,7 +2,7 @@ import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp,
 import { id, legacyId, timestamps } from "./_shared";
 
 export const localeEnum = pgEnum("locale", ["fr", "en", "nl", "de", "es", "it"]);
-export const loginMethodEnum = pgEnum("login_method", ["password", "two_factor", "google", "apple"]);
+export const loginMethodEnum = pgEnum("login_method", ["password", "two_factor", "google", "apple", "email_link"]);
 
 /**
  * Compte utilisateur unique.

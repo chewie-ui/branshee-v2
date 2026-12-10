@@ -2,6 +2,7 @@ import { appPagePath } from "@/lib/brand";
 import "server-only";
 import { emitWebhook } from "@/server/connect";
 import { isDemoBusiness } from "@/server/demo-flag";
+import { mailLoginUrl } from "@/server/auth/mail-login";
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appointmentPayments, appointments, bookingSettings, businesses, members, notificationSettings, users, waitlistEntries } from "@/db/schema";
@@ -330,6 +331,6 @@ export function notifyWelcomePro(userId: string, businessName: string) {
   return safely("bienvenue", async () => {
     const [u] = await db.select({ email: users.email, name: users.fullName }).from(users).where(eq(users.id, userId));
     if (!u) return;
-    await sendEmail({ to: u.email, ...emails.welcomePro({ name: u.name.trim().split(/\s+/)[0] ?? u.name, businessName, url: `${appUrl()}/app` }), template: "welcome_pro" });
+    await sendEmail({ to: u.email, ...emails.welcomePro({ name: u.name.trim().split(/\s+/)[0] ?? u.name, businessName, url: mailLoginUrl(appUrl(), userId) }), template: "welcome_pro" });
   });
 }

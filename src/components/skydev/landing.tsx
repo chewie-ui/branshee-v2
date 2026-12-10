@@ -202,7 +202,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
             <div className="price hl"><span className="lbl">Toutes les apps <em className="promo">1er mois offert</em></span>
               <b><s aria-hidden="true">29 €</s> 0 €<span className="sr-only"> le premier mois, puis 29 € par mois</span></b>
               <small>le 1er mois, puis 29 € par mois TVAC · pour vous, le 1er utilisateur</small>
-              <ul className="pl"><li>Les {CATALOG.length - 2} apps incluses (hors options)</li><li>Les nouvelles apps incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
+              <ul className="pl"><li>{CATALOG.length} apps, dont {CATALOG.length - 2} incluses dans le prix</li><li>Les nouvelles apps incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
               <Link className="btn btn-primary" href={signedIn ? "/app/reglages/abonnement" : "/inscription"}>{signedIn ? "Mon abonnement" : "Essayer gratuitement"}</Link></div>
             <div className="price"><span className="lbl">Votre équipe</span><b>+25 €</b><small>pour la 2e personne, TVAC · puis le prix baisse à chaque ajout</small>
               <ul className="pl"><li>3e personne : 22 €, 4e : 20 €</li><li>Puis 18 €, 16 €, et 15 € pour toutes les suivantes</li><li>Exemple : équipe de 3, 76 € par mois</li></ul>

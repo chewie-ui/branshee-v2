@@ -27,6 +27,12 @@ export function proxy(request: NextRequest) {
   }
   const path = request.nextUrl.pathname;
   const isRead = request.method === "GET" || request.method === "HEAD";
+  // Le français est la langue par défaut, sans préfixe : skydev.be/fr/… renvoie vers la même page sans /fr.
+  if (isRead && /^\/fr(\/|$)/.test(path)) {
+    const url = request.nextUrl.clone();
+    url.pathname = path.replace(/^\/fr/, "") || "/";
+    return NextResponse.redirect(url, 308);
+  }
   const signedIn = request.cookies.has("bs_session") || request.cookies.has("sky_session");
   // Skydev : l'espace pro vit sur pro.skydev.be, l'espace client sur client.skydev.be, avec des adresses courtes.
   // skydev.be/app/agenda → pro.skydev.be/agenda ; skydev.be/espace-client/fidelite → client.skydev.be/fidelite (liens, favoris, emails).
