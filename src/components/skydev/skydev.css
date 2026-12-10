@@ -13,7 +13,7 @@
 .sky * { box-sizing: border-box; }
 .sky { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 .sky { margin: 0; background: var(--background); color: var(--text); font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; line-height: 1.5; }
-.sky a { color: inherit; text-decoration: none; }
+.sky a:where(:not(.tw a)) { color: inherit; text-decoration: none; }
 .sky svg { display: block; }
 .sky :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 .sky .wrap { max-width: 1152px; margin: 0 auto; padding-inline: 16px; }

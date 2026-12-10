@@ -38,7 +38,7 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <>
+    <div className="tw">
       <Section>
         <SectionTitle title="Des prix simples. Pas de surprises." sub="30 jours d'essai gratuit du forfait Pro, sans carte bancaire. Sans engagement, sans commission, sans frais cachés." />
         <PricingTable />
@@ -81,6 +81,6 @@ export default function PricingPage() {
         <SectionTitle title="Questions sur les tarifs" />
         <div className="mx-auto max-w-3xl"><Faq items={FAQ} /></div>
       </Section>
-    </>
+    </div>
   );
 }

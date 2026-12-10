@@ -27,11 +27,11 @@ export default async function SeoLanding({ params }: { params: Params }) {
   const { metier, ville } = t;
   const [pros, blog] = await Promise.all([businessesInCity(ville.nom, metier.motsCles), listArticles({ per: 4 })]);
   return (
-    <>
+    <div className="tw">
       <section className="border-b border-border bg-surface">
         <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6 sm:py-20">
           <p className="inline-flex items-center gap-1.5 text-sm font-medium text-accent"><MapPin className="size-4" aria-hidden="true" />{ville.nom} · {ville.region}</p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">La prise de rendez-vous en ligne pour {metier.pluriel} à {ville.nom}</h1>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-balance break-words hyphens-auto sm:text-5xl">La prise de rendez-vous en ligne pour {metier.pluriel} à {ville.nom}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted">{metier.accroche}</p>
           <Link href="/inscription" className="mt-8 inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-base font-medium text-accent-foreground hover:bg-accent-hover">Essayer 30 jours gratuitement<ArrowRight className="size-4" aria-hidden="true" /></Link>
           <p className="mt-3 text-sm text-muted">Sans carte bancaire · 0 % de commission · Sans engagement</p>
@@ -98,6 +98,6 @@ export default async function SeoLanding({ params }: { params: Params }) {
           </div>
         ) : null}
       </Section>
-    </>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Bot, Check, Code2, Globe, Mail, MapPin, Phone, RefreshCw, Search, ShoppingBag, Smartphone, UsersRound } from "lucide-react";
 import { SITE_FROM_EUR } from "@/lib/custom-services";
 import { customServicesL } from "@/lib/custom-services-i18n";
-import { SHOWN_APPS } from "@/lib/apps";
+import { storeCount } from "@/lib/app-store";
 import { storeHrefL } from "@/lib/app-store-i18n";
 import { ContactFormEn } from "@/components/skydev/contact-form-en";
 
@@ -31,8 +31,7 @@ const STEPS = [
 /** Accueil du site anglais : le sur mesure d'abord (clients partout dans le monde), puis la plateforme. */
 export function SkydevLandingEn({ signedIn = false }: { signedIn?: boolean }) {
   const services = customServicesL("en");
-  // Même compte que la page française (sans « Réglages »), pour que les deux langues annoncent le même nombre.
-  const apps = SHOWN_APPS.filter((a) => a.id !== "reglages").length;
+  const apps = storeCount();
   return (
     <>
       <section className="hero">

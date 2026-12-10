@@ -13,8 +13,9 @@ export const metadata: Metadata = {
 export default async function SeoHub() {
   const brand = (await currentBrand()).name;
   return (
+    <div className="tw">
     <Section>
-      <SectionTitle title="La prise de rendez-vous en ligne, par métier et par ville" sub={`Choisissez votre métier et votre ville : ce que ${brand} change concrètement pour vous, et les professionnels déjà présents près de chez vous.`} />
+      <SectionTitle as="h1" title="La prise de rendez-vous en ligne, par métier et par ville" sub={`Choisissez votre métier et votre ville : ce que ${brand} change concrètement pour vous, et les professionnels déjà présents près de chez vous.`} />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {METIERS.map((m) => (
           <div key={m.slug} className="rounded-2xl border border-border bg-surface p-6">
@@ -31,5 +32,6 @@ export default async function SeoHub() {
         ))}
       </div>
     </Section>
+    </div>
   );
 }

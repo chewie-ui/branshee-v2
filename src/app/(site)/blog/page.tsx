@@ -24,7 +24,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
     return q.toString() ? `/blog?${q}` : "/blog";
   };
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="tw mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Le blog</h1>
       <p className="mt-2 max-w-2xl text-muted">Des conseils concrets pour remplir votre agenda, réduire les absences et vous faire connaître.</p>
       {cats.length ? (

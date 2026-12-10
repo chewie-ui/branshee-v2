@@ -47,7 +47,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
     mainEntityOfPage: `${siteUrl()}/blog/${a.slug}`,
   };
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
+    <article className="tw mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
       <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />Le blog</Link>
       {a.category ? <p className="mt-6 text-sm font-semibold text-accent">{a.category}</p> : null}
       <h1 className="mt-2 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">{a.title}</h1>
