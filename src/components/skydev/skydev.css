@@ -37,11 +37,13 @@
 .sky .brand { display: inline-flex; align-items: center; gap: 10px; font-family: "Sora", var(--font-sans); font-weight: 700; font-size: 20px; letter-spacing: -.04em; }
 .sky .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .sky .navlinks { display: none; gap: 4px; font-size: 14px; font-weight: 500; color: var(--text-muted); }
-.sky .navlinks a { padding: 8px 12px; border-radius: 8px; }
+.sky .navlinks a { padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+.sky .nav .btn { white-space: nowrap; }
 .sky .navlinks a:hover { color: var(--text); background: var(--surface-muted); }
-@media (min-width: 900px) {
+/* Menu complet seulement quand il tient sur une ligne (7 liens + 3 boutons) ; en dessous : menu déroulant. */
+@media (min-width: 1160px) {
 .sky .navlinks { display: flex; } .sky .mnav { display: none; } }
-@media (max-width: 899px) { .sky .nav-signin { display: none; } }/* Accroche */
+@media (max-width: 1159px) { .sky .nav-signin { display: none; } }/* Accroche */
 .sky .hero { position: relative; padding: 72px 0 0; overflow-x: clip; }
 .sky .hero::before { content: ""; position: absolute; inset: -80px 0 auto; height: 720px; z-index: -1; background-image: radial-gradient(var(--border-strong) 1px, transparent 1px); background-size: 22px 22px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%); }
 .sky .hero-txt { text-align: center; max-width: 860px; margin: 0 auto; }
@@ -182,7 +184,7 @@
 .sky .site small { color: var(--text-muted); font-size: 13px; }
 .sky .site .ico { margin-left: auto; color: var(--text-muted); width: 16px; height: 16px; }/* Tarifs */
 .sky .prices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 768px) {
+@media (min-width: 900px) {
 .sky .prices { grid-template-columns: repeat(3, 1fr); } }
 .sky .price { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; }
 .sky .price .lbl { font-size: 14px; font-weight: 600; color: var(--text-muted); }
