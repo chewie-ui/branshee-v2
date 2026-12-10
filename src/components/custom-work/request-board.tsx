@@ -35,14 +35,15 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{t("Sur mesure")}</h1>
-        <p className="mt-1 max-w-2xl text-muted">{t("Une modif dans n'importe quelle app (« dans RDV, je voudrais… »), ou une app entièrement nouvelle pour votre métier : décrivez-la. Vous recevez un prix fixe ; une fois accepté, on le construit rien que pour vous, dans vos apps.")}</p>
+        <p className="mt-1 max-w-4xl text-muted">{t("Une modif dans n'importe quelle app (« dans RDV, je voudrais… »), ou une app entièrement nouvelle pour votre métier : décrivez-la. Vous recevez un prix fixe ; une fois accepté, on le construit rien que pour vous, dans vos apps.")}</p>
       </div>
-      {msg ? <p className={cn("max-w-3xl rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+      {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {canRequest ? (
-        <Card className="max-w-3xl">
+        <Card>
           <CardHeader title={t("Nouvelle demande")} />
           <form className="grid gap-4 p-5" onSubmit={(e) => { e.preventDefault(); run(() => submitCustomRequest(f), () => setF((x) => ({ ...x, appId: "", title: "", description: "" }))); }}>
-            <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,280px)_1fr]">
               <Field label={t("Pour quelle app ?")} htmlFor="cr-app">
                 <Select id="cr-app" value={f.appId} onChange={(e) => setF({ ...f, appId: e.target.value })}>
                   <option value="">{t("Une nouvelle app, de zéro")}</option>
@@ -60,18 +61,19 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
             <div><Button type="submit" loading={pending} icon={<Send className="size-4" aria-hidden="true" />}>{t("Envoyer la demande")}</Button></div>
           </form>
         </Card>
-      ) : <p className="max-w-3xl rounded-lg bg-surface-muted px-3 py-2 text-sm text-muted">{t("Les demandes sur mesure sont faites par le responsable de l'entreprise.")}</p>}
+      ) : <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-muted">{t("Les demandes sur mesure sont faites par le responsable de l'entreprise.")}</p>}
 
+      <div className="space-y-6">
       {features.length ? (
-        <Card className="max-w-3xl">
+        <Card>
           <CardHeader title={t("Vos fonctionnalités sur mesure")} />
           <ul className="divide-y divide-border text-sm">{features.map((x) => <li key={x.label} className="flex justify-between gap-3 px-5 py-3"><span className="inline-flex items-center gap-2"><Wand2 className="size-4 text-accent" aria-hidden="true" />{t(x.label)}</span>{x.monthly ? <span className="tabular-nums text-muted">{fmtEuros(x.monthly)} / mois</span> : null}</li>)}</ul>
         </Card>
       ) : null}
 
-      <section aria-labelledby="cr-list" className="max-w-3xl space-y-3">
+      <section aria-labelledby="cr-list" className="space-y-3">
         <h2 id="cr-list" className="text-lg font-semibold">{t("Vos demandes")}</h2>
-        {!requests.length ? <p className="text-sm text-muted">{t("Aucune demande pour l'instant.")}</p> : null}
+        {!requests.length ? <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">{t("Aucune demande pour l'instant. Envoyez la première : on vous répond avec un prix fixe.")}</p> : null}
         {requests.map((r) => {
           const st = REQUEST_STATUS[r.status as RequestStatus] ?? REQUEST_STATUS.new;
           const price = [r.setupCents ? `${fmtEuros(r.setupCents)} une fois` : null, r.monthlyCents ? `${fmtEuros(r.monthlyCents)} par mois en plus` : null].filter(Boolean).join(" + ");
@@ -96,6 +98,8 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
           );
         })}
       </section>
+      </div>
+      </div>
     </div>
   );
 }

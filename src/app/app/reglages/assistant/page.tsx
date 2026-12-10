@@ -17,7 +17,7 @@ export default async function AssistantSettingsPage() {
   if (brand.id !== "skydev" || !(await assistantAllowed(ctx)) || !(ctx.member.isOwner || ctx.can("settings.manage"))) notFound();
   const on = await assistantEnabled(ctx.business.id);
   return (
-    <Card className="max-w-2xl space-y-4 p-6">
+    <Card className="space-y-4 p-6">
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true"><Sparkles className="size-5" /></span>
         <div>

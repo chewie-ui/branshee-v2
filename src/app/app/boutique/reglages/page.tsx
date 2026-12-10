@@ -25,7 +25,7 @@ export default async function ShopSettingsPage() {
     <>
       <PageHeader title={t("Réglages de la boutique")} description={t("Retrait, livraison, moyens de paiement.")} />
       {missing ? (
-        <p className="mb-4 max-w-3xl rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
+        <p className="mb-4 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
           {t("Obligatoire pour vendre en ligne : vos informations légales (nom de l'entreprise, adresse, numéro d'entreprise, email) apparaissent sur la boutique et dans ses conditions de vente.")}{" "}
           <Link href="/app/factures/reglages" className="font-medium underline underline-offset-2">{t("Les compléter")}</Link>
         </p>

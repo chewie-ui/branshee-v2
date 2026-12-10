@@ -2963,6 +2963,7 @@ export const EN: Record<string, string> = {
   "Les demandes sur mesure sont faites par le responsable de l'entreprise.": "Custom requests are made by the business owner.",
   "Vos demandes": "Your requests",
   "Aucune demande pour l'instant.": "No requests yet.",
+  "Aucune demande pour l'instant. Envoyez la première : on vous répond avec un prix fixe.": "No requests yet. Send your first one: we reply with a fixed price.",
   "Skydev :": "Skydev:",
   "Accepter le prix": "Accept the price",
   "Visites guidées, vidéos, questions fréquentes, et une équipe humaine pour vous répondre.": "Guided tours, videos, FAQ, and a human team to answer you.",

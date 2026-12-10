@@ -54,7 +54,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
 
   if (done)
     return (
-      <Card className="max-w-2xl space-y-3 p-6">
+      <Card className="space-y-3 p-6">
         <p className="inline-flex items-center gap-2 text-lg font-semibold text-success" role="status"><CheckCircle2 className="size-5" aria-hidden="true" />{done.created} {done.created > 1 ? noun.many : noun.one} importé{done.created > 1 ? "s" : ""}</p>
         {done.skipped ? <p className="text-sm text-muted">{done.skipped} déjà présent{done.skipped > 1 ? "s" : ""} (même {kind === "clients" ? "email" : kind === "prospects" ? t("téléphone ou email") : "code-barres"}) : laissé{done.skipped > 1 ? "s" : ""} tel{done.skipped > 1 ? "s" : ""} quel{done.skipped > 1 ? "s" : ""}.</p> : null}
         {done.errors.length ? (
@@ -74,7 +74,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
     <div className="space-y-4">
       <Link href={backHref} className="inline-flex text-sm font-medium text-muted hover:text-text">{t("← Retour")}</Link>
       <h1 className="text-2xl font-semibold">{title}</h1>
-      <Card className="max-w-3xl space-y-4 p-5">
+      <Card className="space-y-4 p-5">
         <p className="text-sm text-muted">{t("Exportez la liste depuis votre ancien logiciel (ou Excel) en")} <b>.csv</b> ou <b>.xlsx</b>, avec une ligne d&apos;en-têtes. Les colonnes sont reconnues automatiquement ; vous vérifiez avant d&apos;importer.</p>
         <div className="flex flex-wrap items-center gap-3">
           <input ref={input} id="imp-file" type="file" accept=".csv,.txt,.xlsx" className="sr-only" onChange={(e) => pick(e.target.files?.[0] ?? null)} />
@@ -88,7 +88,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
 
       {preview ? (
         <>
-          <Card className="max-w-3xl">
+          <Card>
             <CardHeader title={`${preview.total} ligne${preview.total > 1 ? "s" : ""} trouvée${preview.total > 1 ? "s" : ""}`} description={t("Vérifiez quelle colonne de votre fichier va dans chaque champ.")} />
             <div className="grid gap-3 p-5 sm:grid-cols-2">
               {fields.map((f) => (
@@ -102,7 +102,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
               ))}
             </div>
           </Card>
-          <Card className="max-w-3xl overflow-hidden">
+          <Card className="overflow-hidden">
             <CardHeader title={t("Aperçu")} description={t("Les premières lignes, telles qu'elles seront importées.")} />
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -111,7 +111,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
               </table>
             </div>
           </Card>
-          <div className={cn("flex max-w-3xl flex-wrap items-center gap-3")}>
+          <div className={cn("flex flex-wrap items-center gap-3")}>
             <Button icon={<Upload className="size-4" aria-hidden="true" />} loading={pending} onClick={go}>Importer {preview.total} {preview.total > 1 ? noun.many : noun.one}</Button>
             <p className="text-sm text-muted">{kind === "clients" ? t("Un client déjà présent avec le même email n'est pas modifié.") : kind === "prospects" ? t("Un prospect déjà dans la liste (même téléphone ou email) n'est pas ajouté deux fois.") : t("Un produit au code-barres déjà présent n'est pas modifié.")}</p>
           </div>

@@ -38,7 +38,7 @@ export function ShopDeals({ initial, products, categories }: { initial: Deal[]; 
   const summary = (d: Deal) => (d.kind === "menu" ? `${eur(d.priceCents)} · ${d.slots.map((s) => s.label).join(" + ")}` : `${d.buyQty} × ${describe(d.buy)} → ${d.getQty} × ${describe(d.get)} ${d.percent === 100 ? t("offert") : `−${d.percent} %`}`);
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div>
         <p className="text-sm font-medium">{t("Ajouter")}</p>
         <div className="mt-2 flex flex-wrap gap-2">

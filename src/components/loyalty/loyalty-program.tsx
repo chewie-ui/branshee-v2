@@ -49,7 +49,7 @@ export function LoyaltyProgram({ initial, products, categories, hasShop, hasRdv 
   );
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <Card>
         <CardHeader title={t("La carte")} description={t("Combien de tampons pour la finir, et ce que le client obtient au bout.")} />
         <div className="grid gap-4 p-5 sm:grid-cols-[160px_1fr]">

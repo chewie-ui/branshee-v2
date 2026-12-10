@@ -22,7 +22,7 @@ export function ShopSettingsForm({ initial, stripeReady }: { initial: S; stripeR
     <label className={cn("flex items-start gap-3", disabled && "opacity-60")}><input type="checkbox" checked={f[k] as boolean} disabled={disabled} onChange={(e) => setF({ ...f, [k]: e.target.checked })} className="mt-1 size-4" /><span><span className="font-medium">{label}</span>{hint ? <span className="block text-sm text-muted">{hint}</span> : null}</span></label>
   );
   return (
-    <form className="max-w-2xl space-y-4" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveShopSettings(f).catch(() => ({ ok: false as const, error: t("Enregistrement impossible.") })); setMsg({ ok: r.ok, text: r.ok ? (r.message ?? t("Enregistré.")) : r.error }); router.refresh(); }); }}>
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveShopSettings(f).catch(() => ({ ok: false as const, error: t("Enregistrement impossible.") })); setMsg({ ok: r.ok, text: r.ok ? (r.message ?? t("Enregistré.")) : r.error }); router.refresh(); }); }}>
       <Card className="space-y-4 p-5">
         {check("enabled", t("Boutique ouverte"), "Visible à l'adresse de votre boutique ; seuls les produits cochés « En vente sur la boutique » apparaissent.")}
         <Field label={t("Petit mot d'accueil (facultatif)")} htmlFor="sh-intro"><Textarea id="sh-intro" rows={2} value={f.intro} onChange={(e) => setF({ ...f, intro: e.target.value })} maxLength={500} /></Field>
