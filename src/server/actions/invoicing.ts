@@ -36,6 +36,7 @@ const lineSchema = z.object({
   unit: z.string().max(30).default("forfait"),
   price: z.coerce.number().min(-10_000_000).max(10_000_000),
   vat: z.coerce.number().refine((v) => [0, 6, 12, 21].includes(v), "Taux de TVA invalide"),
+  free: z.boolean().optional(),
 });
 
 const docSchema = z.object({

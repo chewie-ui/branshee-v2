@@ -137,7 +137,9 @@ export function buildUbl(i: UblInput) {
     const qty = p0 < 0 ? -q0 : q0;
     const price = Math.abs(p0);
     const rate = franchise ? 0 : Number(l.vat) || 0;
-    return `<cac:${lineTag}><cbc:ID>${k + 1}</cbc:ID><cbc:${qtyTag} unitCode="C62">${dec(qty)}</cbc:${qtyTag}><cbc:LineExtensionAmount currencyID="EUR">${a(q0 * p0)}</cbc:LineExtensionAmount><cac:Item><cbc:Name>${x(s(l.desc).slice(0, 200) || "Prestation")}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>${cat(rate)}</cbc:ID><cbc:Percent>${rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">${dec(price)}</cbc:PriceAmount></cac:Price></cac:${lineTag}>`;
+    // Ligne offerte : son prix reste visible, une remise de ligne de 100 % ramène son montant à zéro.
+    const free = Boolean(l.free) && q0 * p0 > 0;
+    return `<cac:${lineTag}><cbc:ID>${k + 1}</cbc:ID><cbc:${qtyTag} unitCode="C62">${dec(qty)}</cbc:${qtyTag}><cbc:LineExtensionAmount currencyID="EUR">${a(free ? 0 : q0 * p0)}</cbc:LineExtensionAmount>${free ? `<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator><cbc:AllowanceChargeReason>Offert</cbc:AllowanceChargeReason><cbc:Amount currencyID="EUR">${a(q0 * p0)}</cbc:Amount></cac:AllowanceCharge>` : ""}<cac:Item><cbc:Name>${x(s(l.desc).slice(0, 200) || "Prestation")}</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>${cat(rate)}</cbc:ID><cbc:Percent>${rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">${dec(price)}</cbc:PriceAmount></cac:Price></cac:${lineTag}>`;
   }).join("");
   const iban = s(i.seller.iban).replace(/\s/g, "");
   const payment = !credit && iban ? `<cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>${i.comm ? `<cbc:PaymentID>${x(i.comm)}</cbc:PaymentID>` : ""}<cac:PayeeFinancialAccount><cbc:ID>${x(iban)}</cbc:ID>${s(i.seller.bic) ? `<cac:FinancialInstitutionBranch><cbc:ID>${x(i.seller.bic)}</cbc:ID></cac:FinancialInstitutionBranch>` : ""}</cac:PayeeFinancialAccount></cac:PaymentMeans>` : "";

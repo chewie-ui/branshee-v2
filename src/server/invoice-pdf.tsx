@@ -88,7 +88,7 @@ export async function invoicePdf({ doc, seller, client, qr }: { doc: DocView; se
             ))}
           </View>
           {rows.map((l) => {
-            const cells = [s(l.desc), String(num(l.qty)).replace(".", ","), s(l.unit), m(num(l.price)), ...(fr ? [] : [`${num(l.vat)} %`]), m(num(l.qty) * num(l.price))];
+            const cells = [l.free ? `${s(l.desc)}\n(offert)` : s(l.desc), String(num(l.qty)).replace(".", ","), s(l.unit), m(num(l.price)), ...(fr ? [] : [`${num(l.vat)} %`]), m(num(l.qty) * num(l.price))];
             return (
               <View key={l.id} style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#e4e4e7" }} wrap={false}>
                 {cells.map((c, i) => <Text key={i} style={[st.td, { width: w[i], textAlign: i === 0 || i === 2 ? "left" : "right", paddingRight: i === cells.length - 1 ? 0 : 6 }]}>{c}</Text>)}
@@ -100,6 +100,12 @@ export async function invoicePdf({ doc, seller, client, qr }: { doc: DocView; se
         <View style={[st.row, { marginTop: 14, alignItems: "flex-start" }]} wrap={false}>
           <Text style={[st.muted, { width: 240 }]}>{s(doc.notes)}</Text>
           <View style={{ width: 210 }}>
+            {t.offered.length ? (
+              <>
+                <View style={st.row}><Text>Sous-total</Text><Text>{m(t.gross)}</Text></View>
+                {t.offered.map((o, k) => <View key={k} style={st.row}><Text style={[st.muted, { flex: 1, paddingRight: 6 }]}>{s(o.label)} : offert</Text><Text style={st.muted}>- {m(o.amt)}</Text></View>)}
+              </>
+            ) : null}
             {fr ? null : (
               <>
                 <View style={st.row}><Text>Total HTVA</Text><Text>{m(t.ht)}</Text></View>

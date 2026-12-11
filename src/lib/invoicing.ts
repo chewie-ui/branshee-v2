@@ -60,15 +60,24 @@ export function addDays(iso: string, n: number) {
 }
 export const daysBetween = (a: string, b: string) => Math.round((new Date(b + "T12:00:00Z").getTime() - new Date(a + "T12:00:00Z").getTime()) / 86400000);
 
-export type Totals = { ht: number; tva: number; ttc: number; vatRows: { rate: number; base: number; amt: number }[] };
+/** `gross` : total avant les lignes offertes ; `offered` : une déduction par ligne offerte (vide s'il n'y en a pas). */
+export type Totals = { ht: number; tva: number; ttc: number; vatRows: { rate: number; base: number; amt: number }[]; gross: number; offered: { label: string; amt: number }[] };
 
 /** Totaux d'un document. En franchise, aucune TVA n'est facturée (total = hors TVA). */
 export function totals(lines: SalesLine[], regime: DocVatRegime | string): Totals {
   const fr = noVat(regime);
   let ht = 0;
+  let gross = 0;
+  const offered: Totals["offered"] = [];
   const vat: Record<number, number> = {};
   for (const l of lines) {
     const lht = r2(num(l.qty) * num(l.price));
+    gross += lht;
+    // Ligne offerte : son prix est montré puis déduit, elle ne pèse ni sur le total ni sur la TVA.
+    if (l.free && lht > 0) {
+      offered.push({ label: String(l.desc).split("\n")[0]!.trim().replace(/^\d+\.\s*/, "").slice(0, 60) || "Ligne offerte", amt: lht });
+      continue;
+    }
     ht += lht;
     if (!fr) {
       const rate = num(l.vat);
@@ -87,7 +96,7 @@ export function totals(lines: SalesLine[], regime: DocVatRegime | string): Total
       return { rate, base, amt };
     });
   tva = r2(tva);
-  return { ht, tva, ttc: r2(ht + tva), vatRows };
+  return { ht, tva, ttc: r2(ht + tva), vatRows, gross: r2(gross), offered };
 }
 
 export const cleanLines = (lines: SalesLine[]) => lines.filter((l) => String(l.desc).trim() || num(l.price));

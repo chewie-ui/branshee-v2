@@ -49,3 +49,23 @@ test("date du jour toujours sur 2 chiffres", async () => {
   const { todayIso } = await import("./invoicing");
   assert.match(todayIso(), /^\d{4}-\d{2}-\d{2}$/);
 });
+
+test("ligne offerte : prix affiché, puis déduit du total et de la TVA", async () => {
+  const { totals } = await import("./invoicing");
+  const lines = [
+    { id: "a", desc: "1. Référencement", qty: 1, unit: "forfait", price: 250, vat: 21 },
+    { id: "b", desc: "2. Transfert", qty: 1, unit: "forfait", price: 200, vat: 21 },
+    { id: "c", desc: "3. Vitesse du site\n– détail", qty: 1, unit: "forfait", price: 150, vat: 21, free: true },
+  ];
+  const t = totals(lines, "assujetti");
+  assert.equal(t.gross, 600);
+  assert.deepEqual(t.offered, [{ label: "Vitesse du site", amt: 150 }]);
+  assert.equal(t.ht, 450);
+  assert.equal(t.tva, 94.5);
+  assert.equal(t.ttc, 544.5);
+  // En franchise : pas de TVA, la ligne offerte est quand même déduite.
+  assert.equal(totals(lines, "franchise").ht, 450);
+  // Sans ligne offerte : rien ne change.
+  const plain = totals(lines.slice(0, 2), "assujetti");
+  assert.deepEqual([plain.gross, plain.ht, plain.offered.length], [450, 450, 0]);
+});

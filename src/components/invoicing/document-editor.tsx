@@ -232,6 +232,11 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                   <div className="col-span-full">
                     <label className="mb-1 block text-xs font-medium text-muted" htmlFor={`l-desc-${l.id}`}>Description</label>
                     <Textarea id={`l-desc-${l.id}`} rows={2} className="min-h-10" value={l.desc} placeholder={t("Ex. : Prestation, produit ou main-d'œuvre")} onChange={(e) => setLine(i, { desc: e.target.value })} />
+                    <label className="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm">
+                      <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={Boolean(l.free)} onChange={(e) => setLine(i, { free: e.target.checked })} />
+                      <span>{t("Offert")}</span>
+                      <span className="text-muted">{t("le prix reste affiché, puis il est déduit du total")}</span>
+                    </label>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-muted" htmlFor={`l-qty-${l.id}`}>Qté</label>
@@ -256,20 +261,26 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                     </div>
                   )}
                   <div className="flex items-end justify-between gap-2 sm:flex-col sm:items-end sm:justify-end">
-                    <span className="text-sm font-medium tabular-nums sm:pb-2">{money(num(l.qty) * num(l.price))}</span>
+                    <span className={cn("text-sm font-medium tabular-nums sm:pb-2", l.free && "text-muted line-through")}>{money(num(l.qty) * num(l.price))}</span>
                     <Button variant="ghost" size="sm" aria-label={t("Supprimer la ligne")} disabled={doc.lines.length < 2} onClick={() => setDoc((d) => ({ ...d, lines: d.lines.filter((_, j) => j !== i) }))}><Trash2 className="size-4" aria-hidden="true" /></Button>
                   </div>
                 </div>
               ))}
               <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setDoc((d) => ({ ...d, lines: [...d.lines, newLine()] }))}>{t("Ajouter une ligne")}</Button>
               <div className="ml-auto w-full max-w-xs space-y-1 text-sm">
+                {tv.offered.length ? (
+                  <>
+                    <div className="flex justify-between"><span>{t("Sous-total")}</span><span className="tabular-nums">{money(tv.gross)}</span></div>
+                    {tv.offered.map((o, k) => <div key={k} className="flex justify-between gap-3 text-muted"><span className="min-w-0 truncate">{o.label} : {t("offert")}</span><span className="shrink-0 tabular-nums">- {money(o.amt)}</span></div>)}
+                  </>
+                ) : null}
                 {fr ? null : (
                   <>
                     <div className="flex justify-between"><span>{t("Total HTVA")}</span><span className="tabular-nums">{money(tv.ht)}</span></div>
                     {tv.vatRows.map((v) => <div key={v.rate} className="flex justify-between text-muted"><span>TVA {v.rate} %</span><span className="tabular-nums">{money(v.amt)}</span></div>)}
                   </>
                 )}
-                <div className="flex justify-between border-tv border-border pt-2 text-base font-semibold"><span>Total{fr ? "" : " TVAC"}</span><span className="tabular-nums">{money(fr ? tv.ht : tv.ttc)}</span></div>
+                <div className="flex justify-between border-t border-border pt-2 text-base font-semibold"><span>Total{fr ? "" : " TVAC"}</span><span className="tabular-nums">{money(fr ? tv.ht : tv.ttc)}</span></div>
                 <p className="text-right text-xs text-muted">
                   {override ? t("Autoliquidation : pas de TVA facturée") : fr ? t("Franchise : pas de TVA facturée") : t("Assujetti à la TVA")} ·{" "}
                   <Link href="/app/factures/reglages?voir=tva#tva" className="font-medium text-accent hover:text-accent-hover">{t("Modifier")}</Link>

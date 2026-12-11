@@ -53,3 +53,9 @@ test("Vendeur sans n° de TVA saisi : franchise → BE + n° d'entreprise ; exon
   const e = buildUbl({ ...base, seller: { ...base.seller, vatNumber: "", bce: "0123.456.749", vatRegime: "exempt" } });
   assert.match(e, /<cbc:CompanyID>BE0123456749<\/cbc:CompanyID><cac:TaxScheme><cbc:ID>LOC<\/cbc:ID>/);
 });
+test("UBL : une ligne offerte vaut zéro, avec une remise de ligne égale à son prix", () => {
+  const xml = buildUbl({ ...base, lines: [{ id: "a", desc: "Site", qty: 1, unit: "forfait", price: 450, vat: 21 }, { id: "b", desc: "Vitesse", qty: 1, unit: "forfait", price: 150, vat: 21, free: true }] });
+  assert.match(xml, /<cbc:LineExtensionAmount currencyID="EUR">0.00<\/cbc:LineExtensionAmount><cac:AllowanceCharge><cbc:ChargeIndicator>false<\/cbc:ChargeIndicator><cbc:AllowanceChargeReason>Offert<\/cbc:AllowanceChargeReason><cbc:Amount currencyID="EUR">150.00<\/cbc:Amount>/);
+  assert.match(xml, /<cbc:TaxableAmount currencyID="EUR">450.00<\/cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">94.50/);
+  assert.match(xml, /<cbc:PayableAmount currencyID="EUR">544.50<\/cbc:PayableAmount>/);
+});

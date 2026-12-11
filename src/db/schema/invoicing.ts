@@ -42,7 +42,8 @@ export const invoiceSettings = pgTable("invoice_settings", {
 });
 
 /** Ligne d'un document : prix unitaire en euros (hors TVA si assujetti), TVA en %. */
-export type SalesLine = { id: string; desc: string; qty: number; unit: string; price: number; vat: number };
+/** `free` : ligne offerte. Son prix reste affiché, puis il est déduit (« offert ») : elle ne compte ni dans le total ni dans la TVA. */
+export type SalesLine = { id: string; desc: string; qty: number; unit: string; price: number; vat: number; free?: boolean };
 /** Copie figée du vendeur et du client au moment de l'émission (une facture émise ne change plus). */
 export type PartySnapshot = Record<string, string | number | undefined>;
 

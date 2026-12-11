@@ -105,7 +105,7 @@ export function InvoiceDocument({ doc, seller, client, qr }: { doc: DocView; sel
           {rows.length ? (
             rows.map((l) => (
               <tr key={l.id} className="border-b border-[#e4e4e7]">
-                <td className={cell + " pl-0 whitespace-pre-line"}>{l.desc}</td>
+                <td className={cell + " pl-0 whitespace-pre-line"}>{l.desc}{l.free ? <span className="ml-2 inline-block rounded bg-[#f4f4f5] px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-[#3f3f46]">Offert</span> : null}</td>
                 <td className={cell + " text-right tabular-nums"}>{String(num(l.qty)).replace(".", ",")}</td>
                 <td className={cell}>{l.unit}</td>
                 <td className={cell + " text-right tabular-nums"}>{money(num(l.price))}</td>
@@ -124,6 +124,14 @@ export function InvoiceDocument({ doc, seller, client, qr }: { doc: DocView; sel
       <div className="mt-5 flex items-start justify-between gap-8">
         <p className="max-w-[330px] whitespace-pre-line text-[#52525b]">{doc.notes}</p>
         <div className="w-[280px] space-y-1.5">
+          {t.offered.length ? (
+            <>
+              <div className="flex justify-between"><span>Sous-total</span><span className="tabular-nums">{money(t.gross)}</span></div>
+              {t.offered.map((o, k) => (
+                <div key={k} className="flex justify-between gap-3 text-[#52525b]"><span>{o.label} : offert</span><span className="shrink-0 tabular-nums">- {money(o.amt)}</span></div>
+              ))}
+            </>
+          ) : null}
           {fr ? null : (
             <>
               <div className="flex justify-between"><span>Total HTVA</span><span className="tabular-nums">{money(t.ht)}</span></div>

@@ -143,7 +143,7 @@ async function save(r: ApiRequest, id: string | null) {
       dueDate: str(b.dueDate, 10) || null,
       validUntil: str(b.validUntil, 10) || null,
       notes: str(b.notes, 2000),
-      lines: Array.isArray(b.lines) ? (b.lines as Record<string, unknown>[]).slice(0, 200).map((l) => ({ id: str(l.id, 40), desc: str(l.desc, 2000), qty: Number(l.qty) || 0, unit: str(l.unit, 30) || "forfait", price: Number(l.price) || 0, vat: Number(l.vat) || 0 })) : [],
+      lines: Array.isArray(b.lines) ? (b.lines as Record<string, unknown>[]).slice(0, 200).map((l) => ({ id: str(l.id, 40), desc: str(l.desc, 2000), qty: Number(l.qty) || 0, unit: str(l.unit, 30) || "forfait", price: Number(l.price) || 0, vat: Number(l.vat) || 0, ...(l.free === true ? { free: true } : {}) })) : [],
       relatedId: uuid(b.relatedId) ? (b.relatedId as string) : null,
       appointmentId: uuid(b.appointmentId) ? (b.appointmentId as string) : null,
     }),
