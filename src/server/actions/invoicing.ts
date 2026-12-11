@@ -15,7 +15,13 @@ import { clientSnapshot, getDocument, getSellerSettings, sellerSnapshot } from "
 import { signedSignature } from "@/server/signatures";
 import { autoSendOnIssue } from "@/server/sales-peppol";
 
-type Result = { ok: true; id?: string; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
+type Result = { ok: true; id?: string; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string>; fix?: { href: string; label: string } };
+
+/** Il manque des informations du vendeur : le bouton qui mène droit au bon champ des réglages. */
+function settingsFix(missing: string[]) {
+  const anchor = !missing.length ? "s-bce" : /IBAN/.test(missing[0]!) ? "s-iban" : /adresse/.test(missing[0]!) ? "s-street" : /nom/.test(missing[0]!) ? "s-legalName" : "s-bce";
+  return { href: `/app/factures/reglages#${anchor}`, label: missing.length === 1 ? `Compléter ${missing[0]}` : "Compléter mes informations" };
+}
 
 const uuid = z.uuid();
 const isoDate = z.string().refine(isDay, "Date invalide.");
@@ -79,7 +85,7 @@ export async function saveDocument(input: DocInput): Promise<Result> {
     if (!customer) return { ok: false, error: "Choisissez un client avant d'enregistrer." };
     // Facture légale : toutes les mentions obligatoires, du vendeur comme du client, avant même le brouillon.
     const sm = settingsMissing(seller);
-    if (!seller.saved || sm.length) return { ok: false, error: `Complétez d'abord ${sm.length ? sm.join(", ") : "vos informations de facturation"} dans les réglages de facturation.` };
+    if (!seller.saved || sm.length) return { ok: false, error: `Complétez d'abord ${sm.length ? sm.join(", ") : "vos informations de facturation"} dans les réglages de facturation.`, fix: settingsFix(sm) };
     const cm = clientMissing(billingOf(customer));
     if (cm.length && v.docType === "invoice") return { ok: false, error: `Fiche client de ${customer.fullName} incomplète : ajoutez ${cm.join(", ")} (app Clients), puis recommencez.` };
   }
@@ -154,7 +160,7 @@ export async function issueDocument(id: string): Promise<Result> {
   if (d.status !== "draft") return { ok: false, error: "Ce document est déjà émis." };
   const seller = await getSellerSettings(ctx.business.id);
   const miss = settingsMissing(seller);
-  if (!seller.saved || miss.length) return { ok: false, error: `Complétez d'abord ${miss.length ? miss.join(", ") : "vos informations de facturation"} dans Réglages de facturation.` };
+  if (!seller.saved || miss.length) return { ok: false, error: `Complétez d'abord ${miss.length ? miss.join(", ") : "vos informations de facturation"} dans Réglages de facturation.`, fix: settingsFix(miss) };
   const customer = await ownCustomer(ctx.business.id, d.customerId);
   if (!customer) return { ok: false, error: "Choisissez un client." };
   const cm = clientMissing(billingOf(customer));

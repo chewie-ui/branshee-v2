@@ -10,14 +10,14 @@ import { createCreditNote, deleteDocument, duplicateDocument, issueDocument, mar
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { useT } from "@/components/app-locale";
 
-type R = { ok: true; id?: string; message?: string } | { ok: false; error: string };
+type R = { ok: true; id?: string; message?: string } | { ok: false; error: string; fix?: { href: string; label: string } };
 
 /** Actions d'un document selon son type et son état (comme la fiche de Comptoir). */
 export function DocActions({ id, docType, state, today, mail, reminder, canManage, signed = false }: { signed?: boolean; id: string; docType: DocType; state: DocState; today: string; mail: string; reminder: string | null; canManage: boolean }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; fix?: { href: string; label: string } } | null>(null);
   const [confirm, setConfirm] = useState<null | "issue" | "delete">(null);
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState({ date: today, method: t("Virement") });
@@ -26,7 +26,7 @@ export function DocActions({ id, docType, state, today, mail, reminder, canManag
     start(async () => {
       const r = await fn();
       setConfirm(null);
-      if (!r.ok) return setMsg({ ok: false, text: r.error });
+      if (!r.ok) return setMsg({ ok: false, text: r.error, fix: r.fix });
       setMsg(r.message ? { ok: true, text: r.message } : null);
       const dest = goTo?.(r);
       if (dest) router.push(dest);
@@ -106,6 +106,7 @@ export function DocActions({ id, docType, state, today, mail, reminder, canManag
       ) : null}
 
       {msg ? <p className={msg.ok ? "text-sm text-success" : "text-sm text-danger"} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+      {msg?.fix ? <ButtonLink href={msg.fix.href} size="sm">{msg.fix.label}</ButtonLink> : null}
 
       <ConfirmDialog open={confirm === "issue"} title={t("Émettre ce document ?")} confirmLabel="Émettre" loading={pending} onCancel={() => setConfirm(null)} onConfirm={() => run(() => issueDocument(id))}>
         {t("Il recevra son numéro définitif et ne pourra plus être modifié ni supprimé. Pour corriger une erreur, vous ferez une note de crédit.")}

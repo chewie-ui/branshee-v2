@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, Plus, Send, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Plus, Send, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -46,7 +46,9 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
   const router = useRouter();
   const [doc, setDoc] = useState<EditorDoc>(initial);
   const [customers, setCustomers] = useState(initialCustomers);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setErrorText] = useState<string | null>(null);
+  const [fix, setFix] = useState<{ href: string; label: string } | null>(null);
+  const setError = (text: string | null, f?: { href: string; label: string }) => { setErrorText(text); setFix(text && f ? f : null); };
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [newClient, setNewClient] = useState(false);
@@ -72,13 +74,13 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
     setError(null);
     start(async () => {
       const r = await saveDocument(payload());
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) return setError(r.error, r.fix);
       if (then === "issue" && r.id) {
         const i = await issueDocument(r.id);
         if (!i.ok) {
           setConfirming(false);
           set({ id: r.id });
-          return setError(i.error);
+          return setError(i.error, i.fix);
         }
       }
       router.push(`/app/factures/${r.id}`);
@@ -109,7 +111,14 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
           Pour créer une facture, ajoutez d&apos;abord {missing.join(", ")} dans les <Link href="/app/factures/reglages" className="font-medium underline">{t("réglages de facturation")}</Link>{t(". Ces mentions sont obligatoires sur une facture.")}
         </p>
       ) : null}
-      {error ? <p className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+          <p className="min-w-0 flex-1">{error}</p>
+          {/* Nouvel onglet : la facture en cours de saisie n'est pas encore enregistrée, on ne la fait pas perdre. */}
+          {fix ? <a href={fix.href} target="_blank" rel="noopener" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{fix.label}<ExternalLink className="size-4" aria-hidden="true" /></a> : null}
+        </div>
+      ) : null}
+      {fix ? <p className="-mt-2 mb-4 text-sm text-muted">Les réglages s&apos;ouvrent dans un nouvel onglet : enregistrez-les, puis revenez ici et cliquez à nouveau. Rien de ce que vous avez saisi n&apos;est perdu.</p> : null}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
