@@ -9,6 +9,8 @@ import { db } from "@/db";
 import { activityLogs, appointments, customers, invoiceProducts, invoiceSettings, salesDocuments, type SalesLine } from "@/db/schema";
 import { addDays, bceValid, cleanLines, clientMissing, formatNumber, ibanValid, isVatOverride, money, newLine, num, settingsMissing, structComm, todayIso, totals, type DocType } from "@/lib/invoicing";
 import { requireContext, type AppContext } from "@/server/context";
+import { rateLimit } from "@/server/auth/rate-limit";
+import { readVies, type CompanyFound } from "@/lib/bce-lookup";
 import { clientSnapshot, getDocument, getSellerSettings, sellerSnapshot } from "@/server/invoicing";
 import { signedSignature } from "@/server/signatures";
 import { autoSendOnIssue } from "@/server/sales-peppol";
@@ -461,4 +463,27 @@ export async function saveCustomerBilling(customerId: string, input: z.input<typ
   await db.update(customers).set({ companyName: v.company || null, vatNumber: v.vatNumber || null, street: v.street || null, postalCode: v.postalCode || null, city: v.city || null, country: v.country || null, updatedAt: new Date() }).where(eq(customers.id, c.id));
   revalidatePath(`/app/clients/${c.id}`);
   return { ok: true, message: "Coordonnées de facturation enregistrées." };
+}
+
+
+/**
+ * Numéro d'entreprise → nom et adresse officiels, lus au registre TVA européen (VIES, service public gratuit).
+ * Sert à remplir « Votre entreprise » sans faute de frappe. Les indépendants non assujettis à la TVA n'y figurent pas :
+ * dans ce cas on le dit, et la saisie à la main reste possible.
+ */
+export async function lookupCompany(number: string): Promise<{ state: "found"; company: CompanyFound } | { state: "invalid" | "unknown" | "unavailable" }> {
+  const ctx = await requireContext();
+  const d = String(number ?? "").replace(/\D/g, "").padStart(10, "0").slice(-10);
+  if (!bceValid(d)) return { state: "invalid" };
+  if (!rateLimit(`bce:${ctx.business.id}`, 30, 3600_000).ok) return { state: "unavailable" };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(`https://ec.europa.eu/taxation_customs/vies/rest-api/ms/BE/vat/${d}`, { signal: AbortSignal.timeout(6000), headers: { accept: "application/json" }, cache: "no-store" });
+      if (!r.ok) continue;
+      const res = readVies(await r.json());
+      if (res.state !== "unavailable") return res;
+    } catch { /* délai dépassé ou réseau : on réessaie une fois */ }
+    await new Promise((ok) => setTimeout(ok, 700));
+  }
+  return { state: "unavailable" };
 }

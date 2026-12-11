@@ -9,7 +9,9 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { bceFmt, ibanFmt, type SellerSettings } from "@/lib/invoicing";
-import { saveInvoiceSettings } from "@/server/actions/invoicing";
+import { lookupCompany, saveInvoiceSettings } from "@/server/actions/invoicing";
+import type { CompanyFound } from "@/lib/bce-lookup";
+import { Building2, Check } from "lucide-react";
 import { useT } from "@/components/app-locale";
 
 const COLORS = ["#4f46e5", "#0f766e", "#1d4ed8", "#9d174d", "#b45309", "#18181b"];
@@ -43,6 +45,21 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
       </Field>
     );
   };
+  // Numéro d'entreprise complet → on va lire le nom et l'adresse officiels, pour éviter toute faute de frappe.
+  const [co, setCo] = useState<{ n: string; state: "loading" | "invalid" | "unknown" | "unavailable" } | { n: string; state: "found"; company: CompanyFound } | null>(null);
+  const bceDigits = String(v.bce ?? "").replace(/\D/g, "");
+  useEffect(() => {
+    if (!canManage || bceDigits.length < 9 || bceDigits.length > 10) return;
+    const n = bceDigits.padStart(10, "0");
+    const timer = setTimeout(() => {
+      setCo({ n, state: "loading" });
+      lookupCompany(n).then((r) => setCo((cur) => (cur?.n === n ? { n, ...r } : cur))).catch(() => setCo((cur) => (cur?.n === n ? { n, state: "unavailable" } : cur)));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [bceDigits, canManage]);
+  const coNow = co && co.n === bceDigits.padStart(10, "0") && bceDigits.length >= 9 ? co : null;
+  const applied = coNow?.state === "found" && v.legalName === coNow.company.name && v.street === coNow.company.street && v.zip === coNow.company.zip && v.city === coNow.company.city;
+  const applyCompany = (c: CompanyFound) => setV((o) => ({ ...o, legalName: c.name, street: c.street || o.street, zip: c.zip || o.zip, city: c.city || o.city }));
   const submit = () =>
     start(async () => {
       const r = await saveInvoiceSettings({ ...v, paymentDays: Number(v.paymentDays) });
@@ -57,6 +74,22 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
       <Card>
         <CardHeader title={t("Votre entreprise")} description={t("Mentions obligatoires : nom, adresse et numéro d'entreprise (BCE).")} />
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            {text("bce", t("Numéro d'entreprise (BCE)"), { placeholder: "1234.567.890", inputMode: "numeric", hint: t("Tapez votre numéro : on retrouve votre nom et votre adresse officiels.") })}
+            <div aria-live="polite">
+              {coNow?.state === "loading" ? <p className="mt-2 text-sm text-muted">{t("Recherche de votre entreprise…")}</p> : null}
+              {coNow?.state === "found" ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
+                  <Building2 className="size-5 shrink-0 text-accent" aria-hidden="true" />
+                  <p className="min-w-0 flex-1"><b className="font-semibold">{coNow.company.name}</b><span className="block text-muted">{[coNow.company.street, [coNow.company.zip, coNow.company.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</span></p>
+                  {applied ? <span className="inline-flex items-center gap-1.5 font-medium text-success"><Check className="size-4" aria-hidden="true" />{t("Informations reprises")}</span> : <Button type="button" size="sm" onClick={() => applyCompany(coNow.company)}>{t("Utiliser ces informations")}</Button>}
+                </div>
+              ) : null}
+              {coNow?.state === "invalid" ? <p className="mt-2 text-sm text-danger" role="alert">{t("Ce numéro n'existe pas : vérifiez les chiffres (10 chiffres, ex. 1044.474.917).")}</p> : null}
+              {coNow?.state === "unknown" ? <p className="mt-2 text-sm text-muted">{t("Numéro correct, mais pas inscrit à la TVA : remplissez votre nom et votre adresse ci-dessous.")}</p> : null}
+              {coNow?.state === "unavailable" ? <p className="mt-2 text-sm text-muted">{t("Le registre ne répond pas pour l'instant : remplissez votre nom et votre adresse ci-dessous.")}</p> : null}
+            </div>
+          </div>
           {text("legalName", t("Nom ou raison sociale"), { hint: t("Votre nom si vous êtes en personne physique."), autoComplete: "organization" })}
           {text("tradeName", t("Nom commercial (facultatif)"))}
           <Field label={t("Forme juridique")} htmlFor="s-legalForm">
@@ -64,7 +97,6 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
               {[t("Personne physique"), "SRL", "SA", "SC", "ASBL", "SNC", "SComm"].map((f) => <option key={f}>{f}</option>)}
             </Select>
           </Field>
-          {text("bce", t("Numéro d'entreprise (BCE)"), { placeholder: "1234.567.890", inputMode: "numeric" })}
           {text("street", t("Rue et numéro"), { autoComplete: "street-address" })}
           <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3">
             {text("zip", t("Code postal"), { autoComplete: "postal-code" })}

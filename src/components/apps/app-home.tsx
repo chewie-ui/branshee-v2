@@ -30,7 +30,9 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [, start] = useTransition();
-  const pinnedRaw = apps.filter((a) => a.pinned);
+  // Retrait immédiat à l'écran : la tuile disparaît au clic, l'enregistrement suit en arrière-plan.
+  const [removed, setRemoved] = useState<string[]>([]);
+  const pinnedRaw = apps.filter((a) => a.pinned && !removed.includes(a.id));
   // Glisser-déposer (mode « Modifier l'accueil ») : ordre local pendant le geste, enregistré au relâchement.
   const [order, setOrder] = useState<string[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -94,6 +96,16 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
     });
   };
   const toggle = (id: string, pin: boolean) => {
+    if (!pin) {
+      setRemoved((r) => [...r, id]);
+      start(async () => {
+        // En cas d'échec, la tuile revient : on ne laisse pas croire qu'elle est retirée.
+        const ok = await setAppPinned(id, false).then((r) => (r as { ok?: boolean } | undefined)?.ok !== false).catch(() => false);
+        if (!ok) setRemoved((r) => r.filter((x) => x !== id));
+        router.refresh();
+      });
+      return;
+    }
     setBusy(id);
     start(async () => {
       await setAppPinned(id, pin);
