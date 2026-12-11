@@ -1,4 +1,6 @@
 import "server-only";
+import { assistantConfigured } from "@/server/assistant";
+import { whisperReady } from "@/server/care-dictation";
 import { clientWord } from "@/lib/terminology";
 import { settingsMissing } from "@/lib/invoicing";
 import type { AppContext } from "@/server/context";
@@ -14,5 +16,7 @@ export async function editorProps(ctx: AppContext) {
     customers,
     catalog: [...cat.services, ...cat.products],
     clientWord: clientWord(ctx.business.businessType),
+    // « Décrivez, on remplit » : proposé si l'IA est branchée ; le micro seulement si la dictée est installée sur le serveur.
+    assist: assistantConfigured() ? { voice: whisperReady() } : null,
   };
 }

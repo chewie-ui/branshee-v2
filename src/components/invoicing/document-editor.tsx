@@ -9,6 +9,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
+import { DocDescribe } from "@/components/invoicing/doc-describe";
 import { addDays, clientMissing, money, REVERSE_CHARGE, newLine, num, totals, UNITS, VAT_RATES, type DocType, type SalesLine } from "@/lib/invoicing";
 import { issueDocument, saveBillingClient, saveCustomerBilling, saveDocument } from "@/server/actions/invoicing";
 import type { CustomerOption } from "@/server/invoicing";
@@ -41,7 +42,7 @@ const clientParty = (c: CustomerOption | undefined): DocParty | null =>
   c ? { name: c.company || c.name, contact: c.company ? c.name : "", street: c.street ?? "", zip: c.postalCode ?? "", city: c.city ?? "", country: c.country ?? "", vat: c.vatNumber ?? "", email: c.email ?? "" } : null;
 
 /** Éditeur de facture, note de crédit ou devis, avec l'aperçu A4 en direct (repris de Comptoir). */
-export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, clientWord }: { initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
+export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, clientWord, assist }: { assist?: { voice: boolean } | null; initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
   const t = useT();
   const router = useRouter();
   const [doc, setDoc] = useState<EditorDoc>(initial);
@@ -122,6 +123,19 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
+          {assist && !isCredit ? (
+            <DocDescribe
+              quote={isQuote}
+              voice={assist.voice}
+              onDraft={(d) => setDoc((o) => ({
+                ...o,
+                // Les lignes vides laissent la place ; celles déjà remplies sont gardées, les nouvelles s'ajoutent à la suite.
+                lines: [...o.lines.filter((l) => l.desc.trim() || num(l.price)), ...d.lines.map((l) => ({ ...newLine(), ...l, ...(l.free ? { free: true } : { free: undefined }) }))],
+                customerId: o.customerId ?? (d.customerId && customers.some((c) => c.id === d.customerId) ? d.customerId : null),
+                notes: d.notes && !o.notes.includes(d.notes) ? (o.notes ? `${o.notes}\n${d.notes}` : d.notes) : o.notes,
+              }))}
+            />
+          ) : null}
           <Card>
             <CardHeader title={isQuote ? "Destinataire" : "Client"} action={!isCredit ? <Button size="sm" variant="ghost" icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={() => setNewClient((v) => !v)}>Nouveau {clientWord}</Button> : undefined} />
             <div className="space-y-4 p-5">
