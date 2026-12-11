@@ -225,7 +225,7 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
               );
             })}
           </div>
-          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 text-sm font-medium hover:border-border-strong">
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:border-border-strong">
             <input type="color" value={th.accentColor} onChange={(e) => setAccent(e.target.value)} className="size-7 shrink-0 cursor-pointer rounded border border-border-strong bg-surface p-0.5" />
             Une autre couleur, exactement la vôtre
           </label>
@@ -274,7 +274,7 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
         </Card>
 
         <details className="group rounded-xl border border-border bg-surface">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1"><span className="block text-base font-semibold">Aller plus loin</span><span className="block text-sm text-muted">Chaque couleur en détail, image de fond, textes, bordures, ombres.</span></span>
             <ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
           </summary>

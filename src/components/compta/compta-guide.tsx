@@ -48,7 +48,9 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
         <p className="text-sm text-muted">Question {step + 1} sur {qs.length}</p>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true"><div className="h-full rounded-full bg-accent transition-all duration-200" style={{ width: `${((step + 1) / qs.length) * 100}%` }} /></div>
       </div>
-      <fieldset className="space-y-4 p-5">
+      {/* Le padding est sur ce bloc et non sur le fieldset : un legend ignore le padding de son fieldset et se collait au trait. */}
+      <div className="p-5">
+      <fieldset className="space-y-4">
         <legend className="text-lg font-semibold">{q.title}</legend>
         <p className="flex gap-2 rounded-lg bg-surface-muted p-3 text-sm text-muted"><CircleHelp className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{q.help}</span></p>
         {q.input === "month" ? (
@@ -71,6 +73,7 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
           {canManage ? <Button onClick={next} disabled={!value && !q.optional} loading={pending} icon={<ArrowRight className="size-4" aria-hidden="true" />}>{last ? "Voir ma situation" : "Suivant"}</Button> : <p className="text-sm text-muted">Seul un responsable peut répondre.</p>}
         </div>
       </fieldset>
+      </div>
     </Card>
   );
 }

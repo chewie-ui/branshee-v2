@@ -35,7 +35,7 @@ export function SlugCard({ origin, slug, prefix = "" }: { origin: string; slug: 
             });
           }}
         >
-          <label htmlFor="slug" className="text-sm font-medium">{t("Adresse personnalisée")}</label>
+          <label htmlFor="slug" className="mb-1.5 block text-sm font-medium">{t("Adresse personnalisée")}</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="flex flex-1 items-stretch overflow-hidden rounded-lg border border-border-strong focus-within:border-accent">
               <span className="flex items-center bg-surface-muted px-3 text-sm text-muted">{origin.replace(/^https?:\/\//, "")}{prefix}/</span>
