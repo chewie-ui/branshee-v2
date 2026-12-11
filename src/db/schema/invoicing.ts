@@ -231,6 +231,8 @@ export const externalQuotes = pgTable(
     date: date("date").notNull(),
     number: text("number"),
     clientName: text("client_name"),
+    /** Fiche client liée (le nom ci-dessus reste, au cas où la fiche est supprimée). */
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
     amountCents: integer("amount_cents"),
     status: text("status").$type<"sent" | "accepted" | "refused">().notNull().default("sent"),
     note: text("note"),

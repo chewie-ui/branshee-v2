@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Trash2, Upload } from "lucide-react";
+import { FileText, Trash2, Upload, UserPlus } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { NewClientForm } from "@/components/invoicing/new-client-form";
+import type { CustomerOption } from "@/server/invoicing";
 import { addExternalQuote, deleteExternalQuote, setExternalQuoteStatus } from "@/server/actions/external-quotes";
 
 type Row = { id: string; date: string; number: string | null; clientName: string | null; amountCents: number | null; status: "sent" | "accepted" | "refused"; note: string | null; hasFile: boolean };
@@ -14,11 +16,16 @@ const eur = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
 const input = "h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 /** Devis déjà faits ailleurs : on dépose le PDF, on recopie le client, le n° et le montant, on suit la réponse. */
-export function ExternalQuotes({ rows, canManage, today }: { rows: Row[]; canManage: boolean; today: string }) {
+const label = (c: CustomerOption) => (c.company ? `${c.company} (${c.name})` : c.name);
+
+export function ExternalQuotes({ rows, canManage, today, customers: initialCustomers, clientWord }: { rows: Row[]; canManage: boolean; today: string; customers: CustomerOption[]; clientWord: string }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [customers, setCustomers] = useState(initialCustomers);
+  const [customerId, setCustomerId] = useState("");
+  const [newClient, setNewClient] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -34,9 +41,10 @@ export function ExternalQuotes({ rows, canManage, today }: { rows: Row[]; canMan
   const submit = (fd: FormData) =>
     start(async () => {
       setMsg(null);
+      fd.set("customerId", customerId);
       const r = await addExternalQuote(fd);
       if (!r.ok) return setMsg({ ok: false, text: r.error });
-      form.current?.reset(); setFileName(""); setOpen(false);
+      form.current?.reset(); setFileName(""); setCustomerId(""); setNewClient(false); setOpen(false);
       setMsg({ ok: true, text: "Devis ajouté." });
       router.refresh();
     });
@@ -57,7 +65,29 @@ export function ExternalQuotes({ rows, canManage, today }: { rows: Row[]; canMan
                   <input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
                 </span>
               </label>
-              <label><span className="mb-1.5 block text-sm font-medium">Client</span><input name="clientName" className={input} autoComplete="off" /></label>
+              <div className="sm:col-span-2">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="xq-client" className="text-sm font-medium">{clientWord.charAt(0).toUpperCase() + clientWord.slice(1)}</label>
+                  <Button type="button" size="sm" variant="ghost" icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={() => setNewClient((v) => !v)}>Nouveau {clientWord}</Button>
+                </div>
+                <select id="xq-client" value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={input}>
+                  <option value="">Choisir…</option>
+                  {customers.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}
+                </select>
+                {!customers.length && !newClient ? <p className="mt-1.5 text-xs text-muted">Aucun {clientWord} pour l&apos;instant : créez-le avec « Nouveau {clientWord} ».</p> : null}
+                {newClient ? (
+                  // Entrée dans la fiche client ne doit pas valider tout le devis.
+                  <div className="mt-3" onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}>
+                    <NewClientForm
+                      onCreated={(c) => {
+                        setCustomers((list) => [...list, c].sort((a, b) => a.name.localeCompare(b.name)));
+                        setCustomerId(c.id);
+                        setNewClient(false);
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </div>
               <label><span className="mb-1.5 block text-sm font-medium">N° du devis</span><input name="number" className={input} autoComplete="off" /></label>
               <label><span className="mb-1.5 block text-sm font-medium">Date</span><input name="date" type="date" defaultValue={today} className={input} /></label>
               <label><span className="mb-1.5 block text-sm font-medium">Montant TVA comprise (€)</span><input name="amount" inputMode="decimal" placeholder="ex. 450,00" className={input} /></label>
