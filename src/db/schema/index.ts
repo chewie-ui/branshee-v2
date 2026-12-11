@@ -32,3 +32,4 @@ export * from "./client-shares";
 export * from "./physio";
 export * from "./peppol";
 export * from "./prospect-pages";
+export * from "./demo-visits";

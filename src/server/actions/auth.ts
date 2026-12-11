@@ -6,12 +6,12 @@ import { redirect } from "next/navigation";
 import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { loginEvents, pageViews, users } from "@/db/schema";
+import { loginEvents, pageViews, users, demoVisits } from "@/db/schema";
 import { visitorId } from "@/server/visitor";
 import { burnPasswordCheck, hashPassword, isLegacyHash, verifyPassword } from "@/server/auth/password";
 import { rateLimit, resetRateLimit } from "@/server/auth/rate-limit";
 import { checkBot } from "@/server/auth/bot-guard";
-import { clearPendingTwoFactor, createSession, destroySession, getPendingTwoFactor, setPendingTwoFactor } from "@/server/auth/session";
+import { clearPendingTwoFactor, createSession, destroySession, getPendingTwoFactor, getSessionUser, setPendingTwoFactor } from "@/server/auth/session";
 import { decrypt } from "@/lib/field-crypto";
 import { verifyTotp } from "@/lib/totp";
 import { linkInvitations } from "@/server/team";
@@ -100,6 +100,9 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
   const [referrer] = refCode ? await db.select({ id: users.id }).from(users).where(eq(users.referralCode, refCode)) : [];
   const intent = formData.get("kind") === "client" ? "client" : "pro";
   const [user] = await db.insert(users).values({ fullName, email, passwordHash: await hashPassword(password), referredById: referrer?.id ?? null, signupIntent: intent, locale: formData.get("lang") === "en" ? "en" : "fr", acquisition: await readAcquisition() }).returning({ id: users.id });
+  // Vient d'une démo ? On le note sur la visite (mesure : combien de démos finissent en inscription).
+  const before = await getSessionUser().catch(() => null);
+  if (before?.user.isDemo) await db.update(demoVisits).set({ signedUpAt: new Date() }).where(eq(demoVisits.userId, before.user.id)).catch(() => {});
   await createSession(user!.id, meta);
   await db.insert(loginEvents).values({ userId: user!.id, method: "password", ip: meta.ip });
   // Invité par un établissement ? Il arrive directement dans son espace, sans créer d'établissement.

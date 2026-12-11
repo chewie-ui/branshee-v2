@@ -5,6 +5,7 @@ import { rateLimit } from "@/server/auth/rate-limit";
 import { BUSINESS_COOKIE, createSession, getSessionUser, writeAuthCookie } from "@/server/auth/session";
 import { currentBrand } from "@/server/brand";
 import { createDemoSandbox } from "@/server/demo";
+import { isBot } from "@/lib/bot-ua";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses } from "@/db/schema";
@@ -20,11 +21,13 @@ export async function GET(req: NextRequest) {
   const me = await getSessionUser();
   if (me && !me.user.isDemo) return NextResponse.redirect(`${origin()}/app`);
   const h = await headers();
+  // Robots (moteurs de recherche, antivirus de messagerie, aperçus de lien) : pas de démo créée pour eux.
+  if (!me && isBot(h.get("user-agent"))) return NextResponse.redirect(`${origin()}/`);
   if (!me?.user.isDemo && !rateLimit(`demo:${clientIp(h) ?? "?"}`, 20, 3600_000).ok) return NextResponse.redirect(`${origin()}/?demo=plus-tard`);
   const [mine] = me ? await db.select({ id: businesses.id }).from(businesses).where(and(eq(businesses.ownerId, me.user.id), eq(businesses.isDemo, true))).limit(1) : [];
   let businessId = mine?.id;
   if (!businessId) {
-    const sandbox = await createDemoSandbox();
+    const sandbox = await createDemoSandbox(undefined, { source: "site", userAgent: h.get("user-agent") });
     businessId = sandbox.businessId;
     await createSession(sandbox.userId, { userAgent: h.get("user-agent"), ip: clientIp(h) });
   }

@@ -36,7 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   let businessId = mine?.id;
   if (!businessId) {
     if (!rateLimit(`demo:${clientIp(h) ?? "?"}`, 20, 3600_000).ok) return NextResponse.redirect(`${origin()}/pour/${slug}?demo=plus-tard`, 303);
-    const sandbox = await createDemoSandbox({ name: p.businessName, sector: p.sector, city: p.city, contactName: p.contactName, accent: p.accent, kind: p.kind, items: p.items });
+    const sandbox = await createDemoSandbox({ name: p.businessName, sector: p.sector, city: p.city, contactName: p.contactName, accent: p.accent, kind: p.kind, items: p.items }, { source: `pour:${slug}`, userAgent: h.get("user-agent") });
     businessId = sandbox.businessId;
     // Connecté avec un vrai compte (Quentin qui vérifie) : on ne remplace pas sa session.
     if (!realUser) await createSession(sandbox.userId, { userAgent: h.get("user-agent"), ip: clientIp(h) });

@@ -2,10 +2,10 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { TZDate } from "@date-fns/tz";
 import { addDays, startOfWeek } from "date-fns";
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  appointments, bookingPageSettings, businessPlans, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
+  appointments, bookingPageSettings, demoVisits, businessPlans, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
   products, salesDocuments, serviceHours, serviceMembers, services, todoLists, todoTasks, users,
 } from "@/db/schema";
 import { encrypt } from "@/lib/field-crypto";
@@ -29,10 +29,11 @@ const TZ = "Europe/Brussels";
 export const DEMO_HOURS = 3;
 
 /** Nouvelle copie de démo pour un visiteur : compte + entreprise remplie. */
-export async function createDemoSandbox(profile?: DemoProfile) {
+export async function createDemoSandbox(profile?: DemoProfile, visit?: { source: string; userAgent: string | null }) {
   // Mot de passe aléatoire jamais communiqué : on n'entre dans une démo que par skydev.be/demo.
   const [u] = await db.insert(users).values({ email: `visiteur-${randomBytes(6).toString("hex")}@${DEMO_DOMAIN}`, fullName: profile?.contactName?.trim() || "Visiteur", passwordHash: await hashPassword(randomBytes(24).toString("base64url")), emailVerifiedAt: new Date(), isDemo: true, signupIntent: "pro" }).returning({ id: users.id });
   const businessId = await seed(u!.id, profile);
+  if (visit) await db.insert(demoVisits).values({ userId: u!.id, source: visit.source, device: /Mobi|Android|iPhone/i.test(visit.userAgent ?? "") ? "mobile" : "ordinateur" }).catch(() => {});
   return { userId: u!.id, businessId };
 }
 
@@ -150,4 +151,9 @@ export async function applyDemoDesign(businessId: string, theme: Partial<Booking
   const next = { ...(cur?.theme ?? {}), ...theme } as BookingTheme;
   if (cur) await db.update(bookingPageSettings).set({ theme: next }).where(eq(bookingPageSettings.businessId, businessId));
   else await db.insert(bookingPageSettings).values({ businessId, theme: next });
+}
+
+/** Le visiteur d'une démo arrive sur l'inscription (bandeau, encart ou « Garder ma page ») : on compte le clic. */
+export async function countDemoCta(userId: string) {
+  await db.update(demoVisits).set({ ctaClicks: sql`${demoVisits.ctaClicks} + 1`, lastSeenAt: new Date() }).where(eq(demoVisits.userId, userId)).catch(() => {});
 }

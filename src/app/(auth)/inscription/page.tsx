@@ -8,6 +8,7 @@ import { RegisterForm } from "@/components/auth/register-form";
 import { formToken } from "@/server/auth/bot-guard";
 import { Card } from "@/components/ui/card";
 import { getSessionUser } from "@/server/auth/session";
+import { countDemoCta } from "@/server/demo";
 import { GoogleButton } from "@/components/auth/google-button";
 import { googleConfigured } from "@/server/google";
 import { currentBrand } from "@/server/brand";
@@ -32,6 +33,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const session = await getSessionUser();
   // Visiteur de la démo : il peut créer son vrai compte (la démo ne s'enregistre pas).
   if (session && !session.user.isDemo) redirect(client ? "/espace-client" : "/app");
+  if (session?.user.isDemo) await countDemoCta(session.user.id);
   const brand = await currentBrand();
   const kept = brand.id === "skydev" && !client ? await keptPage().catch(() => null) : null;
   const l = await siteLocale();

@@ -33,6 +33,7 @@ import { AppLocaleProvider } from "@/components/app-locale";
 import { makeT } from "@/lib/i18n/app";
 import { PersonalizationProvider } from "@/components/app/personalization";
 import { cleanPrefs } from "@/lib/ui-prefs";
+import { DemoPulse } from "@/components/app/demo-pulse";
 
 export const dynamic = "force-dynamic";
 
@@ -88,6 +89,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : null}
+      {ctx.user.isDemo ? <DemoPulse href={demoFrom ? `/pour/${demoFrom}/essai` : "/inscription?demo=1"} label={demoFrom ? "Garder ma page (gratuit)" : "Créer mon compte gratuit"} fromPage={Boolean(demoFrom)} /> : null}
       {!ctx.impersonating ? <SupervisionPrompt /> : null}
       {lockMinutes && !ctx.impersonating ? <IdleLock minutes={lockMinutes} /> : null}
       <AdminMessages messages={adminMessages} />
