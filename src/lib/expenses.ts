@@ -10,6 +10,7 @@ export const EXPENSE_CATEGORIES = [
   "Véhicule et carburant",
   "Transport et déplacements",
   "Assurances",
+  "Cotisations sociales",
   "Honoraires (comptable, avocat…)",
   "Sous-traitance",
   "Publicité et marketing",

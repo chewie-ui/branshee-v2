@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extraTax, forfaitBenefices, incomeTax } from "./income-tax";
+import { activityTax, extraTax, forfaitBenefices, incomeTax } from "./income-tax";
 
 test("Revenus 2026 : rien sous la quotité exemptée de 11 550 €", () => {
   assert.equal(incomeTax(2026, 0, 0), 0);
@@ -41,4 +41,13 @@ test("Année sans barème : aucun chiffre", () => {
   assert.equal(incomeTax(2031, 1000000), null);
   assert.equal(extraTax({ year: 2031, otherCents: 0, proCents: 1000000 }), null);
   assert.equal(forfaitBenefices(2031, 1000000, 0), null);
+});
+
+test("Impôt de l'activité : forfait retenu s'il bat les frais réels, cotisations déduites d'abord", () => {
+  // 3 000 € de recettes, 12 000 € de salaire, commune 7 % : forfait 900 €, 2 100 € imposables à 25 %.
+  assert.deepEqual(activityTax({ year: 2026, revenueCents: 300000, socialPaidCents: 0, realCostsCents: 0, otherCents: 1200000, communalRate: 0.07 }), { forfaitCents: 90000, useForfait: true, costsCents: 90000, taxableCents: 210000, taxCents: 56175 });
+  const real = activityTax({ year: 2026, revenueCents: 300000, socialPaidCents: 20000, realCostsCents: 150000, otherCents: 1200000, communalRate: 0 })!;
+  assert.equal(real.useForfait, false);
+  assert.equal(real.taxableCents, 130000);
+  assert.equal(activityTax({ year: 2031, revenueCents: 1, socialPaidCents: 0, realCostsCents: 0, otherCents: 0 }), null);
 });

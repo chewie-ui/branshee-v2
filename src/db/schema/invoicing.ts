@@ -167,6 +167,17 @@ export const comptaProfiles = pgTable("compta_profiles", {
   ...timestamps,
 });
 
+/** Chiffres donnés par l'utilisateur pour estimer son impôt (part voiture, autres revenus, taxe communale). */
+export type TaxInputs = { vehicleShare?: number; otherIncomeCents?: number; communalRate?: number };
+export const comptaTaxInputs = pgTable("compta_tax_inputs", {
+  businessId: uuid("business_id")
+    .primaryKey()
+    .references(() => businesses.id, { onDelete: "cascade" }),
+  inputs: jsonb("inputs").$type<TaxInputs>().notNull().default({}),
+  updatedById: uuid("updated_by_id").references(() => users.id, { onDelete: "set null" }),
+  ...timestamps,
+});
+
 /** Rappels d'échéances envoyés (un par échéance et par étape : 7 jours avant, 2 jours avant). */
 export const comptaReminders = pgTable(
   "compta_reminders",

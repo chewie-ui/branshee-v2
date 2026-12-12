@@ -48,3 +48,18 @@ export function forfaitBenefices(year: number, revenueCents: number, socialCents
   if (!s) return null;
   return Math.min(s.forfaitMax, Math.floor(Math.max(0, revenueCents - socialCents) * 0.3));
 }
+
+export type ActivityTax = { forfaitCents: number; useForfait: boolean; costsCents: number; taxableCents: number; taxCents: number };
+/**
+ * Impôt dû à l'activité : recettes − cotisations sociales payées − frais (le plus avantageux du forfait et des frais réels),
+ * taxé par-dessus les autres revenus. null si l'année n'a pas de barème.
+ */
+export function activityTax(i: { year: number; revenueCents: number; socialPaidCents: number; realCostsCents: number; otherCents: number; communalRate?: number }): ActivityTax | null {
+  const forfaitCents = forfaitBenefices(i.year, i.revenueCents, i.socialPaidCents);
+  if (forfaitCents === null) return null;
+  const useForfait = forfaitCents > i.realCostsCents;
+  const costsCents = useForfait ? forfaitCents : i.realCostsCents;
+  const taxableCents = Math.max(0, i.revenueCents - i.socialPaidCents - costsCents);
+  const taxCents = extraTax({ year: i.year, otherCents: i.otherCents, proCents: taxableCents, communalRate: i.communalRate });
+  return taxCents === null ? null : { forfaitCents, useForfait, costsCents, taxableCents, taxCents };
+}

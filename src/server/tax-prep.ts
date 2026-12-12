@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { expenses } from "@/db/schema";
+import { comptaTaxInputs, expenses, type TaxInputs } from "@/db/schema";
 import { deductibleVat, reverseVat } from "@/lib/expenses";
 import { taxPrep, type TaxPrep } from "@/lib/tax-prep";
 import { accountingFor } from "@/server/accounting";
@@ -36,4 +36,13 @@ export async function taxPrepFor(businessId: string, year: number, regime: Regim
       costCents: e.amount - (asg ? deductibleVat({ vatCents: e.vat, category: e.category }) : 0) + (!asg && e.rc ? reverseVat(e.amount, e.rcRate) : 0),
     })),
   });
+}
+
+export async function taxInputs(businessId: string): Promise<TaxInputs> {
+  const [r] = await db.select({ i: comptaTaxInputs.inputs }).from(comptaTaxInputs).where(eq(comptaTaxInputs.businessId, businessId));
+  return r?.i ?? {};
+}
+
+export async function saveTaxInputsFor(businessId: string, userId: string, inputs: TaxInputs) {
+  await db.insert(comptaTaxInputs).values({ businessId, inputs, updatedById: userId }).onConflictDoUpdate({ target: comptaTaxInputs.businessId, set: { inputs, updatedById: userId, updatedAt: new Date() } });
 }

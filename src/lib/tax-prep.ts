@@ -11,6 +11,8 @@
  */
 export const RESTAURANT = "Restaurant et réception";
 export const VEHICLE = "Véhicule et carburant";
+/** Paiements à la caisse d'assurances sociales : déduits à part (case 1632 ou 1656), pas dans les « autres frais ». */
+export const SOCIAL = "Cotisations sociales";
 export const INVESTMENT_YEARS: Record<string, number> = { "Matériel informatique": 3, "Matériel et équipement": 5 };
 export const INVESTMENT_FLOOR_CENTS = 1_000_00;
 export const RESTAURANT_SHARE = 0.69;
@@ -18,7 +20,7 @@ export const RESTAURANT_SHARE = 0.69;
 export type TaxExpense = { id: string; date: string; label: string; category: string; costCents: number };
 export type TaxLine = { category: string; totalCents: number; share: number | null; deductibleCents: number; note?: string };
 export type TaxInvestment = { id: string; label: string; date: string; costCents: number; years: number; yearIndex: number; annuityCents: number };
-export type TaxPrep = { revenueCents: number; lines: TaxLine[]; investments: TaxInvestment[]; expensesCents: number; investmentsCents: number; deductibleCents: number; resultCents: number; vehiclePending: number };
+export type TaxPrep = { revenueCents: number; lines: TaxLine[]; investments: TaxInvestment[]; expensesCents: number; investmentsCents: number; deductibleCents: number; socialPaidCents: number; resultCents: number; vehiclePending: number };
 
 const isInvestment = (e: TaxExpense) => INVESTMENT_YEARS[e.category] !== undefined && e.costCents >= INVESTMENT_FLOOR_CENTS;
 
@@ -30,6 +32,7 @@ export function taxPrep(i: { year: number; revenueCents: number; expenses: TaxEx
   const yearOf = (e: TaxExpense) => Number(e.date.slice(0, 4));
   const byCat = new Map<string, number>();
   const investments: TaxInvestment[] = [];
+  let socialPaidCents = 0;
   for (const e of i.expenses) {
     const y = yearOf(e);
     if (y > i.year) continue;
@@ -42,6 +45,7 @@ export function taxPrep(i: { year: number; revenueCents: number; expenses: TaxEx
       investments.push({ id: e.id, label: e.label, date: e.date, costCents: e.costCents, years, yearIndex: idx, annuityCents: idx === years ? e.costCents - annuity * (years - 1) : annuity });
       continue;
     }
+    if (e.category === SOCIAL) { if (y === i.year) socialPaidCents += e.costCents; continue; }
     if (y === i.year) byCat.set(e.category, (byCat.get(e.category) ?? 0) + e.costCents);
   }
   const lines: TaxLine[] = [...byCat].sort((a, b) => b[1] - a[1]).map(([category, totalCents]) => {
@@ -53,5 +57,5 @@ export function taxPrep(i: { year: number; revenueCents: number; expenses: TaxEx
   const expensesCents = lines.reduce((a, l) => a + l.deductibleCents, 0);
   const investmentsCents = investments.reduce((a, x) => a + x.annuityCents, 0);
   const deductibleCents = expensesCents + investmentsCents;
-  return { revenueCents: i.revenueCents, lines, investments, expensesCents, investmentsCents, deductibleCents, resultCents: i.revenueCents - deductibleCents, vehiclePending: lines.find((l) => l.category === VEHICLE && l.share === null)?.totalCents ?? 0 };
+  return { revenueCents: i.revenueCents, lines, investments, expensesCents, investmentsCents, deductibleCents, socialPaidCents, resultCents: i.revenueCents - deductibleCents - socialPaidCents, vehiclePending: lines.find((l) => l.category === VEHICLE && l.share === null)?.totalCents ?? 0 };
 }

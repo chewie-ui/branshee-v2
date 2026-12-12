@@ -11,6 +11,8 @@ import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
 import { comptaTodos } from "@/lib/compta-todo";
 import { activeQuarters, socialEstimate } from "@/lib/social-contrib";
+import { activityTax } from "@/lib/income-tax";
+import { taxInputs, taxPrepFor } from "@/server/tax-prep";
 import { controlCounts } from "@/lib/compta-control";
 import { controlFor } from "@/server/compta-control";
 import { returnPending } from "@/server/vat-return";
@@ -47,9 +49,15 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const vatNow = regime === "assujetti" ? await accountingFor(ctx.business.id, vatRange.from, vatRange.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }) : null;
   const vatAside = vatNow ? declarationGrids({ salesGross: vatNow.salesGross, creditRows: vatNow.creditRows, purchases: vatNow.purchases, reverseCharge: vatNow.reverseCharge, expensesVat: vatNow.deductiblePurchases, special: vatNow.special, purchaseCredits: vatNow.purchaseCredits }).balance : 0;
   const status = answers?.activity === "principale" || answers?.activity === "complementaire" || answers?.activity === "etudiant" ? answers.activity : null;
+  // Le bénéfice qui sert de base : ventes − dépenses, cotisations déjà payées comprises (elles sont une dépense).
+  const [tp, saved] = await Promise.all([taxPrepFor(ctx.business.id, year, regime, tz, null), taxInputs(ctx.business.id)]);
   const yearProfit = ytd.salesHt - ytd.expenses.ht;
   const social = status ? socialEstimate({ year, status, profitCents: yearProfit, quarters: activeQuarters(year, answers?.vatSince) }) : null;
-  const aside = Math.max(0, vatAside) + (social?.cents ?? 0);
+  const socialLeft = social ? Math.max(0, social.cents - tp.socialPaidCents) : 0;
+  const vehicleShare = saved.vehicleShare === undefined ? 0 : saved.vehicleShare / 100;
+  const realCosts = tp.deductibleCents + Math.floor(tp.vehiclePending * vehicleShare);
+  const tax = saved.otherIncomeCents === undefined ? null : activityTax({ year, revenueCents: tp.revenueCents, socialPaidCents: tp.socialPaidCents, realCostsCents: realCosts, otherCents: saved.otherIncomeCents, communalRate: (saved.communalRate ?? 7) / 100 });
+  const aside = Math.max(0, vatAside) + socialLeft + (tax?.taxCents ?? 0);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
@@ -112,12 +120,20 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             <span className="min-w-0">
               <span className="block font-medium">Cotisations sociales {year}</span>
               <span className="block max-w-prose text-sm text-muted">
-                {social ? <>Sur un bénéfice de {eur(yearProfit)}. {social.rule} Hors frais de gestion de votre caisse (quelques pour cent en plus), et sans compter ce que vous lui avez déjà versé : elle recalcule tout quand votre revenu réel est connu.</> : status ? `Skydev n'a pas encore le barème ${year} : demandez le montant à votre caisse d'assurances sociales.` : <>Dites-nous si votre activité est principale, complémentaire ou étudiante pour avoir l&apos;estimation. <Link href="/app/compta/guide" className="font-medium text-accent hover:underline">Répondre au guide</Link></>}
+                {social ? <>Sur un bénéfice de {eur(yearProfit)}. {social.rule} Hors frais de gestion de votre caisse (quelques pour cent en plus). {tp.socialPaidCents > 0 ? `Estimation : ${eur(social.cents)}, dont ${eur(tp.socialPaidCents)} déjà versés d'après vos dépenses.` : "Vos paiements à la caisse ne sont pas encodés : ajoutez-les dans Dépenses, catégorie « Cotisations sociales », pour voir ce qu'il reste."} Votre caisse recalcule tout quand votre revenu réel est connu.</> : status ? `Skydev n'a pas encore le barème ${year} : demandez le montant à votre caisse d'assurances sociales.` : <>Dites-nous si votre activité est principale, complémentaire ou étudiante pour avoir l&apos;estimation. <Link href="/app/compta/guide" className="font-medium text-accent hover:underline">Répondre au guide</Link></>}
               </span>
             </span>
-            <b className="tabular-nums">{social ? eur(social.cents) : "—"}</b>
+            <b className="tabular-nums">{social ? eur(socialLeft) : "—"}</b>
           </li>
-          <li className="flex gap-2 px-5 py-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="max-w-prose">L&apos;impôt sur vos revenus n&apos;est pas compris : il dépend de vos autres revenus et de votre situation familiale, que Skydev ne connaît pas. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Estimer mon impôt</Link></span></li>
+          <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+            <span className="min-w-0">
+              <span className="block font-medium">Impôt sur votre activité {year}</span>
+              <span className="block max-w-prose text-sm text-muted">
+                {tax ? <>Estimation sur {eur(tax.taxableCents)} de bénéfice imposable, par-dessus vos autres revenus. Sans personne à charge ni réduction d&apos;impôt. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Voir le détail</Link></> : saved.otherIncomeCents === undefined ? <>Il dépend de vos autres revenus, que Skydev ne connaît pas encore. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Les indiquer une fois</Link></> : `Skydev n'a pas encore le barème des revenus ${year}.`}
+              </span>
+            </span>
+            <b className="tabular-nums">{tax ? eur(tax.taxCents) : "—"}</b>
+          </li>
         </ul>
       </Card>
       <div className="mb-4 flex flex-wrap items-center gap-2">

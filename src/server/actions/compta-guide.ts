@@ -10,6 +10,7 @@ import { todayIn } from "@/lib/planning";
 import { assistantConfigured, takeQuota } from "@/server/assistant";
 import { askCompta, cleanAnswers, comptaAnswers, saveComptaAnswers, type Turn } from "@/server/compta-guide";
 import { requireContext } from "@/server/context";
+import { saveTaxInputsFor } from "@/server/tax-prep";
 
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
 
@@ -67,4 +68,20 @@ export async function askComptaAction(rawHistory: unknown): Promise<{ ok: true; 
   } catch {
     return { ok: false, error: "L'IA ne répond pas pour le moment. Réessayez dans un instant." };
   }
+}
+
+/** Chiffres pour l'estimation de l'impôt : part voiture (%), autres revenus imposables (€), taxe communale (%). Vide = effacé. */
+export async function saveTaxInputs(raw: { vehicle: string; other: string; communal: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const ctx = await requireContext("invoices.manage", { app: "compta" });
+  if (ctx.impersonating) return SUPERVISION;
+  const num = (s: unknown) => (typeof s === "string" && s.trim() !== "" ? Number(s.trim().replace(/\s/g, "").replace(",", ".")) : null);
+  const v = num(raw?.vehicle);
+  const o = num(raw?.other);
+  const c = num(raw?.communal);
+  if (v !== null && !(v >= 0 && v <= 100)) return { ok: false, error: "La part voiture est un pourcentage entre 0 et 100." };
+  if (o !== null && !(o >= 0 && o < 10_000_000)) return { ok: false, error: "Indiquez vos autres revenus en euros (0 si vous n'en avez pas)." };
+  if (c !== null && !(c >= 0 && c <= 12)) return { ok: false, error: "La taxe communale est un pourcentage entre 0 et 12." };
+  await saveTaxInputsFor(ctx.business.id, ctx.user.id, { ...(v !== null ? { vehicleShare: Math.round(v) } : {}), ...(o !== null ? { otherIncomeCents: Math.round(o * 100) } : {}), ...(c !== null ? { communalRate: c } : {}) });
+  revalidatePath("/app/compta", "layout");
+  return { ok: true };
 }

@@ -659,6 +659,13 @@
       "when": 1797030000000,
       "tag": "0093_external_quote_customer",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797110000000,
+      "tag": "0094_compta_tax_inputs",
+      "breakpoints": true
     }
   ]
 }

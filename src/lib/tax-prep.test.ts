@@ -37,3 +37,11 @@ test("Une note de crédit d'achat (montant négatif) diminue les frais", () => {
   const a = taxPrep({ year: 2026, revenueCents: 0, expenses: [e({}), e({ costCents: -4000 })], vehicleShare: null });
   assert.equal(a.deductibleCents, 6000);
 });
+
+test("Cotisations sociales : à part, déduites du résultat mais pas dans les autres frais", () => {
+  const a = taxPrep({ year: 2026, revenueCents: 300000, expenses: [e({}), e({ category: "Cotisations sociales", costCents: 50000 }), e({ category: "Cotisations sociales", costCents: 40000, date: "2025-12-20" })], vehicleShare: null });
+  assert.equal(a.socialPaidCents, 50000);
+  assert.equal(a.deductibleCents, 10000);
+  assert.equal(a.resultCents, 240000);
+  assert.equal(a.lines.some((l) => l.category === "Cotisations sociales"), false);
+});
