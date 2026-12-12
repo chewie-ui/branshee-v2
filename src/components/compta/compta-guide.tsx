@@ -11,6 +11,7 @@ import { Input, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { buildGuide, isComplete, nextDeadlines, visibleQuestions, type Answers } from "@/lib/compta-guide";
 import { applyGuideRegime, askComptaAction, saveGuideAnswers } from "@/server/actions/compta-guide";
+import { VatSinceForm } from "@/components/compta/vat-since-form";
 
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${d}T12:00:00Z`));
 const REGIME_FR: Record<string, string> = { assujetti: "TVA ajoutée (assujetti)", franchise: "franchise", exempt: "exempté (article 44)" };
@@ -101,6 +102,11 @@ function Result({ answers, today, canManage, invoiceRegime, ai, onRedo }: { answ
           </div>
           {canManage ? <Button variant="secondary" size="sm" onClick={onRedo} icon={<RotateCcw className="size-4" aria-hidden="true" />}>Refaire le questionnaire</Button> : null}
         </div>
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="font-medium">Indépendant depuis</p>
+          <p className="mb-3 text-sm text-muted">Le mois de votre inscription (ou de votre première facture avec TVA, si c&apos;est plus tard). Skydev ne vous demande rien pour la période d&apos;avant.</p>
+          <VatSinceForm initial={answers.vatSince ?? null} canManage={canManage} />
+        </div>
         {mismatch ? (
           <div className="mt-4 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
             <p>Vos factures sont réglées sur « {REGIME_FR[invoiceRegime!] ?? invoiceRegime} », mais d&apos;après vos réponses vous êtes en « {REGIME_FR[g.invoiceRegime!]} ». Les mentions de TVA sur vos factures doivent correspondre à votre vraie situation.</p>
@@ -118,7 +124,7 @@ function Result({ answers, today, canManage, invoiceRegime, ai, onRedo }: { answ
 
       {deadlines.length ? (
         <Card>
-          <CardHeader title="Vos prochaines échéances TVA" description="Skydev vous envoie un e-mail 7 jours puis 2 jours avant chaque date. Déclaration et paiement se font avant la même date." />
+          <CardHeader title="Vos prochaines échéances TVA" description="Skydev vous prévient dans votre espace 30 jours avant, puis par e-mail 7 jours et 2 jours avant chaque date. Déclaration et paiement se font avant la même date." />
           <ul className="divide-y divide-border text-sm">
             {deadlines.map((d) => (
               <li key={d.date + d.label} className="flex items-center gap-3 px-5 py-3">

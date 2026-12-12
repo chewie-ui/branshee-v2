@@ -2,10 +2,11 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, comptaProfiles, comptaReminders, users } from "@/db/schema";
-import { QUESTIONS, buildGuide, isComplete, nextDeadlines, reminderStage, validMonth, type Answers } from "@/lib/compta-guide";
+import { QUESTIONS, midSentence, buildGuide, isComplete, nextDeadlines, reminderStage, validMonth, type Answers } from "@/lib/compta-guide";
 import { todayIn } from "@/lib/planning";
 import { sendEmail } from "@/server/email/mailer";
 import { recordAiCost } from "@/server/assistant";
+import { recordAppNotifications } from "@/server/app-notifications";
 
 export async function comptaAnswers(businessId: string): Promise<Answers | null> {
   const [r] = await db.select({ a: comptaProfiles.answers }).from(comptaProfiles).where(eq(comptaProfiles.businessId, businessId));
@@ -68,11 +69,12 @@ Règles de réponse :
 }
 
 /**
- * Rappels d'échéances (cron quotidien) : 7 jours puis 2 jours avant chaque échéance du guide, au titulaire,
+ * Rappels d'échéances (cron quotidien) : 30, 7 puis 2 jours avant chaque échéance du guide, au titulaire
+ * (notification dans l'espace à chaque étape, email à 7 et 2 jours),
  * une seule fois par échéance et par étape (table compta_reminders). Seulement si le guide est rempli.
  */
 export async function sendComptaReminders(today = new Date().toISOString().slice(0, 10)) {
-  const profiles = await db.select({ businessId: comptaProfiles.businessId, answers: comptaProfiles.answers, name: businesses.name, email: users.email }).from(comptaProfiles).innerJoin(businesses, eq(businesses.id, comptaProfiles.businessId)).innerJoin(users, eq(users.id, businesses.ownerId));
+  const profiles = await db.select({ businessId: comptaProfiles.businessId, answers: comptaProfiles.answers, name: businesses.name, email: users.email, ownerId: businesses.ownerId }).from(comptaProfiles).innerJoin(businesses, eq(businesses.id, comptaProfiles.businessId)).innerJoin(users, eq(users.id, businesses.ownerId));
   const base = (process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
   const days = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86400000);
   let sent = 0;
@@ -88,8 +90,12 @@ export async function sendComptaReminders(today = new Date().toISOString().slice
       const claimed = await db.insert(comptaReminders).values({ businessId: p.businessId, dueDate: d.date, kind, stage }).onConflictDoNothing().returning({ k: comptaReminders.kind });
       if (!claimed.length) continue;
       const when = new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${d.date}T12:00:00Z`));
-      const link = kind === "listing" ? `${base}/app/compta/listing` : `${base}/app/compta`;
-      const subject = `${left <= 2 ? "Dernier rappel" : "Rappel"} : ${d.label.charAt(0).toLowerCase() + d.label.slice(1)} avant ${when}`;
+      const path = kind === "listing" ? "/app/compta/listing" : "/app/compta";
+      const link = `${base}${path}`;
+      // Dans l'espace (cloche) à chaque étape ; par email seulement à 7 et 2 jours, pour ne pas lasser.
+      if (p.ownerId) await recordAppNotifications([p.ownerId], { kind: "compta_deadline", title: `À faire : ${midSentence(d.label)}`, body: left === 0 ? `C'est aujourd'hui (${when}).` : `Avant ${when} : dans ${left} jour${left > 1 ? "s" : ""}.`, url: path, businessId: p.businessId });
+      if (stage === "j30") continue;
+      const subject = `${left <= 2 ? "Dernier rappel" : "Rappel"} : ${midSentence(d.label)} avant ${when}`;
       const steps = kind === "listing" ? "Votre listing est prêt dans Skydev (Comptabilité › Listing clients) : recopiez-le dans Intervat et envoyez." : "Les cases à recopier sont prêtes dans Skydev (Comptabilité, période concernée). Avant, validez les pièces « À vérifier » dans Dépenses pour qu'elles comptent. Déposez dans Intervat et payez avant la même date.";
       const text = `Bonjour,\n\n${d.label} : à faire au plus tard le ${when} (${p.name}).\n\n${steps}\n\n${link}\n\nSkydev`;
       const html = `<p>Bonjour,</p><p><b>${d.label}</b> : à faire au plus tard le <b>${when}</b> (${p.name.replace(/</g, "&lt;")}).</p><p>${steps}</p><p><a href="${link}">Ouvrir Skydev</a></p>`;

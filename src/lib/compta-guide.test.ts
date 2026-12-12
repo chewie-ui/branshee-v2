@@ -50,8 +50,10 @@ test("Questions conditionnelles et questionnaire complet", () => {
   assert.ok(isComplete({ form: "personne_physique", activity: "principale", vatNumber: "non", clients: "particuliers", foreign: "non" }));
 });
 
-test("Rappels : 7 jours avant, puis 2 jours avant, jamais après", () => {
-  assert.equal(reminderStage("2027-01-10", "2027-01-25"), null);
+test("Rappels : 30, 7 puis 2 jours avant, jamais après", () => {
+  assert.equal(reminderStage("2026-12-12", "2027-01-25"), null);
+  assert.equal(reminderStage("2026-12-26", "2027-01-25"), "j30");
+  assert.equal(reminderStage("2027-01-10", "2027-01-25"), "j30");
   assert.equal(reminderStage("2027-01-18", "2027-01-25"), "j7");
   assert.equal(reminderStage("2027-01-23", "2027-01-25"), "j2");
   assert.equal(reminderStage("2027-01-25", "2027-01-25"), "j2");

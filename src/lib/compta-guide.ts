@@ -13,7 +13,7 @@ export type Answers = {
   clients?: "particuliers" | "entreprises" | "les_deux";
   foreign?: "oui" | "non" | "ne_sais_pas";
   turnover?: "moins_25k" | "plus_25k";
-  /** Mois (AAAA-MM) depuis lequel l'entreprise facture la TVA : pas de déclaration avant. */
+  /** Mois (AAAA-MM) de début d'activité (ou de début de la TVA, si plus tard) : aucune échéance pour la période d'avant. */
   vatSince?: string;
 };
 
@@ -40,6 +40,14 @@ export const QUESTIONS: Question[] = [
       { value: "complementaire", label: "Un complément à un emploi salarié", hint: "Vous travaillez aussi comme salarié à au moins mi-temps." },
       { value: "etudiant", label: "Étudiant-indépendant" },
     ],
+  },
+  {
+    id: "vatSince",
+    title: "Depuis quand êtes-vous inscrit comme indépendant ?",
+    help: "Le mois de début d'activité : il figure sur votre inscription à la Banque-Carrefour des Entreprises et sur votre attestation TVA. Si vous avez commencé à facturer la TVA plus tard, indiquez ce mois-là. Skydev ne vous demandera rien pour la période d'avant. Pas sûr ? Laissez vide, vous pourrez le compléter plus tard.",
+    input: "month",
+    optional: true,
+    options: [],
   },
   {
     id: "vatNumber",
@@ -104,15 +112,6 @@ export const QUESTIONS: Question[] = [
       { value: "moins_25k", label: "Moins de 25 000 €" },
       { value: "plus_25k", label: "Plus de 25 000 €" },
     ],
-  },
-  {
-    id: "vatSince",
-    title: "Depuis quand facturez-vous la TVA ?",
-    help: "Le mois de début indiqué sur votre attestation d'inscription à la TVA (ou celui de votre première facture avec TVA). Skydev ne vous demandera des déclarations qu'à partir de là. Pas sûr ? Laissez vide, vous pourrez le compléter plus tard.",
-    when: (a) => a.vatNumber !== "non" && (a.invoiceVat === "oui" || a.invoiceVat === "mixte"),
-    input: "month",
-    optional: true,
-    options: [],
   },
 ];
 
@@ -249,10 +248,13 @@ export function nextDeadlines(g: Guide, today: string, count = 4): { date: strin
   return out.filter((d) => d.date >= today && (!since || (/^Listing/.test(d.label) ? `${Number(d.date.slice(0, 4)) - 1}-12` : prevMonth(d.date)) >= since)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, count);
 }
 
-/** Étape de rappel d'une échéance : 7 jours avant, puis 2 jours avant ; null sinon (et jamais après la date). */
-export function reminderStage(today: string, due: string): "j7" | "j2" | null {
+/** Libellé en milieu de phrase : minuscule au début, sauf pour un sigle (« TVA » reste « TVA »). */
+export const midSentence = (s: string) => (/^[A-ZÀ-Ý][a-zà-ÿ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+/** Étape de rappel d'une échéance : 30 jours avant, 7 jours avant, puis 2 jours avant ; null sinon (et jamais après la date). */
+export function reminderStage(today: string, due: string): "j30" | "j7" | "j2" | null {
   const left = Math.round((new Date(`${due}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000);
-  return left < 0 ? null : left <= 2 ? "j2" : left <= 7 ? "j7" : null;
+  return left < 0 ? null : left <= 2 ? "j2" : left <= 7 ? "j7" : left <= 30 ? "j30" : null;
 }
 
 /*

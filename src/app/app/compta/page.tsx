@@ -57,14 +57,15 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <PageHeader title={t("Comptabilité")} description={t("Ce que vous devez faire, puis vos chiffres.")} />
       <Card className="mb-4">
         <CardHeader title={t("À faire maintenant")} description={guide ? `${guide.regimeLabel}.` : undefined} />
-        {todos.length === 0 ? (
+        {todos.every((x) => x.tone === "later") ? (
           <p className="flex items-center gap-2 px-5 py-4 text-sm"><CheckCircle2 className="size-5 text-success" aria-hidden="true" />{t("Tout est à jour. Rien à faire pour l'instant.")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
+        ) : null}
+        {todos.length === 0 ? null : (
+          <ul className={cn("divide-y divide-border", todos.every((x) => x.tone === "later") && "border-t border-border")}>
             {todos.map((x) => (
               <li key={x.id}>
                 <Link href={x.href} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:outline-accent">
-                  <span className={cn("size-2.5 shrink-0 rounded-full", x.tone === "urgent" ? "bg-danger" : "bg-warning")} aria-hidden="true" />
+                  <span className={cn("size-2.5 shrink-0 rounded-full", x.tone === "urgent" ? "bg-danger" : x.tone === "later" ? "bg-border-strong" : "bg-warning")} aria-hidden="true" />
                   <span className="min-w-0 flex-1"><span className="block font-medium">{x.title}</span><span className="block text-sm text-muted">{x.text}</span></span>
                   <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-accent sm:inline-flex">{x.cta}<ArrowRight className="size-4" aria-hidden="true" /></span>
                 </Link>

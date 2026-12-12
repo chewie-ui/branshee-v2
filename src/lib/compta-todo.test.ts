@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { midSentence } from "./compta-guide";
 import { comptaTodos } from "./compta-todo";
 import { activeNavHref, appById } from "./apps";
 
@@ -9,11 +10,15 @@ test("À faire : rien quand tout est à jour", () => {
   assert.deepEqual(comptaTodos(base), []);
 });
 
-test("À faire : urgent d'abord, échéance seulement à 30 jours ou moins", () => {
+test("À faire : urgent d'abord, échéance lointaine en dernier (« à venir »)", () => {
   const t = comptaTodos({ ...base, pieces: 2, guideDone: false, nextDue: { date: "2026-12-10", label: "Listing", kind: "listing" } });
   assert.deepEqual(t.map((x) => x.id), ["guide", "due", "pieces"]);
   assert.equal(t[1]!.text, "Avant le 10/12/2026 : dans 5 jours.");
-  assert.equal(comptaTodos({ ...base, nextDue: { date: "2027-01-25", label: "TVA", kind: "vat" } }).length, 0);
+  // Échéance lointaine : affichée « à venir », en dernier, sans alarme.
+  const far = comptaTodos({ ...base, pieces: 1, nextDue: { date: "2027-01-25", label: "TVA du 4e trimestre", kind: "vat" } });
+  assert.deepEqual(far.map((x) => [x.id, x.tone]), [["pieces", "todo"], ["due", "later"]]);
+  assert.equal(far[1]!.title, "À venir : TVA du 4e trimestre");
+  assert.equal(midSentence("Listing clients 2026"), "listing clients 2026");
   assert.equal(comptaTodos({ ...base, nextDue: { date: "2026-12-25", label: "TVA", kind: "vat" } })[0]!.tone, "todo");
   assert.equal(comptaTodos({ ...base, peppolLinked: false })[0]!.id, "peppol");
   assert.equal(comptaTodos({ ...base, pieces: 1 })[0]!.title, "1 dépense à vérifier");
