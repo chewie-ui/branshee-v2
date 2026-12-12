@@ -38,6 +38,7 @@ test("Menu Comptabilité : chaque page allume la bonne section", () => {
   assert.equal(activeNavHref(nav, "/app/factures/recues"), "/app/depenses");
   assert.equal(activeNavHref(nav, "/app/compta/listing"), "/app/compta/declaration");
   assert.equal(activeNavHref(nav, "/app/compta/controle"), "/app/compta/declaration");
+  assert.equal(activeNavHref(nav, "/app/compta/impot"), "/app/compta/declaration");
   assert.equal(activeNavHref(nav, "/app/factures/reglages"), "/app/factures/reglages");
 });
 

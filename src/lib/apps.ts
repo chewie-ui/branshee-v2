@@ -245,6 +245,7 @@ const UPCOMING: SkyApp[] = [
         { href: "/app/compta/controle", label: "Contrôle" },
         { href: "/app/compta/listing", label: "Listing clients" },
         { href: "/app/compta/releve", label: "Relevé UE" },
+        { href: "/app/compta/impot", label: "Impôt annuel" },
         { href: "/app/compta/guide", label: "Mon guide" },
       ] },
       { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },
