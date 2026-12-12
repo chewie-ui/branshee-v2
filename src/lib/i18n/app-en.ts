@@ -101,6 +101,7 @@ export const EN: Record<string, string> = {
   "Navigation principale": "Main navigation",
   "Décrivez-la, on la construit pour vous.": "Describe it, we build it for you.",
   "Mes rendez-vous en tant que client": "My appointments as a client",
+  "Voir ma page en ligne": "View my public page",
   "Mes rendez-vous (côté client)": "My appointments (as a client)",
   "Se déconnecter": "Log out",
   "Compte": "Account",

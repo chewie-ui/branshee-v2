@@ -5,6 +5,7 @@ import { VerifyEmailForm } from "@/components/auth/verify-email-form";
 import { Card } from "@/components/ui/card";
 import { getSessionUser } from "@/server/auth/session";
 import { safeInternalPath } from "@/lib/safe-path";
+import { isPro } from "@/server/client-account";
 
 export const metadata: Metadata = { title: "Confirmer votre email" };
 export const dynamic = "force-dynamic";
@@ -15,13 +16,22 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   if (!s) redirect(`/connexion?suite=${encodeURIComponent(`/verifier-email${suite ? `?suite=${encodeURIComponent(suite)}` : ""}`)}`);
   const next = safeInternalPath(suite) ?? "/espace-client";
   if (s.user.emailVerifiedAt) redirect(next);
+  // Un pro arrive ici en ouvrant son espace client (ses propres rendez-vous) : on lui dit où il est, et comment revenir.
+  const pro = next.startsWith("/espace-client") && (await isPro(s.user.id));
   return (
     <>
       <h1 className="text-center text-2xl font-semibold tracking-tight">Confirmez votre email</h1>
       <p className="mt-1 text-center text-sm text-muted">Nous avons envoyé un code à 6 chiffres à <span className="font-medium text-text">{s.user.email}</span>.</p>
+      {pro ? <p className="mt-3 rounded-lg bg-surface-muted p-3 text-center text-sm">Vous ouvrez votre <b>espace client</b> : vos propres rendez-vous, commandes et cartes de fidélité chez d&apos;autres professionnels. Il demande une adresse confirmée. Votre espace professionnel, lui, reste accessible sans ce code.</p> : null}
       <Card className="mt-6 p-6">
         <VerifyEmailForm next={next} />
       </Card>
+      {pro ? (
+        <p className="mt-4 text-center text-sm text-muted">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro peut vivre sur une autre adresse : navigation complète */}
+          <a href="/app" className="font-medium text-accent hover:text-accent-hover">Revenir à mon espace professionnel</a>
+        </p>
+      ) : null}
       {/* Inscription au milieu d'une réservation : le code peut attendre, la réservation non. */}
       {next !== "/espace-client" && !next.startsWith("/app") ? (
         <p className="mt-4 text-center text-sm text-muted">

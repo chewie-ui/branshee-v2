@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SpaceUrlFix } from "@/components/space-url-fix";
 import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, members } from "@/db/schema";
@@ -36,7 +37,16 @@ export default async function ClientLayout({ children }: { children: ReactNode }
         <ClientTopBar brand={brand} businesses={mine} user={{ name: user.fullName, email: user.email, avatarUrl: user.avatarUrl }} />
         <ClientNav />
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {mine.length ? (
+          <p className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+            <span>Vous êtes dans votre <b>espace client</b> : vos propres rendez-vous et commandes chez d&apos;autres professionnels.</span>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro peut vivre sur une autre adresse : navigation complète */}
+            <a href="/app" className="inline-flex min-h-9 items-center gap-1.5 font-medium text-accent hover:text-accent-hover"><ArrowLeft className="size-4" aria-hidden="true" />Retour à {mine.length === 1 ? mine[0]!.name : "mon espace professionnel"}</a>
+          </p>
+        ) : null}
+        {children}
+      </main>
     </div>
     </PersonalizationProvider>
   );

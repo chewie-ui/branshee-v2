@@ -142,7 +142,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div lang={locale} className="contents">
         <SpaceUrlFix />
         {ctx.impersonating ? <ImpersonationBar name={ctx.user.name} /> : null}
-        <SkydevShell apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread }}>
+        <SkydevShell pageHref={ctx.user.isDemo ? null : await publicPagePath(ctx.business.slug)} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread }}>
           {banners}
           {children}
         </SkydevShell>

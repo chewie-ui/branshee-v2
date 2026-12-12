@@ -22,7 +22,7 @@ const starts = (path: string, prefix: string) => path === prefix || path.startsW
  * En tête « Toutes les apps », puis les menus de l'app ouverte. Sur l'accueil (/app), la liste des apps
  * de l'entreprise. L'app RDV garde sa barre Branshee à l'identique.
  */
-export function SkydevShell({ apps, rdv, business, businesses, user, badges, children }: { apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
+export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, children }: { pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
   const t = useT();
   const found = pathname === "/app" ? null : appForPath(apps, pathname);
@@ -64,7 +64,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, chi
     );
   return (
     <div className="min-h-dvh">
-      <Sidebar brand="skydev" groups={groups} footer={rdv.footer} business={business} businesses={businesses} user={user} pendingCount={badges["/app/demandes"] ?? 0} supportUnread={badges["/app/aide"] ?? 0} activeHref={activeHref} switcher custom={app.id === "sur-mesure" ? null : { href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée pour {app} ?", { app: app.name }) }} />
+      <Sidebar brand="skydev" pageHref={pageHref} groups={groups} footer={rdv.footer} business={business} businesses={businesses} user={user} pendingCount={badges["/app/demandes"] ?? 0} supportUnread={badges["/app/aide"] ?? 0} activeHref={activeHref} switcher custom={app.id === "sur-mesure" ? null : { href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée pour {app} ?", { app: app.name }) }} />
       <AppSwitcher apps={apps} />
       <main className="lg:pl-64">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

@@ -5,7 +5,7 @@ import { NotificationBell } from "@/components/app/personalization";
 import { useSpacePath } from "@/lib/use-space-path";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CalendarHeart, Check, ChevronsUpDown, Building2, Gift, LifeBuoy, LogOut, Menu, Plus, Search, Settings, Shield, Wand2, X } from "lucide-react";
+import { CalendarHeart, Check, ExternalLink, ChevronsUpDown, Building2, Gift, LifeBuoy, LogOut, Menu, Plus, Search, Settings, Shield, Wand2, X } from "lucide-react";
 import { openSwitcher } from "@/components/app/app-switcher";
 import { NAV_ICONS } from "@/components/app/nav-icons";
 import { logout } from "@/server/actions/auth";
@@ -28,6 +28,8 @@ type Props = {
   user: { name: string; email: string; avatarUrl: string | null; isSuperadmin?: boolean };
   pendingCount: number;
   supportUnread?: number;
+  /** Adresse publique de l'entreprise (« Voir ma page en ligne », toujours sous la main). */
+  pageHref?: string | null;
   /** Menu actif imposé (apps Skydev : le plus long début d'adresse), sinon actif par début d'adresse. */
   activeHref?: string | null;
   /** Bouton « Aller à… » (Ctrl+K) pour passer d'une app à l'autre. */
@@ -127,7 +129,7 @@ export function BusinessSwitcher({ current, all, brand }: { current: Props["busi
   );
 }
 
-function SidebarContent({ brand, groups, footer, business, businesses, user, pendingCount, supportUnread = 0, activeHref, pathname, switcher = false, custom, drawer = false }: Props & { pathname: string; drawer?: boolean }) {
+function SidebarContent({ brand, groups, footer, business, businesses, user, pendingCount, supportUnread = 0, activeHref, pathname, switcher = false, custom, drawer = false, pageHref }: Props & { pathname: string; drawer?: boolean }) {
   const t = useT();
   // Tiroir mobile : tout le contenu défile d'un bloc (sur un petit écran, le bas fixe ne laisserait presque rien au menu).
   return (
@@ -188,6 +190,12 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
             </li>
           ))}
         </ul>
+        {pageHref ? (
+          <a href={pageHref} target="_blank" rel="noopener" className="mt-1 flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
+            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+            {t("Voir ma page en ligne")}
+          </a>
+        ) : null}
         <div className="mt-2 flex items-center gap-1">
           <Link href="/app/compte" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface-muted">
             <Avatar name={user.name} src={user.avatarUrl} size="sm" />
@@ -196,11 +204,13 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
               <span className="block truncate text-xs text-muted">{user.email}</span>
             </span>
           </Link>
-          {/* Ses propres rendez-vous, comme client d'autres pros (espace client). */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace client vit sur client.skydev.be : navigation complète */}
+          {/* Sans lien vers la page publique (Branshee) : raccourci vers ses propres rendez-vous, comme client d'autres pros. */}
+          {pageHref ? null : (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace client vit sur client.skydev.be : navigation complète
             <a href="/espace-client" className="flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-text" aria-label={t("Mes rendez-vous en tant que client")} title={t("Mes rendez-vous (côté client)")}>
-            <CalendarHeart className="size-4" aria-hidden="true" />
-          </a>
+              <CalendarHeart className="size-4" aria-hidden="true" />
+            </a>
+          )}
           <form action={logout}>
             <button type="submit" className="flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-muted hover:text-text" aria-label={t("Se déconnecter")} title={t("Se déconnecter")}>
               <LogOut className="size-4" aria-hidden="true" />
