@@ -31,9 +31,10 @@ test("Menu Comptabilité : chaque page allume la bonne section", () => {
   assert.equal(activeNavHref(nav, "/app/factures/reglages"), "/app/factures/reglages");
 });
 
-test("Devis : partagé avec Signature, il reste dans Comptabilité", async () => {
+test("Devis et signatures : tout est dans Comptabilité", async () => {
   const { appForPath, APPS } = await import("./apps");
   assert.equal(appForPath(APPS, "/app/factures/devis")?.id, "compta");
-  assert.equal(appForPath(APPS.filter((a) => a.id !== "compta"), "/app/factures/devis")?.id, "signature");
+  assert.equal(appForPath(APPS, "/app/signatures")?.id, "compta");
+  assert.equal(APPS.find((a) => a.id === "signature")?.mergedInto, "compta");
   assert.equal(appForPath(APPS, "/app/factures/recues")?.id, "compta");
 });

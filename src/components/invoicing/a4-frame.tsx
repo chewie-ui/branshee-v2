@@ -16,9 +16,9 @@ export function A4Frame({ children }: { children: ReactNode }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-surface-muted p-3 sm:p-4">
-      <div ref={ref} className="w-full overflow-hidden" style={{ height: 1123 * scale }}>
-        <div className="origin-top-left shadow-md" style={{ width: 794, transform: `scale(${scale})` }}>
+    <div className="min-w-0 rounded-xl border border-border bg-surface-muted p-3 sm:p-4 print:rounded-none print:border-0 print:bg-white print:!p-0">
+      <div ref={ref} className="w-full overflow-hidden print:!h-auto print:overflow-visible" style={{ height: 1123 * scale }}>
+        <div className="origin-top-left shadow-md print:!transform-none print:shadow-none" style={{ width: 794, transform: `scale(${scale})` }}>
           {children}
         </div>
       </div>

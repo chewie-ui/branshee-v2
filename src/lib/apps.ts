@@ -226,12 +226,13 @@ const UPCOMING: SkyApp[] = [
     href: "/app/compta",
     status: "active",
     billing: "included",
-    features: ["Devis et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
+    features: ["Devis signés en ligne et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
     nav: [
       { href: "/app/compta", label: "Accueil", icon: "checklist", permission: "invoices.view" },
       { href: "/app/factures/liste", label: "Vendre", icon: "file", permission: "invoices.view", also: ["/app/factures"], tabs: [
         { href: "/app/factures/liste", label: "Factures" },
         { href: "/app/factures/devis", label: "Devis" },
+        { href: "/app/signatures", label: "Signatures" },
         { href: "/app/factures/externes", label: "Faites ailleurs" },
         { href: "/app/factures/catalogue", label: "Catalogue" },
       ] },
@@ -247,7 +248,7 @@ const UPCOMING: SkyApp[] = [
       ] },
       { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },
     ],
-    match: ["/app/factures", "/app/depenses"],
+    match: ["/app/factures", "/app/depenses", "/app/signatures"],
   },
   {
     id: "marketing",
@@ -305,10 +306,9 @@ const UPCOMING: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Le client signe sur son téléphone, sans compte", "Preuve : nom, tracé, date, IP et empreinte du devis", "Devis signé = accepté, prêt à facturer", "Suivi : envoyé, ouvert, signé ou refusé"],
-    nav: [
-      { href: "/app/signatures", label: "Signatures", icon: "signature", permission: "invoices.view" },
-      { href: "/app/factures/devis", label: "Devis", icon: "quote", permission: "invoices.view" },
-    ],
+    // Un devis se signe là où il se fait : l'app vit dans Comptabilité (Vendre › Signatures).
+    nav: [],
+    mergedInto: "compta",
   },
   {
     id: "documents",
@@ -508,7 +508,7 @@ export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
 /** Apps affichées seules (hors celles regroupées dans une autre). */
 export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto);
 /** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
-export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses"]];
+export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"]];
 
 export const BILLING_LABEL: Record<SkyApp["billing"], string> = {
   included: "Inclus",
@@ -560,7 +560,7 @@ export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[]
   { id: "vendre", label: "Vendre des produits", hint: "En ligne, au comptoir ou à table, avec le stock", apps: ["boutique", "caisse", "commandes", "stock"] },
   { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés, paie", apps: ["employes", "horaires", "conges", "paie", "messagerie", "taches"] },
   { id: "telephone", label: "Ne plus rater d'appels", hint: "Une IA répond quand vous êtes occupé", apps: ["tel-ia"] },
-  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Tâches, interventions, documents", apps: ["projets", "interventions", "documents", "signature"] },
+  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Tâches, interventions, documents", apps: ["projets", "interventions", "documents", "compta"] },
   { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["ventes", "marketing", "avis", "fidelite"] },
 ];
 

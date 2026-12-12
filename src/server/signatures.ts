@@ -34,3 +34,6 @@ export async function signedSignature(documentId: string) {
   const [s] = await db.select().from(quoteSignatures).where(and(eq(quoteSignatures.documentId, documentId), isNull(quoteSignatures.cancelledAt), isNotNull(quoteSignatures.signedAt))).limit(1);
   return s ?? null;
 }
+
+/** Date et heure d'une signature telles qu'elles s'impriment sur le devis (français, heure de Belgique). */
+export const signedAtFr = (d: Date) => new Intl.DateTimeFormat("fr-BE", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Brussels" }).format(d);

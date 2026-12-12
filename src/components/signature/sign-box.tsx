@@ -33,7 +33,7 @@ export function SignBox({ token, state, amount, signed, tx, intl }: { token: str
 
   if (state === "signed" || done) {
     return (
-      <div className="h-fit space-y-3 rounded-xl border border-border bg-surface p-5">
+      <div className="h-fit space-y-3 rounded-xl border border-border bg-surface p-5 print:hidden">
         <p className="flex items-center gap-2 font-semibold text-success"><Check className="size-5" aria-hidden="true" />{done ?? tx.signed}</p>
         {signed ? (
           <>
@@ -48,7 +48,7 @@ export function SignBox({ token, state, amount, signed, tx, intl }: { token: str
   }
   if (state !== "open") {
     const text = state === "declined" ? tx.declined : state === "expired" ? tx.expired : tx.changed;
-    return <p className="h-fit rounded-xl border border-border bg-surface p-5 text-sm" role="status">{text}</p>;
+    return <p className="h-fit rounded-xl border border-border bg-surface p-5 text-sm print:hidden" role="status">{text}</p>;
   }
   const sign = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,7 +61,7 @@ export function SignBox({ token, state, amount, signed, tx, intl }: { token: str
     });
   };
   return (
-    <div className="h-fit space-y-4 rounded-xl border border-border bg-surface p-5 lg:sticky lg:top-4">
+    <div className="h-fit space-y-4 rounded-xl border border-border bg-surface p-5 lg:sticky lg:top-4 print:hidden">
       {refuse ? (
         <form onSubmit={(e) => { e.preventDefault(); start(async () => { const r: { ok: boolean; message?: string; error?: string } = await declineQuote({ token, reason }).catch(() => ({ ok: false, error: "Envoi impossible." })); if (!r.ok) return setError(r.error ?? "Envoi impossible."); window.location.reload(); }); }} className="space-y-3">
           <h2 className="font-semibold">{tx.refuseTitle}</h2>

@@ -23,7 +23,10 @@ const s = (v: unknown) => (v == null ? "" : String(v));
  * Feuille A4 (794 × 1123 px) d'une facture, note de crédit ou devis, avec toutes les mentions belges.
  * Rendue telle quelle dans l'aperçu, la fiche et la page d'impression (PDF).
  */
-export function InvoiceDocument({ doc, seller, client, qr }: { doc: DocView; seller: DocParty; client: DocParty | null; qr?: string | null }) {
+/** Signature électronique d'un devis accepté : affichée sur la feuille elle-même, comme une signature manuscrite. */
+export type DocSignature = { name: string; at: string; path: string; hash: string };
+
+export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: DocView; seller: DocParty; client: DocParty | null; qr?: string | null; signature?: DocSignature | null }) {
   const fr = noVat(s(seller.vatRegime));
   const t = totals(doc.lines, fr ? "franchise" : "assujetti");
   const isQuote = doc.docType === "quote";
@@ -169,6 +172,17 @@ export function InvoiceDocument({ doc, seller, client, qr }: { doc: DocView; sel
       ) : null}
 
       <div className="mt-auto space-y-3 pt-6">
+        {signature ? (
+          <div className="ml-auto w-[300px] rounded-xl border border-[#d4d4d8] px-4 pt-3 pb-3">
+            <p className="text-[11px] font-semibold tracking-wide text-[#52525b] uppercase">Bon pour accord</p>
+            <svg viewBox="0 0 400 160" className="mx-auto h-[76px] w-full text-[#18181b]" role="img" aria-label="Signature">
+              <path d={signature.path} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <p className="border-t border-[#e4e4e7] pt-2 font-medium">{signature.name}</p>
+            <p className="text-[12px] text-[#52525b]">Signé électroniquement le {signature.at}</p>
+            <p className="mt-1 text-[9px] leading-tight break-all text-[#71717a]">Empreinte du devis : {signature.hash}</p>
+          </div>
+        ) : null}
         {legal.length ? <div className="text-[12px] text-[#52525b]">{legal.map((l) => <p key={l}>{l}</p>)}</div> : null}
         <div className="border-t border-[#e4e4e7] pt-3 text-center text-[11px] text-[#52525b]">
           {seller.footerNote ? <p>{s(seller.footerNote)}</p> : null}

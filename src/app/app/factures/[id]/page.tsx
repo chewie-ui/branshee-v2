@@ -12,7 +12,7 @@ import { daysBetween, docState, docTitle, fdate, mailText, moneyCents, todayIso 
 import { requireContext } from "@/server/context";
 import { customerOptions, getDocument, getSellerSettings, paymentQr, relatedDocuments } from "@/server/invoicing";
 import { SignPanel, type SigView } from "@/components/signature/sign-panel";
-import { signOrigin, signaturesOfDoc } from "@/server/signatures";
+import { signOrigin, signaturesOfDoc, signedAtFr } from "@/server/signatures";
 import { enterpriseNumber, ublMissing } from "@/lib/ubl";
 import { PeppolDocPanel } from "@/components/invoicing/peppol-doc-panel";
 import { peppolConnection, peppolStatusOf } from "@/server/sales-peppol";
@@ -60,6 +60,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     : null;
   const mailable = !isQuote && !!d.number && d.status !== "draft" && (await currentBrand()).id === "skydev";
   const [mailing, rule] = mailable ? await Promise.all([mailingOf(ctx.business.id, d.id), reminderRuleOf(ctx.business.id)]) : [null, null];
+  const signedSig = sigs.find((x) => x.signedAt) ?? null;
   const last = sigs.find((x) => x.signedAt) ?? sigs.find((x) => !x.cancelledAt) ?? null;
   const sig: SigView | null = last
     ? { status: last.signedAt ? "signed" : last.declinedAt ? "declined" : last.expiresAt < new Date() ? "expired" : last.viewedAt ? "viewed" : "pending", email: last.email, sentAt: last.sentAt.toISOString(), url: `${signOrigin()}/signer/${last.token}`, signerName: last.signerName, signedAt: last.signedAt?.toISOString() ?? null, path: last.signaturePath, ip: last.signerIp, hash: last.docHash, reason: last.declineReason }
@@ -82,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <A4Frame>
-          <InvoiceDocument doc={{ ...d, related: rel.linked }} seller={seller} client={client} qr={qr} />
+          <InvoiceDocument doc={{ ...d, related: rel.linked }} seller={seller} client={client} qr={qr} signature={signedSig ? { name: signedSig.signerName ?? "", at: signedAtFr(signedSig.signedAt!), path: signedSig.signaturePath ?? "", hash: signedSig.docHash } : null} />
         </A4Frame>
         <div className="space-y-4">
           {state === "overdue" ? (
