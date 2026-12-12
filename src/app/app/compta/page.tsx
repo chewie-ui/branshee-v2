@@ -10,6 +10,7 @@ import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period }
 import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
 import { comptaTodos } from "@/lib/compta-todo";
+import { activeQuarters, socialEstimate } from "@/lib/social-contrib";
 import { controlCounts } from "@/lib/compta-control";
 import { controlFor } from "@/server/compta-control";
 import { returnPending } from "@/server/vat-return";
@@ -39,7 +40,16 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
   const [pending, peppol, control] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id), controlFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz).then(controlCounts)]);
-  const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
+  const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz)]);
+  // À mettre de côté : la TVA de la période en cours (assujetti) et les cotisations sociales estimées sur le bénéfice de l'année.
+  const vatPeriod: Period = guide?.periodicity === "mensuelle" ? { kind: "month", year, index: Number(today.slice(5, 7)) } : { kind: "quarter", year, index: Math.ceil(Number(today.slice(5, 7)) / 3) };
+  const vatRange = periodRange(vatPeriod);
+  const vatNow = regime === "assujetti" ? await accountingFor(ctx.business.id, vatRange.from, vatRange.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }) : null;
+  const vatAside = vatNow ? declarationGrids({ salesGross: vatNow.salesGross, creditRows: vatNow.creditRows, purchases: vatNow.purchases, reverseCharge: vatNow.reverseCharge, expensesVat: vatNow.deductiblePurchases, special: vatNow.special, purchaseCredits: vatNow.purchaseCredits }).balance : 0;
+  const status = answers?.activity === "principale" || answers?.activity === "complementaire" || answers?.activity === "etudiant" ? answers.activity : null;
+  const yearProfit = ytd.salesHt - ytd.expenses.ht;
+  const social = status ? socialEstimate({ year, status, profitCents: yearProfit, quarters: activeQuarters(year, answers?.vatSince) }) : null;
+  const aside = Math.max(0, vatAside) + (social?.cents ?? 0);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
@@ -89,6 +99,27 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
+      <Card className="mb-6">
+        <CardHeader title={`À mettre de côté : ${eur(aside)}`} description={`Ce que vous devrez payer plus tard sur ce que vous avez déjà gagné en ${year}. Une estimation, d'après ce que vous avez encodé.`} />
+        <ul className="divide-y divide-border">
+          {regime === "assujetti" ? (
+            <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+              <span className="min-w-0"><span className="block font-medium first-letter:uppercase">TVA de {vatRange.label}</span><span className="block max-w-prose text-sm text-muted">{vatAside > 0 ? "La TVA de vos ventes, moins celle que vous récupérez sur vos dépenses validées. Elle ne vous appartient pas : gardez-la jusqu'à la déclaration." : vatAside < 0 ? "Vous avez plus de TVA à récupérer qu'à payer : c'est un crédit, rien à mettre de côté." : "Rien à payer pour l'instant sur cette période."}</span></span>
+              <b className="tabular-nums">{eur(Math.max(0, vatAside))}</b>
+            </li>
+          ) : null}
+          <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+            <span className="min-w-0">
+              <span className="block font-medium">Cotisations sociales {year}</span>
+              <span className="block max-w-prose text-sm text-muted">
+                {social ? <>Sur un bénéfice de {eur(yearProfit)}. {social.rule} Hors frais de gestion de votre caisse (quelques pour cent en plus), et sans compter ce que vous lui avez déjà versé : elle recalcule tout quand votre revenu réel est connu.</> : status ? `Skydev n'a pas encore le barème ${year} : demandez le montant à votre caisse d'assurances sociales.` : <>Dites-nous si votre activité est principale, complémentaire ou étudiante pour avoir l&apos;estimation. <Link href="/app/compta/guide" className="font-medium text-accent hover:underline">Répondre au guide</Link></>}
+              </span>
+            </span>
+            <b className="tabular-nums">{social ? eur(social.cents) : "—"}</b>
+          </li>
+          <li className="flex gap-2 px-5 py-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="max-w-prose">L&apos;impôt sur vos revenus n&apos;est pas compris : il dépend de vos autres revenus et de votre situation familiale, que Skydev ne connaît pas. Gardez une marge en plus.</span></li>
+        </ul>
+      </Card>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Période")}>
           {choices.map(([l, p]) => <Link key={l} href={`/app/compta?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-8 rounded-md px-3 text-sm leading-8 font-medium", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</Link>)}
@@ -123,9 +154,9 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
           <Card>
             <CardHeader title={t("Franchise de TVA")} description={t("Vous ne facturez pas de TVA et ne faites pas de déclaration périodique.")} />
             <div className="space-y-2 p-5 text-sm">
-              <p>Chiffre d&apos;affaires {year} : <b className="tabular-nums">{eur(ytd?.salesHt ?? 0)}</b> sur un plafond de {eur(FRANCHISE_THRESHOLD)}.</p>
-              <div className="h-2 rounded-full bg-surface-muted" role="progressbar" aria-valuenow={Math.round(((ytd?.salesHt ?? 0) / FRANCHISE_THRESHOLD) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("Plafond de la franchise")}><div className={cn("h-full rounded-full", (ytd?.salesHt ?? 0) > FRANCHISE_THRESHOLD * 0.8 ? "bg-warning" : "bg-accent")} style={{ width: `${Math.min(100, ((ytd?.salesHt ?? 0) / FRANCHISE_THRESHOLD) * 100)}%` }} /></div>
-              {(ytd?.salesHt ?? 0) > FRANCHISE_THRESHOLD * 0.8 ? <p className="flex gap-2 text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("Vous approchez du plafond : parlez-en à votre comptable avant de le dépasser.")}</p> : null}
+              <p>Chiffre d&apos;affaires {year} : <b className="tabular-nums">{eur(ytd.salesHt)}</b> sur un plafond de {eur(FRANCHISE_THRESHOLD)}.</p>
+              <div className="h-2 rounded-full bg-surface-muted" role="progressbar" aria-valuenow={Math.round((ytd.salesHt / FRANCHISE_THRESHOLD) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={t("Plafond de la franchise")}><div className={cn("h-full rounded-full", ytd.salesHt > FRANCHISE_THRESHOLD * 0.8 ? "bg-warning" : "bg-accent")} style={{ width: `${Math.min(100, (ytd.salesHt / FRANCHISE_THRESHOLD) * 100)}%` }} /></div>
+              {ytd.salesHt > FRANCHISE_THRESHOLD * 0.8 ? <p className="flex gap-2 text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("Vous approchez du plafond : parlez-en à votre comptable avant de le dépasser.")}</p> : null}
               <p className="text-xs text-muted">{t("Chaque année : listing clients assujettis à rentrer avant le 31 mars. Vérifiez le plafond en vigueur avec votre comptable.")}</p>
               {rcDue ? (
                 <div className="mt-3 rounded-lg border border-warning/30 bg-warning-soft p-3 text-warning">
