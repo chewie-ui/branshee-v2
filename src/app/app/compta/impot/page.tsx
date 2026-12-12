@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
+import { extraTax, forfaitBenefices, IPP } from "@/lib/income-tax";
 import { INVESTMENT_FLOOR_CENTS, VEHICLE } from "@/lib/tax-prep";
 import { todayIn } from "@/lib/planning";
 import { appMetadata } from "@/server/app-locale";
@@ -18,7 +19,7 @@ const fr = (d: string) => d.split("-").reverse().join("/");
 const input = "h-11 w-28 rounded-lg border border-border-strong bg-surface px-3 text-[15px] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 /** Préparer la partie 2 de la déclaration d'impôt (indépendant en nom propre) : les montants à recopier, case par case. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ annee?: string; voiture?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ annee?: string; voiture?: string; cotisations?: string; autres?: string; commune?: string }> }) {
   const ctx = await requireContext("invoices.view", { app: "compta" });
   const tz = ctx.business.timezone || "Europe/Brussels";
   const today = todayIn(tz);
@@ -31,6 +32,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const vehicleShare = Number.isFinite(v) && v >= 0 && v <= 100 ? v / 100 : null;
   const [seller, answers, pending] = await Promise.all([getSellerSettings(ctx.business.id), comptaAnswers(ctx.business.id), returnPending(ctx.business.id)]);
   const t = await taxPrepFor(ctx.business.id, year, seller.vatRegime, tz, vehicleShare);
+  // Estimation de l'impôt : trois chiffres que Skydev ne connaît pas, donnés par l'utilisateur (jamais enregistrés).
+  const money = (s: string | undefined) => { const n = Number(String(s ?? "").replace(",", ".")); return s !== undefined && s !== "" && Number.isFinite(n) && n >= 0 && n < 10_000_000 ? Math.round(n * 100) : null; };
+  const social = money(sp.cotisations);
+  const other = money(sp.autres);
+  const cRaw = sp.commune === undefined || sp.commune === "" ? 7 : Number(String(sp.commune).replace(",", "."));
+  const communal = Number.isFinite(cRaw) && cRaw >= 0 && cRaw <= 12 ? cRaw : 7;
+  const asked = social !== null && other !== null;
+  const forfait = forfaitBenefices(year, t.revenueCents, social ?? 0);
+  const useForfait = forfait !== null && forfait > t.deductibleCents;
+  const costs = useForfait ? forfait! : t.deductibleCents;
+  const taxable = Math.max(0, t.revenueCents - (social ?? 0) - costs);
+  const tax = asked ? extraTax({ year, otherCents: other!, proCents: taxable, communalRate: communal / 100 }) : null;
+  const keep = { annee: String(year), voiture: sp.voiture ?? "", cotisations: sp.cotisations ?? "", autres: sp.autres ?? "", commune: sp.commune ?? "" };
+  const qs = (o: Record<string, string>) => new URLSearchParams(Object.entries({ ...keep, ...o }).filter(([, v]) => v !== "")).toString();
   const company = answers?.form === "societe";
   const ongoing = year === cur;
   const rows: { label: string; help: string; b: string; p: string; amount: string }[] = [
@@ -43,7 +58,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <PageHeader title={`Déclaration d'impôt : revenus ${year}`} description={`Les montants de votre activité à recopier dans la partie 2 de votre déclaration (Tax-on-web), à remplir en ${year + 1}.`} />
       <div className="mb-4 inline-flex rounded-lg bg-surface-muted p-1" role="group" aria-label="Année des revenus">
         {[cur, cur - 1, cur - 2].map((y) => (
-          <Link key={y} href={`/app/compta/impot?annee=${y}${sp.voiture ? `&voiture=${encodeURIComponent(sp.voiture)}` : ""}`} aria-current={y === year ? "page" : undefined} className={cn("h-9 rounded-md px-3 text-sm leading-9 font-medium", y === year ? "bg-surface shadow-sm" : "text-muted hover:text-text")}>{y}</Link>
+          <Link key={y} href={`/app/compta/impot?${qs({ annee: String(y) })}`} aria-current={y === year ? "page" : undefined} className={cn("h-9 rounded-md px-3 text-sm leading-9 font-medium", y === year ? "bg-surface shadow-sm" : "text-muted hover:text-text")}>{y}</Link>
         ))}
       </div>
 
@@ -81,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           </table>
         </div>
         <p className="border-t border-border px-5 py-3 text-sm">Résultat avant cotisations sociales et impôt : <b className={cn("tabular-nums", t.resultCents < 0 && "text-danger")}>{eur(t.resultCents)}</b></p>
-        <p className="border-t border-border px-5 py-3 text-sm text-muted">Les numéros de case sont ceux de la déclaration 2026. Ils peuvent changer d&apos;une année à l&apos;autre : vérifiez le libellé dans Tax-on-web avant de recopier. Si vous ne remplissez pas la case des autres frais, le fisc applique un forfait à la place : comparez les deux.</p>
+        <p className="border-t border-border px-5 py-3 text-sm text-muted">Les numéros de case sont ceux de la déclaration 2026. Ils peuvent changer d&apos;une année à l&apos;autre : vérifiez le libellé dans Tax-on-web avant de recopier. Si vous ne remplissez pas la case des autres frais, le fisc applique un forfait à la place : l&apos;étape 4 compare les deux.</p>
       </Card>
 
       <Card className="mb-4">
@@ -98,7 +113,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         )}
         {t.lines.some((l) => l.category === VEHICLE) ? (
           <form method="get" action="/app/compta/impot" className="flex flex-wrap items-end gap-2 border-t border-border px-5 py-4">
-            <input type="hidden" name="annee" value={year} />
+            {(["annee", "cotisations", "autres", "commune"] as const).map((k) => (keep[k] ? <input key={k} type="hidden" name={k} value={keep[k]} /> : null))}
             <label className="block"><span className="mb-1.5 block text-sm font-medium">Part déductible de vos frais de voiture (%)</span><input name="voiture" type="number" min={0} max={100} step={1} inputMode="numeric" defaultValue={vehicleShare === null ? "" : Math.round(vehicleShare * 100)} placeholder="ex. 50" className={input} /></label>
             <button type="submit" className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Recalculer</button>
             <p className="w-full max-w-prose text-sm text-muted">Elle dépend de l&apos;usage professionnel et du véhicule (CO2, carburant, électrique). Le pourcentage figure souvent sur la facture d&apos;achat ou de leasing ; sinon demandez-le à un professionnel. Il n&apos;est pas enregistré : notez-le.</p>
@@ -122,10 +137,40 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         <p className="flex gap-2 border-t border-border px-5 py-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="max-w-prose">Durées d&apos;usage : 3 ans pour l&apos;informatique, 5 ans pour le reste du matériel. Ce sont des habitudes admises, pas des obligations : une autre durée est possible si elle correspond à la vraie durée de vie. Skydev se base sur les catégories « Matériel informatique » et « Matériel et équipement » de vos dépenses.</span></p>
       </Card>
 
+      <Card className="mb-4">
+        <CardHeader title="4. Estimer l'impôt de votre activité" description="Trois chiffres que Skydev ne connaît pas. Ils ne sont pas enregistrés." />
+        <form method="get" action="/app/compta/impot" className="grid gap-3 px-5 py-4 sm:grid-cols-3">
+          {(["annee", "voiture"] as const).map((k) => (keep[k] ? <input key={k} type="hidden" name={k} value={keep[k]} /> : null))}
+          <label className="block"><span className="mb-1.5 block text-sm font-medium">Cotisations sociales payées en {year} (€)</span><input name="cotisations" inputMode="decimal" defaultValue={sp.cotisations ?? ""} placeholder="0 si aucune" className={cn(input, "w-full")} /></label>
+          <label className="block"><span className="mb-1.5 block text-sm font-medium">Vos autres revenus imposables de {year} (€)</span><input name="autres" inputMode="decimal" defaultValue={sp.autres ?? ""} placeholder="salaire imposable, 0 sinon" className={cn(input, "w-full")} /></label>
+          <label className="block"><span className="mb-1.5 block text-sm font-medium">Taxe communale (%)</span><input name="commune" inputMode="decimal" defaultValue={sp.commune ?? "7"} className={cn(input, "w-full")} /></label>
+          <div className="sm:col-span-3"><button type="submit" className="inline-flex h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Estimer</button></div>
+        </form>
+        {!IPP[year] ? (
+          <p className="border-t border-border px-5 py-3 text-sm text-muted">Skydev n&apos;a pas le barème des revenus {year} : pas d&apos;estimation pour cette année.</p>
+        ) : asked && tax !== null ? (
+          <ul className="divide-y divide-border border-t border-border text-sm">
+            <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Recettes</span><b className="tabular-nums">{eur(t.revenueCents)}</b></li>
+            <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Cotisations sociales payées</span><b className="tabular-nums">− {eur(social!)}</b></li>
+            <li className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
+              <span className="min-w-0"><span className="block">{useForfait ? "Frais : forfait de 30 %" : "Frais réels"}</span><span className="block max-w-prose text-muted">{useForfait ? `Plus avantageux que vos frais réels (${eur(t.deductibleCents)}). Pour le choisir, laissez vide la case des autres frais. Valable pour le cadre XVII ; une profession libérale a un autre barème.` : forfait !== null ? `Plus avantageux que le forfait de 30 % (${eur(forfait)}, cadre XVII).` : ""}</span></span>
+              <b className="tabular-nums">− {eur(costs)}</b>
+            </li>
+            <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Bénéfice imposable de l&apos;activité</span><b className="tabular-nums">{eur(taxable)}</b></li>
+            <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-surface-muted/60 px-5 py-4">
+              <span className="min-w-0"><span className="block font-semibold">Impôt en plus dû à votre activité</span><span className="block max-w-prose text-muted">Estimation : barème des revenus {year}, par-dessus vos autres revenus, taxe communale de {String(communal).replace(".", ",")} % comprise. Sans personne à charge ni réduction d&apos;impôt.</span></span>
+              <b className="text-lg tabular-nums">{eur(tax)}</b>
+            </li>
+          </ul>
+        ) : (
+          <p className="border-t border-border px-5 py-3 text-sm text-muted">Remplissez les deux premiers champs (0 si vous n&apos;en avez pas) pour voir l&apos;estimation.</p>
+        )}
+      </Card>
+
       <Card className="p-5">
         <p className="font-medium">Ce que cette page ne fait pas</p>
         <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>Elle ne calcule pas votre impôt : il dépend de vos autres revenus (salaire, allocations) et de votre situation familiale.</li>
+          <li>L&apos;impôt affiché est une estimation, pas un calcul officiel : personnes à charge, réductions d&apos;impôt et cas particuliers ne sont pas pris en compte.</li>
           <li>Elle ne remplit que la partie de votre activité d&apos;indépendant. Le reste de la déclaration (partie 1) est à vous.</li>
           <li>Elle ne connaît que ce que vous avez encodé : une vente ou une dépense oubliée fausse le résultat.</li>
         </ul>

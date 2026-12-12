@@ -117,7 +117,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
             </span>
             <b className="tabular-nums">{social ? eur(social.cents) : "—"}</b>
           </li>
-          <li className="flex gap-2 px-5 py-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="max-w-prose">L&apos;impôt sur vos revenus n&apos;est pas compris : il dépend de vos autres revenus et de votre situation familiale, que Skydev ne connaît pas. Gardez une marge en plus.</span></li>
+          <li className="flex gap-2 px-5 py-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="max-w-prose">L&apos;impôt sur vos revenus n&apos;est pas compris : il dépend de vos autres revenus et de votre situation familiale, que Skydev ne connaît pas. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Estimer mon impôt</Link></span></li>
         </ul>
       </Card>
       <div className="mb-4 flex flex-wrap items-center gap-2">
