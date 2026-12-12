@@ -10,6 +10,8 @@ import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period }
 import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
 import { comptaTodos } from "@/lib/compta-todo";
+import { controlCounts } from "@/lib/compta-control";
+import { controlFor } from "@/server/compta-control";
 import { returnPending } from "@/server/vat-return";
 import { peppolConnection } from "@/server/sales-peppol";
 import { requireContext } from "@/server/context";
@@ -36,12 +38,12 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const answers = await comptaAnswers(ctx.business.id);
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
-  const [pending, peppol] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id)]);
+  const [pending, peppol, control] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id), controlFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz).then(controlCounts)]);
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null)]);
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
-  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol });
+  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol, control });
   const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
