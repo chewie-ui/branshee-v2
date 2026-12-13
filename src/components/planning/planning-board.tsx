@@ -155,7 +155,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
       {members.length === 0 ? (
         <Card className="p-8 text-center">
           <p className="font-medium">{t("Personne dans l'équipe pour l'instant")}</p>
-          <p className="mt-1 text-sm text-muted">{t("Ajoutez vos collaborateurs dans Équipe, puis revenez faire leur planning.")}</p>
+          <p className="mt-1 text-sm text-muted">{t("Ajoutez vos collaborateurs dans Employés, puis revenez faire leur planning.")}</p>
           <ButtonLink href="/app/equipe" variant="secondary" className="mt-4">{t("Ouvrir Équipe")}</ButtonLink>
         </Card>
       ) : view === "team" ? (

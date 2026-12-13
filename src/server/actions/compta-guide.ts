@@ -44,7 +44,7 @@ export async function applyGuideRegime(): Promise<{ ok: true; message: string } 
   const r = a ? buildGuide(a).invoiceRegime : null;
   if (!r) return { ok: false, error: "Votre situation TVA n'est pas encore claire : complétez le guide d'abord." };
   const done = await db.update(invoiceSettings).set({ vatRegime: r, updatedAt: new Date() }).where(and(eq(invoiceSettings.businessId, ctx.business.id))).returning({ id: invoiceSettings.businessId });
-  if (!done.length) return { ok: false, error: "Remplissez d'abord vos informations de facturation (Factures › Paramètres)." };
+  if (!done.length) return { ok: false, error: "Remplissez d'abord vos informations de facturation (Comptabilité › Réglages)." };
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "invoice.settings", description: `Régime TVA des factures : ${r} (guide comptable)` });
   revalidatePath("/app", "layout");
   return { ok: true, message: "C'est fait : vos prochaines factures porteront les bonnes mentions. Les factures déjà émises ne changent pas." };

@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period } from "@/lib/accounting";
 import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
-import { comptaTodos } from "@/lib/compta-todo";
+import { comptaPrep, comptaTodos, dueMonths } from "@/lib/compta-todo";
 import { activeQuarters, socialEstimate } from "@/lib/social-contrib";
 import { activityTax } from "@/lib/income-tax";
 import { taxInputs, taxPrepFor } from "@/server/tax-prep";
@@ -61,7 +61,11 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
-  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol, control });
+  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol, control, regimeUnknown: guide?.regime === "inconnu", sellerRegime: seller.saved ? regime : null });
+  const due = nextDue ? { ...nextDue, kind: (/^Listing/.test(nextDue.label) ? "listing" : "vat") as "listing" | "vat" } : null;
+  const dueM = due ? dueMonths(due, guide?.periodicity ?? null) : [];
+  const dueVat = due?.kind === "vat" && regime === "assujetti" && dueM.length ? (dueM[0] === vatRange.from.slice(0, 7) ? vatAside : await accountingFor(ctx.business.id, `${dueM[0]}-01`, periodRange({ kind: "month", year: Number(dueM[dueM.length - 1]!.slice(0, 4)), index: Number(dueM[dueM.length - 1]!.slice(5, 7)) }).to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }).then((v) => declarationGrids({ salesGross: v.salesGross, creditRows: v.creditRows, purchases: v.purchases, reverseCharge: v.reverseCharge, expensesVat: v.deductiblePurchases, special: v.special, purchaseCredits: v.purchaseCredits }).balance)) : null;
+  const prep = due ? comptaPrep({ today, due, periodicity: guide?.periodicity ?? null, months: series, open: todos.filter((x) => x.tone !== "later").length, vatCents: dueVat }) : null;
   const grids = declarationGrids({ salesGross: a.salesGross, creditRows: a.creditRows, purchases: a.purchases, reverseCharge: a.reverseCharge, expensesVat: a.deductiblePurchases, special: a.special, purchaseCredits: a.purchaseCredits });
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expenses]));
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
@@ -78,7 +82,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
       <Card className="mb-4">
         <CardHeader title={t("À faire maintenant")} description={guide ? `${guide.regimeLabel}.` : undefined} />
         {todos.every((x) => x.tone === "later") ? (
-          <p className="flex items-center gap-2 px-5 py-4 text-sm"><CheckCircle2 className="size-5 text-success" aria-hidden="true" />{t("Tout est à jour. Rien à faire pour l'instant.")}</p>
+          <p className="flex items-center gap-2 px-5 py-4 text-sm"><CheckCircle2 className="size-5 text-success" aria-hidden="true" />{prep ? t("Tout est à jour. Rien d'urgent.") : t("Tout est à jour. Rien à faire pour l'instant.")}</p>
         ) : null}
         {todos.length === 0 ? null : (
           <ul className={cn("divide-y divide-border", todos.every((x) => x.tone === "later") && "border-t border-border")}>
@@ -94,6 +98,20 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
           </ul>
         )}
       </Card>
+      {prep ? (
+        <Card className="mb-4">
+          <CardHeader title={prep.title} description={prep.text} />
+          <ul className="divide-y divide-border">
+            {prep.lines.map((x) => (
+              <li key={x.text} className="flex items-start gap-3 px-5 py-3 text-sm">
+                {x.ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" /> : <span className="mt-1.5 ml-1 mr-1.5 size-2.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />}
+                <span className="min-w-0 flex-1 max-w-prose">{x.text}</span>
+                {x.href ? <Link href={x.href} className="shrink-0 font-medium text-accent hover:underline">{x.cta}</Link> : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <nav aria-label={t("Que voulez-vous faire ?")} className="mb-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           { href: regime === "assujetti" ? "/app/compta/declaration" : "/app/compta/guide", icon: Landmark, title: regime === "assujetti" ? t("Faire ma déclaration TVA") : t("Mes obligations TVA"), text: regime === "assujetti" ? t("Pas à pas, jusqu'à Intervat") : t("Ce que je dois faire, et quand") },

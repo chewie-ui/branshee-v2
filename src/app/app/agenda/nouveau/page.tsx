@@ -51,7 +51,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title={t("Nouveau rendez-vous")} description={t("Pour un rendez-vous pris par téléphone ou au cabinet.")} />
+      <PageHeader title={t("Nouveau rendez-vous")} description={t("Pour un rendez-vous pris par téléphone ou sur place.")} />
       <NewAppointmentForm
         services={svc}
         members={team}

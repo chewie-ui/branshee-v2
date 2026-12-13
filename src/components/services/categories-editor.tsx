@@ -22,7 +22,7 @@ function CategoryForm({ initial, onDone }: { initial: { id: string | null; name:
     <div className="space-y-3 rounded-lg border border-border bg-surface-muted/50 p-4">
       <div className="flex flex-wrap gap-2">
         <Input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={8} className="w-16 text-center text-lg" aria-label={t("Icône (emoji)")} placeholder="🏷️" />
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} className="min-w-48 flex-1" aria-label={t("Nom de la catégorie")} placeholder={t("Ex. Kinésithérapie, Sport, Bien-être…")} autoFocus />
+        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} className="min-w-48 flex-1" aria-label={t("Nom de la catégorie")} placeholder={t("Ex. Les classiques, Forfaits, Nouveautés…")} autoFocus />
       </div>
       <div className="flex flex-wrap gap-1" role="group" aria-label={t("Icônes suggérées")}>
         {SUGGESTED.map((e) => (
@@ -48,7 +48,7 @@ export function CategoriesEditor({ categories, style }: { categories: Cat[]; sty
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title={t("Catégories")} description={t("Regroupez vos prestations sur votre page de réservation (ex. Kinésithérapie, Sport). Propres à cet établissement.")} action={editing !== "new" ? <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEditing("new")}>{t("Nouvelle catégorie")}</Button> : null} />
+        <CardHeader title={t("Catégories")} description={t("Regroupez vos prestations sur votre page de réservation (ex. Les classiques, Forfaits). Propres à cet établissement.")} action={editing !== "new" ? <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEditing("new")}>{t("Nouvelle catégorie")}</Button> : null} />
         <div className="space-y-3 p-5">
           {editing === "new" ? <CategoryForm initial={{ id: null, name: "", icon: "" }} onDone={() => setEditing(null)} /> : null}
           {categories.length === 0 && editing !== "new" ? <p className="text-sm text-muted">{t("Aucune catégorie pour le moment.")}</p> : null}

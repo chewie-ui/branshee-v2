@@ -54,7 +54,7 @@ export function LoyaltyProgram({ initial, products, categories, hasShop, hasRdv 
         <CardHeader title={t("La carte")} description={t("Combien de tampons pour la finir, et ce que le client obtient au bout.")} />
         <div className="grid gap-4 p-5 sm:grid-cols-[160px_1fr]">
           <Field label={t("Tampons pour finir la carte")} htmlFor="lp-goal"><Input id="lp-goal" inputMode="numeric" value={goal} onChange={(e) => { setMsg(null); setGoal(e.target.value.replace(/\D/g, "").slice(0, 2)); }} /></Field>
-          <Field label={t("Ce que le client obtient")} htmlFor="lp-reward" hint={t("Ex. : un sandwich offert, un menu offert, −20 % sur la prochaine commande")}><Input id="lp-reward" value={reward} onChange={(e) => { setMsg(null); setReward(e.target.value); }} maxLength={120} /></Field>
+          <Field label={t("Ce que le client obtient")} htmlFor="lp-reward" hint={t("Ex. : une prestation offerte, un produit offert, −20 % sur le prochain achat")}><Input id="lp-reward" value={reward} onChange={(e) => { setMsg(null); setReward(e.target.value); }} maxLength={120} /></Field>
           <p className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm sm:col-span-2"><Gift className="size-4 shrink-0 text-accent" aria-hidden="true" />{t("{n} tampons = {reward}", { n: goalN, reward: reward || "…" })}</p>
         </div>
       </Card>

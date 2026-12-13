@@ -66,7 +66,7 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps }: { id: stri
                 );
               })}
             </ul>
-            <p className="mt-3 text-xs text-muted">{t("Une app allumée apparaît chez ce grade, avec les droits pour s'en servir. Pour une seule personne : ouvrez sa fiche dans Équipe.")}</p>
+            <p className="mt-3 text-xs text-muted">{t("Une app allumée apparaît chez ce grade, avec les droits pour s'en servir. Pour une seule personne : ouvrez sa fiche dans Employés.")}</p>
           </fieldset>
         </Card>
       ) : null}

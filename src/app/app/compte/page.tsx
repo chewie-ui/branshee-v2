@@ -45,7 +45,7 @@ export default async function AccountPage() {
                 <ul className="mt-2 flex flex-wrap gap-2">{closed.map((n) => <li key={n} className="rounded-full border border-dashed border-border-strong px-3 py-1 text-muted">{n}</li>)}</ul>
               </>
             ) : null}
-            {ctx.member.isOwner ? null : <p className="mt-3 text-muted">{t("Il vous manque un accès ? Demandez au responsable de l'entreprise : il règle les droits par grade dans Équipe.")}</p>}
+            {ctx.member.isOwner ? null : <p className="mt-3 text-muted">{t("Il vous manque un accès ? Demandez au responsable de l'entreprise : il règle les droits par grade dans Employés.")}</p>}
           </div>
         </Card>
         <LanguageCard locale={u.locale} />

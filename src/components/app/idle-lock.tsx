@@ -53,7 +53,7 @@ export function IdleLock({ minutes }: { minutes: number }) {
   if (!warn) return null;
   return (
     <div className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-warning/40 bg-surface p-4 text-sm shadow-lg" role="alertdialog" aria-live="assertive">
-      <p className="flex-1">Sans activité, votre session se verrouille dans moins d&apos;une minute pour protéger les dossiers patients.</p>
+      <p className="flex-1">Sans activité, votre session se verrouille dans moins d&apos;une minute pour protéger vos dossiers.</p>
       <button type="button" className="inline-flex h-11 shrink-0 items-center rounded-lg bg-accent px-4 font-medium text-accent-foreground hover:bg-accent-hover" onClick={() => { try { localStorage.setItem(KEY, String(Date.now())); } catch {} setWarn(false); }}>Rester connecté</button>
     </div>
   );

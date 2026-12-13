@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { midSentence } from "./compta-guide";
-import { comptaTodos } from "./compta-todo";
+import { comptaPrep, comptaTodos, dueMonths } from "./compta-todo";
 import { activeNavHref, appById } from "./apps";
 
 const base = { today: "2026-12-05", sellerSaved: true, guideDone: true, nextDue: null, pieces: 0, drafts: 0, external: 0, overdue: { count: 0, cents: 0 }, peppolNeeded: true, peppolLinked: true };
@@ -48,4 +48,28 @@ test("Devis et signatures : tout est dans Comptabilité", async () => {
   assert.equal(appForPath(APPS, "/app/signatures")?.id, "compta");
   assert.equal(APPS.find((a) => a.id === "signature")?.mergedInto, "compta");
   assert.equal(appForPath(APPS, "/app/factures/recues")?.id, "compta");
+});
+
+test("À faire : régime resté flou après le questionnaire", () => {
+  const t = comptaTodos({ ...base, regimeUnknown: true, sellerRegime: "assujetti" });
+  assert.deepEqual(t.map((x) => [x.id, x.tone]), [["regime", "urgent"]]);
+  assert.match(t[0]!.text, /réglages de facturation indiquent : assujetti/);
+  assert.equal(comptaTodos({ ...base, guideDone: false, regimeUnknown: true }).some((x) => x.id === "regime"), false);
+});
+
+test("À préparer : mois couverts et lignes", () => {
+  assert.deepEqual(dueMonths({ date: "2027-01-25", kind: "vat" }, "trimestrielle"), ["2026-10", "2026-11", "2026-12"]);
+  assert.deepEqual(dueMonths({ date: "2027-01-20", kind: "vat" }, "mensuelle"), ["2026-12"]);
+  assert.equal(dueMonths({ date: "2027-03-31", kind: "listing" }, null).length, 12);
+  assert.equal(dueMonths({ date: "2027-03-31", kind: "listing" }, null)[0], "2026-01");
+  const months = [{ month: "2026-10", income: 0, expenses: 0 }, { month: "2026-11", income: 5000, expenses: 0 }, { month: "2026-12", income: 0, expenses: 0 }];
+  const p = comptaPrep({ today: "2026-12-13", due: { date: "2027-01-25", label: "TVA du 4e trimestre 2026 : déclarer et payer", kind: "vat" }, periodicity: "trimestrielle", months, open: 2, vatCents: 105000 });
+  assert.equal(p.title, "À préparer dès maintenant : TVA du 4e trimestre 2026 : déclarer et payer");
+  assert.match(p.text, /25\/01\/2027, dans 43 jours/);
+  assert.deepEqual(p.lines.map((x) => x.ok), [false, true, false, true]);
+  assert.match(p.lines[0]!.text, /pour octobre\./);
+  assert.match(p.lines[1]!.text, /décembre est en cours/);
+  assert.match(p.lines[3]!.text, /1 050,00 €/);
+  const ok = comptaPrep({ today: "2026-12-13", due: { date: "2027-01-25", label: "TVA", kind: "vat" }, periodicity: "trimestrielle", months: months.map((m) => ({ ...m, income: 1 })), open: 0, vatCents: null });
+  assert.deepEqual(ok.lines.map((x) => x.ok), [true, true]);
 });

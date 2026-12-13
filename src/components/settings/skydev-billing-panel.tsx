@@ -144,7 +144,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
                   <button type="button" className="flex size-11 items-center justify-center text-muted hover:text-text disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("Une personne de plus")} disabled={users >= 50} onClick={() => setUsers((n) => Math.min(50, n + 1))}><Plus className="size-4" aria-hidden="true" /></button>
                 </div>
                 {users !== teamUsers ? (
-                  <span className="text-sm text-muted">Simulation. Vous payez pour les {teamUsers} personne{teamUsers > 1 ? "s" : ""} de votre équipe ; le prix suit quand vous en ajoutez dans Équipe. <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => setUsers(teamUsers)}>Revenir à {teamUsers}</button></span>
+                  <span className="text-sm text-muted">Simulation. Vous payez pour les {teamUsers} personne{teamUsers > 1 ? "s" : ""} de votre équipe ; le prix suit quand vous en ajoutez dans Employés. <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => setUsers(teamUsers)}>Revenir à {teamUsers}</button></span>
                 ) : (
                   <span className="text-sm text-muted">{teamUsers === 1 ? t("Vous seul pour l'instant") : t("Votre équipe actuelle")}</span>
                 )}
@@ -227,8 +227,8 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
               ) : null}
               <p className="mt-3 text-xs text-muted">
                 {paid
-                  ? t("Quand vous ajoutez ou retirez quelqu'un dans Équipe, l'abonnement s'adapte tout seul, au prorata.")
-                  : `L'abonnement se base sur votre équipe actuelle (${teamUsers} personne${teamUsers > 1 ? "s" : ""}). Ensuite, il suit les ajouts et retraits dans Équipe, au prorata.`}
+                  ? t("Quand vous ajoutez ou retirez quelqu'un dans Employés, l'abonnement s'adapte tout seul, au prorata.")
+                  : `L'abonnement se base sur votre équipe actuelle (${teamUsers} personne${teamUsers > 1 ? "s" : ""}). Ensuite, il suit les ajouts et retraits dans Employés, au prorata.`}
               </p>
             </div>
           </div>

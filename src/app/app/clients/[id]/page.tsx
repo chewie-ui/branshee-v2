@@ -118,7 +118,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
     { key: "apercu", label: t("Aperçu"), href: base },
     { key: "rdv", label: `Rendez-vous (${history.length})`, href: `${base}?onglet=rendez-vous` },
     { key: "dossier", label: "Dossier", href: `${base}?onglet=dossier` },
-    { key: "partage", label: t("Partagé avec le client"), href: `${base}?onglet=partage` },
+    { key: "partage", label: patient ? t("Partagé avec le patient") : t("Partagé avec le client"), href: `${base}?onglet=partage` },
     ...(skydev && activityTab ? [{ key: "tout", label: activityTab, href: `${base}?onglet=tout` }] : []),
   ];
 

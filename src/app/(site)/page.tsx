@@ -102,7 +102,7 @@ const INCLUDED = [
 const STEPS = [
   { title: "Créez votre compte", desc: "Deux minutes, sans carte bancaire, 30 jours d'essai offerts. Indiquez votre métier : kiné, coiffure, coaching, bien-être, tatouage…" },
   { title: "Ajoutez vos prestations et horaires", desc: "Prix, durées, planning de la semaine, congés. Une visite guidée vous montre où cliquer." },
-  { title: "Partagez votre lien", desc: "Sur Instagram, WhatsApp, Google, votre site, ou en QR code au cabinet. Vos clients réservent, vous êtes prévenu." },
+  { title: "Partagez votre lien", desc: "Sur Instagram, WhatsApp, Google, votre site, ou en QR code sur place. Vos clients réservent, vous êtes prévenu." },
 ];
 
 const JOBS = [

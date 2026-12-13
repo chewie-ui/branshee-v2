@@ -97,7 +97,7 @@ export type SendOutcome = { status: string; reason: string | null };
 /** Envoie une facture ou une note de crédit émise par Peppol (une seule fois, même si on clique deux fois). */
 export async function sendSalesDocument(businessId: string, documentId: string, opts: { force?: boolean } = {}): Promise<SendOutcome> {
   const conn = await credOf(businessId);
-  if (!conn) return { status: "disabled", reason: "Peppol n'est pas relié : Factures › Réglages › Peppol." };
+  if (!conn) return { status: "disabled", reason: "Peppol n'est pas relié : Comptabilité › Réglages › Peppol." };
   const data = await ublInputOf(businessId, documentId);
   if (!data) return { status: "blocked", reason: "Seules les factures et notes de crédit émises partent par Peppol." };
   const { input, missing } = data;
@@ -144,7 +144,7 @@ export async function sendSalesDocument(businessId: string, documentId: string, 
     await recordError({ source: "server", message: `Peppol entreprise ${businessId} / ${documentId} : ${reason}`, path: "/app/factures" });
     if (e instanceof PeppyrusError && (e.status === 401 || e.status === 403)) {
       await db.update(businessPeppol).set({ lastError: "Peppyrus refuse la clé enregistrée : reliez à nouveau votre compte." }).where(eq(businessPeppol.businessId, businessId));
-      return finish("failed", "Peppyrus refuse la clé enregistrée : reliez à nouveau votre compte dans Factures › Réglages.");
+      return finish("failed", "Peppyrus refuse la clé enregistrée : reliez à nouveau votre compte dans Comptabilité › Réglages.");
     }
     const final = e instanceof PeppyrusError && e.status >= 400 && e.status < 500 && e.status !== 429;
     return finish(final ? "blocked" : "failed", (final ? `Refusée par Peppol : ${reason}` : "Envoi impossible pour le moment, nouvel essai automatique.").slice(0, 1000));

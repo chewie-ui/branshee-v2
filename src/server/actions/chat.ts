@@ -65,24 +65,24 @@ export async function deleteMessage(id: string): Promise<Result> {
 export async function createChannel(name: string): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "messagerie" });
   if (ctx.impersonating) return SUPERVISION;
-  const v = z.string().trim().min(1, "Donnez un nom au salon.").max(40).safeParse(name);
+  const v = z.string().trim().min(1, "Donnez un nom au groupe.").max(40).safeParse(name);
   if (!v.success) return { ok: false, error: v.error.issues[0]!.message };
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(chatChannels).where(and(eq(chatChannels.businessId, ctx.business.id), eq(chatChannels.kind, "channel")));
-  if (n >= 50) return { ok: false, error: "50 salons maximum." };
+  if (n >= 50) return { ok: false, error: "50 groupes maximum." };
   const [c] = await db.insert(chatChannels).values({ businessId: ctx.business.id, kind: "channel", name: v.data, createdById: ctx.member.id }).returning({ id: chatChannels.id });
-  return { ok: true, id: c!.id, message: "Salon créé." };
+  return { ok: true, id: c!.id, message: "Groupe créé." };
 }
 
 export async function deleteChannel(id: string): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "messagerie" });
   if (ctx.impersonating) return SUPERVISION;
-  if (!chatRights(ctx).manage) return { ok: false, error: "Seul le responsable peut supprimer un salon." };
+  if (!chatRights(ctx).manage) return { ok: false, error: "Seul le responsable peut supprimer un groupe." };
   const c = await chatChannelFor(ctx, id);
-  if (!c || c.kind !== "channel") return { ok: false, error: "Salon introuvable." };
+  if (!c || c.kind !== "channel") return { ok: false, error: "Groupe introuvable." };
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(chatChannels).where(and(eq(chatChannels.businessId, ctx.business.id), eq(chatChannels.kind, "channel")));
-  if (n <= 1) return { ok: false, error: "Gardez au moins un salon." };
+  if (n <= 1) return { ok: false, error: "Gardez au moins un groupe." };
   await db.delete(chatChannels).where(eq(chatChannels.id, c.id));
-  return { ok: true, message: "Salon supprimé." };
+  return { ok: true, message: "Groupe supprimé." };
 }
 
 /** Ouvre (ou crée) la discussion privée avec un membre de l'équipe. */

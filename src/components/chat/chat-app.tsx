@@ -35,7 +35,7 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
   const list = useRef<HTMLDivElement>(null);
   const last = useRef<string | null>(null);
   const names = new Map(team.map((m) => [m.id, m.name]));
-  const titleOf = (c: Channel) => (c.kind === "direct" ? (names.get(c.directKey?.split(":").find((x) => x !== me) ?? "") ?? t("Ancien membre")) : (c.name ?? "Salon"));
+  const titleOf = (c: Channel) => (c.kind === "direct" ? (names.get(c.directKey?.split(":").find((x) => x !== me) ?? "") ?? t("Ancien membre")) : (c.name ?? "Groupe"));
   const current = channels.find((c) => c.id === active) ?? null;
 
   const scrollDown = () => requestAnimationFrame(() => list.current?.scrollTo({ top: list.current.scrollHeight }));
@@ -115,12 +115,12 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
     <div className="-mx-4 grid h-[72dvh] min-h-[420px] grid-cols-1 overflow-hidden border-border bg-surface sm:mx-0 sm:my-0 sm:h-[calc(100dvh-11rem)] sm:rounded-xl sm:border md:grid-cols-[260px_1fr]">
       <aside className={cn("min-h-0 flex-col overflow-y-auto border-r border-border bg-surface-muted/40 p-3", mobileList ? "flex" : "hidden md:flex")} aria-label="Discussions">
         <div className="flex items-center justify-between px-2 pt-1">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Salons</h2>
-          <button type="button" onClick={() => setNewCh("")} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" aria-label={t("Nouveau salon")}><Plus className="size-4" aria-hidden="true" /></button>
+          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Groupes")}</h2>
+          <button type="button" onClick={() => setNewCh("")} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-text" aria-label={t("Nouveau groupe")}><Plus className="size-4" aria-hidden="true" /></button>
         </div>
         {newCh !== null ? (
           <form className="mt-2 flex gap-1 px-1" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await createChannel(newCh); if (!r.ok) return setError(r.error); setNewCh(null); const cs = await chatList(); setChannels(cs); if (r.id) pick(r.id); }); }}>
-            <label htmlFor="new-ch" className="sr-only">{t("Nom du salon")}</label>
+            <label htmlFor="new-ch" className="sr-only">{t("Nom du groupe")}</label>
             <Input id="new-ch" value={newCh} onChange={(e) => setNewCh(e.target.value)} maxLength={40} autoFocus className="h-9" placeholder={t("Ex. : chantiers")} />
             <Button size="sm" type="submit" className="h-9" disabled={!newCh.trim()}>OK</Button>
           </form>
@@ -137,7 +137,7 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
         </ul>
         <h2 className="mt-5 px-2 text-xs font-semibold tracking-wide text-muted uppercase">{t("Messages privés")}</h2>
         <ul className="mt-1 space-y-0.5">
-          {others.length === 0 ? <li className="px-2 py-2 text-xs text-muted">{t("Invitez votre équipe (app Équipe) pour discuter en privé.")}</li> : null}
+          {others.length === 0 ? <li className="px-2 py-2 text-xs text-muted">{t("Invitez votre équipe (app Employés) pour discuter en privé.")}</li> : null}
           {others.map((m) => {
             const c = directs.find((d) => d.directKey?.split(":").includes(m.id));
             return (
@@ -160,7 +160,7 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
               {current.kind === "channel" ? <Hash className="size-4 text-muted" aria-hidden="true" /> : <UserRound className="size-4 text-muted" aria-hidden="true" />}
               <h2 className="min-w-0 flex-1 truncate font-semibold">{titleOf(current)}</h2>
               {canManage && current.kind === "channel" && channels.filter((c) => c.kind === "channel").length > 1 ? (
-                <button type="button" onClick={() => setDelCh(true)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger" aria-label={t("Supprimer le salon")}><Trash2 className="size-4" aria-hidden="true" /></button>
+                <button type="button" onClick={() => setDelCh(true)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger" aria-label={t("Supprimer le groupe")}><Trash2 className="size-4" aria-hidden="true" /></button>
               ) : null}
             </header>
             <div ref={list} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
@@ -188,8 +188,8 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
           </>
         ) : <p className="m-auto text-sm text-muted">{t("Choisissez une discussion.")}</p>}
       </section>
-      <ConfirmDialog open={delCh && !!current} title={`Supprimer le salon « ${current?.name ?? ""} » ?`} confirmLabel="Supprimer" danger loading={pending} onCancel={() => setDelCh(false)} onConfirm={() => current && start(async () => { const r = await deleteChannel(current.id); setDelCh(false); if (!r.ok) return setError(r.error); const cs = await chatList(); setChannels(cs); const next = cs.find((c) => c.kind === "channel"); if (next) pick(next.id); })}>
-        {t("Tous les messages de ce salon sont supprimés.")}
+      <ConfirmDialog open={delCh && !!current} title={`Supprimer le groupe « ${current?.name ?? ""} » ?`} confirmLabel="Supprimer" danger loading={pending} onCancel={() => setDelCh(false)} onConfirm={() => current && start(async () => { const r = await deleteChannel(current.id); setDelCh(false); if (!r.ok) return setError(r.error); const cs = await chatList(); setChannels(cs); const next = cs.find((c) => c.kind === "channel"); if (next) pick(next.id); })}>
+        {t("Tous les messages de ce groupe sont supprimés.")}
       </ConfirmDialog>
     </div>
   );

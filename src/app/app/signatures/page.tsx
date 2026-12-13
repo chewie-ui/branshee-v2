@@ -30,7 +30,7 @@ export default async function SignaturesPage() {
   const state = (s: typeof quoteSignatures.$inferSelect) => (s.signedAt ? ["Signé", "bg-success-soft text-success"] : s.declinedAt ? [t("Refusé"), "bg-danger-soft text-danger"] : s.expiresAt < now ? ["Expiré", "bg-surface-muted text-muted"] : s.viewedAt ? ["Ouvert", "bg-accent-soft text-accent"] : ["Envoyé", "bg-surface-muted text-muted"]);
   return (
     <>
-      <PageHeader title={t("Signatures")} description={t("Vos devis envoyés pour signature en ligne. Pour en envoyer un, ouvrez le devis dans Factures.")} />
+      <PageHeader title={t("Signatures")} description={t("Vos devis envoyés pour signature en ligne. Pour en envoyer un, ouvrez le devis dans Comptabilité › Vendre › Devis.")} />
       {rows.length === 0 ? (
         <Card className="p-8 text-center text-sm text-muted">{t("Aucune demande pour l'instant. Ouvrez un devis dans")} <Link href="/app/factures/devis" className="font-medium text-accent hover:text-accent-hover">{t("Factures → Devis")}</Link> {t("puis « Envoyer pour signature ».")}</Card>
       ) : (
