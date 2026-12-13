@@ -101,8 +101,8 @@ function AnswerSettings({ answers, setAnswers, invoiceRegime, unknown }: { answe
       <CardHeader title={unknown ? "Il manque une réponse : votre régime de TVA" : "Vos réponses"} description={unknown ? `Vous aviez répondu « Je ne sais pas ». Choisissez ci-dessous et enregistrez : vos échéances apparaissent.${hint ? " Le choix proposé vient de vos réglages de facturation : vérifiez-le." : ""}` : "Changez une réponse ici, sans refaire tout le questionnaire."} />
       <div className="divide-y divide-border">
         {qs.map((q) => (
-          <div key={q.id} className={cn("grid gap-2 px-5 py-3 sm:grid-cols-[1fr_minmax(0,22rem)] sm:items-center sm:gap-4", unknown && q.id === "invoiceVat" && "bg-warning-soft/40")}>
-            <label htmlFor={`set-${q.id}`} className="text-sm font-medium">{q.title}</label>
+          <div key={q.id} className={cn("grid gap-2 px-5 py-3 sm:grid-cols-[1fr_minmax(0,22rem)] sm:items-center sm:gap-4", !a[q.id] && "bg-warning-soft/40")}>
+            <label htmlFor={`set-${q.id}`} className="text-sm font-medium">{q.title}{!a[q.id] ? <span className="mt-0.5 block text-sm font-normal text-warning">À choisir : c&apos;est la réponse qui manque.{q.options.some((o) => o.value === "ne_sais_pas") ? " « Je ne sais pas » est accepté ici." : ""}</span> : null}</label>
             <Select id={`set-${q.id}`} value={a[q.id] ?? ""} onChange={(e) => { setMsg(null); setA({ ...a, [q.id]: e.target.value || undefined }); }}>
               {a[q.id] ? null : <option value="">Choisir…</option>}
               {q.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -112,7 +112,7 @@ function AnswerSettings({ answers, setAnswers, invoiceRegime, unknown }: { answe
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-5 py-4">
         <Button onClick={save} disabled={!changed || !complete} loading={pending}>Enregistrer</Button>
-        {!complete ? <p className="text-sm text-muted">Il reste une réponse à choisir.</p> : null}
+        {!complete ? <p className="text-sm text-muted">Il reste une réponse à choisir, sur la ligne en orange : « {qs.find((q) => !a[q.id])?.title} »</p> : null}
         {msg ? <p className={cn("text-sm", msg.ok ? "text-success" : "text-danger")} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
       </div>
     </Card>
