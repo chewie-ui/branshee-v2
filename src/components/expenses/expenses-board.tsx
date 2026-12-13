@@ -19,7 +19,7 @@ const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", c
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 
 /** Dépenses de l'année : liste, totaux, répartition par catégorie, justificatifs manquants, export. */
-export function ExpensesBoard({ year, years, rows, canManage, franchise, today }: { year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
+export function ExpensesBoard({ year, years, rows, canManage, franchise, today, regimeKnown = true }: { regimeKnown?: boolean; year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
   const t = useT();
   const router = useRouter();
   const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(null);
@@ -53,7 +53,7 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today }
       <div className={cn("grid gap-3", franchise ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
         <Card className="p-4"><p className="text-sm text-muted">Total {year}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total)}</p><p className="text-xs text-muted">{rows.length} dépense{rows.length > 1 ? "s" : ""}, TVA comprise</p></Card>
         {franchise ? (
-          <Card className="p-4"><p className="text-sm text-muted">{t("Votre coût réel")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total)}</p><p className="text-xs text-muted">{t("En franchise, la TVA payée n'est pas récupérable : elle fait partie du coût.")}</p></Card>
+          <Card className="p-4"><p className="text-sm text-muted">{t("Votre coût réel")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total)}</p><p className="text-xs text-muted">{regimeKnown ? t("En franchise, la TVA payée n'est pas récupérable : elle fait partie du coût.") : <>Votre régime de TVA n&apos;est pas encore indiqué : la TVA payée est comptée dans le coût. <Link href="/app/factures/reglages?voir=tva#tva" className="font-medium text-accent hover:underline">L&apos;indiquer</Link></>}</p></Card>
         ) : (
           <>
             <Card className="p-4"><p className="text-sm text-muted">{t("Hors TVA")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(total - vat)}</p><p className="text-xs text-muted">{t("Ce qui réduit votre bénéfice (TVA non récupérable comprise)")}</p></Card>

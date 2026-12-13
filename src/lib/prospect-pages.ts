@@ -214,10 +214,11 @@ const VIBES: Record<string, Vibe> = {
 /** Le métier d'une proposition (ex. « Psy / thérapeute », « psychologue ») → son ambiance. */
 export function vibeKey(sector: string | null | undefined): string | null {
   const s = (sector ?? "").toLowerCase();
+  // Les métiers du corps d'abord : « kinésithérapeute » et « ergothérapeute » contiennent « thérap » sans être des psys.
+  if (/kin[ée]|ost[ée]o|ergoth|physioth|logop|orthoph|podolog|sant[ée]|m[ée]decin|infirm|dent/.test(s)) return "sante";
   if (/psy|th[ée]rap|sophro|hypno/.test(s)) return "psy";
   if (/coiff|barb/.test(s)) return "coiffure";
   if (/esth[ée]t|ongle|beaut|cil|maquill/.test(s)) return "beaute";
-  if (/kin[ée]|ost[ée]o|sant[ée]|m[ée]decin|infirm|dent/.test(s)) return "sante";
   if (/coach|bien-?[êe]tre|yoga|sport|fitness/.test(s)) return "coach";
   return null;
 }

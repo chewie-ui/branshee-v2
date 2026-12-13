@@ -13,6 +13,9 @@ export async function editorProps(ctx: AppContext) {
   return {
     seller: sellerFields,
     missing: saved ? settingsMissing(seller) : settingsMissing(seller).length ? settingsMissing(seller) : ["vos informations de facturation"],
+    // Pour un devis : les mêmes mentions sans l'IBAN ; tant que rien n'est enregistré, le régime de TVA n'est pas connu.
+    quoteMissing: saved ? settingsMissing({ legalName: seller.legalName, street: seller.street, zip: seller.zip, city: seller.city, bce: seller.bce, vatRegime: seller.vatRegime, vatNumber: seller.vatNumber }) : ["vos informations d'entreprise et votre régime de TVA"],
+    regimeKnown: saved,
     customers,
     catalog: [...cat.services, ...cat.products],
     clientWord: clientWord(ctx.business.businessType),

@@ -45,6 +45,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         years={years}
         today={today}
         franchise={seller.vatRegime !== "assujetti"}
+        regimeKnown={seller.saved}
         canManage={ctx.can("invoices.manage")}
         rows={rows.map((r) => ({ id: r.id, date: r.date, supplier: r.supplier, category: r.category, description: r.description, amountCents: r.amountCents, vatCents: r.vatCents, proofName: r.proofName, hasProof: !!r.proofRef }))}
       />

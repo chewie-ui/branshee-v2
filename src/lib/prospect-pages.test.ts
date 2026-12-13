@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initials, onAccent, PRESETS, FEATURE_KEYS, prospectInput, prospectMessages, prospectSlug } from "./prospect-pages";
+import { initials, onAccent, PRESETS, FEATURE_KEYS, prospectInput, prospectMessages, prospectSlug, vibeKey } from "./prospect-pages";
 
 test("Lien : lisible et non devinable", () => {
   assert.equal(prospectSlug("Chez l'Coq Friterie!", "A9b2zz"), "chez-l-coq-friterie-a9b2");
@@ -49,4 +49,15 @@ test("Démo personnalisée : durées et prix lus depuis la proposition", async (
   assert.equal(parsePriceCents("8,5 €"), 850);
   assert.equal(parsePriceCents("Gratuit"), 0);
   assert.equal(parsePriceCents(""), null);
+});
+
+test("Un kiné ou un ergothérapeute n'est pas pris pour un psy", () => {
+  assert.equal(vibeKey("Kinésithérapeute"), "sante");
+  assert.equal(vibeKey("Centre de kinésithérapie"), "sante");
+  assert.equal(vibeKey("Ergothérapeute"), "sante");
+  assert.equal(vibeKey("Ostéopathe"), "sante");
+  assert.equal(vibeKey("Psychothérapeute"), "psy");
+  assert.equal(vibeKey("Thérapeute de couple"), "psy");
+  assert.equal(vibeKey("Coiffeur / Coiffeuse"), "coiffure");
+  assert.equal(vibeKey("Plombier"), null);
 });

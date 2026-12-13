@@ -38,6 +38,7 @@ function reviewAskDue(since: Date, r: { done?: boolean; later?: string } | undef
 const isRecent = (since: Date) => Date.now() - since.getTime() < 30 * 86400_000;
 
 /** Apps rangées dans « Administration » (patron et admins), pas dans la grille des apps. */
+import { startFocus } from "@/lib/apps";
 const ADMIN_APPS = new Set(["employes", "reglages"]);
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -108,7 +109,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     : null;
   // Nouveau venu qui n'a encore rien reçu : on ne montre que l'essentiel, le reste est rangé derrière « Afficher tout ».
   const ob = ask?.onboarding;
-  const focus = start && !start.done && !ob?.rdvGuideClosedAt && start.appts === 0 && isRecent(ask!.since) ? ["rdv", "clients"] : undefined;
+  // Le guide des rendez-vous n'est proposé qu'à ceux qui en veulent : questionnaire pas encore rempli, ou « Prendre des rendez-vous » coché.
+  const wantsRdv = !ob?.needs?.length || ob.needs.includes("rdv");
+  const guide = wantsRdv ? start : null;
+  // Accueil « simple » : les rendez-vous, les clients, et les apps de ce qu'il a coché. Jamais une app qu'il a demandée cachée.
+  const focus = guide && !guide.done && !ob?.rdvGuideClosedAt && guide.appts === 0 && isRecent(ask!.since) ? startFocus(ob?.needs) : undefined;
   return (
     <>
       <div className="mt-2 mb-8 text-center">
@@ -116,8 +121,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         <p className="mt-1 text-sm text-muted">{ready ? t("Votre espace est prêt. Ouvrez une app pour commencer.") : ctx.user.locale === "en" ? t("Les apps de {business}.", { business: ctx.business.name }) : `Les apps ${de(ctx.business.name)}.`}</p>
       </div>
       {/* Le guide reste affiché tant qu'il n'est pas terminé, sauf si le responsable le ferme ; ensuite, la carte de partage jusqu'aux premiers rendez-vous. */}
-      {start && (start.done ? !ob?.rdvShareClosedAt && start.appts < 5 : !ob?.rdvGuideClosedAt) ? <StartCard services={start.services} hours={start.hours} done={start.done} url={start.url} auto={assistantConfigured()} /> : null}
-      {start && !start.done && ob?.rdvGuideClosedAt ? <p className="mx-auto mb-8 max-w-3xl text-center text-sm text-muted">{t("Votre page de rendez-vous n'est pas encore en ligne.")} <Link href="/app/demarrer/rdv" className="font-medium text-accent hover:underline">{t("Reprendre le guide")}</Link></p> : null}
+      {guide && (guide.done ? !ob?.rdvShareClosedAt && guide.appts < 5 : !ob?.rdvGuideClosedAt) ? <StartCard services={guide.services} hours={guide.hours} done={guide.done} url={guide.url} auto={assistantConfigured()} /> : null}
+      {guide && !guide.done && ob?.rdvGuideClosedAt ? <p className="mx-auto mb-8 max-w-3xl text-center text-sm text-muted">{t("Votre page de rendez-vous n'est pas encore en ligne.")} <Link href="/app/demarrer/rdv" className="font-medium text-accent hover:underline">{t("Reprendre le guide")}</Link></p> : null}
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}
         activeAddons={active}

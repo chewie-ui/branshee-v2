@@ -43,7 +43,7 @@ const clientParty = (c: CustomerOption | undefined): DocParty | null =>
   c ? { name: c.company || c.name, contact: c.company ? c.name : "", street: c.street ?? "", zip: c.postalCode ?? "", city: c.city ?? "", country: c.country ?? "", vat: c.vatNumber ?? "", email: c.email ?? "" } : null;
 
 /** Éditeur de facture, note de crédit ou devis, avec l'aperçu A4 en direct (repris de Comptoir). */
-export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, clientWord, assist }: { assist?: { voice: boolean } | null; initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
+export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, quoteMissing = [], regimeKnown = true, clientWord, assist }: { quoteMissing?: string[]; regimeKnown?: boolean; assist?: { voice: boolean } | null; initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
   const t = useT();
   const router = useRouter();
   const [doc, setDoc] = useState<EditorDoc>(initial);
@@ -63,7 +63,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
   const client = customers.find((c) => c.id === doc.customerId);
   // Facture légale : mentions du vendeur et du client complètes, sinon impossible d'enregistrer ou d'émettre.
   const clientGaps = client && !isQuote ? clientMissing(client) : [];
-  const blocked = !isQuote && (missing.length > 0 || clientGaps.length > 0);
+  const blocked = isQuote ? quoteMissing.length > 0 : missing.length > 0 || clientGaps.length > 0;
   const set = (patch: Partial<EditorDoc>) => setDoc((d) => ({ ...d, ...patch }));
   const setLine = (i: number, patch: Partial<SalesLine>) => setDoc((d) => ({ ...d, lines: d.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
 
@@ -108,6 +108,11 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
           )
         }
       />
+      {isQuote && quoteMissing.length ? (
+        <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
+          Avant votre premier devis, indiquez {quoteMissing.join(", ")} dans les <Link href="/app/factures/reglages" className="font-medium underline">{t("réglages de facturation")}</Link>. Un devis porte vos coordonnées, et la TVA dépend de votre régime : Skydev ne le devine pas à votre place.
+        </p>
+      ) : null}
       {missing.length && !isQuote ? (
         <p className="mb-4 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
           Pour créer une facture, ajoutez d&apos;abord {missing.join(", ")} dans les <Link href="/app/factures/reglages" className="font-medium underline">{t("réglages de facturation")}</Link>{t(". Ces mentions sont obligatoires sur une facture.")}
@@ -297,8 +302,8 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                 )}
                 <div className="flex justify-between border-t border-border pt-2 text-base font-semibold"><span>Total{fr ? "" : " TVAC"}</span><span className="tabular-nums">{money(fr ? tv.ht : tv.ttc)}</span></div>
                 <p className="text-right text-xs text-muted">
-                  {override ? t("Autoliquidation : pas de TVA facturée") : fr ? t("Franchise : pas de TVA facturée") : t("Assujetti à la TVA")} ·{" "}
-                  <Link href="/app/factures/reglages?voir=tva#tva" className="font-medium text-accent hover:text-accent-hover">{t("Modifier")}</Link>
+                  {!regimeKnown ? "Régime de TVA à préciser" : override ? t("Autoliquidation : pas de TVA facturée") : fr ? t("Franchise : pas de TVA facturée") : t("Assujetti à la TVA")} ·{" "}
+                  <Link href="/app/factures/reglages?voir=tva#tva" className="font-medium text-accent hover:text-accent-hover">{regimeKnown ? t("Modifier") : "Choisir"}</Link>
                 </p>
               </div>
             </div>

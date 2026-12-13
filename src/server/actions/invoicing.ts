@@ -82,6 +82,9 @@ export async function saveDocument(input: DocInput): Promise<Result> {
     if (!customer) return { ok: false, error: "Choisissez un client." };
     if (!lines.some((l) => l.desc.trim())) return { ok: false, error: "Ajoutez au moins une prestation avec une description." };
     if (v.validUntil && v.validUntil < v.issueDate) return { ok: false, error: "La date de validité doit être après la date du devis." };
+    // Un devis engage : il porte vos coordonnées et le bon régime de TVA, choisi par vous et non supposé.
+    const qm = settingsMissing({ legalName: seller.legalName, street: seller.street, zip: seller.zip, city: seller.city, bce: seller.bce, vatRegime: seller.vatRegime, vatNumber: seller.vatNumber });
+    if (!seller.saved || qm.length) return { ok: false, error: `Avant votre premier devis, complétez ${qm.length ? qm.join(", ") : "vos informations d'entreprise et votre régime de TVA"}.`, fix: settingsFix(qm) };
   } else {
     if (!customer) return { ok: false, error: "Choisissez un client avant d'enregistrer." };
     // Facture légale : toutes les mentions obligatoires, du vendeur comme du client, avant même le brouillon.

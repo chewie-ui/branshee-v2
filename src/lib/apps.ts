@@ -566,6 +566,16 @@ export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[]
   { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["ventes", "marketing", "avis", "fidelite"] },
 ];
 
+/**
+ * Apps montrées sur l'accueil « simple » d'un nouveau venu : rendez-vous, clients, et toutes celles des besoins cochés
+ * (une app regroupée, comme Factures, compte pour celle qui l'accueille).
+ */
+export function startFocus(needs: string[] | undefined): AppId[] {
+  const asked = NEEDS.filter((n) => needs?.includes(n.id)).flatMap((n) => n.apps);
+  const merged = asked.map((id) => APPS.find((a) => a.id === id)?.mergedInto ?? id);
+  return [...new Set<AppId>(["rdv", "clients", ...merged])];
+}
+
 /** Apps toujours sur l'accueil, quelles que soient les réponses. */
 export const ALWAYS_SHOWN: AppId[] = ["clients", "sur-mesure", "reglages"];
 

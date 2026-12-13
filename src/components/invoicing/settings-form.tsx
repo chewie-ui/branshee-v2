@@ -33,6 +33,8 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
     const tv = setTimeout(() => setFlash(false), 3500);
     return () => clearTimeout(tv);
   }, [voir]);
+  // Premier passage : aucun régime coché d'office, c'est au professionnel de le choisir.
+  const [regimeChosen, setRegimeChosen] = useState(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -60,13 +62,20 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
   const coNow = co && co.n === bceDigits.padStart(10, "0") && bceDigits.length >= 9 ? co : null;
   const applied = coNow?.state === "found" && v.legalName === coNow.company.name && v.street === coNow.company.street && v.zip === coNow.company.zip && v.city === coNow.company.city;
   const applyCompany = (c: CompanyFound) => setV((o) => ({ ...o, legalName: c.name, street: c.street || o.street, zip: c.zip || o.zip, city: c.city || o.city }));
-  const submit = () =>
+  const submit = () => {
+    if (!regimeChosen) {
+      setErrors({ vatRegime: "Choisissez votre régime de TVA." });
+      setMsg({ ok: false, text: "Choisissez votre régime de TVA avant d'enregistrer." });
+      document.getElementById("tva")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     start(async () => {
       const r = await saveInvoiceSettings({ ...v, paymentDays: Number(v.paymentDays) });
       setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
       setMsg(r.ok ? { ok: true, text: r.message ?? t("Enregistré.") } : { ok: false, text: r.error });
       if (r.ok) { setBase(v); router.refresh(); }
     });
+  };
 
   return (
     <div className="space-y-6">
@@ -112,13 +121,14 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
         <div className="space-y-4 p-5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={t("Régime TVA")}>
             {([["franchise", t("Franchise des petites entreprises"), t("Pas de TVA sur vos factures, mention légale ajoutée.")], ["assujetti", t("Assujetti à la TVA"), t("TVA par ligne (21, 12, 6 ou 0 %), totaux HTVA et TVAC.")], ["exempt", t("Exonéré (soins de santé, art. 44)"), t("Kinés, médecins, paramédicaux : pas de TVA sur les soins, mention d'exonération ajoutée.")]] as const).map(([k, tv, d]) => (
-              <button key={k} type="button" role="radio" aria-checked={v.vatRegime === k} disabled={!canManage} onClick={() => set("vatRegime", k)} className={cn("rounded-xl border p-4 text-left transition-colors", v.vatRegime === k ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-border hover:border-border-strong")}>
+              <button key={k} type="button" role="radio" aria-checked={regimeChosen && v.vatRegime === k} disabled={!canManage} onClick={() => { setRegimeChosen(true); setErrors((o) => ({ ...o, vatRegime: "" })); set("vatRegime", k); }} className={cn("rounded-xl border p-4 text-left transition-colors", regimeChosen && v.vatRegime === k ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-border hover:border-border-strong")}>
                 <span className="block text-sm font-semibold">{tv}</span>
                 <span className="mt-0.5 block text-sm text-muted">{d}</span>
               </button>
             ))}
           </div>
-          {v.vatRegime === "assujetti" ? <div className="max-w-sm">{text("vatNumber", t("Numéro de TVA"), { placeholder: "BE 1234.567.890" })}</div> : null}
+          {errors.vatRegime ? <p className="text-sm text-danger" role="alert">{errors.vatRegime}</p> : !regimeChosen ? <p className="text-sm text-muted">Pas sûr ? Votre régime figure sur l&apos;attestation reçue à votre inscription à la TVA, ou demandez-le à votre guichet d&apos;entreprises.</p> : null}
+          {regimeChosen && v.vatRegime === "assujetti" ? <div className="max-w-sm">{text("vatNumber", t("Numéro de TVA"), { placeholder: "BE 1234.567.890" })}</div> : null}
         </div>
       </Card>
 
