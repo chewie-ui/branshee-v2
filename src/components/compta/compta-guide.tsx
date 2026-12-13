@@ -102,7 +102,7 @@ function AnswerSettings({ answers, setAnswers, invoiceRegime, unknown }: { answe
       <div className="divide-y divide-border">
         {qs.map((q) => (
           <div key={q.id} className={cn("grid gap-2 px-5 py-3 sm:grid-cols-[1fr_minmax(0,22rem)] sm:items-center sm:gap-4", !a[q.id] && "bg-warning-soft/40")}>
-            <label htmlFor={`set-${q.id}`} className="text-sm font-medium">{q.title}{!a[q.id] ? <span className="mt-0.5 block text-sm font-normal text-warning">À choisir : c&apos;est la réponse qui manque.{q.options.some((o) => o.value === "ne_sais_pas") ? " « Je ne sais pas » est accepté ici." : ""}</span> : null}</label>
+            <label htmlFor={`set-${q.id}`} className="text-sm font-medium">{q.title}{!a[q.id] ? <span className="mt-0.5 block text-sm font-normal text-warning">À choisir : c&apos;est la réponse qui manque.{q.id !== "invoiceVat" && q.options.some((o) => o.value === "ne_sais_pas") ? " « Je ne sais pas » est accepté ici." : ""}</span> : null}</label>
             <Select id={`set-${q.id}`} value={a[q.id] ?? ""} onChange={(e) => { setMsg(null); setA({ ...a, [q.id]: e.target.value || undefined }); }}>
               {a[q.id] ? null : <option value="">Choisir…</option>}
               {q.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
