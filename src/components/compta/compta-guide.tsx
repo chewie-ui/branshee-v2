@@ -98,7 +98,7 @@ function AnswerSettings({ answers, setAnswers, invoiceRegime, unknown }: { answe
   });
   return (
     <Card className={cn(unknown && "border-warning/40")}>
-      <CardHeader title={unknown ? "Il manque une réponse : votre régime de TVA" : "Vos réponses"} description={unknown ? `Vous aviez répondu « Je ne sais pas ». Choisissez ci-dessous et enregistrez : vos échéances apparaissent.${hint ? " Le choix proposé vient de vos réglages de facturation : vérifiez-le." : ""}` : "Changez une réponse ici, sans refaire tout le questionnaire."} />
+      <CardHeader title={unknown ? "Il manque une réponse pour connaître vos échéances" : "Vos réponses"} description={unknown ? `Vous aviez répondu « Je ne sais pas » pour la TVA. Complétez la ligne en orange et enregistrez : vos échéances apparaissent.${hint ? " Le choix proposé vient de vos réglages de facturation : vérifiez-le." : ""}` : "Changez une réponse ici, sans refaire tout le questionnaire."} />
       <div className="divide-y divide-border">
         {qs.map((q) => (
           <div key={q.id} className={cn("grid gap-2 px-5 py-3 sm:grid-cols-[1fr_minmax(0,22rem)] sm:items-center sm:gap-4", !a[q.id] && "bg-warning-soft/40")}>
