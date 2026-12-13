@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { FRANCHISE_THRESHOLD, parsePeriod, periodKey, periodRange, type Period } from "@/lib/accounting";
 import { todayIn } from "@/lib/planning";
 import { declarationGrids } from "@/lib/vat-return";
+import { midSentence } from "@/lib/compta-guide";
 import { comptaPrep, comptaTodos, dueMonths } from "@/lib/compta-todo";
 import { activeQuarters, socialEstimate } from "@/lib/social-contrib";
 import { activityTax } from "@/lib/income-tax";
@@ -80,7 +81,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title={t("Comptabilité")} description={t("Ce que vous devez faire, puis vos chiffres.")} />
       <Card className="mb-4">
-        <CardHeader title={t("À faire maintenant")} description={guide ? `${guide.regimeLabel}.` : undefined} />
+        <CardHeader title={t("À faire maintenant")} description={guide ? (guide.regime === "inconnu" ? t("Votre régime de TVA n'est pas encore précisé.") : `${t("Votre situation")} : ${midSentence(guide.regimeLabel)}.`) : undefined} action={guide ? <Link href="/app/compta/guide" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">{guide.regime === "inconnu" ? t("Préciser ma situation") : t("Modifier ma situation")}</Link> : undefined} />
         {todos.every((x) => x.tone === "later") ? (
           <p className="flex items-center gap-2 px-5 py-4 text-sm"><CheckCircle2 className="size-5 text-success" aria-hidden="true" />{prep ? t("Tout est à jour. Rien d'urgent.") : t("Tout est à jour. Rien à faire pour l'instant.")}</p>
         ) : null}
