@@ -23,7 +23,7 @@ export function ComptaGuide({ initial, today, canManage, invoiceRegime, ai }: { 
   return mode === "quiz" ? (
     <Quiz answers={answers} setAnswers={setAnswers} canManage={canManage} onDone={() => setMode("result")} />
   ) : (
-    <Result answers={answers} today={today} canManage={canManage} invoiceRegime={invoiceRegime} ai={ai} onRedo={() => setMode("quiz")} />
+    <Result answers={answers} setAnswers={setAnswers} today={today} canManage={canManage} invoiceRegime={invoiceRegime} ai={ai} onRedo={() => setMode("quiz")} />
   );
 }
 
@@ -79,7 +79,50 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
   );
 }
 
-function Result({ answers, today, canManage, invoiceRegime, ai, onRedo }: { answers: Answers; today: string; canManage: boolean; invoiceRegime: string | null; ai: boolean; onRedo: () => void }) {
+/** Régime resté sur « je ne sais pas » : la question manquante est posée ici, sans refaire tout le questionnaire. */
+function MissingRegime({ answers, setAnswers, invoiceRegime }: { answers: Answers; setAnswers: (a: Answers) => void; invoiceRegime: string | null }) {
+  const router = useRouter();
+  const hint = invoiceRegime === "assujetti" ? "oui" : invoiceRegime === "franchise" ? "franchise" : invoiceRegime === "exempt" ? "article44" : undefined;
+  const [a, setA] = useState<Answers>({ ...answers, invoiceVat: hint });
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  // La question du régime, puis celles qu'elle fait apparaître (périodicité, chiffre d'affaires).
+  const qs = visibleQuestions(a).filter((q) => q.id === "invoiceVat" || (!q.optional && !answers[q.id]));
+  const ready = !!a.invoiceVat && a.invoiceVat !== "ne_sais_pas" && isComplete(a);
+  const save = () => start(async () => {
+    const r = await saveGuideAnswers(a).catch(() => ({ ok: false as const, error: "Enregistrement impossible. Vérifiez votre connexion." }));
+    if (r.ok) { setAnswers(a); router.refresh(); } else setErr(r.error);
+  });
+  return (
+    <Card className="border-warning/40 p-5">
+      <h2 className="text-lg font-semibold">Il manque une réponse : votre régime de TVA</h2>
+      <p className="mt-1 max-w-prose text-sm text-muted">Vous aviez répondu « Je ne sais pas ». Choisissez ci-dessous, enregistrez, et vos échéances apparaissent.{hint ? " Le choix coché vient de vos réglages de facturation : vérifiez-le." : ""}</p>
+      <div className="mt-4 space-y-5">
+        {qs.map((q) => (
+          <fieldset key={q.id}>
+            <legend className="font-medium">{q.title}</legend>
+            <p className="mt-1 mb-2 text-sm text-muted">{q.help}</p>
+            <div className="space-y-2">
+              {q.options.filter((o) => q.id !== "invoiceVat" || o.value !== "ne_sais_pas").map((o) => (
+                <label key={o.value} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors duration-150", a[q.id] === o.value ? "border-accent bg-accent-soft" : "border-border hover:bg-surface-muted")}>
+                  <input type="radio" name={`fix-${q.id}`} value={o.value} checked={a[q.id] === o.value} onChange={() => { setErr(null); setA({ ...a, [q.id]: o.value }); }} className="mt-1 size-4" />
+                  <span><span className="font-medium">{o.label}</span>{o.hint ? <span className="block text-sm text-muted">{o.hint}</span> : null}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      {err ? <p className="mt-3 text-sm text-danger" role="alert">{err}</p> : null}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button onClick={save} disabled={!ready} loading={pending}>Enregistrer ma situation</Button>
+        {!ready ? <p className="text-sm text-muted">Répondez à chaque question pour enregistrer.</p> : null}
+      </div>
+    </Card>
+  );
+}
+
+function Result({ answers, setAnswers, today, canManage, invoiceRegime, ai, onRedo }: { answers: Answers; setAnswers: (a: Answers) => void; today: string; canManage: boolean; invoiceRegime: string | null; ai: boolean; onRedo: () => void }) {
   const router = useRouter();
   const g = buildGuide(answers);
   const deadlines = nextDeadlines(g, today);
@@ -93,6 +136,7 @@ function Result({ answers, today, canManage, invoiceRegime, ai, onRedo }: { answ
   });
   return (
     <div className="space-y-6">
+      {g.regime === "inconnu" && canManage ? <MissingRegime answers={answers} setAnswers={setAnswers} invoiceRegime={invoiceRegime} /> : null}
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
