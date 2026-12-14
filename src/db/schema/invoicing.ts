@@ -250,6 +250,8 @@ export const externalQuotes = pgTable(
     proofRef: text("proof_ref"),
     proofName: text("proof_name"),
     proofType: text("proof_type"),
+    /** Toutes les pages (plusieurs photos d'un devis papier) ; proofRef reste la première, pour les anciens devis. */
+    proofs: jsonb("proofs").$type<{ ref: string; name: string; type: string }[]>(),
     createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
     ...timestamps,
   },

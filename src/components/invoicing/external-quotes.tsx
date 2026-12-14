@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Trash2, Upload, UserPlus } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NewClientForm } from "@/components/invoicing/new-client-form";
 import type { CustomerOption } from "@/server/invoicing";
+import { shrink } from "@/lib/shrink-image";
 import { addExternalQuote, deleteExternalQuote, setExternalQuoteStatus } from "@/server/actions/external-quotes";
 
-type Row = { id: string; date: string; number: string | null; clientName: string | null; amountCents: number | null; status: "sent" | "accepted" | "refused"; note: string | null; hasFile: boolean };
+type Row = { id: string; date: string; number: string | null; clientName: string | null; amountCents: number | null; status: "sent" | "accepted" | "refused"; note: string | null; files: number };
 const STATUS = { sent: "Envoyé", accepted: "Accepté", refused: "Refusé" } as const;
 const fr = (d: string) => d.split("-").reverse().join("/");
 const eur = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
@@ -22,7 +24,7 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
-  const [fileName, setFileName] = useState("");
+  const [picked, setPicked] = useState<File[]>([]);
   const [customers, setCustomers] = useState(initialCustomers);
   const [customerId, setCustomerId] = useState("");
   const [newClient, setNewClient] = useState(false);
@@ -42,9 +44,12 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
     start(async () => {
       setMsg(null);
       fd.set("customerId", customerId);
-      const r = await addExternalQuote(fd);
+      // Les photos sont réduites ici avant l'envoi : plusieurs pages passent sans dépasser la limite.
+      fd.delete("file");
+      for (const f of picked) fd.append("file", await shrink(f), f.name);
+      const r = await addExternalQuote(fd).catch(() => ({ ok: false as const, error: "Envoi impossible : fichiers trop lourds ou connexion coupée." }));
       if (!r.ok) return setMsg({ ok: false, text: r.error });
-      form.current?.reset(); setFileName(""); setCustomerId(""); setNewClient(false); setOpen(false);
+      form.current?.reset(); setPicked([]); setCustomerId(""); setNewClient(false); setOpen(false);
       setMsg({ ok: true, text: "Devis ajouté." });
       router.refresh();
     });
@@ -58,13 +63,26 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
             <Button variant="secondary" onClick={() => { setOpen(true); setMsg(null); }} icon={<Upload className="size-4" aria-hidden="true" />}>Importer un devis (PDF)</Button>
           ) : (
             <form ref={form} action={submit} className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
-              <label className="sm:col-span-2">
-                <span className="mb-1.5 block text-sm font-medium">Le PDF ou une photo du devis</span>
-                <span className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-sm hover:bg-surface-muted">
-                  <FileText className="size-4 text-muted" aria-hidden="true" />{fileName || "Choisir un fichier"}
-                  <input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
-                </span>
-              </label>
+              <div className="sm:col-span-2">
+                <label>
+                  <span className="mb-1.5 block text-sm font-medium">Le PDF ou les photos du devis</span>
+                  <span className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-sm hover:bg-surface-muted">
+                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />{picked.length ? "Ajouter d'autres pages" : "Choisir un ou plusieurs fichiers"}
+                    <input type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const add = [...(e.target.files ?? [])]; e.target.value = ""; setPicked((l) => [...l, ...add].slice(0, 8)); }} />
+                  </span>
+                </label>
+                {picked.length ? (
+                  <ul className="mt-2 space-y-1">
+                    {picked.map((f, i) => (
+                      <li key={`${f.name}-${i}`} className="flex items-center gap-2 text-sm">
+                        <span className="min-w-0 flex-1 truncate">Page {i + 1} : {f.name}</span>
+                        <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => setPicked((l) => l.filter((_, j) => j !== i))} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger focus-visible:outline-2 focus-visible:outline-accent"><Trash2 className="size-4" aria-hidden="true" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-1.5 text-xs text-muted">Un devis papier en plusieurs pages ? Ajoutez une photo par page (8 au maximum).</p>}
+                <p className="mt-1.5 text-xs text-muted">Vous voulez un devis Skydev que vous pouvez modifier ? <Link href="/app/factures/nouvelle?type=devis#scanner" className="font-medium text-accent hover:underline">Scannez-le : l&apos;IA le recopie pour vous</Link>.</p>
+              </div>
               <div className="sm:col-span-2">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="xq-client" className="text-sm font-medium">{clientWord.charAt(0).toUpperCase() + clientWord.slice(1)}</label>
@@ -112,7 +130,9 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
                 <p className="font-medium">{r.clientName || "Client non précisé"}{r.number ? <span className="font-normal text-muted"> · n° {r.number}</span> : null}</p>
                 <p className="text-xs text-muted">{fr(r.date)}{r.amountCents != null ? ` · ${eur(r.amountCents)}` : ""}{r.note ? ` · ${r.note}` : ""}</p>
               </div>
-              {r.hasFile ? <a href={`/app/factures/devis/ailleurs/${r.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 font-medium text-accent hover:bg-surface-muted"><FileText className="size-4" aria-hidden="true" />Voir</a> : null}
+              {Array.from({ length: r.files }, (_, i) => (
+                <a key={i} href={`/app/factures/devis/ailleurs/${r.id}${i ? `?n=${i + 1}` : ""}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 font-medium text-accent hover:bg-surface-muted"><FileText className="size-4" aria-hidden="true" />{r.files > 1 ? `Page ${i + 1}` : "Voir"}</a>
+              ))}
               {canManage ? (
                 <>
                   <select aria-label="Réponse du client" value={r.status} onChange={(e) => start(async () => { await setExternalQuoteStatus(r.id, e.target.value as Row["status"]); router.refresh(); })} className="h-9 rounded-lg border border-border bg-surface px-2 text-sm">

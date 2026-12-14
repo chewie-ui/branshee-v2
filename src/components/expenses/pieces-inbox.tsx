@@ -12,6 +12,7 @@ import { BE_RATES, checkPiece, pieceTotals, toCents, type Issue } from "@/lib/ex
 import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
 import { deleteExpense } from "@/server/actions/expenses";
 import { addSaleByHand, deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
+import { shrink } from "@/lib/shrink-image";
 
 type Line = { rate: number; base: number; vat: number };
 export type Piece = { id: string; source: string; date: string; supplier: string; supplierVat: string; number: string; category: string; description: string; credit: boolean; lines: Line[]; issues: Issue[]; reverseCharge: string | null; reverseRate: number | null; proofType: string | null; hasProof: boolean };
@@ -19,23 +20,6 @@ type Upload = { name: string; state: "reading" | "done" | "check" | "error"; tex
 
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
 const toEuroText = (c: number) => (c / 100).toFixed(2).replace(".", ",");
-
-/** Photo réduite dans le navigateur avant l'envoi (2000 px, JPEG) : rapide, et sous la limite de l'IA. */
-async function shrink(file: File): Promise<Blob> {
-  if (file.type === "application/pdf" || !file.type.startsWith("image/")) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    if (k === 1 && file.size < 3_500_000 && file.type !== "image/heic") return file;
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k);
-    c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", 0.88));
-  } catch {
-    return file;
-  }
-}
 
 /**
  * Pièces d'achat automatiques : ajouter des photos ou PDF (lus deux fois, contrôlés), et vérifier celles qui posent

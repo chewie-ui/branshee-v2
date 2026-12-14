@@ -43,7 +43,7 @@ const clientParty = (c: CustomerOption | undefined): DocParty | null =>
   c ? { name: c.company || c.name, contact: c.company ? c.name : "", street: c.street ?? "", zip: c.postalCode ?? "", city: c.city ?? "", country: c.country ?? "", vat: c.vatNumber ?? "", email: c.email ?? "" } : null;
 
 /** Éditeur de facture, note de crédit ou devis, avec l'aperçu A4 en direct (repris de Comptoir). */
-export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, quoteMissing = [], regimeKnown = true, clientWord, assist }: { quoteMissing?: string[]; regimeKnown?: boolean; assist?: { voice: boolean } | null; initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
+export function DocumentEditor({ initial, customers: initialCustomers, catalog, seller, missing, quoteMissing = [], regimeKnown = true, clientWord, assist }: { quoteMissing?: string[]; regimeKnown?: boolean; assist?: { voice: boolean; scan?: boolean } | null; initial: EditorDoc; customers: CustomerOption[]; catalog: CatalogItem[]; seller: DocParty & { vatRegime: string; paymentDays: number }; missing: string[]; clientWord: string }) {
   const t = useT();
   const router = useRouter();
   const [doc, setDoc] = useState<EditorDoc>(initial);
@@ -133,6 +133,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
             <DocDescribe
               quote={isQuote}
               voice={assist.voice}
+              scan={!!assist.scan}
               onDraft={(d) => setDoc((o) => ({
                 ...o,
                 // Les lignes vides laissent la place ; celles déjà remplies sont gardées, les nouvelles s'ajoutent à la suite.

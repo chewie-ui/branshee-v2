@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
     <>
       <PageHeader title={t("Devis")} description={t("Quand le client accepte, transformez le devis en facture en un clic.")} action={canManage ? <div className="flex flex-wrap gap-2"><ButtonLink href="#devis-ailleurs" variant="secondary">{t("Importer un devis (PDF)")}</ButtonLink><ButtonLink href="/app/factures/nouvelle?type=devis" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouveau devis")}</ButtonLink></div> : undefined} />
       <DocList docs={docs} today={todayIso(ctx.business.timezone)} quotes filter={FILTERS.some((x) => x.key === f) ? f : "all"} filters={FILTERS} names={names} canManage={canManage} />
-      <ExternalQuotes rows={ext.map((q) => ({ id: q.id, date: q.date, number: q.number, clientName: (q.customerId && names.get(q.customerId)) || q.clientName, amountCents: q.amountCents, status: q.status, note: q.note, hasFile: !!q.proofRef }))} canManage={canManage} today={todayIso(ctx.business.timezone)} customers={customers} clientWord={clientWord(ctx.business.businessType)} />
+      <ExternalQuotes rows={ext.map((q) => ({ id: q.id, date: q.date, number: q.number, clientName: (q.customerId && names.get(q.customerId)) || q.clientName, amountCents: q.amountCents, status: q.status, note: q.note, files: q.proofs?.length ?? (q.proofRef ? 1 : 0) }))} canManage={canManage} today={todayIso(ctx.business.timezone)} customers={customers} clientWord={clientWord(ctx.business.businessType)} />
     </>
   );
 }

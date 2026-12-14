@@ -5,7 +5,9 @@ import { MAX_DICTATION_BYTES, audioError, careAiEnabled, draftSalesLines, takeAu
 import { assistantConfigured, assistantEnabled, takeQuota } from "@/server/assistant";
 import { quotaError } from "@/lib/assistant";
 import { isPatientProfession } from "@/lib/terminology";
-import { mentioned, parseDocDraft, type DraftLine } from "@/lib/doc-draft";
+import { mentioned, parseDocDraft, parseDocScan, type DraftLine } from "@/lib/doc-draft";
+import { scanDocument } from "@/server/doc-scan";
+import { isPdf, sniffImage } from "@/server/storage";
 import { noVat } from "@/lib/invoicing";
 import { catalog, customerOptions, getSellerSettings } from "@/server/invoicing";
 
@@ -61,5 +63,45 @@ export async function draftDocFromText(description: unknown, quote: boolean): Pr
     return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null };
   } catch {
     return { ok: false, error: "L'IA ne répond pas pour le moment. Votre texte est gardé : réessayez." };
+  }
+}
+
+const SCAN_MAX = 10 * 1024 * 1024;
+const SCAN_FILES = 8;
+
+/**
+ * 3. Devis ou facture déjà faits (photos des pages, ou PDF) → lignes recopiées par l'IA. Rien n'est enregistré :
+ * l'éditeur se remplit et la personne corrige comme pour un document qu'elle aurait tapé.
+ */
+export async function draftDocFromFiles(fd: FormData, quote: boolean): Promise<R<{ lines: DraftLine[]; notes: string; customerId: string | null; clientName: string | null; number: string | null; date: string | null; inclVat: boolean }>> {
+  const ctx = await requireContext("invoices.manage");
+  if (ctx.impersonating) return RO;
+  if (!assistantConfigured()) return { ok: false, error: "L'IA n'est pas disponible pour le moment." };
+  // Une photo ne peut pas être anonymisée avant l'envoi : pas de lecture d'image pour les métiers de santé.
+  if (isPatientProfession(ctx.business.businessType)) return { ok: false, error: "La lecture d'un document n'est pas proposée aux professions de santé : le nom du patient ne peut pas être retiré d'une photo. Décrivez plutôt le contenu ci-dessus." };
+  if (!(await assistantEnabled(ctx.business.id))) return { ok: false, error: "L'IA est désactivée dans vos réglages." };
+  const files = fd.getAll("file").filter((x): x is File => x instanceof File && x.size > 0);
+  if (!files.length) return { ok: false, error: "Ajoutez au moins une photo ou un PDF." };
+  if (files.length > SCAN_FILES) return { ok: false, error: `${SCAN_FILES} pages au maximum.` };
+  if (files.reduce((n, x) => n + x.size, 0) > SCAN_MAX) return { ok: false, error: "Fichiers trop lourds (10 Mo au total)." };
+  const read: { data: Buffer; mime: string }[] = [];
+  for (const f of files) {
+    const data = Buffer.from(await f.arrayBuffer());
+    const mime = isPdf(data) ? "application/pdf" : sniffImage(data);
+    if (!mime || mime === "image/gif") return { ok: false, error: "Des photos (JPG, PNG, WebP) ou un PDF, s'il vous plaît." };
+    read.push({ data, mime });
+  }
+  const q = await takeQuota(ctx);
+  if (q === "plan") return { ok: false, error: "La lecture par IA est incluse dans l'abonnement Skydev." };
+  if (q !== "ok") return { ok: false, error: quotaError(q) };
+  const [seller, customers] = await Promise.all([getSellerSettings(ctx.business.id), customerOptions(ctx.business.id)]);
+  try {
+    const raw = await scanDocument(read, quote, { businessId: ctx.business.id, timezone: ctx.business.timezone });
+    const d = parseDocScan(raw, noVat(seller.vatRegime));
+    if (!d || !d.readable || !d.lines.length) return { ok: false, error: "Je n'arrive pas à lire ce document. Reprenez la photo bien à plat, avec de la lumière, une page par photo." };
+    const found = d.client ? mentioned(d.client, customers) : [];
+    return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null, clientName: d.client, number: d.number, date: d.date, inclVat: d.pricesInclVat };
+  } catch {
+    return { ok: false, error: "L'IA ne répond pas pour le moment. Vos fichiers sont gardés ici : réessayez." };
   }
 }

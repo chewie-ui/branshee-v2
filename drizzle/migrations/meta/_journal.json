@@ -666,6 +666,13 @@
       "when": 1797110000000,
       "tag": "0094_compta_tax_inputs",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797240000000,
+      "tag": "0095_external_quote_proofs",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import { todayIn } from "@/lib/planning";
 
 type Result = { ok: true } | { ok: false; error: string };
 const MAX = 10 * 1024 * 1024;
+const MAX_FILES = 8;
 const PATH = "/app/factures/devis";
 
 const fields = z.object({
@@ -47,18 +48,23 @@ export async function addExternalQuote(fd: FormData): Promise<Result> {
     clientName = (c.company || c.name).slice(0, 120);
   }
   if (!clientName && !f.data.number) return { ok: false, error: "Indiquez au moins le client ou le n° du devis." };
-  const file = fd.get("file");
-  let proof: { ref: string; name: string; type: string } | null = null;
-  if (file instanceof File && file.size > 0) {
+  const files = fd.getAll("file").filter((x): x is File => x instanceof File && x.size > 0);
+  if (files.length > MAX_FILES) return { ok: false, error: `${MAX_FILES} fichiers au maximum par devis.` };
+  if (files.reduce((n, x) => n + x.size, 0) > MAX) return { ok: false, error: "Fichiers trop lourds (10 Mo au total)." };
+  const proofs: { ref: string; name: string; type: string }[] = [];
+  const read: { data: Buffer; type: string; name: string }[] = [];
+  for (const file of files) {
     const data = Buffer.from(await file.arrayBuffer());
     const type = isPdf(data) ? "application/pdf" : sniffImage(data);
-    if (!type || type === "image/gif") return { ok: false, error: "Un PDF ou une photo (JPG, PNG, WebP), s'il vous plaît." };
-    if (data.length > MAX) return { ok: false, error: "Fichier trop lourd (10 Mo maximum)." };
-    proof = { ref: await savePrivateFile(data), name: (file.name || "devis").slice(0, 200), type };
+    if (!type || type === "image/gif") return { ok: false, error: "Des PDF ou des photos (JPG, PNG, WebP), s'il vous plaît." };
+    read.push({ data, type, name: (file.name || "devis").slice(0, 200) });
   }
+  // Tout est vérifié avant d'écrire quoi que ce soit : pas de fichier orphelin si le troisième est refusé.
+  for (const r of read) proofs.push({ ref: await savePrivateFile(r.data), name: r.name, type: r.type });
+  const proof = proofs[0] ?? null;
   await db.insert(externalQuotes).values({
     businessId: ctx.business.id, date: f.data.date || todayIn(ctx.business.timezone), number: f.data.number || null, clientName: clientName || null, customerId,
-    amountCents, status: f.data.status, note: f.data.note || null, proofRef: proof?.ref ?? null, proofName: proof?.name ?? null, proofType: proof?.type ?? null, createdById: ctx.user.id,
+    amountCents, status: f.data.status, note: f.data.note || null, proofRef: proof?.ref ?? null, proofName: proof?.name ?? null, proofType: proof?.type ?? null, proofs: proofs.length ? proofs : null, createdById: ctx.user.id,
   });
   revalidatePath(PATH);
   return { ok: true };
