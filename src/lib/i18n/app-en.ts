@@ -1290,6 +1290,7 @@ export const EN: Record<string, string> = {
   "Résultat inconnu.": "Unknown result.",
   "Saisissez votre mot de passe.": "Enter your password.",
   "Groupes": "Groups",
+  "Un devis papier ou fait ailleurs ? « Nouveau devis » le lit en photo et le recopie pour vous. Quand le client accepte, il devient une facture en un clic.": "A paper quote, or one made elsewhere? “New quote” reads a photo of it and copies it for you. When the client accepts, it becomes an invoice in one click.",
   "Votre régime de TVA n'est pas encore précisé.": "Your VAT status has not been set yet.",
   "Votre situation": "Your situation",
   "Préciser ma situation": "Complete my situation",

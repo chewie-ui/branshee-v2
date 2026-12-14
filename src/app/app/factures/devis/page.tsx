@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const ext = await db.select().from(externalQuotes).where(eq(externalQuotes.businessId, ctx.business.id)).orderBy(desc(externalQuotes.date), desc(externalQuotes.createdAt)).limit(300);
   return (
     <>
-      <PageHeader title={t("Devis")} description={t("Quand le client accepte, transformez le devis en facture en un clic.")} action={canManage ? <div className="flex flex-wrap gap-2"><ButtonLink href="#devis-ailleurs" variant="secondary">{t("Importer un devis (PDF)")}</ButtonLink><ButtonLink href="/app/factures/nouvelle?type=devis" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouveau devis")}</ButtonLink></div> : undefined} />
+      <PageHeader title={t("Devis")} description={t("Un devis papier ou fait ailleurs ? « Nouveau devis » le lit en photo et le recopie pour vous. Quand le client accepte, il devient une facture en un clic.")} action={canManage ? <ButtonLink href="/app/factures/nouvelle?type=devis" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouveau devis")}</ButtonLink> : undefined} />
       <DocList docs={docs} today={todayIso(ctx.business.timezone)} quotes filter={FILTERS.some((x) => x.key === f) ? f : "all"} filters={FILTERS} names={names} canManage={canManage} />
       <ExternalQuotes rows={ext.map((q) => ({ id: q.id, date: q.date, number: q.number, clientName: (q.customerId && names.get(q.customerId)) || q.clientName, amountCents: q.amountCents, status: q.status, note: q.note, files: q.proofs?.length ?? (q.proofRef ? 1 : 0) }))} canManage={canManage} today={todayIso(ctx.business.timezone)} customers={customers} clientWord={clientWord(ctx.business.businessType)} />
     </>

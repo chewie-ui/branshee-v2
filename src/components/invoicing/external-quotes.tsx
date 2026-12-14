@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Trash2, Upload, UserPlus } from "lucide-react";
@@ -31,15 +31,6 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
-  // Le bouton « Importer un devis (PDF) » du haut de la page mène ici : on ouvre le formulaire directement.
-  useEffect(() => {
-    const openForm = () => { setOpen(true); setMsg(null); };
-    const onClick = (e: MouseEvent) => { if ((e.target as HTMLElement | null)?.closest?.('a[href$="#devis-ailleurs"]')) openForm(); };
-    if (location.hash === "#devis-ailleurs") openForm();
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
-
   const submit = (fd: FormData) =>
     start(async () => {
       setMsg(null);
@@ -56,11 +47,11 @@ export function ExternalQuotes({ rows, canManage, today, customers: initialCusto
 
   return (
     <Card className="mt-6 scroll-mt-24" id="devis-ailleurs">
-      <CardHeader title={`Devis déjà faits ailleurs (${rows.length})`} description="Vos anciens devis (Word, autre logiciel…) : déposez le PDF et recopiez l'essentiel. Ils ne changent pas la numérotation de vos devis Skydev." />
+      <CardHeader title={`Devis déjà faits ailleurs (${rows.length})`} description="Pour garder seulement le fichier d'un ancien devis, sans le recréer. Pour un devis que vous pouvez modifier, envoyer et faire signer, passez par « Nouveau devis » : il lit vos photos ou votre PDF." />
       {canManage ? (
         <div className="p-5">
           {!open ? (
-            <Button variant="secondary" onClick={() => { setOpen(true); setMsg(null); }} icon={<Upload className="size-4" aria-hidden="true" />}>Importer un devis (PDF)</Button>
+            <Button variant="ghost" onClick={() => { setOpen(true); setMsg(null); }} icon={<Upload className="size-4" aria-hidden="true" />}>Garder un ancien devis en fichier</Button>
           ) : (
             <form ref={form} action={submit} className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
