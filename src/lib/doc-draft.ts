@@ -53,7 +53,7 @@ export function parseDocDraft(raw: string, defaultVat = 21): DocDraft | null {
 }
 
 /** Ce que l'IA a lu sur un devis ou une facture papier (photos ou PDF). */
-export type DocScan = DocDraft & { readable: boolean; client: string | null; number: string | null; date: string | null; pricesInclVat: boolean };
+export type DocScan = DocDraft & { readable: boolean; client: string | null; number: string | null; date: string | null; validUntil: string | null; pricesInclVat: boolean };
 
 /**
  * Réponse de l'IA après lecture d'un document → brouillon. Les prix imprimés TVA comprise sont ramenés hors TVA ici,
@@ -67,7 +67,8 @@ export function parseDocScan(raw: string, noVat: boolean): DocScan | null {
   try { j = JSON.parse(raw.slice(start, end + 1)); } catch { return null; }
   const s = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
   const date = s(j.date, 10);
-  const head = { readable: j.lisible !== false, client: s(j.client, 120), number: s(j.numero, 60), date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, pricesInclVat: j.prix_ttc === true };
+  const until = s(j.valable, 10);
+  const head = { readable: j.lisible !== false, client: s(j.client, 120), number: s(j.numero, 60), date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, validUntil: until && /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : null, pricesInclVat: j.prix_ttc === true };
   const d = parseDocDraft(raw);
   if (!d) return head.readable ? null : { ...head, lines: [], notes: "" };
   const lines = head.pricesInclVat && !noVat ? d.lines.map((l) => ({ ...l, price: Math.round((l.price / (1 + l.vat / 100)) * 100) / 100 })) : d.lines;

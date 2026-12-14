@@ -143,6 +143,8 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                 lines: [...o.lines.filter((l) => l.desc.trim() || num(l.price)), ...d.lines.map((l) => ({ ...newLine(), ...l, ...(l.free ? { free: true } : { free: undefined }) }))],
                 customerId: o.customerId ?? (d.customerId && customers.some((c) => c.id === d.customerId) ? d.customerId : null),
                 notes: d.notes && !o.notes.includes(d.notes) ? (o.notes ? `${o.notes}\n${d.notes}` : d.notes) : o.notes,
+                // Devis recopié d'un document existant : on reprend sa date et sa validité, modifiables ensuite.
+                ...(isQuote && d.date ? { issueDate: d.date, validUntil: d.validUntil && d.validUntil >= d.date ? d.validUntil : addDays(d.date, 30) } : {}),
               }))}
             />
           ) : null}

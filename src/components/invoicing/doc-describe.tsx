@@ -14,7 +14,7 @@ import { draftDocFromFiles, draftDocFromText, transcribeDocDictation } from "@/s
  * « Décrivez, on remplit » : la personne dicte ou tape ce qu'elle veut facturer, l'IA propose les lignes, et l'éditeur
  * se remplit comme si elle les avait tapées. Rien n'est enregistré : elle relit, corrige, puis enregistre comme d'habitude.
  */
-export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: boolean; voice: boolean; scan?: boolean; onDraft: (d: { lines: DraftLine[]; notes: string; customerId: string | null }) => void }) {
+export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: boolean; voice: boolean; scan?: boolean; onDraft: (d: { lines: DraftLine[]; notes: string; customerId: string | null; date?: string | null; validUntil?: string | null }) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"transcribe" | "draft" | "scan" | null>(null);
   const [pages, setPages] = useState<File[]>([]);

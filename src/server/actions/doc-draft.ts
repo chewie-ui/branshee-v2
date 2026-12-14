@@ -73,7 +73,7 @@ const SCAN_FILES = 8;
  * 3. Devis ou facture déjà faits (photos des pages, ou PDF) → lignes recopiées par l'IA. Rien n'est enregistré :
  * l'éditeur se remplit et la personne corrige comme pour un document qu'elle aurait tapé.
  */
-export async function draftDocFromFiles(fd: FormData, quote: boolean): Promise<R<{ lines: DraftLine[]; notes: string; customerId: string | null; clientName: string | null; number: string | null; date: string | null; inclVat: boolean }>> {
+export async function draftDocFromFiles(fd: FormData, quote: boolean): Promise<R<{ lines: DraftLine[]; notes: string; customerId: string | null; clientName: string | null; number: string | null; date: string | null; validUntil: string | null; inclVat: boolean }>> {
   const ctx = await requireContext("invoices.manage");
   if (ctx.impersonating) return RO;
   if (!assistantConfigured()) return { ok: false, error: "L'IA n'est pas disponible pour le moment." };
@@ -100,7 +100,7 @@ export async function draftDocFromFiles(fd: FormData, quote: boolean): Promise<R
     const d = parseDocScan(raw, noVat(seller.vatRegime));
     if (!d || !d.readable || !d.lines.length) return { ok: false, error: "Je n'arrive pas à lire ce document. Reprenez la photo bien à plat, avec de la lumière, une page par photo." };
     const found = d.client ? mentioned(d.client, customers) : [];
-    return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null, clientName: d.client, number: d.number, date: d.date, inclVat: d.pricesInclVat };
+    return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null, clientName: d.client, number: d.number, date: d.date, validUntil: d.validUntil, inclVat: d.pricesInclVat };
   } catch {
     return { ok: false, error: "L'IA ne répond pas pour le moment. Vos fichiers sont gardés ici : réessayez." };
   }

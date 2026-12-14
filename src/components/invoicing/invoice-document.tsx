@@ -48,11 +48,20 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
   if (mention) legal.push(mention);
   const foot = [dname, s(seller.legalForm), seller.bce ? `N° d'entreprise ${bceFmt(s(seller.bce))}` : "", seller.vatNumber && (!fr || isReverseCharge(s(seller.vatRegime))) ? `TVA ${s(seller.vatNumber)}` : "", seller.iban ? `IBAN ${ibanFmt(s(seller.iban))}` : ""].filter(Boolean).join(" · ");
   const cell = "px-3 py-2.5 align-top";
+  // Conditions longues (plus de 4 lignes ou 220 signes) : en pleine largeur sous les totaux, pas dans la colonne étroite.
+  const longNotes = !!doc.notes && (doc.notes.split("\n").length > 4 || doc.notes.length > 220);
 
   return (
-    <div className="relative flex h-[1123px] w-[794px] flex-col overflow-hidden bg-white px-14 pt-12 pb-10 text-[13px] leading-[1.45] text-[#18181b]" style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="relative w-[794px] overflow-x-clip bg-white text-[13px] leading-[1.45] text-[#18181b]" style={{ fontFamily: "var(--font-sans)" }}>
       <div className="absolute inset-x-0 top-0 h-2" style={{ background: color }} />
       {draft ? <div className="pointer-events-none absolute top-[420px] left-1/2 -translate-x-1/2 -rotate-[24deg] text-[110px] font-bold tracking-widest text-[#18181b]/[0.05]">BROUILLON</div> : null}
+      {/* Document long : il continue sur la page suivante au lieu d'être coupé. Ce tableau sert de marges :
+          son en-tête et son pied, vides, se répètent en haut et en bas de chaque page imprimée. */}
+      <table className="w-full border-collapse">
+        <thead><tr><td className="h-12 p-0" /></tr></thead>
+        <tfoot><tr><td className="h-10 p-0" /></tr></tfoot>
+        <tbody><tr><td className="p-0 align-top">
+      <div className="flex min-h-[1035px] flex-col px-14">
 
       <div className="flex items-start justify-between gap-8">
         <div className="max-w-[330px]">
@@ -107,12 +116,12 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
         <tbody>
           {rows.length ? (
             rows.map((l) => (
-              <tr key={l.id} className="border-b border-[#e4e4e7]">
+              <tr key={l.id} className="break-inside-avoid border-b border-[#e4e4e7]">
                 <td className={cell + " pl-0"}>{(() => { const [title, ...rest] = l.desc.split("\n"); const more = rest.join("\n").trim(); return (<><span className={more ? "font-semibold" : undefined}>{title}</span>{l.free ? <span className="ml-2 inline-block rounded bg-[#f4f4f5] px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-[#3f3f46]">Offert</span> : null}{more ? <span className="mt-1 block whitespace-pre-line text-[0.92em] leading-snug text-[#52525b]">{more}</span> : null}</>); })()}</td>
                 <td className={cell + " text-right tabular-nums"}>{String(num(l.qty)).replace(".", ",")}</td>
                 <td className={cell}>{l.unit}</td>
                 <td className={cell + " text-right tabular-nums"}>{money(num(l.price))}</td>
-                {fr ? null : <td className={cell + " text-right tabular-nums"}>{num(l.vat)} %</td>}
+                {fr ? null : <td className={cell + " text-right whitespace-nowrap tabular-nums"}>{num(l.vat)} %</td>}
                 <td className={cell + " pr-0 text-right tabular-nums"}>{money(num(l.qty) * num(l.price))}</td>
               </tr>
             ))
@@ -124,8 +133,8 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
         </tbody>
       </table>
 
-      <div className="mt-5 flex items-start justify-between gap-8">
-        <p className="max-w-[330px] whitespace-pre-line text-[#52525b]">{doc.notes}</p>
+      <div className="mt-5 flex break-inside-avoid items-start justify-between gap-8">
+        <p className="max-w-[330px] whitespace-pre-line text-[#52525b]">{longNotes ? "" : doc.notes}</p>
         <div className="w-[280px] space-y-1.5">
           {t.offered.length ? (
             <>
@@ -150,10 +159,12 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
         </div>
       </div>
 
+      {longNotes ? <p className="mt-6 whitespace-pre-line text-[#3f3f46]">{doc.notes}</p> : null}
+
       {!isQuote && !isCredit && doc.status === "paid" ? (
         <p className="mt-7 rounded-xl bg-[#f0fdf4] p-4 font-medium text-[#166534]">Facture acquittée{doc.paidDate ? ` le ${fdate(doc.paidDate)}` : ""}{doc.paidMethod ? ` · ${doc.paidMethod}` : ""}. Rien à payer.</p>
       ) : !isQuote && !isCredit ? (
-        <div className="mt-7 flex items-center justify-between gap-6 rounded-xl bg-[#f4f4f5] p-4">
+        <div className="mt-7 flex break-inside-avoid items-center justify-between gap-6 rounded-xl bg-[#f4f4f5] p-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1">
             <dt className="text-[#52525b]">À payer avant le</dt><dd className="font-medium">{fdate(doc.dueDate)}</dd>
             <dt className="text-[#52525b]">IBAN</dt><dd className="font-medium tabular-nums">{ibanFmt(s(seller.iban)) || "—"}</dd>
@@ -171,7 +182,7 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
         </div>
       ) : null}
 
-      <div className="mt-auto space-y-3 pt-6">
+      <div className="mt-auto break-inside-avoid space-y-3 pt-6">
         {signature ? (
           <div className="ml-auto w-[300px] rounded-xl border border-[#d4d4d8] px-4 pt-3 pb-3">
             <p className="text-[11px] font-semibold tracking-wide text-[#52525b] uppercase">Bon pour accord</p>
@@ -189,6 +200,9 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
           <p>{foot}</p>
         </div>
       </div>
+      </div>
+        </td></tr></tbody>
+      </table>
     </div>
   );
 }
