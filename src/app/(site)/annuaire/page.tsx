@@ -2,18 +2,23 @@ import type { Metadata } from "next";
 import { placeQuery } from "@/lib/postcodes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Star } from "lucide-react";
 import { FeatureStatusPage } from "@/components/feature-status";
 import { DirectoryGrid } from "@/components/directory/directory-card";
 import { DirectoryLinks, ProCallout } from "@/components/directory/directory-links";
 import { DirectorySearch } from "@/components/directory/directory-search";
+import { DirectoryMap } from "@/components/directory/directory-map";
+import { appPagePath } from "@/lib/brand";
+import { MAP_MIN_PROS } from "@/lib/geo";
+import { geocodeMissing } from "@/server/geocode";
 import { cn } from "@/lib/cn";
 import { matchMetier, metierFromSlug, metierUrl, metierVilleUrl, splitQuery } from "@/lib/directory";
 import { slugify } from "@/lib/slug";
 import { currentBrand } from "@/server/brand";
 import { directoryVocabulary } from "@/server/directory";
 import { featureStatus } from "@/server/features";
-import { directoryCategories, searchDirectory } from "@/server/site";
+import { directoryCategories, directoryMapCount, directoryPoints, searchDirectory } from "@/server/site";
 
 export const metadata: Metadata = {
   title: "Trouver un professionnel près de chez vous et réserver en ligne",
@@ -21,7 +26,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/annuaire" },
 };
 
-type SP = Promise<{ q?: string; ou?: string; metier?: string; note?: string; page?: string }>;
+type SP = Promise<{ q?: string; ou?: string; metier?: string; note?: string; page?: string; carte?: string }>;
 
 export default async function DirectoryPage({ searchParams }: { searchParams: SP }) {
   const gate = await featureStatus("search");
@@ -49,14 +54,21 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
     if (ville) redirect(metierVilleUrl(known.slug, ville.slug));
   }
 
-  const [res, cats, brand] = await Promise.all([
-    searchDirectory({ name: known ? undefined : q, keywords: known?.keywords, location: ou, category: metier, minRating: note, page }),
+  const filters = { name: known ? undefined : q, keywords: known?.keywords, location: ou, category: metier, minRating: note };
+  const [res, cats, brand, mapped] = await Promise.all([
+    searchDirectory({ ...filters, page }),
     directoryCategories(),
     currentBrand(),
+    directoryMapCount(),
   ]);
+  // La carte s'affiche d'elle-même à partir de 10 pros placés (en dessous, elle ferait vide) ; ?carte=1 la montre avant, pour la voir.
+  const forceMap = sp.carte === "1";
+  const points = mapped >= MAP_MIN_PROS || forceMap ? await directoryPoints(filters) : [];
+  // Les adresses pas encore placées le sont en arrière-plan, quelques-unes par visite : la carte se remplit toute seule.
+  after(() => geocodeMissing(3));
   const qs = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    const base: Record<string, string> = { q, ou, metier, note: note ? String(note) : "" };
+    const base: Record<string, string> = { q, ou, metier, note: note ? String(note) : "", carte: forceMap ? "1" : "" };
     for (const [k, v] of Object.entries({ ...base, ...patch })) if (v) p.set(k, v);
     const s = p.toString();
     return s ? `/annuaire?${s}` : "/annuaire";
@@ -88,7 +100,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
         </div>
       ) : null}
 
-      <h2 className="mt-10 text-sm font-medium text-muted" role="status">
+      {points.length ? (
+        <div className="mt-8">
+          <DirectoryMap points={points.map((p) => ({ id: p.id, name: p.name, type: p.type, city: p.city, rating: p.rating, href: appPagePath(p.slug), lat: p.lat, lng: p.lng }))} />
+          <p className="mt-2 text-xs text-muted">{points.length} professionnel{points.length > 1 ? "s" : ""} sur la carte{points.length < res.total ? ` sur ${res.total} : les autres reçoivent en ligne ou n'ont pas indiqué d'adresse` : ""}. Cliquez sur un repère pour voir sa page.</p>
+        </div>
+      ) : null}
+
+      <h2 className="mt-8 text-sm font-medium text-muted" role="status">
         {searching ? `${res.total} résultat${res.total > 1 ? "s" : ""}${q ? ` pour « ${q} »` : ""}${ou ? ` à ${ou}` : ""}` : "Professionnels sur l'annuaire"}
       </h2>
       {res.rows.length === 0 ? (

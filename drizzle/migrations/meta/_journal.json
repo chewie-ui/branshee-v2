@@ -673,6 +673,13 @@
       "when": 1797240000000,
       "tag": "0095_external_quote_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797250000000,
+      "tag": "0096_business_geocoded_for",
+      "breakpoints": true
     }
   ]
 }

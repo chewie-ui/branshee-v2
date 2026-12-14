@@ -56,6 +56,8 @@ export const businesses = pgTable(
     countryCode: text("country_code").notNull().default("BE"),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
+    /** Adresse pour laquelle latitude/longitude ont été cherchées : si l'adresse change, on recherche (carte de l'annuaire). */
+    geocodedFor: text("geocoded_for"),
     mapEmbedUrl: text("map_embed_url"),
     /** Lien « Ouvrir dans Maps » choisi par le pro (sinon calculé depuis l'adresse). */
     mapsUrl: text("maps_url"),

@@ -58,7 +58,10 @@ const completeness = sql`(case when ${businesses.photoUrl} is not null then 1 el
  * Annuaire : recherche par nom / métier, ville ou code postal, métier exact, note minimale.
  * Ordre : mis en avant (position), puis forfait payant, puis note et nombre d'avis.
  */
-export async function searchDirectory(q: { name?: string; keywords?: string[]; location?: string; category?: string; minRating?: number | null; page?: number; per?: number }) {
+type DirectoryQuery = { name?: string; keywords?: string[]; location?: string; category?: string; minRating?: number | null };
+
+/** Les filtres de l'annuaire, communs à la liste et à la carte. */
+function directoryWhere(q: DirectoryQuery) {
   const conds = [visible];
   // Métier reconnu (« coiffeuse » → coiffeur, coiffure…) : tous ses mots-clés sur le métier déclaré.
   if (q.keywords?.length) conds.push(or(...q.keywords.map((k) => ilike(businesses.businessType, like(k))))!);
@@ -75,9 +78,33 @@ export async function searchDirectory(q: { name?: string; keywords?: string[]; l
   if (q.location) conds.push(or(ilike(businesses.city, like(q.location)), ilike(businesses.postalCode, `${q.location.trim()}%`), ilike(businesses.address, like(q.location)))!);
   if (q.category) conds.push(sql`lower(trim(${businesses.businessType})) = ${q.category.trim().toLowerCase()}`);
   if (q.minRating) conds.push(sql`(select avg(r.rating) from reviews r where r.business_id = ${businesses.id}) >= ${q.minRating}`);
+  return and(...conds);
+}
+
+export type DirectoryPoint = DirectoryEntry & { lat: number; lng: number };
+
+/** Les pros de la recherche qui ont un point sur la carte (ceux qui reçoivent quelque part et dont l'adresse a été trouvée). */
+export async function directoryPoints(q: DirectoryQuery): Promise<DirectoryPoint[]> {
+  const rows = await db
+    .select({ ...entryCols, lat: businesses.latitude, lng: businesses.longitude })
+    .from(businesses)
+    .innerJoin(users, eq(users.id, businesses.ownerId))
+    .where(and(directoryWhere(q), sql`${businesses.latitude} is not null and ${businesses.longitude} is not null and ${businesses.locationMode} <> 'online'`))
+    .orderBy(asc(businesses.name))
+    .limit(500);
+  return rows as DirectoryPoint[];
+}
+
+/** Nombre de pros placés sur la carte, sans filtre : décide si la carte s'affiche d'elle-même. */
+export async function directoryMapCount() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(businesses).innerJoin(users, eq(users.id, businesses.ownerId)).where(and(visible, sql`${businesses.latitude} is not null and ${businesses.longitude} is not null and ${businesses.locationMode} <> 'online'`));
+  return r?.n ?? 0;
+}
+
+export async function searchDirectory(q: DirectoryQuery & { page?: number; per?: number }) {
   const per = q.per ?? 24;
   const page = Math.max(1, q.page ?? 1);
-  const where = and(...conds);
+  const where = directoryWhere(q);
   const [rows, [total]] = await Promise.all([
     db
       .select(entryCols)
