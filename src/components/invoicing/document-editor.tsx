@@ -20,6 +20,9 @@ import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { useT } from "@/components/app-locale";
 
+/** Hauteur de la description : assez de lignes pour tout voir (détails recopiés d'un devis), sans dépasser 14. */
+const descRows = (d: string) => Math.min(14, Math.max(2, d.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 58)), 0)));
+
 type CatalogItem = { id: string; name: string; unit: string; price: number; vat: number; source: "catalogue" | "prestation" };
 export type EditorDoc = {
   id?: string;
@@ -252,7 +255,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                 <div key={l.id} className={cn("grid grid-cols-2 gap-3 rounded-lg border border-border p-3 sm:grid-cols-[80px_minmax(0,1fr)_minmax(0,1fr)_auto]", !fr && "sm:grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)_84px_auto]")}>
                   <div className="col-span-full">
                     <label className="mb-1 block text-xs font-medium text-muted" htmlFor={`l-desc-${l.id}`}>Description</label>
-                    <Textarea id={`l-desc-${l.id}`} rows={2} className="min-h-10" value={l.desc} placeholder={t("Ex. : Prestation, produit ou main-d'œuvre")} onChange={(e) => setLine(i, { desc: e.target.value })} />
+                    <Textarea id={`l-desc-${l.id}`} rows={descRows(l.desc)} className="min-h-10" value={l.desc} placeholder={t("Ex. : Prestation, produit ou main-d'œuvre")} onChange={(e) => setLine(i, { desc: e.target.value })} />
                     <label className="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm">
                       <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={Boolean(l.free)} onChange={(e) => setLine(i, { free: e.target.checked })} />
                       <span>{t("Offert")}</span>

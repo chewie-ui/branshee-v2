@@ -20,6 +20,14 @@ const n = (v: unknown, min: number, max: number) => {
   return Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x * 100) / 100)) : 0;
 };
 
+/** Titre de ligne : sans le numéro d'ordre (« 3. ») ; et sans « (offert) » quand la case Offert le dit déjà. */
+function cleanDesc(desc: string, free: boolean) {
+  const [title = "", ...rest] = desc.split("\n");
+  let t = title.replace(/^\s*\d{1,2}[.)]\s+/, "");
+  if (free) t = t.replace(/\s*[([]\s*(offerte?s?|gratuite?s?|cadeau)\s*[)\]]\s*$/i, "");
+  return [t.trim() || title.trim(), ...rest].join("\n");
+}
+
 /** Lit la réponse de l'IA (JSON, éventuellement entouré de texte) et la borne : unités et taux connus, 40 lignes au plus. */
 export function parseDocDraft(raw: string, defaultVat = 21): DocDraft | null {
   const start = raw.indexOf("{");
@@ -32,7 +40,7 @@ export function parseDocDraft(raw: string, defaultVat = 21): DocDraft | null {
     const unit = String(l?.unit ?? "").trim().toLowerCase();
     const vat = Number(l?.vat);
     return {
-      desc: String(l?.desc ?? "").replace(/\[(PATIENT|CLIENT)\]/g, "").replace(/[ \t]+\n/g, "\n").trim().slice(0, 2000),
+      desc: cleanDesc(String(l?.desc ?? "").replace(/\[(PATIENT|CLIENT)\]/g, "").replace(/[ \t]+\n/g, "\n").trim().slice(0, 2000), l?.free === true),
       qty: n(l?.qty, 0, 1_000_000) || 1,
       unit: (UNITS as readonly string[]).includes(unit) ? unit : "forfait",
       price: n(l?.price, 0, 10_000_000),

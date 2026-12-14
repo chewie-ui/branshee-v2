@@ -108,7 +108,7 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
           {rows.length ? (
             rows.map((l) => (
               <tr key={l.id} className="border-b border-[#e4e4e7]">
-                <td className={cell + " pl-0 whitespace-pre-line"}>{l.desc}{l.free ? <span className="ml-2 inline-block rounded bg-[#f4f4f5] px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-[#3f3f46]">Offert</span> : null}</td>
+                <td className={cell + " pl-0"}>{(() => { const [title, ...rest] = l.desc.split("\n"); const more = rest.join("\n").trim(); return (<><span className={more ? "font-semibold" : undefined}>{title}</span>{l.free ? <span className="ml-2 inline-block rounded bg-[#f4f4f5] px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-wide text-[#3f3f46]">Offert</span> : null}{more ? <span className="mt-1 block whitespace-pre-line text-[0.92em] leading-snug text-[#52525b]">{more}</span> : null}</>); })()}</td>
                 <td className={cell + " text-right tabular-nums"}>{String(num(l.qty)).replace(".", ",")}</td>
                 <td className={cell}>{l.unit}</td>
                 <td className={cell + " text-right tabular-nums"}>{money(num(l.price))}</td>

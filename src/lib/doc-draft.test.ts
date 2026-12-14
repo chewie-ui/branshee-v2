@@ -41,3 +41,8 @@ test("scan : illisible ou sans ligne", () => {
   assert.equal(parseDocScan("désolé", false), null);
   assert.equal(parseDocScan('{"lisible":true,"date":"03/11/2026","lines":[{"desc":"X","price":5}]}', false)!.date, null);
 });
+
+test("titre de ligne nettoyé : numéro d'ordre et « (offert) » en double", () => {
+  const d = parseDocDraft('{"lines":[{"desc":"3. Vitesse du site (offert)\\n– Carrousels limités","price":150,"free":true},{"desc":"Ajustements (offert)","price":40},{"desc":"12 chaises (offertes)","price":5,"free":true}]}')!;
+  assert.deepEqual(d.lines.map((l) => l.desc), ["Vitesse du site\n– Carrousels limités", "Ajustements (offert)", "12 chaises"]);
+});
