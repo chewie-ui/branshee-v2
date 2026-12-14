@@ -42,7 +42,11 @@ export function extraTax(i: { year: number; otherCents: number; proCents: number
   return withPro === null || without === null ? null : withPro - without;
 }
 
-/** Forfait légal de frais pour des bénéfices (cadre XVII) : 30 % des recettes moins les cotisations sociales, plafonné. */
+/**
+ * Forfait légal de frais (art. 51 CIR 92) : 30 % des recettes moins les cotisations sociales, plafonné.
+ * Il n'existe QUE pour les profits (professions libérales, cadre XVIII) et les salariés : un commerçant ou un artisan
+ * (bénéfices, cadre XVII) ne déduit que ses frais réels.
+ */
 export function forfaitBenefices(year: number, revenueCents: number, socialCents: number): number | null {
   const s = IPP[year];
   if (!s) return null;
@@ -51,13 +55,14 @@ export function forfaitBenefices(year: number, revenueCents: number, socialCents
 
 export type ActivityTax = { forfaitCents: number; useForfait: boolean; costsCents: number; taxableCents: number; taxCents: number };
 /**
- * Impôt dû à l'activité : recettes − cotisations sociales payées − frais (le plus avantageux du forfait et des frais réels),
- * taxé par-dessus les autres revenus. null si l'année n'a pas de barème.
+ * Impôt dû à l'activité : recettes − cotisations sociales payées − frais, taxé par-dessus les autres revenus.
+ * Frais réels par défaut. `forfait: true` (profession libérale, cadre XVIII seulement) : le plus avantageux du forfait
+ * et des frais réels. null si l'année n'a pas de barème.
  */
-export function activityTax(i: { year: number; revenueCents: number; socialPaidCents: number; realCostsCents: number; otherCents: number; communalRate?: number }): ActivityTax | null {
+export function activityTax(i: { year: number; revenueCents: number; socialPaidCents: number; realCostsCents: number; otherCents: number; communalRate?: number; forfait?: boolean }): ActivityTax | null {
   const forfaitCents = forfaitBenefices(i.year, i.revenueCents, i.socialPaidCents);
   if (forfaitCents === null) return null;
-  const useForfait = forfaitCents > i.realCostsCents;
+  const useForfait = i.forfait === true && forfaitCents > i.realCostsCents;
   const costsCents = useForfait ? forfaitCents : i.realCostsCents;
   const taxableCents = Math.max(0, i.revenueCents - i.socialPaidCents - costsCents);
   const taxCents = extraTax({ year: i.year, otherCents: i.otherCents, proCents: taxableCents, communalRate: i.communalRate });

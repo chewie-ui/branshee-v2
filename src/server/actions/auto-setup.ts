@@ -19,7 +19,10 @@ const MAX_IMAGE = 4_500_000;
  * présentation, adresse). Rien n'est enregistré : le professionnel relit et valide ensuite.
  */
 export async function autoSetupScan(fd: FormData): Promise<{ ok: true; draft: AutoDraft; siteRead: boolean | null } | { ok: false; error: string }> {
-  const ctx = await requireContext("services.manage", { app: "rdv" });
+  const ctx = await requireContext("services.manage", { app: "rdv", write: true });
+  if (ctx.impersonating) return { ok: false, error: "Mode supervision : lecture seule." };
+  // Démo anonyme (une nouvelle à chaque visite) : la lecture par l'IA est réservée aux vrais comptes (coût).
+  if (ctx.user.isDemo) return { ok: false, error: "Créez votre compte gratuit pour que Skydev prépare tout à partir de vos photos." };
   if (!assistantConfigured()) return { ok: false, error: "La préparation automatique n'est pas disponible pour le moment." };
   const files = fd.getAll("images").filter((f): f is File => f instanceof File && f.size > 0).slice(0, 6);
   const url = String(fd.get("url") ?? "").trim().slice(0, 500);
@@ -52,7 +55,8 @@ const profile = z.object({
 
 /** Enregistre la présentation, l'adresse et le téléphone validés par le professionnel (les champs vides ne remplacent rien). */
 export async function saveAutoProfile(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
-  const ctx = await requireContext();
+  const ctx = await requireContext(undefined, { write: true });
+  if (ctx.impersonating) return { ok: false, error: "Mode supervision : lecture seule." };
   if (!ctx.can("business.manage")) return { ok: false, error: "Vous n'avez pas le droit de modifier la présentation." };
   const v = profile.safeParse(raw);
   if (!v.success) return { ok: false, error: "Vérifiez la présentation et l'adresse." };

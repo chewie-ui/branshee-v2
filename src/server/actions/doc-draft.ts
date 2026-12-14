@@ -14,7 +14,7 @@ const RO = { ok: false as const, error: "Mode supervision : lecture seule." };
 
 /** 1. Voix → texte, sur le serveur (l'enregistrement est effacé aussitôt). */
 export async function transcribeDocDictation(fd: FormData): Promise<R<{ text: string }>> {
-  const ctx = await requireContext("invoices.manage");
+  const ctx = await requireContext("invoices.manage", { app: "factures", write: true });
   if (ctx.impersonating) return RO;
   if (!whisperReady()) return { ok: false, error: "La dictée n'est pas encore installée sur le serveur. Vous pouvez taper votre description." };
   const f = fd.get("audio");
@@ -34,7 +34,7 @@ export async function transcribeDocDictation(fd: FormData): Promise<R<{ text: st
 
 /** 2. Description → lignes proposées + client reconnu. Rien n'est enregistré : l'éditeur se remplit, la personne relit. */
 export async function draftDocFromText(description: unknown, quote: boolean): Promise<R<{ lines: DraftLine[]; notes: string; customerId: string | null }>> {
-  const ctx = await requireContext("invoices.manage");
+  const ctx = await requireContext("invoices.manage", { app: "factures", write: true });
   if (ctx.impersonating) return RO;
   if (!assistantConfigured()) return { ok: false, error: "L'IA n'est pas disponible pour le moment." };
   const health = isPatientProfession(ctx.business.businessType);

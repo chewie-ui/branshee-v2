@@ -1,8 +1,9 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookingPageSettings, businesses, serviceMembers, services } from "@/db/schema";
+import { keepValue, readKeepValue } from "@/lib/keep-value";
 import { parseDurationMin, parsePriceCents } from "@/lib/prospect-pages";
 import { prospectPageBySlug } from "@/server/prospect-pages";
 
@@ -18,16 +19,18 @@ async function domain() {
   return /(^|\.)skydev\.be$/.test(host) ? ".skydev.be" : undefined;
 }
 
-/** En-tête Set-Cookie à poser quand il clique « Essayer gratuitement » depuis sa page. */
-export async function keepPageCookie(slug: string) {
+/** En-tête Set-Cookie à poser quand il clique « Essayer gratuitement » depuis sa page (avec sa démo s'il en a ouvert une). */
+export async function keepPageCookie(slug: string, demoBusinessId?: string | null) {
   const d = await domain();
-  return `${NAME}=${encodeURIComponent(slug)}; Path=/; Max-Age=${7 * 86400}; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}${d ? `; Domain=${d}` : ""}`;
+  return `${NAME}=${encodeURIComponent(keepValue(slug, demoBusinessId))}; Path=/; Max-Age=${7 * 86400}; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}${d ? `; Domain=${d}` : ""}`;
 }
 
-/** La page que le visiteur veut garder, si elle existe encore. */
+/** La page que le visiteur veut garder, si elle existe encore (et l'id de SA démo, si le lien est signé). */
 export async function keptPage() {
-  const slug = (await cookies()).get(NAME)?.value ?? "";
-  return /^[a-z0-9-]{3,80}$/.test(slug) ? prospectPageBySlug(slug) : null;
+  const v = readKeepValue((await cookies()).get(NAME)?.value ?? "");
+  if (!v) return null;
+  const page = await prospectPageBySlug(v.slug);
+  return page ? { ...page, demoId: v.demoId } : null;
 }
 
 export async function forgetKeptPage() {
@@ -41,8 +44,8 @@ export async function forgetKeptPage() {
  * et les prestations (celles de la démo, modifiées ou non ; à défaut celles de la page). Ne remplace jamais rien d'existant.
  */
 export async function carryOverPage(target: { businessId: string; memberId: string }, page: NonNullable<Awaited<ReturnType<typeof keptPage>>>) {
-  const [demo] = await db.select({ id: businesses.id, aboutHtml: businesses.aboutHtml, description: businesses.description }).from(businesses)
-    .where(and(eq(businesses.isDemo, true), eq(businesses.name, `${page.businessName} (démo)`))).orderBy(desc(businesses.createdAt)).limit(1);
+  const [demo] = page.demoId ? await db.select({ id: businesses.id, aboutHtml: businesses.aboutHtml, description: businesses.description }).from(businesses)
+    .where(and(eq(businesses.id, page.demoId), eq(businesses.isDemo, true), eq(businesses.name, `${page.businessName} (démo)`))).limit(1) : [];
   if (demo) {
     const [style] = await db.select({ theme: bookingPageSettings.theme }).from(bookingPageSettings).where(eq(bookingPageSettings.businessId, demo.id));
     if (style?.theme) {

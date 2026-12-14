@@ -86,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           </table>
         </div>
         <p className="border-t border-border px-5 py-3 text-sm">Résultat avant impôt : <b className={cn("tabular-nums", t.resultCents < 0 && "text-danger")}>{eur(t.resultCents)}</b></p>
-        <p className="border-t border-border px-5 py-3 text-sm text-muted">Les numéros de case sont ceux de la déclaration 2026. Ils peuvent changer d&apos;une année à l&apos;autre : vérifiez le libellé dans Tax-on-web avant de recopier. Si vous ne remplissez pas la case des autres frais, le fisc applique un forfait à la place : l&apos;étape 4 compare les deux.</p>
+        <p className="border-t border-border px-5 py-3 text-sm text-muted">Les numéros de case sont ceux de la déclaration 2026. Ils peuvent changer d&apos;une année à l&apos;autre : vérifiez le libellé dans Tax-on-web avant de recopier. Commerçant ou artisan (cadre XVII) : sans frais réels encodés, rien n&apos;est déduit (il n&apos;y a pas de forfait). Profession libérale (cadre XVIII) : sans frais réels, le fisc applique un forfait de 30 % plafonné.</p>
       </Card>
 
       <Card className="mb-4">
@@ -130,7 +130,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Recettes</span><b className="tabular-nums">{eur(t.revenueCents)}</b></li>
             <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Cotisations sociales payées</span><b className="tabular-nums">− {eur(t.socialPaidCents)}</b></li>
             <li className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3">
-              <span className="min-w-0"><span className="block">{est.useForfait ? "Frais : forfait de 30 %" : "Frais réels"}</span><span className="block max-w-prose text-muted">{est.useForfait ? `Plus avantageux que vos frais réels (${eur(t.deductibleCents)}). Pour le choisir, laissez vide la case des autres frais. Valable pour le cadre XVII ; une profession libérale a un autre barème.` : `Plus avantageux que le forfait de 30 % (${eur(est.forfaitCents)}, cadre XVII).`}</span></span>
+              <span className="min-w-0"><span className="block">Frais réels</span><span className="block max-w-prose text-muted">{est.forfaitCents > est.costsCents ? `Commerçant ou artisan (cadre XVII) : seuls les frais réels sont déduits, il n'y a pas de forfait. Profession libérale (cadre XVIII) : un forfait de 30 % (${eur(est.forfaitCents)}) peut être plus avantageux, l'estimation serait alors plus basse. Vérifiez avec votre comptable.` : "Vos dépenses déductibles et la part de l'année de vos investissements."}</span></span>
               <b className="tabular-nums">− {eur(est.costsCents)}</b>
             </li>
             <li className="flex flex-wrap justify-between gap-x-4 px-5 py-3"><span>Bénéfice imposable de l&apos;activité</span><b className="tabular-nums">{eur(est.taxableCents)}</b></li>

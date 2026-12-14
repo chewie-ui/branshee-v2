@@ -4,10 +4,10 @@ import { SHOWN_APPS } from "@/lib/apps";
 import { randomBytes } from "node:crypto";
 import { TZDate } from "@date-fns/tz";
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { accessLinks, activityLogs, businesses, businessPlans, featureFlags, jobTitles, promoCampaigns, promoCodes, users } from "@/db/schema";
+import { accessLinks, activityLogs, businesses, businessPlans, featureFlags, jobTitles, members, promoCampaigns, promoCodes, salesDocuments, users } from "@/db/schema";
 import { APP_FEATURES, HIDDEN_FEATURES, PAGE_FEATURES, navKey } from "@/lib/features";
 import { professionKey } from "@/lib/professions";
 import { deleteUserAccount } from "@/server/account-deletion";
@@ -66,12 +66,23 @@ export async function adminResetTestAccount(userId: string, confirmEmail: string
   if (u.isSuperadmin) return fail("Impossible sur un compte super-admin.");
   if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'email saisi ne correspond pas.");
   const owned = await db
-    .select({ id: businesses.id, name: businesses.name, sub: businessPlans.stripeSubscriptionId })
+    .select({ id: businesses.id, name: businesses.name, sub: businessPlans.stripeSubscriptionId, plan: businessPlans.plan, grantedUntil: businessPlans.grantedUntil, isTrial: businessPlans.isTrial })
     .from(businesses)
     .leftJoin(businessPlans, eq(businessPlans.businessId, businesses.id))
     .where(eq(businesses.ownerId, id));
   const paying = owned.find((b) => b.sub);
   if (paying) return fail(`Refusé : « ${paying.name} » a un abonnement payant. Ce n'est pas un compte de test.`);
+  // Abonnement résilié ou expiré (l'identifiant Stripe est alors effacé), accès offert par l'équipe : pas un compte de test.
+  const offered = owned.find((b) => b.grantedUntil && !b.isTrial);
+  if (offered) return fail(`Refusé : « ${offered.name} » a un accès offert par l'équipe. Ce n'est pas un compte de test.`);
+  const ids = owned.map((b) => b.id);
+  if (ids.length) {
+    // Factures émises : à conserver 7 ans (obligation légale), on ne les efface jamais d'ici.
+    const [doc] = await db.select({ id: salesDocuments.id }).from(salesDocuments).where(and(inArray(salesDocuments.businessId, ids), isNotNull(salesDocuments.number), ne(salesDocuments.docType, "quote"))).limit(1);
+    if (doc) return fail("Refusé : ce compte a déjà émis des factures, qui doivent être conservées. Ce n'est pas un compte de test.");
+    const [other] = await db.select({ id: members.id }).from(members).where(and(inArray(members.businessId, ids), isNotNull(members.userId), ne(members.userId, id))).limit(1);
+    if (other) return fail("Refusé : d'autres personnes ont accès à ses établissements. Ce n'est pas un compte de test.");
+  }
   await db.delete(businesses).where(eq(businesses.ownerId, id));
   console.info(`[admin] compte de test remis à zéro : ${id} (${owned.length} entreprise(s)) par ${admin.id}`);
   revalidatePath("/admin", "layout");

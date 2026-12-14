@@ -73,7 +73,7 @@ Règles de réponse :
  * (notification dans l'espace à chaque étape, email à 7 et 2 jours),
  * une seule fois par échéance et par étape (table compta_reminders). Seulement si le guide est rempli.
  */
-export async function sendComptaReminders(today = new Date().toISOString().slice(0, 10)) {
+export async function sendComptaReminders(today = todayIn("Europe/Brussels")) {
   const profiles = await db.select({ businessId: comptaProfiles.businessId, answers: comptaProfiles.answers, name: businesses.name, email: users.email, ownerId: businesses.ownerId }).from(comptaProfiles).innerJoin(businesses, eq(businesses.id, comptaProfiles.businessId)).innerJoin(users, eq(users.id, businesses.ownerId));
   const base = (process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
   const days = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00Z`).getTime() - new Date(`${a}T12:00:00Z`).getTime()) / 86400000);
