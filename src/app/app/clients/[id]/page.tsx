@@ -18,6 +18,7 @@ import { CareDocuments } from "@/components/physio/care-documents";
 import { careDocLabel } from "@/lib/care-team";
 import { careTeamOf, documentContent, documentVersions, latestDocuments } from "@/server/care-documents";
 import { isPatientProfession } from "@/lib/terminology";
+import { healthDataFor } from "@/lib/assistant";
 import { PATHOLOGY_KINDS, currentEntries, episodesOf, episodesSessionCounts, logRecordAccess } from "@/server/physio";
 import type { AppContext } from "@/server/context";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -231,7 +232,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       {tab === "dossier" && patient && records.view ? <EpisodesTab customer={customer} businessId={ctx.business.id} canManage={records.manage} /> : null}
       {tab === "dossier" && patient && records.view ? <DocumentsTab ctx={ctx} customerId={customer.id} canManage={records.manage} canExport={records.export} /> : null}
 
-      {tab === "dossier" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (patient ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: patient } : null} /> : null}
+      {tab === "dossier" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (healthDataFor(ctx.business.businessType) ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: healthDataFor(ctx.business.businessType) } : null} /> : null}
 
       {tab === "partage" ? <SharesTab customerId={customer.id} canManage={canManage} tz={tz} hasAccount={!!customer.userId} email={customer.email} /> : null}
     </>

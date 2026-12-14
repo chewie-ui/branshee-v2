@@ -28,3 +28,10 @@ test("Kmehr : préfixes d'espace de noms et message non Kmehr", () => {
   assert.equal(k.text, "Bonjouré");
   assert.equal(parseKmehr("<html></html>"), null);
 });
+
+test("Kmehr : une entité numérique hors Unicode ne fait pas planter la lecture", async () => {
+  const { decodeXml } = await import("./kmehr");
+  assert.equal(decodeXml("A&#99999999;B&#x110000;C&#233;"), "A�B�Cé");
+  const xml = `<kmehrmessage><header><date>2026-11-30</date></header><folder><patient><firstname>Jean&#99999999;</firstname><familyname>Test</familyname></patient></folder></kmehrmessage>`;
+  assert.doesNotThrow(() => parseKmehr(xml));
+});

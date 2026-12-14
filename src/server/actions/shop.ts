@@ -117,7 +117,7 @@ export async function uploadShopBanner(fd: FormData): Promise<{ ok: true; url: s
   const f = fd.get("file");
   if (!(f instanceof File) || f.size === 0) return { ok: false, error: "Choisissez une image." };
   if (f.size > 5 * 1024 * 1024) return { ok: false, error: "Image trop lourde (5 Mo maximum)." };
-  try { return { ok: true, url: await savePublicImage(Buffer.from(await f.arrayBuffer())) }; } catch { return { ok: false, error: "Image : JPG, PNG ou WebP." }; }
+  try { return { ok: true, url: await savePublicImage(Buffer.from(await f.arrayBuffer())) }; } catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Image : JPG, PNG ou WebP." }; }
 }
 
 /** Promos et menus de la boutique (liste complète, validée). */

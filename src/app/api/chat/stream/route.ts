@@ -16,6 +16,8 @@ export async function GET(req: Request) {
       const send = (s: string) => { try { controller.enqueue(enc.encode(s)); } catch { /* flux fermé */ } };
       send("retry: 3000\n\n");
       unsub = await subscribeChat(ctx.business.id, ctx.member.id, (e) => send(`data: ${JSON.stringify({ c: e.c })}\n\n`));
+      // Coupé pendant l'abonnement : l'événement « abort » est déjà passé, on se désabonne tout de suite.
+      if (req.signal.aborted) { unsub(); unsub = null; return; }
       beat = setInterval(() => send(": ok\n\n"), 25_000);
       req.signal.addEventListener("abort", () => {
         unsub?.();

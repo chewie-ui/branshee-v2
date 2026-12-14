@@ -55,10 +55,12 @@ export async function deleteMessage(id: string): Promise<Result> {
   if (ctx.impersonating) return SUPERVISION;
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Message introuvable." };
   const [m] = await db.select({ memberId: chatMessages.memberId, channelId: chatMessages.channelId }).from(chatMessages).where(and(eq(chatMessages.id, id), eq(chatMessages.businessId, ctx.business.id)));
-  if (!m || !(await chatChannelFor(ctx, m.channelId))) return { ok: false, error: "Message introuvable." };
+  const c = m ? await chatChannelFor(ctx, m.channelId) : null;
+  if (!m || !c) return { ok: false, error: "Message introuvable." };
   if (m.memberId !== ctx.member.id && !chatRights(ctx).manage) return { ok: false, error: "Vous ne pouvez supprimer que vos messages." };
   await db.update(chatMessages).set({ deletedAt: new Date() }).where(and(eq(chatMessages.id, id), isNull(chatMessages.deletedAt)));
-  await publishChat({ b: ctx.business.id, c: m.channelId });
+  // Discussion privée : seuls ses deux participants sont prévenus (comme à l'envoi).
+  await publishChat({ b: ctx.business.id, c: c.id, ...(c.kind === "direct" && c.directKey ? { m: c.directKey.split(":") } : {}) });
   return { ok: true };
 }
 

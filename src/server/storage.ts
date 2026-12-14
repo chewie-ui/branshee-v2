@@ -3,6 +3,8 @@ import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, normalize, resolve, sep } from "node:path";
 import { readKeys } from "@/lib/field-crypto";
+import { UPLOADS_PER_HOUR, uploadRefusal } from "@/lib/upload-policy";
+import { rateLimit } from "@/server/auth/rate-limit";
 
 /**
  * Stockage des fichiers sur le disque du serveur (dossier STORAGE_DIR, « ./storage » par défaut).
@@ -52,8 +54,22 @@ function decryptBuffer(blob: Buffer) {
   throw lastError;
 }
 
+/**
+ * Point de passage obligé de tout envoi : refus en démo publique et limite par heure (voir upload-policy).
+ * Placé ici pour couvrir toutes les actions (web et API mobile), y compris les futures.
+ */
+async function guardUpload() {
+  // Import différé : le stockage reste utilisable sans dépendre de la session au chargement du module.
+  // Pas de try/catch : une redirection (garde-fou démo de getSessionUser) doit remonter telle quelle.
+  const { getSessionUser } = await import("@/server/auth/session");
+  const user = (await getSessionUser())?.user ?? null;
+  const refusal = uploadRefusal(user, () => rateLimit(`upload:${user!.id}`, UPLOADS_PER_HOUR, 3600_000).ok);
+  if (refusal) throw new Error(refusal);
+}
+
 /** Enregistre un fichier privé chiffré ; renvoie sa référence à stocker en base (« v2/<uuid> »). */
 export async function savePrivateFile(data: Buffer) {
+  await guardUpload();
   const id = randomUUID();
   const dir = join(root(), "private");
   await mkdir(dir, { recursive: true });
@@ -94,6 +110,7 @@ export const isPdf = (data: Buffer) => data.subarray(0, 5).toString("ascii") ===
 export async function savePublicImage(data: Buffer) {
   const type = sniffImage(data);
   if (!type) throw new Error("Format d'image non pris en charge (JPG, PNG, WebP ou GIF).");
+  await guardUpload();
   const name = `${randomUUID()}.${IMAGE_TYPES[type]}`;
   const dir = join(root(), "public");
   await mkdir(dir, { recursive: true });

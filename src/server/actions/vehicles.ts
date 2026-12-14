@@ -135,7 +135,7 @@ export async function addVehiclePhoto(id: string, fd: FormData): Promise<Result 
   if (!(f instanceof File) || f.size === 0) return { ok: false, error: "Aucune photo reçue." };
   if (f.size > 8 * 1024 * 1024) return { ok: false, error: "Photo trop lourde (8 Mo maximum)." };
   let url: string;
-  try { url = await savePublicImage(Buffer.from(await f.arrayBuffer())); } catch { return { ok: false, error: "Photo : JPG, PNG, WebP ou GIF." }; }
+  try { url = await savePublicImage(Buffer.from(await f.arrayBuffer())); } catch (e) { return { ok: false, error: e instanceof Error ? e.message : "Photo : JPG, PNG, WebP ou GIF." }; }
   // Ajout atomique (deux envois en parallèle ne s'écrasent pas).
   await db.execute(sql`update vehicles set photos = array_append(photos, ${url}), updated_at = now() where id = ${m.v.id} and business_id = ${m.ctx.business.id}`);
   refresh(m.v.id);
