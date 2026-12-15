@@ -318,6 +318,11 @@
 .sky .hero-checks { flex-basis: 100%; list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; font-size: 14px; color: var(--text-muted); }
 .sky .hero-checks li { display: inline-flex; align-items: center; gap: 6px; }
 .sky .hero-checks .ico { color: var(--success, #15803d); }
+.sky .hero-proof { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin-top: 14px; font-size: 14px; color: var(--text-muted); text-decoration: none; border-radius: 8px; }
+.sky .hero-proof .stars { color: #d97706; letter-spacing: 2px; }
+.sky .hero-proof-q { flex-basis: 100%; text-align: center; font-style: italic; }
+.sky .hero-proof:hover b { text-decoration: underline; }
+.sky .hero-proof:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .sky .lead b { color: var(--text); font-weight: 600; }
 .sky .jobs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: 860px; margin: 40px auto 0; padding-bottom: 8px; }
 .sky .jobs-l { font-size: 14px; font-weight: 600; color: var(--text-muted); margin-right: 4px; }

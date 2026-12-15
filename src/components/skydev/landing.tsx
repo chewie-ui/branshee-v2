@@ -4,7 +4,7 @@ import { SITE_FROM_EUR } from "@/lib/custom-services";
 import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, Eye, FileText, Gift, Globe, Home, LayoutTemplate, Mail, MapPin, Phone, ShieldCheck, Smartphone, Store, UsersRound } from "lucide-react";
-import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
+import { GOOGLE_RATING, GOOGLE_REVIEWS, GOOGLE_SHORT } from "@/lib/skydev-reviews";
 import { CATEGORY_LABEL, appById, type AppCategory, type AppId } from "@/lib/apps";
 import { storeApps, storeHref } from "@/lib/app-store";
 import { AppIcon } from "@/components/apps/app-icon";
@@ -144,6 +144,12 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               <ul className="hero-checks">
                 {["Prêt en 10 minutes", "Sans carte bancaire", "Résiliable en un clic", "Une équipe à Wavre qui répond"].map((c) => <li key={c}><Check className="ico ico-xs" aria-hidden="true" />{c}</li>)}
               </ul>
+              {/* La preuve en haut de page : la note Google et une phrase d'une cliente, sans faire défiler. */}
+              <a className="hero-proof" href="#avis">
+                <span className="stars" aria-hidden="true">★★★★★</span>
+                <span><b>{GOOGLE_RATING.rating} sur 5</b> · {GOOGLE_RATING.count} avis Google</span>
+                <span className="hero-proof-q">« {GOOGLE_SHORT.text} » {GOOGLE_SHORT.name}, {GOOGLE_SHORT.who}</span>
+              </a>
             </div>
           )}
 

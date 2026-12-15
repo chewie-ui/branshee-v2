@@ -4,6 +4,7 @@ import { FeatureStatusPage } from "@/components/feature-status";
 import { featureStatus } from "@/server/features";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/skydev-reviews";
 import { RegisterForm } from "@/components/auth/register-form";
 import { formToken } from "@/server/auth/bot-guard";
 import { Card } from "@/components/ui/card";
@@ -73,6 +74,15 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         {googleConfigured() ? <GoogleButton suite={sp.ref ? undefined : (sp.suite ?? (client ? "/espace-client" : undefined))} refCode={sp.ref?.slice(0, 40)} label={en ? "Sign up with Google" : "S'inscrire avec Google"} locale={l} /> : null}
         <RegisterForm client={client} next={sp.suite} refCode={sp.ref?.slice(0, 40)} defaults={{ email: sp.email?.slice(0, 200), fullName: sp.nom?.slice(0, 120) }} locale={l} formToken={formToken("register")} />
       </Card>
+      {brand.id === "skydev" && !client && !en ? (
+        <figure className="mt-6 rounded-xl border border-border p-4 text-sm">
+          <a href={GOOGLE_RATING.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+            <span className="tracking-widest text-amber-600" aria-hidden="true">★★★★★</span>{GOOGLE_RATING.rating} sur 5 · {GOOGLE_RATING.count} avis Google
+          </a>
+          <blockquote className="mt-2 text-muted">« {GOOGLE_REVIEWS[2]!.text} »</blockquote>
+          <figcaption className="mt-1.5"><span className="font-semibold">{GOOGLE_REVIEWS[2]!.name}</span> <span className="text-muted">· {GOOGLE_REVIEWS[2]!.who} · avis Google</span></figcaption>
+        </figure>
+      ) : null}
       <p className="mt-6 text-center text-sm text-muted">
         {en ? "Already have an account?" : "Déjà un compte ?"}{" "}
         <Link href={L(sp.suite ? `/connexion?suite=${encodeURIComponent(sp.suite)}` : "/connexion")} className="font-medium text-accent hover:text-accent-hover">
