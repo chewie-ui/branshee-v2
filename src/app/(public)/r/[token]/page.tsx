@@ -64,7 +64,7 @@ export default async function ManageAppointmentPage({ params, searchParams }: { 
   return (
     <I18nProvider locale={locale}>
     <div lang={locale} data-embed-root className="flex min-h-dvh flex-col items-center px-4 py-10">
-      <EmbedResize />
+      <EmbedResize keepInView={isNew} />
       <main className="w-full max-w-md">
         <div className="mb-3 flex justify-end"><LanguageSwitcher /></div>
         <div className="rounded-xl border border-border bg-surface p-6">

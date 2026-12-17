@@ -7,7 +7,7 @@ import { useEffect } from "react";
  * Même message que l'ancien Branshee (`branshee-resize`), pour que les codes
  * d'intégration déjà collés sur les sites des pros continuent de fonctionner.
  */
-export function EmbedResize() {
+export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {}) {
   useEffect(() => {
     if (window.self === window.top) return;
     // Hauteur du contenu réel (bas du dernier bloc), pas celle du document : la page a une hauteur minimale
@@ -31,24 +31,51 @@ export function EmbedResize() {
       for (const c of rootEl().children) ro.observe(c);
     };
     const mo = new MutationObserver(() => {
+      if (!started) return;
       watch();
       post();
     });
     mo.observe(document.body, { childList: true, subtree: false });
     mo.observe(rootEl(), { childList: true });
-    watch();
-    post();
+    // Page de confirmation ouverte dans le cadre du site du pro : le visiteur vient de cliquer « Confirmer » tout en bas
+    // d'un long formulaire, et le site parent ne remonte pas tout seul. Sans rien faire, la confirmation s'affiche
+    // en haut du cadre, hors de l'écran : il croit que rien ne s'est passé. On mesure donc la partie du cadre réellement
+    // visible (IntersectionObserver voit la fenêtre du site parent, même d'une autre origine) et on décale le contenu
+    // pour qu'il commence là, avant d'annoncer la nouvelle hauteur.
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      watch();
+      post();
+    };
+    let io: IntersectionObserver | null = null;
+    let giveUp: ReturnType<typeof setTimeout> | null = null;
+    if (keepInView && "IntersectionObserver" in window) {
+      const root = rootEl();
+      io = new IntersectionObserver((entries) => {
+        const e = entries[0];
+        io?.disconnect();
+        const hidden = e?.isIntersecting ? Math.round(e.intersectionRect.top - e.boundingClientRect.top) : 0;
+        if (hidden > 24) root.style.paddingTop = `${hidden + 16}px`;
+        start();
+      });
+      io.observe(root);
+      giveUp = setTimeout(start, 600); // navigateur qui ne répond pas : on affiche quand même
+    } else start();
     // Échap dans la fenêtre de réservation (mode popup / bulle) : le script du site la ferme.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") window.parent.postMessage({ type: "branshee-close" }, "*");
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      io?.disconnect();
+      if (giveUp) clearTimeout(giveUp);
       ro.disconnect();
       mo.disconnect();
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [keepInView]);
   return null;
 }
 
