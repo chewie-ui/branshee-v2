@@ -17,9 +17,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         value={locale}
         onChange={(e) => {
           const l = e.target.value as Locale;
-          document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=${365 * 86400}; samesite=lax`;
+          // Réservation intégrée au site d'un pro : la page est dans une iframe d'un autre domaine, donc le cookie
+          // est un cookie tiers. Le navigateur ne le renvoie pas (SameSite=Lax), et de plus en plus le bloque tout
+          // court : le choix de langue n'avait aucun effet. La langue passe donc par l'adresse, qui est prioritaire
+          // côté serveur et marche partout. Le cookie reste posé pour les visites suivantes hors cadre.
+          const inFrame = window.self !== window.top;
+          document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=${365 * 86400}; samesite=${inFrame ? "none; secure" : "lax"}`;
           const url = new URL(window.location.href);
-          url.searchParams.delete("lang");
+          url.searchParams.set("lang", l);
           router.replace(url.pathname + url.search + url.hash);
           router.refresh();
         }}

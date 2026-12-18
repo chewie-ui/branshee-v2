@@ -149,7 +149,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
   if (viaSub && !(await hasProSubdomain(data.business.id))) redirect(`https://skydev.be${wanted}`);
   const { business: b, theme } = data;
   const today = format(zoned(new Date(), b.timezone), "yyyy-MM-dd");
-  const locale = await resolvePublicLocale(sp.lang);
+  const locale = await resolvePublicLocale(sp.lang, null, b.languages);
   const t = createT(getMessages(locale));
   if (data.closed) return <PausedPage data={data} t={t} brand={(await currentBrand()).id} />;
   // Forfait Pro+ avec un site publié : le site remplace la page à cette adresse (la réservation y est intégrée).

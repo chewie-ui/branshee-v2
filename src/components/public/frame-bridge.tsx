@@ -63,6 +63,23 @@ export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {
       io.observe(root);
       giveUp = setTimeout(start, 600); // navigateur qui ne répond pas : on affiche quand même
     } else start();
+    // Molette au-dessus du cadre : l'événement est livré à cette page, pas au site parent. Un site qui lisse son
+    // défilement (Lenis, Locomotive, GSAP…) ne le voit donc jamais : le navigateur fait défiler la page lui-même,
+    // d'un bloc, pendant que le lissage reste à l'ancienne position — la page saccade dès qu'on passe sur le cadre.
+    // On renvoie la molette au parent. On ne l'empêche (preventDefault) que s'il a répondu qu'il sait la traiter :
+    // les codes d'intégration déjà collés chez les pros continuent de se comporter exactement comme avant.
+    let parentTakesWheel = false;
+    const onParentMsg = (e: MessageEvent) => {
+      if (e.data?.type === "branshee-wheel-ready") parentTakesWheel = true;
+    };
+    window.addEventListener("message", onParentMsg);
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // zoom du navigateur
+      if (document.documentElement.scrollHeight > window.innerHeight + 2) return; // cette page défile pour de vrai
+      window.parent.postMessage({ type: "branshee-wheel", deltaY: e.deltaY, deltaX: e.deltaX, deltaMode: e.deltaMode }, "*");
+      if (parentTakesWheel) e.preventDefault();
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
     // Échap dans la fenêtre de réservation (mode popup / bulle) : le script du site la ferme.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") window.parent.postMessage({ type: "branshee-close" }, "*");
@@ -73,6 +90,8 @@ export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {
       if (giveUp) clearTimeout(giveUp);
       ro.disconnect();
       mo.disconnect();
+      window.removeEventListener("message", onParentMsg);
+      window.removeEventListener("wheel", onWheel);
       document.removeEventListener("keydown", onKey);
     };
   }, [keepInView]);

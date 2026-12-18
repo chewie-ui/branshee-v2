@@ -22,9 +22,22 @@ type Delivery = { id: string; webhookId: string; event: string; status: string; 
 const resize = `<script>
 (function(){
   window.addEventListener('message',function(e){
-    if(!e.data||e.data.type!=='branshee-resize')return;
-    var fr=document.getElementsByTagName('iframe');
-    for(var i=0;i<fr.length;i++){if(fr[i].contentWindow===e.source){fr[i].style.height=Math.min(e.data.height+24,4000)+'px';break;}}
+    if(!e.data)return;
+    var fr=document.getElementsByTagName('iframe'),f=null;
+    for(var i=0;i<fr.length;i++){if(fr[i].contentWindow===e.source){f=fr[i];break;}}
+    if(!f)return;
+    if(e.data.type==='branshee-resize'){
+      f.style.height=Math.min(e.data.height+24,4000)+'px';
+      try{e.source.postMessage({type:'branshee-wheel-ready'},'*');}catch(x){}
+      return;
+    }
+    if(e.data.type==='branshee-wheel'){
+      var d=e.data.deltaY;
+      if(e.data.deltaMode===1)d*=16;else if(e.data.deltaMode===2)d*=window.innerHeight;
+      var L=window.lenis||window.locomotiveScroll||window.smoothScroll;
+      if(L&&typeof L.scrollTo==='function'&&typeof L.targetScroll==='number')L.scrollTo(L.targetScroll+d);
+      else window.scrollBy(0,d);
+    }
   });
 })();
 </script>`;
