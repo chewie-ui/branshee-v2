@@ -3970,4 +3970,12 @@ export const EN: Record<string, string> = {
   "app déplaçable": "movable app",
   "{app} : glissez, ou flèches gauche et droite pour déplacer": "{app}: drag, or use left and right arrows to move",
   "Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.": "Drag apps to reorder them. The “−” removes them from the home page.",
+
+  // Réglages › Établissement : suppression de l'entreprise
+  "Supprimer cette entreprise": "Delete this business",
+  "Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.": "Its booking page, its shop and its workspace close, and it leaves the directory. Nothing is erased for good: write to us if you want it back.",
+  "Pour confirmer, tapez le nom de l'entreprise :": "To confirm, type the business name:",
+  "Supprimer l'entreprise": "Delete the business",
+  "Seul le propriétaire de l'entreprise peut la supprimer.": "Only the owner of the business can delete it.",
+  "Résiliez d'abord l'abonnement dans Réglages › Abonnement : sans ça, il continuerait à vous être facturé.": "Cancel the subscription first, in Settings › Subscription: otherwise you would keep being billed for it.",
 };

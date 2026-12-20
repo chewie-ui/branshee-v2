@@ -6,6 +6,7 @@ import { TZDate } from "@date-fns/tz";
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
+import { capitalizeFirst } from "@/lib/address";
 import { db } from "@/db";
 import { accessLinks, activityLogs, businesses, businessPlans, featureFlags, jobTitles, promoCampaigns, promoCodes, users } from "@/db/schema";
 import { APP_FEATURES, HIDDEN_FEATURES, PAGE_FEATURES, navKey } from "@/lib/features";
@@ -94,7 +95,7 @@ export async function adminDeleteBusiness(businessId: string, confirmName: strin
 const infoSchema = z.object({
   name: z.string().trim().min(2, "Nom trop court.").max(80),
   businessType: z.string().trim().max(60),
-  city: z.string().trim().max(80),
+  city: z.string().trim().max(80).transform(capitalizeFirst),
   email: z.union([z.literal(""), z.email("Email invalide.")]),
   phone: z.string().trim().max(30),
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "Adresse : lettres, chiffres et tirets (3 à 60)."),

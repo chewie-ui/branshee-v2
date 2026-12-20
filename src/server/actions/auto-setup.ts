@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "@/lib/zod";
+import { capitalizeFirst } from "@/lib/address";
 import { db } from "@/db";
 import { activityLogs, businesses } from "@/db/schema";
 import type { AutoDraft } from "@/lib/auto-setup";
@@ -46,7 +47,7 @@ const profile = z.object({
   description: z.string().trim().max(1000),
   street: z.string().trim().max(120),
   postalCode: z.string().trim().max(12),
-  city: z.string().trim().max(80),
+  city: z.string().trim().max(80).transform(capitalizeFirst),
   phone: z.string().trim().max(30),
 });
 

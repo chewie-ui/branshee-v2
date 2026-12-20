@@ -8,10 +8,11 @@ import { notifyWelcomePro } from "@/server/notifications";
 import { currentBrand } from "@/server/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
+import { capitalizeFirst } from "@/lib/address";
 import { db } from "@/db";
-import { businesses, members, users } from "@/db/schema";
+import { activityLogs, businessPlans, businesses, members, users } from "@/db/schema";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 import { allowedProfession } from "@/server/site";
 import { BUSINESS_COOKIE, writeAuthCookie } from "@/server/auth/session";
@@ -24,7 +25,7 @@ export type CreateBusinessState = { error?: string; fieldErrors?: Record<string,
 const schema = z.object({
   name: z.string().trim().min(2, "Indiquez le nom de votre établissement.").max(80),
   businessType: z.string().trim().max(60),
-  city: z.string().trim().max(80),
+  city: z.string().trim().max(80).transform(capitalizeFirst),
 });
 
 export async function createBusinessAction(_prev: CreateBusinessState, formData: FormData): Promise<CreateBusinessState> {
@@ -124,4 +125,35 @@ export async function saveBusinessLogo(fd: FormData): Promise<{ ok: true } | { o
   await deletePublicImage(before?.photoUrl);
   revalidatePath("/app", "layout");
   return { ok: true };
+}
+
+/**
+ * Suppression de l'entreprise par son propriétaire (Réglages › Établissement).
+ * Mise à la corbeille : les pages publiques ferment, l'espace disparaît, mais rien n'est effacé pour de bon —
+ * l'équipe Skydev peut encore la remettre. Refusée tant qu'un abonnement payant tourne, sinon il continuerait à facturer.
+ */
+export async function deleteOwnBusiness(confirmName: string): Promise<{ ok: true; hasOther: boolean } | { ok: false; error: string }> {
+  const ctx = await requireContext("business.manage", { allowLocked: true });
+  const [b] = await db.select({ name: businesses.name, ownerId: businesses.ownerId }).from(businesses).where(and(eq(businesses.id, ctx.business.id), isNull(businesses.deletedAt)));
+  if (!b) return { ok: false, error: "Établissement introuvable." };
+  if (b.ownerId !== ctx.user.id) return { ok: false, error: "Seul le propriétaire de l'entreprise peut la supprimer." };
+  if (b.name.trim().toLowerCase() !== String(confirmName ?? "").trim().toLowerCase()) return { ok: false, error: "Le nom saisi ne correspond pas." };
+  const [paying] = await db
+    .select({ businessId: businessPlans.businessId })
+    .from(businessPlans)
+    .where(and(eq(businessPlans.businessId, ctx.business.id), isNotNull(businessPlans.stripeSubscriptionId), inArray(businessPlans.status, ["active", "trialing", "past_due"])));
+  if (paying) return { ok: false, error: "Résiliez d'abord l'abonnement dans Réglages › Abonnement : sans ça, il continuerait à vous être facturé." };
+  await db.update(businesses).set({ deletedAt: new Date(), pausedAt: new Date() }).where(eq(businesses.id, ctx.business.id));
+  await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "business.deleted", description: "Entreprise supprimée par son propriétaire" });
+  // On bascule sur une autre entreprise s'il en reste une, sinon l'espace repart de « Bienvenue ».
+  const [other] = await db
+    .select({ id: members.businessId })
+    .from(members)
+    .innerJoin(businesses, eq(businesses.id, members.businessId))
+    .where(and(eq(members.userId, ctx.user.id), eq(members.status, "active"), eq(members.isActive, true), isNull(businesses.deletedAt)))
+    .limit(1);
+  const cookie = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
+  await writeAuthCookie(BUSINESS_COOKIE, other?.id ?? "", other ? { ...cookie, maxAge: 365 * 86400 } : { ...cookie, maxAge: 0 });
+  revalidatePath("/app", "layout");
+  return { ok: true, hasOther: !!other };
 }

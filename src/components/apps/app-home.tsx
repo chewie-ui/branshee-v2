@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Pin, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from "lucide-react";
@@ -71,6 +71,32 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
     setDragId(null);
     if (order) saveOrder(order);
   };
+  // Déplacement en douceur (FLIP) : on retient la position de chaque tuile, et quand l'ordre change,
+  // chaque voisine repart de son ancienne place et glisse vers la nouvelle. La tuile tenue sous le doigt
+  // n'est pas animée : elle doit suivre le geste sans retard.
+  const gridRef = useRef<HTMLUListElement>(null);
+  const tileRects = useRef(new Map<string, DOMRect>());
+  const tileAnims = useRef(new Map<string, Animation>());
+  useLayoutEffect(() => {
+    const root = gridRef.current;
+    if (!root) return;
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const next = new Map<string, DOMRect>();
+    for (const el of root.querySelectorAll<HTMLElement>("[data-app-id]")) {
+      const id = el.dataset.appId;
+      if (!id) continue;
+      const now = el.getBoundingClientRect();
+      const before = tileRects.current.get(id);
+      next.set(id, now);
+      if (!before || calm || id === dragId) continue;
+      const dx = before.left - now.left, dy = before.top - now.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+      tileAnims.current.get(id)?.cancel();
+      tileAnims.current.set(id, el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+    }
+    tileRects.current = next;
+  });
+
   // Clavier : flèches gauche / droite sur une app en mode édition.
   const moveBy = (id: string, delta: number) => {
     const list: string[] = pinned.map((a) => a.id);
@@ -137,7 +163,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
           <h2 className="mt-10 text-center text-sm font-semibold tracking-wide text-muted uppercase">{t("Applications")}</h2>
         </section>
       ) : null}
-      <ul className="grid grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-5">
+      <ul ref={gridRef} className="grid grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-5">
         {shown.map((app) => {
           const tag = tagOf(app, activeAddons, t);
           const removable = editing && app.id !== "reglages";
@@ -145,7 +171,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
             <li
               key={app.id}
               data-app-id={app.id}
-              className={cn("group/tile relative", editing && "touch-none select-none", dragId === app.id && "z-10 scale-105 opacity-80")}
+              className={cn("group/tile relative transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none", editing && "touch-none select-none", dragId === app.id && "z-10 scale-105 opacity-80")}
               onPointerDown={(e) => onPointerDown(e, app.id)}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}

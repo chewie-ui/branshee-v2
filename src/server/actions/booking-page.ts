@@ -6,6 +6,7 @@ import { isReservedSubdomain } from "@/lib/app-subdomains";
 import { revalidatePath } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
 import { z } from "@/lib/zod";
+import { capitalizeFirst } from "@/lib/address";
 import { db } from "@/db";
 import { activityLogs, bookingPageSettings, businesses, formQuestions, services, type PageSection } from "@/db/schema";
 import { resolveTheme, themeSchema } from "@/lib/booking-theme";
@@ -109,9 +110,9 @@ function mapEmbedSrc(input: string): string | null {
 
 const locationSchema = z.object({
   mode: z.enum(["on_site", "online", "embed"]),
-  address: z.string().trim().max(120),
+  address: z.string().trim().max(120).transform(capitalizeFirst),
   postalCode: z.string().trim().max(12),
-  city: z.string().trim().max(80),
+  city: z.string().trim().max(80).transform(capitalizeFirst),
   country: z.string().trim().max(60),
   mapsUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, message: "Le lien Maps doit commencer par https://" })]),
   mapEmbed: z.string().max(3000),

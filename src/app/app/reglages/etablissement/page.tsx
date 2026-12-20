@@ -9,6 +9,7 @@ import { ContactModeForm } from "@/components/settings/contact-mode-form";
 import { contactModeOf } from "@/lib/contact-mode";
 import { requireContext } from "@/server/context";
 import { CountryForm } from "@/components/settings/country-form";
+import { DeleteBusinessCard } from "@/components/settings/delete-business-card";
 import { countryOptions } from "@/lib/countries";
 import { currentBrand } from "@/server/brand";
 import { appMetadata } from "@/server/app-locale";
@@ -36,6 +37,7 @@ export default async function BusinessSettingsPage() {
       </div>
       <ContactModeForm mode={contactModeOf(b!.contactMode)} note={b!.contactNote ?? ""} hasPhone={!!b!.phone} />
       {(await currentBrand()).id === "skydev" ? <CountryForm country={b!.countryCode} options={countryOptions(ctx.user.locale ?? "fr")} /> : null}
+      {b!.ownerId === ctx.user.id ? <DeleteBusinessCard name={b!.name} /> : null}
     </div>
   );
 }
