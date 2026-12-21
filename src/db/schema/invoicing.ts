@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { customers } from "./appointments";
@@ -131,6 +131,16 @@ export const expenses = pgTable(
     proofRef: text("proof_ref"),
     proofName: text("proof_name"),
     proofType: text("proof_type"),
+    /**
+     * Pièce libellée en devise : le montant d'origine et le taux BCE retenu pour la convertir.
+     * Les colonnes `amount_cents` / `vat_cents` restent en euros — la compta belge se tient en euros.
+     * On garde la trace pour pouvoir justifier le calcul en cas de contrôle.
+     */
+    currency: text("currency"),
+    originalAmountCents: integer("original_amount_cents"),
+    originalVatCents: integer("original_vat_cents"),
+    fxRate: numeric("fx_rate", { precision: 18, scale: 8 }),
+    fxRateDate: date("fx_rate_date"),
     /** validated : compte dans la compta ; to_check : lue automatiquement, attend une vérification humaine. */
     status: text("status").$type<"validated" | "to_check">().notNull().default("validated"),
     /** D'où vient la pièce : saisie à la main, photo/PDF lu par l'IA, facture Peppol reçue. */

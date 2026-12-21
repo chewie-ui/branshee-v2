@@ -35,7 +35,7 @@ export function DeleteBusinessCard({ name }: { name: string }) {
     <Card className="mt-6 border-danger/40" id="supprimer">
       <CardHeader
         title={t("Supprimer cette entreprise")}
-        description={t("Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.")}
+        description={t("Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Un abonnement en cours est résilié tout seul : vous gardez l'accès jusqu'à l'échéance déjà payée, et rien de plus ne vous est facturé. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.")}
       />
       <div className="p-5">
         {!open ? (

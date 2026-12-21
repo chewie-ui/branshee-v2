@@ -7,6 +7,11 @@ import { db } from "@/db";
 import { activityLogs, expenses } from "@/db/schema";
 import { isExpenseCategory } from "@/lib/expenses";
 import { isDay } from "@/lib/planning";
+import { isFxCurrency, parseAmount } from "@/lib/fx";
+import { fxToEuro } from "@/server/fx";
+import { quotaError } from "@/lib/assistant";
+import { assistantConfigured, takeQuota } from "@/server/assistant";
+import { readOnce } from "@/server/expense-ai";
 import { requireContext } from "@/server/context";
 import { deletePrivateFile, isPdf, savePrivateFile, sniffImage } from "@/server/storage";
 
@@ -21,6 +26,7 @@ const schema = z.object({
   supplier: z.string().trim().max(120),
   category: z.string().refine(isExpenseCategory, "Catégorie invalide."),
   description: z.string().trim().max(300),
+  currency: z.string().trim().toUpperCase().default("EUR").refine(isFxCurrency, "Devise inconnue."),
   removeProof: z.literal("1").optional(),
   copyOf: z.uuid().optional().or(z.literal("").transform(() => undefined)),
 });
@@ -35,6 +41,33 @@ export async function saveExpense(fd: FormData): Promise<Result> {
   const d = v.data;
   if (d.vat > d.amount) return { ok: false, error: "La TVA ne peut pas dépasser le montant payé." };
 
+  // Pièce en devise : la compta se tient en euros, donc on convertit ici, au taux BCE du jour de la pièce.
+  // Le calcul est refait côté serveur même si l'écran a déjà montré une conversion : c'est ce montant-là qui compte.
+  let money = { amountCents: d.amount, vatCents: d.vat, currency: null as string | null, originalAmountCents: null as number | null, originalVatCents: null as number | null, fxRate: null as string | null, fxRateDate: null as string | null };
+  if (d.currency !== "EUR") {
+    const fx = await fxToEuro(d.amount / 100, d.currency, d.date);
+    if (!fx.ok)
+      return {
+        ok: false,
+        error:
+          fx.reason === "too-old"
+            ? "Cette pièce est trop ancienne pour que le taux de change soit retrouvé : encodez le montant en euros."
+            : fx.reason === "unknown-currency"
+              ? "Devise inconnue : encodez le montant en euros."
+              : "Les taux de change ne répondent pas pour le moment : réessayez, ou encodez le montant en euros.",
+      };
+    const vat = await fxToEuro(d.vat / 100, d.currency, d.date);
+    money = {
+      amountCents: fx.cents,
+      vatCents: vat.ok ? vat.cents : 0,
+      currency: d.currency,
+      originalAmountCents: d.amount,
+      originalVatCents: d.vat,
+      fxRate: String(fx.rate),
+      fxRateDate: fx.rateDate,
+    };
+  }
+
   let proof: { proofRef: string; proofName: string; proofType: string } | null = null;
   const file = fd.get("proof");
   if (file instanceof File && file.size > 0) {
@@ -45,7 +78,7 @@ export async function saveExpense(fd: FormData): Promise<Result> {
     proof = { proofRef: await savePrivateFile(data), proofName: (file.name || "justificatif").slice(0, 200), proofType: type };
   }
 
-  const values = { date: d.date, amountCents: d.amount, vatCents: d.vat, supplier: d.supplier || null, category: d.category, description: d.description || null, updatedAt: new Date() };
+  const values = { date: d.date, ...money, supplier: d.supplier || null, category: d.category, description: d.description || null, updatedAt: new Date() };
   if (d.id) {
     const [old] = await db.select({ ref: expenses.proofRef }).from(expenses).where(and(eq(expenses.id, d.id), eq(expenses.businessId, ctx.business.id)));
     if (!old) return { ok: false, error: "Dépense introuvable." };
@@ -72,4 +105,70 @@ export async function deleteExpense(id: string): Promise<Result> {
   await deletePrivateFile(gone.ref);
   revalidatePath("/app/depenses");
   return { ok: true, message: "Dépense supprimée." };
+}
+
+/**
+ * Aperçu de la conversion pendant la saisie : l'écran montre l'équivalent en euros et le taux retenu
+ * avant d'enregistrer. Le montant qui compte reste celui que `saveExpense` recalcule.
+ */
+export async function quoteEuro(amount: string, currency: string, date: string): Promise<{ ok: true; cents: number; rate: number; rateDate: string } | { ok: false; error: string }> {
+  await requireContext("invoices.manage", { app: "depenses" });
+  const n = parseAmount(amount);
+  const code = String(currency || "").trim().toUpperCase();
+  if (n === null || n < 0) return { ok: false, error: "Montant invalide." };
+  if (!isFxCurrency(code)) return { ok: false, error: "Devise inconnue." };
+  if (!isDay(date)) return { ok: false, error: "Date invalide." };
+  const fx = await fxToEuro(n, code, date);
+  if (!fx.ok)
+    return {
+      ok: false,
+      error:
+        fx.reason === "too-old"
+          ? "Taux introuvable pour cette date : encodez le montant en euros."
+          : fx.reason === "unknown-currency"
+            ? "Devise inconnue."
+            : "Les taux de change ne répondent pas pour le moment.",
+    };
+  return { ok: true, cents: fx.cents, rate: fx.rate, rateDate: fx.rateDate };
+}
+
+/**
+ * Lecture du justificatif joint dans la fenêtre de saisie : renvoie ce qui a été lu, sans rien enregistrer.
+ * L'écran ne remplit que les champs encore vides — ce que l'utilisateur a tapé n'est jamais écrasé.
+ * Une seule lecture ici (la boîte à pièces en fait deux) : la pièce est sous les yeux, la correction est immédiate.
+ */
+export async function readExpenseDraft(fd: FormData): Promise<
+  | { ok: true; supplier: string | null; date: string | null; amount: string | null; vat: string | null; currency: string | null; category: string | null }
+  | { ok: false; error: string }
+> {
+  const ctx = await requireContext("invoices.manage", { app: "depenses" });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
+  if (!assistantConfigured()) return { ok: false, error: "La lecture automatique n'est pas disponible : complétez les champs à la main." };
+  const f = fd.get("proof");
+  if (!(f instanceof File) || f.size === 0) return { ok: false, error: "Aucun fichier à lire." };
+  const data = Buffer.from(await f.arrayBuffer());
+  const mime = isPdf(data) ? "application/pdf" : sniffImage(data);
+  if (!mime || mime === "image/gif") return { ok: false, error: "Une photo (JPG, PNG, WebP) ou un PDF, s'il vous plaît." };
+  if (data.length > MAX) return { ok: false, error: "Justificatif trop lourd (10 Mo maximum)." };
+  const q = await takeQuota(ctx, 1);
+  if (q === "plan") return { ok: false, error: "La lecture automatique est incluse dans l'abonnement Skydev." };
+  if (q !== "ok") return { ok: false, error: quotaError(q) };
+  try {
+    const r = await readOnce({ data, mime }, 0, { businessId: ctx.business.id, timezone: ctx.business.timezone }, "achat");
+    if (!r.readable) return { ok: false, error: "Pièce illisible : complétez les champs à la main." };
+    const vat = r.lines.reduce((n, l) => n + l.vat, 0);
+    const money = (c: number | null) => (c === null ? null : (c / 100).toFixed(2).replace(".", ","));
+    return {
+      ok: true,
+      supplier: r.supplier,
+      date: r.date && isDay(r.date) ? r.date : null,
+      amount: money(r.total),
+      vat: r.lines.length ? money(vat) : null,
+      currency: r.currency && isFxCurrency(r.currency) ? r.currency.toUpperCase() : null,
+      category: r.category && isExpenseCategory(r.category) ? r.category : null,
+    };
+  } catch (e) {
+    console.error("[dépenses] lecture à la saisie :", e);
+    return { ok: false, error: "La lecture n'a pas abouti : complétez les champs à la main." };
+  }
 }

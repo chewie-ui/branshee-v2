@@ -3973,9 +3973,31 @@ export const EN: Record<string, string> = {
 
   // Réglages › Établissement : suppression de l'entreprise
   "Supprimer cette entreprise": "Delete this business",
-  "Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.": "Its booking page, its shop and its workspace close, and it leaves the directory. Nothing is erased for good: write to us if you want it back.",
+  "Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Un abonnement en cours est résilié tout seul : vous gardez l'accès jusqu'à l'échéance déjà payée, et rien de plus ne vous est facturé. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.": "Its booking page, its shop and its workspace close, and it leaves the directory. A running subscription is cancelled on its own: you keep access until the period you already paid for ends, and nothing more is billed. Nothing is erased for good: write to us if you want it back.",
   "Pour confirmer, tapez le nom de l'entreprise :": "To confirm, type the business name:",
   "Supprimer l'entreprise": "Delete the business",
   "Seul le propriétaire de l'entreprise peut la supprimer.": "Only the owner of the business can delete it.",
-  "Résiliez d'abord l'abonnement dans Réglages › Abonnement : sans ça, il continuerait à vous être facturé.": "Cancel the subscription first, in Settings › Subscription: otherwise you would keep being billed for it.",
+  "La résiliation de l'abonnement n'a pas abouti : réessayez, ou résiliez-le dans Réglages › Abonnement avant de supprimer.": "Cancelling the subscription did not go through: try again, or cancel it in Settings › Subscription before deleting.",
+
+  // Dépenses : devise, conversion et lecture du justificatif
+  "Devise": "Currency",
+  "Soit": "That is",
+  "taux BCE du": "ECB rate of",
+  "Conversion en cours…": "Converting…",
+  "Conversion impossible pour le moment.": "Conversion is not possible right now.",
+  "Aperçu du justificatif": "Receipt preview",
+  "Lecture du justificatif…": "Reading the receipt…",
+  "La lecture n'a pas abouti : complétez les champs à la main.": "The reading did not go through: fill the fields in by hand.",
+  "devise": "currency",
+  "montant": "amount",
+  "fournisseur": "supplier",
+  "catégorie": "category",
+  "Lu sur le justificatif :": "Read from the receipt:",
+  "Vérifiez avant d'enregistrer.": "Check it before saving.",
+  "Rien n'a pu être lu : complétez les champs à la main.": "Nothing could be read: fill the fields in by hand.",
+  "Cette pièce est trop ancienne pour que le taux de change soit retrouvé : encodez le montant en euros.": "This receipt is too old for the exchange rate to be found: enter the amount in euros.",
+  "Les taux de change ne répondent pas pour le moment : réessayez, ou encodez le montant en euros.": "Exchange rates are not answering right now: try again, or enter the amount in euros.",
+  "Taux introuvable pour cette date : encodez le montant en euros.": "No rate found for that date: enter the amount in euros.",
+  "Devise inconnue : encodez le montant en euros.": "Unknown currency: enter the amount in euros.",
+  "Devise inconnue.": "Unknown currency.",
 };

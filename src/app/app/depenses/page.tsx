@@ -47,7 +47,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         franchise={seller.vatRegime !== "assujetti"}
         regimeKnown={seller.saved}
         canManage={ctx.can("invoices.manage")}
-        rows={rows.map((r) => ({ id: r.id, date: r.date, supplier: r.supplier, category: r.category, description: r.description, amountCents: r.amountCents, vatCents: r.vatCents, proofName: r.proofName, hasProof: !!r.proofRef }))}
+        rows={rows.map((r) => ({ id: r.id, date: r.date, supplier: r.supplier, category: r.category, description: r.description, amountCents: r.amountCents, vatCents: r.vatCents, proofName: r.proofName, proofType: r.proofType, hasProof: !!r.proofRef, currency: r.currency, originalAmountCents: r.originalAmountCents, originalVatCents: r.originalVatCents }))}
       />
     </>
   );

@@ -680,6 +680,13 @@
       "when": 1797250000000,
       "tag": "0096_business_geocoded_for",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797260000000,
+      "tag": "0097_expense_currency",
+      "breakpoints": true
     }
   ]
 }

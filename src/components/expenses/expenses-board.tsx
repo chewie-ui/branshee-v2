@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Paperclip, Plus, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Loader2, Paperclip, Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { cn } from "@/lib/cn";
 import { EXPENSE_CATEGORIES, deductibleVat, vatFromGross } from "@/lib/expenses";
-import { deleteExpense, saveExpense } from "@/server/actions/expenses";
+import { FX_CURRENCIES, parseAmount } from "@/lib/fx";
+import { deleteExpense, quoteEuro, readExpenseDraft, saveExpense } from "@/server/actions/expenses";
 import { useT } from "@/components/app-locale";
 
-export type ExpenseRow = { id: string; date: string; supplier: string | null; category: string; description: string | null; amountCents: number; vatCents: number; proofName: string | null; hasProof: boolean };
+export type ExpenseRow = { id: string; date: string; supplier: string | null; category: string; description: string | null; amountCents: number; vatCents: number; proofName: string | null; proofType: string | null; hasProof: boolean; currency: string | null; originalAmountCents: number | null; originalVatCents: number | null };
 
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
@@ -113,9 +114,17 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
   const t = useT();
   const ref = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [amount, setAmount] = useState(row ? (row.amountCents / 100).toFixed(2).replace(".", ",") : "");
-  const [vat, setVat] = useState(row ? String(row.vatCents / 100) : "");
-  const [file, setFile] = useState<string | null>(null);
+  // Une pièce déjà enregistrée en devise se rouvre dans sa devise, avec son montant d'origine :
+  // c'est ce que l'utilisateur reconnaît sur son justificatif.
+  const orig = row && row.currency ? { currency: row.currency, amount: row.originalAmountCents ?? row.amountCents, vat: row.originalVatCents ?? row.vatCents } : null;
+  const [amount, setAmount] = useState(row ? ((orig?.amount ?? row.amountCents) / 100).toFixed(2).replace(".", ",") : "");
+  const [vat, setVat] = useState(row ? String((orig?.vat ?? row.vatCents) / 100) : "");
+  const [currency, setCurrency] = useState(orig?.currency ?? "EUR");
+  const [date, setDate] = useState(copy ? today : (row?.date ?? today));
+  const [quote, setQuote] = useState<{ cents: number; rate: number; rateDate: string } | { error: string } | null>(null);
+  const [picked, setPicked] = useState<{ name: string; url: string; image: boolean } | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState<string | null>(null);
   const [removeProof, setRemoveProof] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -125,12 +134,71 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // Conversion en direct : l'équivalent en euros et le taux retenu s'affichent avant d'enregistrer.
+  useEffect(() => {
+    const n = parseAmount(amount);
+    const needed = currency !== "EUR" && n !== null && n > 0;
+    let alive = true;
+    // Un court délai laisse finir la frappe avant d'interroger les taux.
+    const id = setTimeout(async () => {
+      if (!needed) return alive ? setQuote(null) : undefined;
+      const r = await quoteEuro(amount, currency, date).catch(() => ({ ok: false as const, error: t("Conversion impossible pour le moment.") }));
+      if (alive) setQuote(r.ok ? { cents: r.cents, rate: r.rate, rateDate: r.rateDate } : { error: r.error });
+    }, needed ? 400 : 0);
+    return () => { alive = false; clearTimeout(id); };
+  }, [amount, currency, date, t]);
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.url); }, [picked]);
+
+  // Ce qu'on montre : le fichier qu'on vient de choisir, sinon celui déjà enregistré.
+  const stored = !!row?.hasProof && !picked && !removeProof && !copy;
+  const storedUrl = row ? `/app/depenses/${row.id}/justificatif` : "";
+  const preview = picked ?? (stored ? { url: storedUrl, image: !row?.proofType?.includes("pdf"), name: row?.proofName ?? "" } : null);
+
+  /**
+   * Joindre une pièce, c'est aussi la faire lire : l'IA remplit ce qui est encore vide.
+   * On ne remplace jamais ce qui a été tapé — la lecture propose, l'utilisateur garde la main.
+   */
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (picked) URL.revokeObjectURL(picked.url);
+    setPicked(f ? { name: f.name, url: URL.createObjectURL(f), image: f.type.startsWith("image/") } : null);
+    setRemoveProof(false);
+    setReadNote(null);
+    if (!f) return;
+    const fd = new FormData();
+    fd.set("proof", f);
+    setReading(true);
+    void readExpenseDraft(fd)
+      .catch(() => ({ ok: false as const, error: t("La lecture n'a pas abouti : complétez les champs à la main.") }))
+      .then((r) => {
+        setReading(false);
+        if (!r.ok) return setReadNote(r.error);
+        // La lecture arrive après coup : on relit les champs tels qu'ils sont à cet instant.
+        const current = (sel: string) => ref.current?.querySelector<HTMLInputElement>(sel)?.value ?? "";
+        const filled: string[] = [];
+        if (r.currency && r.currency !== "EUR") { setCurrency(r.currency); filled.push(t("devise")); }
+        if (r.date) { setDate(r.date); filled.push("date"); }
+        if (r.amount && !parseAmount(current("#ex-amount"))) { setAmount(r.amount); filled.push(t("montant")); }
+        if (r.vat && !franchise && !parseAmount(current("#ex-vat"))) { setVat(r.vat); filled.push("TVA"); }
+        if (r.supplier) {
+          const input = ref.current?.querySelector<HTMLInputElement>("#ex-supplier");
+          if (input && !input.value.trim()) { input.value = r.supplier; filled.push(t("fournisseur")); }
+        }
+        if (r.category) {
+          const select = ref.current?.querySelector<HTMLSelectElement>("#ex-cat");
+          if (select) { select.value = r.category; filled.push(t("catégorie")); }
+        }
+        setReadNote(filled.length ? `${t("Lu sur le justificatif :")} ${filled.join(", ")}. ${t("Vérifiez avant d'enregistrer.")}` : t("Rien n'a pu être lu : complétez les champs à la main."));
+      });
+  };
+
   const gross = Math.round((Number(amount.replace(",", ".")) || 0) * 100);
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     fd.set("amount", amount.replace(",", "."));
     fd.set("vat", franchise ? "0" : vat.replace(",", ".") || "0");
+    fd.set("currency", currency);
     if (removeProof) fd.set("removeProof", "1");
     start(async () => {
       setError(null);
@@ -148,8 +216,29 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
         {row && !copy ? <input type="hidden" name="id" value={row.id} /> : null}
         {row && copy ? <input type="hidden" name="copyOf" value={row.id} /> : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" defaultValue={copy ? today : row?.date ?? today} required /></Field>
-          <Field label={t("Montant payé (TVAC)")} htmlFor="ex-amount"><Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" required /></Field>
+          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label={t("Montant payé (TVAC)")} htmlFor="ex-amount">
+            <div className="flex gap-2">
+              <Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="min-w-0 flex-1" required />
+              <Select aria-label={t("Devise")} value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-24 shrink-0">
+                {FX_CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+              </Select>
+            </div>
+          </Field>
+          {currency !== "EUR" ? (
+            <p className="text-sm sm:col-span-2" role="status">
+              {quote && "cents" in quote ? (
+                <>
+                  <span className="font-semibold">{t("Soit")} {eur(quote.cents)}</span>
+                  <span className="text-muted"> · {t("taux BCE du")} {new Date(quote.rateDate).toLocaleDateString("fr-BE")} : 1 € = {quote.rate} {currency}</span>
+                </>
+              ) : quote && "error" in quote ? (
+                <span className="text-danger">{quote.error}</span>
+              ) : (
+                <span className="text-muted">{t("Conversion en cours…")}</span>
+              )}
+            </p>
+          ) : null}
           <Field label={t("Fournisseur")} htmlFor="ex-supplier"><Input id="ex-supplier" name="supplier" defaultValue={row?.supplier ?? ""} maxLength={120} placeholder={t("Ex. : Proximus, Brico…")} /></Field>
           <Field label={t("Catégorie")} htmlFor="ex-cat">
             <Select id="ex-cat" name="category" defaultValue={row?.category ?? EXPENSE_CATEGORIES[0]}>
@@ -173,17 +262,30 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
           <p className="text-sm font-medium">Justificatif</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label htmlFor="ex-file" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted focus-within:outline-2 focus-within:outline-accent">
-              <Upload className="size-4" aria-hidden="true" />{(row?.hasProof && !copy) || file ? "Remplacer" : t("Photo du ticket ou PDF")}
+              <Upload className="size-4" aria-hidden="true" />{(row?.hasProof && !copy) || picked ? "Remplacer" : t("Photo du ticket ou PDF")}
             </label>
-            <input id="ex-file" name="proof" type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => { setFile(e.target.files?.[0]?.name ?? null); setRemoveProof(false); }} />
-            <span className="text-sm text-muted">{file ?? (row?.hasProof && !removeProof && !copy ? row.proofName : t("Aucun fichier"))}</span>
-            {row?.hasProof && !file && !removeProof && !copy ? (
+            <input id="ex-file" name="proof" type="file" accept="image/*,application/pdf" className="sr-only" onChange={onPick} />
+            <span className="text-sm text-muted">{picked?.name ?? (row?.hasProof && !removeProof && !copy ? row.proofName : t("Aucun fichier"))}</span>
+            {stored ? (
               <>
-                <a href={`/app/depenses/${row.id}/justificatif`} target="_blank" rel="noopener" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Voir")}</a>
+                <a href={storedUrl} target="_blank" rel="noopener" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Ouvrir")}</a>
                 <button type="button" className="text-sm font-medium text-danger" onClick={() => setRemoveProof(true)}>{t("Retirer")}</button>
               </>
             ) : null}
           </div>
+          {preview ? (
+            <div className="mt-3 overflow-hidden rounded-xl border border-border bg-surface-muted">
+              {preview.image ? (
+                // next/image ne sait pas optimiser un fichier local ni une route privée : on affiche l'image telle quelle.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview.url} alt={t("Aperçu du justificatif")} className="max-h-72 w-full bg-surface object-contain" />
+              ) : (
+                <iframe src={preview.url} title={t("Aperçu du justificatif")} className="h-72 w-full bg-surface" />
+              )}
+            </div>
+          ) : null}
+          {reading ? <p className="mt-2 flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Lecture du justificatif…")}</p> : null}
+          {readNote ? <p className="mt-2 text-sm text-muted" role="status">{readNote}</p> : null}
           <p className="mt-1 text-xs text-muted">{t("10 Mo maximum. Le fichier est chiffré sur nos serveurs.")}</p>
         </div>
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}

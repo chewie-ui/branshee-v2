@@ -8,15 +8,16 @@ import { notifyWelcomePro } from "@/server/notifications";
 import { currentBrand } from "@/server/brand";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { capitalizeFirst } from "@/lib/address";
 import { db } from "@/db";
-import { activityLogs, businessPlans, businesses, members, users } from "@/db/schema";
+import { activityLogs, businesses, members, users } from "@/db/schema";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 import { allowedProfession } from "@/server/site";
 import { BUSINESS_COOKIE, writeAuthCookie } from "@/server/auth/session";
 import { createBusiness } from "@/server/business";
+import { stopBillingAtPeriodEnd } from "@/server/billing";
 import { requireContext, requireUser } from "@/server/context";
 import { isCountryCode } from "@/lib/countries";
 
@@ -132,17 +133,21 @@ export async function saveBusinessLogo(fd: FormData): Promise<{ ok: true } | { o
  * Mise à la corbeille : les pages publiques ferment, l'espace disparaît, mais rien n'est effacé pour de bon —
  * l'équipe Skydev peut encore la remettre. Refusée tant qu'un abonnement payant tourne, sinon il continuerait à facturer.
  */
-export async function deleteOwnBusiness(confirmName: string): Promise<{ ok: true; hasOther: boolean } | { ok: false; error: string }> {
+export async function deleteOwnBusiness(confirmName: string): Promise<{ ok: true; hasOther: boolean; cancelled: boolean } | { ok: false; error: string }> {
   const ctx = await requireContext("business.manage", { allowLocked: true });
   const [b] = await db.select({ name: businesses.name, ownerId: businesses.ownerId }).from(businesses).where(and(eq(businesses.id, ctx.business.id), isNull(businesses.deletedAt)));
   if (!b) return { ok: false, error: "Établissement introuvable." };
   if (b.ownerId !== ctx.user.id) return { ok: false, error: "Seul le propriétaire de l'entreprise peut la supprimer." };
   if (b.name.trim().toLowerCase() !== String(confirmName ?? "").trim().toLowerCase()) return { ok: false, error: "Le nom saisi ne correspond pas." };
-  const [paying] = await db
-    .select({ businessId: businessPlans.businessId })
-    .from(businessPlans)
-    .where(and(eq(businessPlans.businessId, ctx.business.id), isNotNull(businessPlans.stripeSubscriptionId), inArray(businessPlans.status, ["active", "trialing", "past_due"])));
-  if (paying) return { ok: false, error: "Résiliez d'abord l'abonnement dans Réglages › Abonnement : sans ça, il continuerait à vous être facturé." };
+  // Un abonnement en cours ne bloque pas : on le résilie à l'échéance déjà payée, pour que
+  // supprimer son entreprise soit un seul geste. Pas de remboursement, pas de coupure en plein mois payé.
+  let cancelled = false;
+  try {
+    cancelled = await stopBillingAtPeriodEnd(ctx.business.id);
+  } catch (e) {
+    console.error("[suppression entreprise] résiliation :", e);
+    return { ok: false, error: "La résiliation de l'abonnement n'a pas abouti : réessayez, ou résiliez-le dans Réglages › Abonnement avant de supprimer." };
+  }
   await db.update(businesses).set({ deletedAt: new Date(), pausedAt: new Date() }).where(eq(businesses.id, ctx.business.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "business.deleted", description: "Entreprise supprimée par son propriétaire" });
   // On bascule sur une autre entreprise s'il en reste une, sinon l'espace repart de « Bienvenue ».
@@ -155,5 +160,5 @@ export async function deleteOwnBusiness(confirmName: string): Promise<{ ok: true
   const cookie = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
   await writeAuthCookie(BUSINESS_COOKIE, other?.id ?? "", other ? { ...cookie, maxAge: 365 * 86400 } : { ...cookie, maxAge: 0 });
   revalidatePath("/app", "layout");
-  return { ok: true, hasOther: !!other };
+  return { ok: true, hasOther: !!other, cancelled };
 }

@@ -10,6 +10,7 @@ import type { BrandId } from "@/lib/brand";
 import { MODULE_ADDONS, SKYDEV_ADDONS, SKYDEV_PLAN, YEARLY_MONTHS, billedFor, pricingFrom, type ModuleAddon, type UserPricing } from "@/lib/skydev-plans";
 import { sendEmail } from "@/server/email/mailer";
 import { REFERRAL_MIN_PAYMENTS } from "@/lib/referral";
+import { effectivePlan } from "@/server/plan";
 import { emails } from "@/server/email/templates";
 
 /**
@@ -493,4 +494,23 @@ export async function reconcileReferrals() {
     n++;
   }
   return n;
+}
+
+/**
+ * Coupe la facturation d'une entreprise à la fin de la période déjà payée.
+ * Utilisé quand le propriétaire supprime son entreprise : il ne devrait pas avoir à résilier d'abord.
+ * On ne rembourse pas et on ne coupe pas au milieu d'un mois payé — l'accès va jusqu'à l'échéance, puis s'arrête.
+ * Renvoie `true` si quelque chose a été résilié maintenant, `false` s'il n'y avait rien ou que c'était déjà fait.
+ */
+export async function stopBillingAtPeriodEnd(businessId: string): Promise<boolean> {
+  const s = stripe();
+  if (!s) return false;
+  const p = await effectivePlan(businessId);
+  if (!p.stripeSubscriptionId || (p.source !== "stripe" && p.source !== "account")) return false;
+  const sub = await s.subscriptions.retrieve(p.stripeSubscriptionId).catch(() => null);
+  if (!sub || !["active", "trialing", "past_due"].includes(sub.status)) return false;
+  if (sub.cancel_at_period_end) return false;
+  const updated = await s.subscriptions.update(sub.id, { cancel_at_period_end: true, cancellation_details: { comment: "Entreprise supprimée par son propriétaire" } });
+  await syncSubscription(updated);
+  return true;
 }

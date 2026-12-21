@@ -68,7 +68,7 @@ export function parseRead(text: string): PieceRead {
   };
 }
 
-async function readOnce(file: { data: Buffer; mime: string }, variant: 0 | 1, bill: { businessId: string; timezone: string }, mode: "achat" | "vente") {
+export async function readOnce(file: { data: Buffer; mime: string }, variant: 0 | 1, bill: { businessId: string; timezone: string }, mode: "achat" | "vente") {
   const source = { type: "base64", media_type: file.mime, data: file.data.toString("base64") };
   const block = file.mime === "application/pdf" ? { type: "document", source } : { type: "image", source };
   const res = await fetch(`${API()}/v1/messages`, {
