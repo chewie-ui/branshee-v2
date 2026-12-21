@@ -29,7 +29,8 @@ async function ownGrade(ctx: AppContext, gradeId: string) {
 }
 
 const addSchema = z.object({
-  displayName: z.string().min(2, "Indiquez un nom.").max(80),
+  // Vide quand on invite par email : la personne met son vrai nom en acceptant (voir acceptInvitation).
+  displayName: z.string().max(80),
   email: z.union([z.literal(""), z.email({ message: "Email invalide." })]),
   roleLabel: z.string().max(60),
   gradeId: z.string(),
@@ -54,6 +55,8 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
     return { error: "Vérifiez les champs indiqués.", fieldErrors };
   }
   const v = parsed.data;
+  // Sans email, personne ne viendra remplir le nom : il faut l'indiquer ici.
+  if (!v.email && v.displayName.trim().length < 2) return { error: "Vérifiez les champs indiqués.", fieldErrors: { displayName: "Sans email, indiquez le nom de la personne." } };
   const seats = await collaboratorUsage(ctx.business.id);
   if (seats.used >= seats.max) {
     if (seats.trial) return { error: "Pendant l'essai gratuit, on ne peut pas ajouter de membre. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
@@ -78,7 +81,7 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
     // Avec un email, la personne doit accepter l'invitation ; sans email (membre sans compte), il est actif tout de suite.
     status: v.email ? "invited" : "active",
     gradeId: await ownGrade(ctx, v.gradeId),
-    displayName: v.displayName,
+    displayName: v.displayName.trim(),
     roleLabel: v.roleLabel || null,
     showRole: !!v.roleLabel,
     isBookable: v.isBookable,
@@ -87,7 +90,7 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
   if (v.email) {
     await sendInvite(ctx, v.email, !!userId);
   }
-  await log(ctx, "team.add", `Membre ajouté : ${v.displayName}`);
+  await log(ctx, "team.add", `Membre ajouté : ${v.displayName.trim() || v.email}`);
   await syncSkydevUsers(ctx.business.id).catch((e) => console.error("[billing] utilisateurs Skydev :", e));
   revalidatePath("/app/equipe");
   redirect("/app/equipe");

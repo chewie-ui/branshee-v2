@@ -28,17 +28,27 @@ export function AddMemberForm({ grades, defaultGradeId }: { grades: Grade[]; def
     <form onSubmit={submitKeepingValues(action)} className="space-y-6" noValidate>
       <Errors state={state} />
       <Card className="space-y-5 p-5">
+        {/* L'adresse d'abord : c'est le seul champ vraiment nécessaire. La personne choisit son mot de
+            passe, donne son nom et accepte — on ne crée aucun compte à sa place. */}
+        <Field
+          label={t("Adresse email de la personne")}
+          htmlFor="email"
+          error={err.email}
+          hint={t("Elle reçoit une invitation, crée son compte avec cette adresse et choisit son mot de passe. Vous ne voyez jamais son mot de passe.")}
+        >
+          <Input id="email" name="email" type="email" autoComplete="off" aria-invalid={!!err.email || undefined} />
+        </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label={t("Nom affiché")} htmlFor="displayName" error={err.displayName}>
+          <Field label={t("Nom (facultatif)")} htmlFor="displayName" error={err.displayName} hint={t("Laissez vide : la personne met son vrai nom en acceptant.")}>
             <Input id="displayName" name="displayName" maxLength={80} aria-invalid={!!err.displayName || undefined} />
           </Field>
           <Field label={t("Fonction (facultatif)")} htmlFor="roleLabel" hint={t("Ex. : Ostéopathe, Coiffeuse senior…")}>
             <Input id="roleLabel" name="roleLabel" maxLength={60} />
           </Field>
         </div>
-        <Field label={t("Email (facultatif)")} htmlFor="email" error={err.email} hint={t("Avec un email, il reçoit une invitation et pourra se connecter. Sans email, il apparaît dans l'agenda et peut recevoir des rendez-vous, mais sans accès : vous pourrez ajouter son email plus tard depuis sa fiche.")}>
-          <Input id="email" name="email" type="email" aria-invalid={!!err.email || undefined} />
-        </Field>
+        <p className="rounded-lg bg-surface-muted p-3 text-sm text-muted">
+          {t("Quelqu'un qui ne se connectera jamais — pour qu'il apparaisse seulement dans l'agenda — s'ajoute sans adresse : laissez l'email vide et indiquez son nom.")}
+        </p>
         <Field label="Grade" htmlFor="gradeId" hint={t("Définit ce qu'il peut voir et faire dans l'espace pro.")}>
           <Select id="gradeId" name="gradeId" defaultValue={defaultGradeId}>
             {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
@@ -54,7 +64,7 @@ export function AddMemberForm({ grades, defaultGradeId }: { grades: Grade[]; def
       </Card>
       <div className="flex justify-end gap-2">
         <Link href="/app/equipe" className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-surface-muted hover:text-text">{t("Annuler")}</Link>
-        <Button type="submit" loading={pending}>{t("Ajouter à l'équipe")}</Button>
+        <Button type="submit" loading={pending}>{t("Envoyer l'invitation")}</Button>
       </div>
     </form>
   );

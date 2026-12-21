@@ -60,12 +60,14 @@ export default async function TeamPage() {
       <Card className="overflow-hidden">
         <ul className="divide-y divide-border">
           {rows.map(({ m, gradeName, photo, email }) => {
+            // Invitation partie, pas encore acceptée : le nom est vide tant que la personne ne l'a pas donné.
+            const shown = m.displayName || m.inviteEmail || t("Invitation en attente");
             const content = (
               <>
-                <Avatar name={m.displayName} src={photo} />
+                <Avatar name={shown} src={photo} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
-                    {m.displayName}
+                    {shown}
                     {m.id === ctx.member.id ? <span className="text-sm font-normal text-muted">{t("(vous)")}</span> : null}
                   </p>
                   <p className="truncate text-sm text-muted">{m.roleLabel ?? (canManage ? (email ?? m.inviteEmail) : null) ?? (m.userId ? "—" : t("Sans email"))}</p>
