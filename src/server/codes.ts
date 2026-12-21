@@ -65,3 +65,30 @@ export async function markCodeUsed(id: string) {
   const [used] = await db.update(verificationCodes).set({ usedAt: new Date() }).where(and(eq(verificationCodes.id, id), isNull(verificationCodes.usedAt))).returning({ id: verificationCodes.id });
   return !!used;
 }
+
+/**
+ * S'assure qu'un code valable est bien parti, sans en renvoyer un à chaque affichage.
+ * L'écran de confirmation annonce « nous avons envoyé un code » : cette fonction rend la phrase vraie.
+ * Ne fait rien s'il en existe déjà un en cours, ou si le compte en a déjà demandé beaucoup dans l'heure.
+ */
+export async function ensureCode(user: { id: string; name: string }, email: string, purpose: Purpose): Promise<boolean> {
+  const [active] = await db
+    .select({ id: verificationCodes.id })
+    .from(verificationCodes)
+    .where(and(eq(verificationCodes.userId, user.id), eq(verificationCodes.purpose, purpose), isNull(verificationCodes.usedAt), gt(verificationCodes.expiresAt, new Date())))
+    .limit(1);
+  if (active) return false;
+  const [recent] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(verificationCodes)
+    .where(and(eq(verificationCodes.userId, user.id), eq(verificationCodes.purpose, purpose), gt(verificationCodes.createdAt, new Date(Date.now() - 3600_000))));
+  if ((recent?.n ?? 0) >= 5) return false;
+  // Un envoi qui échoue ne doit pas casser l'écran : la personne garde « Renvoyer un code ».
+  try {
+    await issueCode(user, email, purpose);
+    return true;
+  } catch (e) {
+    console.error("[codes] envoi du code :", e instanceof Error ? e.message : e);
+    return false;
+  }
+}

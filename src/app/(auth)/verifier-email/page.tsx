@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { getSessionUser } from "@/server/auth/session";
 import { safeInternalPath } from "@/lib/safe-path";
 import { isPro } from "@/server/client-account";
+import { ensureCode } from "@/server/codes";
+import { logout } from "@/server/actions/auth";
 
 export const metadata: Metadata = { title: "Confirmer votre email" };
 export const dynamic = "force-dynamic";
@@ -16,6 +18,9 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   if (!s) redirect(`/connexion?suite=${encodeURIComponent(`/verifier-email${suite ? `?suite=${encodeURIComponent(suite)}` : ""}`)}`);
   const next = safeInternalPath(suite) ?? "/espace-client";
   if (s.user.emailVerifiedAt) redirect(next);
+  // On n'arrive pas toujours ici depuis l'inscription : une connexion peut y mener aussi.
+  // Sans ça, l'écran annoncerait un code que personne n'a envoyé, et la personne attendrait pour rien.
+  await ensureCode({ id: s.user.id, name: s.user.fullName }, s.user.email, "email_verification");
   // Un pro arrive ici en ouvrant son espace client (ses propres rendez-vous) : on lui dit où il est, et comment revenir.
   const pro = next.startsWith("/espace-client") && (await isPro(s.user.id));
   return (
@@ -38,6 +43,13 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
           <Link href={next} className="font-medium text-accent hover:text-accent-hover">Plus tard — revenir à ma réservation</Link>
         </p>
       ) : null}
+      {/* Il faut toujours pouvoir repartir d'ici : sans ça, une personne qui ne reçoit pas le code est bloquée. */}
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-sm text-muted">
+        <Link href="/" className="font-medium text-accent hover:text-accent-hover">Retour à l&apos;accueil</Link>
+        <form action={logout}>
+          <button type="submit" className="font-medium text-muted underline-offset-4 hover:underline">Se déconnecter</button>
+        </form>
+      </p>
     </>
   );
 }
