@@ -28,6 +28,9 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
   const t = useT();
   const router = useRouter();
   const [text, setText] = useState("");
+  // Destination de la nouvelle tâche. « Pour moi » (chaîne vide) n'est visible que par soi ;
+  // une liste d'équipe l'est par tout le monde. Le choix est devant les yeux au lieu d'être deviné.
+  const [dest, setDest] = useState<string>(list?.id ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [editList, setEditList] = useState(false);
@@ -53,7 +56,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
     e.preventDefault();
     if (!text.trim()) return;
     setMsg(null);
-    run(() => addTask({ text, listId: view === "list" ? (list?.id ?? null) : null, dueDate: view === "today" ? today : null }), () => setText(""));
+    run(() => addTask({ text, listId: dest || null, dueDate: view === "today" ? today : null }), () => setText(""));
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !editList && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, editList]);
 
@@ -91,6 +94,19 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
           <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
           <input ref={input} id="todo-add" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche : « Appeler Marc demain 14h p1 #liste @prénom »")} className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
           <Button type="submit" size="sm" loading={pending && !!text} disabled={!text.trim()}>{t("Ajouter")}</Button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs text-muted">
+          <label htmlFor="todo-dest">{t("Pour")}</label>
+          <select
+            id="todo-dest"
+            value={dest}
+            onChange={(e) => setDest(e.target.value)}
+            className="rounded border border-border bg-surface px-1.5 py-1 text-xs text-text"
+          >
+            <option value="">{t("Moi seul")}</option>
+            {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <span>{dest ? t("toute l'équipe de cette liste la voit") : t("personne d'autre ne la voit")}</span>
         </div>
         {preview && (preview.dueDate || preview.listId || preview.assigneeId || preview.priority < 4 || preview.recurrence) ? (
           <p className="mt-2 flex flex-wrap gap-2 pl-7 text-xs" aria-live="polite">

@@ -4049,4 +4049,9 @@ export const EN: Record<string, string> = {
   "Laissez vide : la personne met son vrai nom en acceptant.": "Leave it empty: they put their real name in when they accept.",
   "Quelqu'un qui ne se connectera jamais — pour qu'il apparaisse seulement dans l'agenda — s'ajoute sans adresse : laissez l'email vide et indiquez son nom.": "Someone who will never sign in — so they only show up in the diary — is added without an address: leave the email empty and give their name.",
   "Sans email, indiquez le nom de la personne.": "Without an email, give the person's name.",
+
+  // Tâches : pour moi ou pour l'équipe
+  "Pour": "For",
+  "toute l'équipe de cette liste la voit": "everyone on that list sees it",
+  "personne d'autre ne la voit": "nobody else sees it",
 };

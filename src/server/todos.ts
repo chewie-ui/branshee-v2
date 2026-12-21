@@ -92,3 +92,23 @@ export async function teamBoard(ctx: AppContext) {
     .orderBy(sql`${todoTasks.dueDate} asc nulls last`, asc(todoTasks.priority), asc(todoTasks.createdAt))
     .limit(1000);
 }
+
+/**
+ * Garantit qu'une liste partagée existe. Sans elle, une tâche tapée dans « Aujourd'hui » part dans la
+ * boîte de réception, qui n'appartient qu'à son auteur : on croit confier du travail à l'équipe et
+ * personne ne le voit. Créée une seule fois par entreprise, renommable et archivable ensuite.
+ */
+export async function ensureTeamList(ctx: AppContext): Promise<string | null> {
+  const [existing] = await db
+    .select({ id: todoLists.id })
+    .from(todoLists)
+    .where(and(eq(todoLists.businessId, ctx.business.id), eq(todoLists.visibility, "team"), isNull(todoLists.archivedAt)))
+    .orderBy(asc(todoLists.position), asc(todoLists.createdAt))
+    .limit(1);
+  if (existing) return existing.id;
+  const [made] = await db
+    .insert(todoLists)
+    .values({ businessId: ctx.business.id, name: "Équipe", visibility: "team", color: "slate", createdByMemberId: ctx.member.id })
+    .returning({ id: todoLists.id });
+  return made?.id ?? null;
+}
