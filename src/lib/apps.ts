@@ -556,15 +556,22 @@ export const TEAM_SIZES: { value: TeamSize; label: string; hint: string }[] = [
 ];
 
 export type NeedId = "rdv" | "factures" | "site" | "vendre" | "equipe" | "telephone" | "projets" | "marketing";
+/**
+ * Ce qu'un besoin coché installe vraiment. Une seule app par besoin, celle sans laquelle le besoin
+ * n'est pas couvert : cocher « vendre des produits » installait quatre apps d'un coup, dont la
+ * commande à table, que presque personne ne veut. Le reste s'ajoute depuis l'App store, quand on en
+ * a besoin et qu'on sait pourquoi — un espace à six apps se comprend, un espace à vingt ne se
+ * comprend pas.
+ */
 export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[] = [
   { id: "rdv", label: "Prendre des rendez-vous", hint: "Réservation en ligne, agenda, rappels", apps: ["rdv"] },
-  { id: "factures", label: "Faire des devis et des factures", hint: "Et suivre les paiements et les dépenses", apps: ["factures", "depenses", "compta"] },
+  { id: "factures", label: "Faire des devis et des factures", hint: "Et suivre les paiements et les dépenses", apps: ["factures", "depenses"] },
   { id: "site", label: "Avoir un site internet", hint: "Prêt à l'emploi, ou sur mesure", apps: ["site"] },
-  { id: "vendre", label: "Vendre des produits", hint: "En ligne, au comptoir ou à table, avec le stock", apps: ["boutique", "caisse", "commandes", "stock"] },
-  { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés, paie", apps: ["employes", "horaires", "conges", "paie", "messagerie", "taches"] },
+  { id: "vendre", label: "Vendre des produits", hint: "En ligne, avec le stock", apps: ["boutique"] },
+  { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés", apps: ["employes"] },
   { id: "telephone", label: "Ne plus rater d'appels", hint: "Une IA répond quand vous êtes occupé", apps: ["tel-ia"] },
-  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Tâches, interventions, documents", apps: ["projets", "interventions", "documents", "compta"] },
-  { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["ventes", "marketing", "avis", "fidelite"] },
+  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Tâches, interventions, documents", apps: ["projets"] },
+  { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["marketing"] },
 ];
 
 /**
