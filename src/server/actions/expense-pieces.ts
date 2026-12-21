@@ -1,5 +1,6 @@
 "use server";
 
+import { getSellerSettings } from "@/server/invoicing";
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/zod";
 import { quotaError } from "@/lib/assistant";
@@ -31,6 +32,10 @@ export async function scanPiece(fd: FormData): Promise<ScanResult> {
   const q = await takeQuota(ctx, 2);
   if (q === "plan") return { ok: false, error: "La lecture automatique est incluse dans l'abonnement Skydev." };
   if (q !== "ok") return { ok: false, error: quotaError(q) };
+  // Sans régime de TVA enregistré, la lecture ne sait pas quoi faire des montants et échoue plus loin,
+  // avec un message que personne ne peut relier à la cause. On le dit ici, avec l'endroit où le régler.
+  const seller = await getSellerSettings(ctx.business.id);
+  if (!seller.saved) return { ok: false, error: "Avant de lire vos pièces, indiquez votre régime de TVA dans Compta › Ma situation. Sans lui, Skydev ne sait pas comment traiter les montants." };
   try {
     const r = await pieceFromScan({ businessId: ctx.business.id, timezone: ctx.business.timezone, userId: ctx.user.id }, { data, mime, name: f.name || "piece" });
     revalidatePath("/app/depenses");

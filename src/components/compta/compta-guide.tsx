@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { buildGuide, isComplete, nextDeadlines, visibleQuestions, type Answers } from "@/lib/compta-guide";
 import { applyGuideRegime, askComptaAction, saveGuideAnswers } from "@/server/actions/compta-guide";
 import { VatSinceForm } from "@/components/compta/vat-since-form";
+import { MonthPicker } from "@/components/ui/month-picker";
 
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${d}T12:00:00Z`));
 const REGIME_FR: Record<string, string> = { assujetti: "TVA ajoutée (assujetti)", franchise: "franchise", exempt: "exempté (article 44)" };
@@ -57,7 +58,7 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
         {q.input === "month" ? (
           <div>
             <label htmlFor={`q-${q.id}`} className="mb-1.5 block text-sm font-medium">Mois de début</label>
-            <Input id={`q-${q.id}`} type="month" className="max-w-56" value={value ?? ""} max={`${new Date().getFullYear() + 1}-12`} onChange={(e) => { setErr(null); setAnswers({ ...answers, [q.id]: e.target.value || undefined }); }} disabled={!canManage} />
+            <MonthPicker id={`q-${q.id}`} className="max-w-72" value={value ?? ""} onChange={(x) => { setErr(null); setAnswers({ ...answers, [q.id]: x || undefined }); }} disabled={!canManage} />
           </div>
         ) : null}
         <div className="space-y-2">

@@ -90,11 +90,13 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
 
       <form onSubmit={add} className="rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-accent">
         <label htmlFor="todo-add" className="sr-only">{t("Ajouter une tâche")}</label>
-        <div className="flex items-center gap-2">
+        {/* Sur téléphone, le bouton passe sous le champ : côte à côte, il mangeait la moitié du texte. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
-          <input ref={input} id="todo-add" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche : « Appeler Marc demain 14h p1 #liste @prénom »")} className="h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
-          <Button type="submit" size="sm" loading={pending && !!text} disabled={!text.trim()}>{t("Ajouter")}</Button>
+          <input ref={input} id="todo-add" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 w-full min-w-0 flex-1 basis-40 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
+          <Button type="submit" size="sm" className="w-full sm:w-auto" loading={pending && !!text} disabled={!text.trim()}>{t("Ajouter")}</Button>
         </div>
+        {!text ? <p className="mt-1 pl-7 text-xs text-muted">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs text-muted">
           <label htmlFor="todo-dest">{t("Pour")}</label>
           <select

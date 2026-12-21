@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
 import { saveVatSince } from "@/server/actions/compta-guide";
+import { MonthPicker } from "@/components/ui/month-picker";
 
 /** Mois de début d'activité (ou de la TVA) : les échéances ne commencent qu'à partir de là. */
 export function VatSinceForm({ initial, canManage }: { initial: string | null; canManage: boolean }) {
@@ -21,7 +21,7 @@ export function VatSinceForm({ initial, canManage }: { initial: string | null; c
     <div className="flex flex-wrap items-end gap-3">
       <div>
         <label htmlFor="vat-since" className="mb-1.5 block text-sm font-medium">Mois de début</label>
-        <Input id="vat-since" type="month" className="w-48" value={v} onChange={(e) => { setErr(null); setSaved(false); setV(e.target.value); }} disabled={!canManage} />
+        <MonthPicker id="vat-since" className="w-64" value={v} onChange={(x) => { setErr(null); setSaved(false); setV(x); }} disabled={!canManage} />
       </div>
       {canManage ? <Button onClick={save} disabled={!v} loading={pending}>Enregistrer</Button> : <p className="text-sm text-muted">Seul un responsable peut le modifier.</p>}
       {saved ? <p className="w-full text-sm text-success" role="status">Enregistré.</p> : null}
