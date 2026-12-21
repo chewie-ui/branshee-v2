@@ -4075,4 +4075,9 @@ export const EN: Record<string, string> = {
   "octobre": "October",
   "novembre": "November",
   "décembre": "December",
+
+  // Dépenses : vérification de la saisie
+  "Une chose à vérifier": "One thing to check",
+  "Deux choses à vérifier": "A few things to check",
+  "Corrigez ci-dessus, ou enregistrez quand même si c'est juste.": "Fix it above, or save anyway if it is right.",
 };

@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { activityLogs, expenses } from "@/db/schema";
 import { isExpenseCategory } from "@/lib/expenses";
-import { isDay } from "@/lib/planning";
+import { isDay, todayIn } from "@/lib/planning";
+import { checkManualExpense } from "@/lib/expense-check";
 import { isFxCurrency, parseAmount } from "@/lib/fx";
 import { fxToEuro } from "@/server/fx";
 import { quotaError } from "@/lib/assistant";
@@ -28,12 +29,13 @@ const schema = z.object({
   description: z.string().trim().max(300),
   currency: z.string().trim().toUpperCase().default("EUR").refine(isFxCurrency, "Devise inconnue."),
   removeProof: z.literal("1").optional(),
+  confirmed: z.literal("1").optional(),
   copyOf: z.uuid().optional().or(z.literal("").transform(() => undefined)),
 });
 const MAX = 10 * 1024 * 1024;
 
 /** Ajouter ou modifier une dépense, avec son justificatif (photo ou PDF, 10 Mo max, chiffré sur le serveur). */
-export async function saveExpense(fd: FormData): Promise<Result> {
+export async function saveExpense(fd: FormData): Promise<Result | { ok: false; confirm: { field: string; message: string }[] }> {
   const ctx = await requireContext("invoices.manage", { app: "depenses" });
   if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const v = schema.safeParse(Object.fromEntries([...fd.entries()].filter(([, val]) => typeof val === "string")));
@@ -78,6 +80,27 @@ export async function saveExpense(fd: FormData): Promise<Result> {
     proof = { proofRef: await savePrivateFile(data), proofName: (file.name || "justificatif").slice(0, 200), proofType: type };
   }
 
+  // Vérification de cohérence avant d'écrire. Aucune IA ne peut comparer ces chiffres à une facture
+  // qu'elle n'a jamais vue, mais tout ce qui ne tient pas debout tout seul se voit ici. Ce sont des
+  // questions, pas des refus : on enregistre quand même après avoir confirmé.
+  if (!d.confirmed) {
+    const issues = checkManualExpense({ date: d.date, amount: money.amountCents, vat: money.vatCents }, todayIn(ctx.business.timezone || "Europe/Brussels"));
+    // Le doublon est l'erreur manuelle la plus fréquente : la même pièce encodée deux fois gonfle les déductions.
+    const twin = await db
+      .select({ id: expenses.id })
+      .from(expenses)
+      .where(and(
+        eq(expenses.businessId, ctx.business.id),
+        eq(expenses.date, d.date),
+        eq(expenses.amountCents, money.amountCents),
+        eq(expenses.status, "validated"),
+        d.id ? ne(expenses.id, d.id) : undefined,
+        d.supplier ? sql`lower(coalesce(${expenses.supplier}, '')) = ${d.supplier.toLowerCase()}` : isNull(expenses.supplier),
+      ))
+      .limit(1);
+    if (twin.length) issues.push({ field: "amount", message: `Une dépense identique existe déjà : ${d.supplier || "sans fournisseur"}, même montant, même date. Est-ce un doublon ?` });
+    if (issues.length) return { ok: false, confirm: issues };
+  }
   const values = { date: d.date, ...money, supplier: d.supplier || null, category: d.category, description: d.description || null, updatedAt: new Date() };
   if (d.id) {
     const [old] = await db.select({ ref: expenses.proofRef }).from(expenses).where(and(eq(expenses.id, d.id), eq(expenses.businessId, ctx.business.id)));

@@ -63,7 +63,8 @@ async function save(r: ApiRequest, id: string | null) {
     fd = formData({ id: id ?? "", date: str(b.date, 10), amount: str(b.amount, 12).replace(",", "."), vat: str(b.vat, 12).replace(",", ".") || "0", supplier: str(b.supplier, 120), category: str(b.category, 80), description: str(b.description, 300), ...(b.removeProof ? { removeProof: "1" } : {}) });
   }
   const res = await saveExpense(fd);
-  if (!res.ok) return invalid(res.error);
+  // Les contrôles de cohérence remontent ici comme un refus : l'appelant corrige, ou renvoie confirmed=1.
+  if (!res.ok) return invalid("confirm" in res ? res.confirm.map((i) => i.message).join(" ") : res.error);
   return { ok: true, message: res.message };
 }
 

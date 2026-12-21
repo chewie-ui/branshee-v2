@@ -126,6 +126,9 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState<string | null>(null);
   const [removeProof, setRemoveProof] = useState(false);
+  // Questions posées par la vérification, et le fait qu'on y ait répondu.
+  const [checks, setChecks] = useState<{ field: string; message: string }[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
   useEffect(() => {
@@ -200,10 +203,16 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
     fd.set("vat", franchise ? "0" : vat.replace(",", ".") || "0");
     fd.set("currency", currency);
     if (removeProof) fd.set("removeProof", "1");
+    if (confirmed) fd.set("confirmed", "1");
     start(async () => {
       setError(null);
+      setChecks([]);
       const r = await saveExpense(fd).catch(() => ({ ok: false as const, error: t("Envoi impossible. Vérifiez votre connexion et réessayez.") }));
-      if (!r.ok) return setError(r.error);
+      if (!r.ok) {
+        // Questions de cohérence : on les montre, et le même bouton enregistre quand même au coup suivant.
+        if ("confirm" in r) { setChecks(r.confirm); setConfirmed(true); return; }
+        return setError(r.error);
+      }
       onDone(r.message ?? t("Enregistré."));
     });
   };
@@ -216,10 +225,10 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
         {row && !copy ? <input type="hidden" name="id" value={row.id} /> : null}
         {row && copy ? <input type="hidden" name="copyOf" value={row.id} /> : null}
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></Field>
+          <Field label="Date" htmlFor="ex-date"><Input id="ex-date" name="date" type="date" value={date} onChange={(e) => { setDate(e.target.value); setConfirmed(false); setChecks([]); }} required /></Field>
           <Field label={t("Montant payé (TVAC)")} htmlFor="ex-amount">
             <div className="flex gap-2">
-              <Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className="min-w-0 flex-1" required />
+              <Input id="ex-amount" inputMode="decimal" value={amount} onChange={(e) => { setAmount(e.target.value); setConfirmed(false); setChecks([]); }} placeholder="0,00" className="min-w-0 flex-1" required />
               <Select aria-label={t("Devise")} value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-24 shrink-0">
                 {FX_CURRENCIES.map((c) => <option key={c}>{c}</option>)}
               </Select>
@@ -247,7 +256,7 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
           </Field>
           {!franchise ? (
             <div className="sm:col-span-2">
-              <Field label={t("Dont TVA")} htmlFor="ex-vat"><Input id="ex-vat" inputMode="decimal" value={vat} onChange={(e) => setVat(e.target.value)} placeholder="0,00" /></Field>
+              <Field label={t("Dont TVA")} htmlFor="ex-vat"><Input id="ex-vat" inputMode="decimal" value={vat} onChange={(e) => { setVat(e.target.value); setConfirmed(false); setChecks([]); }} placeholder="0,00" /></Field>
               <div className="mt-2 flex flex-wrap gap-2">
                 {[21, 12, 6].map((rate) => (
                   <button key={rate} type="button" disabled={!gross} onClick={() => setVat((vatFromGross(gross, rate) / 100).toFixed(2).replace(".", ","))} className="rounded-full border border-border px-3 py-1 text-xs hover:border-accent hover:text-accent disabled:opacity-40">TVA {rate} %</button>
@@ -288,6 +297,15 @@ function ExpenseDialog({ row, copy = false, franchise, today, onClose, onDone, o
           {readNote ? <p className="mt-2 text-sm text-muted" role="status">{readNote}</p> : null}
           <p className="mt-1 text-xs text-muted">{t("10 Mo maximum. Le fichier est chiffré sur nos serveurs.")}</p>
         </div>
+        {checks.length ? (
+          <div className="mt-4 rounded-xl border border-warning/40 bg-warning-soft p-4" role="alert">
+            <p className="text-sm font-semibold">{checks.length > 1 ? t("Deux choses à vérifier") : t("Une chose à vérifier")}</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {checks.map((c) => <li key={c.field + c.message}>{c.message}</li>)}
+            </ul>
+            <p className="mt-2 text-sm text-muted">{t("Corrigez ci-dessus, ou enregistrez quand même si c'est juste.")}</p>
+          </div>
+        ) : null}
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
           {row && !copy ? (

@@ -147,3 +147,35 @@ export function readPurchaseUbl(xml: string): PieceRead & { credit: boolean } {
     readable: true,
   };
 }
+
+/**
+ * Contrôles d'une dépense tapée à la main. Aucune IA ne peut dire si le montant correspond à la
+ * facture qu'elle n'a jamais vue — mais tout ce qui est incohérent en soi se voit sans la facture,
+ * et c'est là que se trouvent la plupart des erreurs de saisie.
+ *
+ * Ce sont des questions, pas des refus : on peut toujours enregistrer après avoir confirmé.
+ * Montants en centimes, `date` au format AAAA-MM-JJ.
+ */
+export function checkManualExpense(e: { date: string; amount: number; vat: number }, today: string): Issue[] {
+  const out: Issue[] = [];
+  if (e.date > today) out.push({ field: "date", message: "La date est dans le futur. C'est bien voulu ?" });
+  else {
+    const age = (new Date(`${today}T12:00:00Z`).getTime() - new Date(`${e.date}T12:00:00Z`).getTime()) / 86400000;
+    if (age > 400) out.push({ field: "date", message: "Cette pièce a plus d'un an. La date est-elle la bonne ?" });
+  }
+  if (e.amount === 0) out.push({ field: "amount", message: "Le montant payé est de 0 €. C'est bien ça ?" });
+  if (e.vat > 0 && e.amount > 0) {
+    const base = e.amount - e.vat;
+    // Le taux qui collerait le mieux à ce que la personne a tapé.
+    const best = BE_RATES.filter((r) => r > 0).reduce((a, r) => (Math.abs(vatOf(base, r) - e.vat) < Math.abs(vatOf(base, a) - e.vat) ? r : a), 21);
+    const should = vatOf(base, best);
+    // Deux centimes de tolérance : les arrondis d'un ticket ne sont pas une erreur.
+    if (Math.abs(should - e.vat) > 2) {
+      out.push({
+        field: "vat",
+        message: `La TVA ne tombe juste à aucun taux belge : sur ${fr(base)} hors TVA, ${best} % feraient ${fr(should)}, pas ${fr(e.vat)}. Vérifiez sur la pièce.`,
+      });
+    }
+  }
+  return out;
+}

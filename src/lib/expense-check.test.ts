@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkPiece, readingDiff, readPurchaseUbl, sameReading, toCents, vatNumberOk, type PieceRead } from "./expense-check";
+import { checkManualExpense, checkPiece, readingDiff, readPurchaseUbl, sameReading, toCents, vatNumberOk, type PieceRead } from "./expense-check";
 import { buildUbl } from "./ubl";
 import { deductibleVat } from "./expenses";
 
@@ -74,3 +74,30 @@ test("TVA déductible : restaurant 0 %, véhicule 50 %, le reste 100 %", () => {
   assert.equal(deductibleVat({ vatCents: 1050, category: "Téléphone et internet" }), 1050);
 });
 
+
+test("saisie manuelle : une TVA cohérente ne pose aucune question", () => {
+  // 121,00 € payés dont 21,00 € : 21 % sur 100,00 €, ça tombe juste.
+  assert.deepEqual(checkManualExpense({ date: "2026-12-01", amount: 12100, vat: 2100 }, "2026-12-21"), []);
+  // 6 % sur 100,00 €.
+  assert.deepEqual(checkManualExpense({ date: "2026-12-01", amount: 10600, vat: 600 }, "2026-12-21"), []);
+  // Sans TVA, rien à vérifier.
+  assert.deepEqual(checkManualExpense({ date: "2026-12-01", amount: 5000, vat: 0 }, "2026-12-21"), []);
+});
+
+test("saisie manuelle : une TVA qui ne tombe à aucun taux est signalée", () => {
+  // 21 € de TVA sur 100 € payés : 26,6 %, ce taux n'existe pas.
+  const out = checkManualExpense({ date: "2026-12-01", amount: 10000, vat: 2100 }, "2026-12-21");
+  assert.equal(out.length, 1);
+  assert.equal(out[0]!.field, "vat");
+  assert.match(out[0]!.message, /aucun taux belge/);
+});
+
+test("saisie manuelle : les arrondis d'un ticket ne sont pas des erreurs", () => {
+  // 1 centime d'écart : toléré.
+  assert.deepEqual(checkManualExpense({ date: "2026-12-01", amount: 12100, vat: 2101 }, "2026-12-21"), []);
+});
+
+test("saisie manuelle : date future et pièce trop ancienne", () => {
+  assert.match(checkManualExpense({ date: "2027-01-05", amount: 12100, vat: 2100 }, "2026-12-21")[0]!.message, /futur/);
+  assert.match(checkManualExpense({ date: "2025-01-05", amount: 12100, vat: 2100 }, "2026-12-21")[0]!.message, /plus d'un an/);
+});
