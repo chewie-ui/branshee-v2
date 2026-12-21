@@ -78,3 +78,17 @@ export async function todayCount(ctx: AppContext, today: string) {
   const { top } = await tasksFor(ctx, { kind: "today" }, today, false);
   return top.length;
 }
+
+/**
+ * Toutes les tâches ouvertes que l'on a le droit de voir, pour la vue « Qui fait quoi ».
+ * Les sous-tâches restent dans le détail de leur tâche : ici on ne montre que le travail à répartir.
+ */
+export async function teamBoard(ctx: AppContext) {
+  const lists = (await visibleLists(ctx)).map((l) => l.id);
+  return db
+    .select(COLS)
+    .from(todoTasks)
+    .where(and(visibleTask(ctx, lists), isNull(todoTasks.completedAt), isNull(todoTasks.parentId)))
+    .orderBy(sql`${todoTasks.dueDate} asc nulls last`, asc(todoTasks.priority), asc(todoTasks.createdAt))
+    .limit(1000);
+}

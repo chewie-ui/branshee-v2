@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
+import { TaskThread } from "@/components/todos/task-thread";
 import { intlLocale } from "@/lib/i18n/app";
 
 export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null };
@@ -196,6 +197,7 @@ function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: { task:
               </form>
             </section>
           ) : null}
+          <TaskThread taskId={task.id} team={team} lists={lists} />
           {err ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{err}</p> : null}
           <div className="flex gap-2 border-tp border-border pt-4">
             <Button variant="secondary" disabled={pending} onClick={() => act(() => toggleTask(task.id), onClose)}>{task.completedAt ? "Rouvrir" : "Terminer"}</Button>

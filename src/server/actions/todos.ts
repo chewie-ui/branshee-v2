@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { emailLogs, members, todoListMembers, todoLists, todoTasks, users } from "@/db/schema";
+import { emailLogs, members, todoActivity, todoListMembers, todoLists, todoTasks, users } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
 import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
 import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
 import { canSeeTask, teamOf, visibleLists } from "@/server/todos";
+import { logTodo, notifyTodoMember, notifyTodoWatchers, todoThread, type TodoEvent } from "@/server/todo-activity";
 
 type Result = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Lecture seule pendant la supervision." };
@@ -66,6 +67,11 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
     .insert(todoTasks)
     .values({ businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: q.assigneeId, createdByMemberId: ctx.member.id })
     .returning({ id: todoTasks.id });
+  await logTodo(ctx, t!.id, "created", { meta: { title: q.title.slice(0, 300) } });
+  if (q.assigneeId) {
+    await logTodo(ctx, t!.id, "assigned", { meta: { to: q.assigneeId } });
+    await notifyTodoMember(ctx, q.assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${q.title.slice(0, 120)} »` });
+  }
   await notifyAssignee(ctx, q.assigneeId, q.title, q.dueDate);
   refresh();
   return { ok: true, id: t!.id };
@@ -114,6 +120,15 @@ export async function updateTask(id: string, input: z.input<typeof updSchema>): 
     // Les sous-tâches suivent leur tâche dans la liste choisie.
     if (set.listId !== undefined) await tx.update(todoTasks).set({ listId: set.listId }).where(eq(todoTasks.parentId, t.id));
   });
+  // L'historique garde l'ancienne et la nouvelle valeur : c'est ce qu'on veut lire six semaines plus tard.
+  if (set.title !== undefined && set.title !== t.title) await logTodo(ctx, t.id, "renamed", { meta: { from: t.title, to: set.title } });
+  if (set.dueDate !== undefined && set.dueDate !== t.dueDate) await logTodo(ctx, t.id, "due", { meta: { from: t.dueDate, to: set.dueDate } });
+  if (set.priority !== undefined && set.priority !== t.priority) await logTodo(ctx, t.id, "priority", { meta: { from: String(t.priority), to: String(set.priority) } });
+  if (set.listId !== undefined && set.listId !== t.listId) await logTodo(ctx, t.id, "moved", { meta: { from: t.listId, to: set.listId ?? null } });
+  if (set.assigneeMemberId !== undefined && set.assigneeMemberId !== t.assigneeMemberId) {
+    await logTodo(ctx, t.id, "assigned", { meta: { from: t.assigneeMemberId, to: set.assigneeMemberId ?? null } });
+    await notifyTodoMember(ctx, set.assigneeMemberId ?? null, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${(set.title ?? t.title).slice(0, 120)} »` });
+  }
   if (set.assigneeMemberId && set.assigneeMemberId !== t.assigneeMemberId) await notifyAssignee(ctx, set.assigneeMemberId, set.title ?? t.title, set.dueDate ?? t.dueDate);
   refresh();
   return { ok: true };
@@ -127,6 +142,7 @@ export async function toggleTask(id: string): Promise<Result> {
   if (!t) return { ok: false, error: "Tâche introuvable." };
   if (t.completedAt) {
     await db.update(todoTasks).set({ completedAt: null, completedByMemberId: null, updatedAt: new Date() }).where(eq(todoTasks.id, t.id));
+    await logTodo(ctx, t.id, "reopened");
   } else if (t.recurrence && t.dueDate && !t.parentId) {
     const next = nextDue(t.dueDate, t.recurrence as Recurrence, todayIn(ctx.business.timezone));
     await db.update(todoTasks).set({ dueDate: next, updatedAt: new Date() }).where(and(eq(todoTasks.id, t.id), eq(todoTasks.dueDate, t.dueDate)));
@@ -134,6 +150,9 @@ export async function toggleTask(id: string): Promise<Result> {
     return { ok: true, message: `Fait ! Prochaine fois : ${new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${next}T12:00:00Z`))}.` };
   } else {
     await db.update(todoTasks).set({ completedAt: new Date(), completedByMemberId: ctx.member.id, updatedAt: new Date() }).where(and(eq(todoTasks.id, t.id), isNull(todoTasks.completedAt)));
+    await logTodo(ctx, t.id, "completed");
+    // Celui qui a confié la tâche veut savoir qu'elle est faite, sans avoir à aller voir.
+    await notifyTodoWatchers(ctx, t.id, { title: "Tâche terminée", body: `${ctx.user.name} a terminé « ${t.title.slice(0, 120)} »` });
   }
   refresh();
   return { ok: true };
@@ -205,4 +224,31 @@ export async function archiveList(id: string): Promise<Result> {
   await db.update(todoLists).set({ archivedAt: new Date() }).where(eq(todoLists.id, l.id));
   refresh();
   return { ok: true, message: "Liste archivée." };
+}
+
+const commentSchema = z.object({ taskId: z.uuid(), body: z.string().trim().min(1, "Écrivez un message.").max(2000) });
+
+/** Écrire dans le fil d'une tâche. Prévient les personnes concernées, pas toute l'équipe. */
+export async function addComment(input: z.input<typeof commentSchema>): Promise<Result> {
+  const ctx = await requireContext(undefined, { app: "taches" });
+  if (ctx.impersonating) return SUPERVISION;
+  const v = commentSchema.safeParse(input);
+  if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Écrivez un message." };
+  const t = await canSeeTask(ctx, v.data.taskId);
+  if (!t) return { ok: false, error: "Tâche introuvable." };
+  // Les personnes à prévenir se lisent avant d'écrire : sinon l'auteur se prévient lui-même.
+  await notifyTodoWatchers(ctx, t.id, { title: "Nouveau message sur une tâche", body: `${ctx.user.name} : « ${v.data.body.slice(0, 120)} »` });
+  await db.insert(todoActivity).values({ businessId: ctx.business.id, taskId: t.id, memberId: ctx.member.id, kind: "comment", body: v.data.body });
+  refresh();
+  return { ok: true };
+}
+
+/** Le fil d'une tâche : messages et historique, pour le panneau de détail. */
+export async function taskThread(taskId: string): Promise<{ ok: true; events: TodoEvent[] } | { ok: false; error: string }> {
+  const ctx = await requireContext(undefined, { app: "taches" });
+  const id = z.uuid().safeParse(taskId);
+  if (!id.success) return { ok: false, error: "Tâche introuvable." };
+  const t = await canSeeTask(ctx, id.data);
+  if (!t) return { ok: false, error: "Tâche introuvable." };
+  return { ok: true, events: await todoThread(ctx.business.id, t.id) };
 }

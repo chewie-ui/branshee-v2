@@ -1,4 +1,4 @@
-import { date, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { members } from "./team";
@@ -65,4 +65,31 @@ export const todoTasks = pgTable(
     ...timestamps,
   },
   (t) => [index("todo_tasks_business_idx").on(t.businessId, t.completedAt), index("todo_tasks_list_idx").on(t.listId), index("todo_tasks_assignee_idx").on(t.assigneeMemberId), index("todo_tasks_parent_idx").on(t.parentId)],
+);
+
+/**
+ * Tout ce qui s'est passé sur une tâche, dans l'ordre : les messages que l'équipe s'écrit
+ * (`kind` = "comment", le texte dans `body`) et les changements (confiée à, terminée, date
+ * déplacée…). Un seul fil, pour qu'on lise la discussion et l'historique au même endroit.
+ * `meta` garde de quoi réafficher l'événement sans retrouver les anciennes valeurs ailleurs.
+ */
+export const todoActivity = pgTable(
+  "todo_activity",
+  {
+    id: id(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => todoTasks.id, { onDelete: "cascade" }),
+    /** Qui l'a fait. Null si la tâche a bougé toute seule (récurrence). */
+    memberId: uuid("member_id").references(() => members.id, { onDelete: "set null" }),
+    /** comment | created | assigned | completed | reopened | due | priority | moved | renamed */
+    kind: text("kind").notNull(),
+    body: text("body"),
+    meta: jsonb("meta").$type<Record<string, string | null>>(),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [index("todo_activity_task_idx").on(t.taskId, t.createdAt), index("todo_activity_business_idx").on(t.businessId)],
 );

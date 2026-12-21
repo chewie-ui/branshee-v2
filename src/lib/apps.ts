@@ -333,10 +333,11 @@ const UPCOMING: SkyApp[] = [
     href: "/app/taches/aujourdhui",
     status: "active",
     billing: "included",
-    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Listes communes ou privées, sous-tâches, priorités", "Tâches confiées à un collègue, prévenu par email", "Récurrences : chaque lundi, chaque mois…"],
+    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Listes communes ou privées, sous-tâches, priorités", "Tâches confiées à un collègue, prévenu par email", "Discussion et historique sur chaque tâche", "Récurrences : chaque lundi, chaque mois…"],
     nav: [
       { href: "/app/taches/aujourdhui", label: "Aujourd'hui", icon: "today" },
       { href: "/app/taches/a-venir", label: "À venir", icon: "upcoming" },
+      { href: "/app/taches/equipe", label: "Qui fait quoi", icon: "team" },
       { href: "/app/taches", label: "Boîte de réception", icon: "inbox" },
       { href: "/app/taches/listes", label: "Listes", icon: "checklist" },
     ],
