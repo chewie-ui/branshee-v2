@@ -48,3 +48,14 @@ export function appPagePath(slug: string) {
   try { host = process.env.APP_URL ? new URL(process.env.APP_URL).host : null; } catch { host = null; }
   return pagePath(slug, brandForHost(host));
 }
+
+/**
+ * Adresse du site public d'une marque. Sert à quitter un sous-domaine d'espace (client.skydev.be,
+ * pro.skydev.be) où « / » ouvre l'espace lui-même : un lien vers « / » y ramènerait au même écran.
+ */
+export function brandSiteUrl(brand: BrandId): string {
+  // Volontairement pas APP_URL : sur ce serveur il vaut déjà skydev.be, ce qui enverrait
+  // un visiteur Branshee sur l'autre marque.
+  const raw = brand === "skydev" ? (process.env.SKYDEV_SITE_URL ?? "https://skydev.be") : (process.env.BRANSHEE_SITE_URL ?? "https://branshee.com");
+  return raw.replace(/\/$/, "");
+}

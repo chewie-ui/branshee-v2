@@ -8,6 +8,8 @@ import { safeInternalPath } from "@/lib/safe-path";
 import { isPro } from "@/server/client-account";
 import { ensureCode } from "@/server/codes";
 import { logout } from "@/server/actions/auth";
+import { brandSiteUrl } from "@/lib/brand";
+import { currentBrand } from "@/server/brand";
 
 export const metadata: Metadata = { title: "Confirmer votre email" };
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   await ensureCode({ id: s.user.id, name: s.user.fullName }, s.user.email, "email_verification");
   // Un pro arrive ici en ouvrant son espace client (ses propres rendez-vous) : on lui dit où il est, et comment revenir.
   const pro = next.startsWith("/espace-client") && (await isPro(s.user.id));
+  const home = brandSiteUrl((await currentBrand()).id);
   return (
     <>
       <h1 className="text-center text-2xl font-semibold tracking-tight">Confirmez votre email</h1>
@@ -45,7 +48,9 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       ) : null}
       {/* Il faut toujours pouvoir repartir d'ici : sans ça, une personne qui ne reçoit pas le code est bloquée. */}
       <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-sm text-muted">
-        <Link href="/" className="font-medium text-accent hover:text-accent-hover">Retour à l&apos;accueil</Link>
+        {/* Vers le site public, pas « / » : sur client.skydev.be la racine ouvre l'espace client,
+            qui renvoie ici tant que l'adresse n'est pas confirmée — le lien tournerait en rond. */}
+        <a href={home} className="font-medium text-accent hover:text-accent-hover">Retour à l&apos;accueil</a>
         <form action={logout}>
           <button type="submit" className="font-medium text-muted underline-offset-4 hover:underline">Se déconnecter</button>
         </form>
