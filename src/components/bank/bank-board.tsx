@@ -268,17 +268,17 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
       <div role="dialog" aria-modal="true" aria-labelledby="bank-title" className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-surface p-5 sm:rounded-2xl">
         <h2 id="bank-title" className="text-lg font-semibold">{t("Choisissez votre banque")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Vous vous identifiez sur le site de votre banque. Lecture seule, à renouveler tous les 180 jours au plus.")}</p>
-        <div className="mt-4 grid grid-cols-2 rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Type de compte")}>
+        <div className="mt-4 grid shrink-0 grid-cols-2 rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Type de compte")}>
           {([["business", "Compte pro"], ["personal", "Compte perso"]] as const).map(([k, text]) => <button key={k} type="button" aria-pressed={psu === k} onClick={() => { setPsu(k); setError(null); }} className={cn("h-10 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent", psu === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{t(text)}</button>)}
         </div>
-        <Input autoFocus className="mt-3 text-base sm:text-sm" placeholder={t("Rechercher une banque")} aria-label={t("Rechercher une banque")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input autoFocus className="mt-3 h-12 shrink-0 text-base" placeholder={t("Rechercher une banque")} aria-label={t("Rechercher une banque")} value={q} onChange={(e) => setQ(e.target.value)} />
         {error ? <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{t(error)}</p> : null}
-        <ul className="mt-3 min-h-40 flex-1 overflow-y-auto">
+        <ul className="mt-3 min-h-0 flex-1 overflow-y-auto">
           {!banks && !error ? <li className="flex items-center gap-2 py-3 text-sm text-muted"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Chargement des banques…")}</li> : null}
           {banks && !shown.length ? <li className="py-3 text-sm text-muted">{t("Aucune banque à ce nom. Essayez l'autre type de compte, ou importez un relevé.")}</li> : null}
           {shown.map((b) => <li key={b.name}><button type="button" disabled={!!going} onClick={() => void go(b.name)} className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:opacity-50"><Landmark className="size-4 shrink-0 text-muted" aria-hidden="true" /><span className="flex-1">{b.name}</span>{going === b.name ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}</button></li>)}
         </ul>
-        <Button variant="secondary" className="mt-3" onClick={onClose}>{t("Fermer")}</Button>
+        <Button variant="secondary" className="mt-3 h-11 shrink-0" onClick={onClose}>{t("Fermer")}</Button>
       </div>
     </div>
   );
