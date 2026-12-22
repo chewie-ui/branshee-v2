@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarHeart, ChevronRight, LifeBuoy, LogOut } from "lucide-react";
 import { AppIcon } from "@/components/apps/app-icon";
-import { BusinessSwitcher } from "@/components/app/sidebar";
+import { SkyBusinessMenu } from "@/components/app/sky-business-menu";
 import { OpenAssistance } from "@/components/app/open-assistance";
 import { Avatar } from "@/components/ui/avatar";
 import { makeT } from "@/lib/i18n/app";
@@ -26,7 +26,7 @@ export default async function MenuPage() {
         <Avatar name={ctx.user.name} src={ctx.user.avatarUrl} size="lg" className="size-16 text-xl" />
         <div className="min-w-0"><h1 className="truncate text-[28px] leading-tight font-bold tracking-[-0.03em]">{ctx.user.name}</h1><p className="truncate text-base text-muted">{ctx.user.email}</p></div>
       </div>
-      <BusinessSwitcher current={ctx.business} all={ctx.businesses} brand="skydev" />
+      <SkyBusinessMenu current={ctx.business} all={ctx.businesses} />
       {(await menuGroups(ctx)).map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h2 className="mb-2 px-1 text-base font-semibold text-muted">{g.title}</h2>

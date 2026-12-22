@@ -4295,4 +4295,5 @@ export const EN: Record<string, string> = {
   "{autres} ne peut pas fonctionner sans {app}. Vos données sont gardées : vous retrouvez tout en rajoutant les apps.": "{autres} cannot work without {app}. Your data is kept: add the apps back to find everything again.",
   "Pas de connexion : l'app n'a pas été retirée.": "No connection: the app was not removed.",
   "Une idée ?": "Got an idea?",
+  "Gérer mes entreprises": "Manage my businesses",
 };

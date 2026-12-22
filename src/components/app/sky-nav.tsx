@@ -8,7 +8,7 @@ import { openSwitcher } from "@/components/app/app-switcher";
 import { SkySearch } from "@/components/app/sky-search";
 import { useT } from "@/components/app-locale";
 import { NAV_ICONS } from "@/components/app/nav-icons";
-import { BusinessSwitcher } from "@/components/app/sidebar";
+import { SkyBusinessMenu } from "@/components/app/sky-business-menu";
 import { AppTile } from "@/components/apps/app-tile";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/ui/avatar";
@@ -92,7 +92,7 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
           <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
           {businesses.length > 1 ? null : <span className="hidden min-w-0 truncate text-base text-muted lg:block">{business.name}</span>}
         </div>
-        {businesses.length > 1 ? <div className="hidden w-56 shrink-0 lg:block"><BusinessSwitcher current={business} all={businesses} brand="skydev" /></div> : null}
+        {businesses.length > 1 ? <div className="hidden w-56 shrink-0 lg:block"><SkyBusinessMenu current={business} all={businesses} floating /></div> : null}
         {setup ? <span className="flex-1" /> : <SkySearch apps={apps} create={create} />}
         {create.length && !setup ? <CreateButton className="hidden lg:inline-flex" /> : null}
         <Link href="/app/menu" className={cn("shrink-0 rounded-full max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")} title={t("Menu et réglages")}><Avatar name={user.name} src={user.avatarUrl} size="md" className="size-11 text-sm" /></Link>
