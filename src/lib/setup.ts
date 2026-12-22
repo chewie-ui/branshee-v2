@@ -21,7 +21,7 @@ export function setupErrors(v: SetupInput, step: SetupStep): Record<string, stri
   const e: Record<string, string> = {};
   if (step === "company") {
     if (!v.bce.trim()) e.bce = "Indiquez votre numéro d'entreprise.";
-    else if (!bceValid(v.bce)) e.bce = "Ce numéro n'est pas valide : 10 chiffres, ex. 1044.474.917.";
+    else if (!bceValid(v.bce)) e.bce = "Ce numéro n'est pas valide : 10 chiffres, ex. 0123.456.789.";
     if (!v.legalName.trim()) e.legalName = "Indiquez un nom.";
     if (!v.street.trim()) e.street = "Indiquez la rue et le numéro.";
     if (!v.zip.trim()) e.zip = "Obligatoire.";

@@ -62,6 +62,13 @@ export function PeppolSettings({ conn, canManage, enterpriseNumber }: { conn: Co
         ) : (
           <>
             <p>Peppol se relie une seule fois, en 3 étapes, sur le site gratuit de Peppyrus. Comptez 10 minutes, plus le temps que Peppyrus vérifie votre entreprise (souvent un jour).</p>
+            <figure>
+              <video controls playsInline preload="none" poster="/videos/peppol-tuto.jpg" className="aspect-video w-full rounded-lg border border-border bg-surface-muted" aria-label="Vidéo : relier Peppol étape par étape">
+                <source src="/videos/peppol-tuto.mp4" type="video/mp4" />
+                <track kind="captions" src="/videos/peppol-tuto.vtt" srcLang="fr" label="Français" />
+              </video>
+              <figcaption className="mt-1.5 text-xs text-muted">La vidéo montre tout, clic par clic (1 min 30). Entreprise fictive : chez Peppyrus, l&apos;affichage peut légèrement varier.</figcaption>
+            </figure>
             <ol className="space-y-3">
               {[
                 {
@@ -78,7 +85,7 @@ export function PeppolSettings({ conn, canManage, enterpriseNumber }: { conn: Co
                   title: "Inscrivez votre entreprise sur Peppol",
                   body: (
                     <>
-                      Dans le menu du haut, cliquez sur <b>Identification Peppol</b>, puis sur <b>Créer un nouveau participant</b>. Choisissez votre numéro d&apos;entreprise{enterpriseNumber ? <> (<b className="tabular-nums">0208:{enterpriseNumber}</b>)</> : null}. Peppyrus vérifie votre identité, puis affiche <b>Recevoir documents</b> et <b>Envoyer les documents</b> en vert. Si Peppyrus propose aussi de créer le participant avec votre numéro de TVA (9925:BE…), acceptez : vos fournisseurs vous trouveront plus facilement.
+                      Dans le menu du haut, cliquez sur <b>Identification Peppol</b>, puis sur <b>Créer un nouveau participant</b>. Votre numéro d&apos;entreprise{enterpriseNumber ? <> (<b className="tabular-nums">0208:{enterpriseNumber}</b>)</> : null} est déjà rempli : cliquez sur <b>Vérifier</b>, puis suivez les écrans jusqu&apos;à la confirmation de votre identité. Quand Peppyrus a tout approuvé, il affiche <b>Recevoir documents</b> et <b>Envoyer les documents</b> en vert. Si Peppyrus propose aussi de créer le participant avec votre numéro de TVA (9925:BE…), acceptez : vos fournisseurs vous trouveront plus facilement.
                     </>
                   ),
                 },

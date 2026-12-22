@@ -94,7 +94,7 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
                   {applied ? <span className="inline-flex items-center gap-1.5 font-medium text-success"><Check className="size-4" aria-hidden="true" />{t("Informations reprises")}</span> : <Button type="button" size="sm" onClick={() => applyCompany(coNow.company)}>{t("Utiliser ces informations")}</Button>}
                 </div>
               ) : null}
-              {coNow?.state === "invalid" ? <p className="mt-2 text-sm text-danger" role="alert">{t("Ce numéro n'existe pas : vérifiez les chiffres (10 chiffres, ex. 1044.474.917).")}</p> : null}
+              {coNow?.state === "invalid" ? <p className="mt-2 text-sm text-danger" role="alert">{t("Ce numéro n'existe pas : vérifiez les chiffres (10 chiffres, ex. 0123.456.789).")}</p> : null}
               {coNow?.state === "unknown" ? <p className="mt-2 text-sm text-muted">{t("Numéro correct, mais pas inscrit à la TVA : remplissez votre nom et votre adresse ci-dessous.")}</p> : null}
               {coNow?.state === "unavailable" ? <p className="mt-2 text-sm text-muted">{t("Le registre ne répond pas pour l'instant : remplissez votre nom et votre adresse ci-dessous.")}</p> : null}
             </div>

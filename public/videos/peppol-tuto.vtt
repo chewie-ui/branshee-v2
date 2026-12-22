@@ -1,0 +1,106 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:00.933
+Attention !
+
+00:00:00.987 --> 00:00:04.799
+Depuis 2026, vos factures entre entreprises doivent passer par Peppol.
+
+00:00:05.040 --> 00:00:08.480
+Bonne nouvelle : ça se règle une seule fois, en trois étapes.
+
+00:00:08.519 --> 00:00:09.359
+Suivez le curseur.
+
+00:00:09.839 --> 00:00:10.800
+Étape un.
+
+00:00:10.839 --> 00:00:12.320
+Créez votre compte Peppyrus.
+
+00:00:12.640 --> 00:00:16.800
+Allez sur customer.peppyrus.be, et cliquez sur Sign up.
+
+00:00:17.120 --> 00:00:19.000
+Le site s'ouvre en anglais, c'est normal.
+
+00:00:19.199 --> 00:00:23.640
+Choisissez Belgium, tapez votre numéro de TVA, et cliquez sur Continue.
+
+00:00:23.839 --> 00:00:25.920
+Remplissez les écrans suivants : c'est gratuit.
+
+00:00:26.239 --> 00:00:29.120
+Une fois connecté, cliquez sur FR, tout en bas.
+
+00:00:29.440 --> 00:00:30.559
+Le site passe en français.
+
+00:00:31.039 --> 00:00:32.000
+Étape deux.
+
+00:00:32.079 --> 00:00:33.920
+Inscrivez votre entreprise sur Peppol.
+
+00:00:34.320 --> 00:00:37.039
+En haut, cliquez sur Identification Peppol.
+
+00:00:37.200 --> 00:00:40.719
+Puis, à droite, sur le bouton bleu : Créer un nouveau participant.
+
+00:00:41.039 --> 00:00:42.560
+Votre numéro est déjà rempli.
+
+00:00:42.719 --> 00:00:43.920
+Cliquez sur Vérifier.
+
+00:00:44.320 --> 00:00:46.719
+Suivez les écrans, et confirmez votre identité.
+
+00:00:46.880 --> 00:00:49.439
+Peppyrus vérifie, ça prend souvent un jour.
+
+00:00:49.600 --> 00:00:52.000
+Quand vous voyez ces deux blocs en vert, c'est gagné.
+
+00:00:52.479 --> 00:00:53.439
+Étape trois.
+
+00:00:53.520 --> 00:00:55.280
+Reliez Peppyrus à Skydev.
+
+00:00:55.600 --> 00:00:59.119
+Cliquez sur Organisation, puis à gauche, sur API
+
+00:00:59.520 --> 00:01:01.759
+Cliquez sur Générer une nouvelle clé.
+
+00:01:01.840 --> 00:01:04.239
+Et copiez la clé, avec les deux petits carrés.
+
+00:01:04.480 --> 00:01:08.612
+Attention, cette clé, c'est comme un mot de passe : ne l'envoyez à personne !
+
+00:01:08.667 --> 00:01:12.159
+Revenez dans Skydev, dans Comptabilité, puis Réglages.
+
+00:01:12.239 --> 00:01:15.120
+Collez la clé, et cliquez sur Relier Peppol.
+
+00:01:15.159 --> 00:01:16.507
+Et voilà, c'est fait !
+
+00:01:16.533 --> 00:01:18.937
+Vos factures aux entreprises partent par Peppol,
+
+00:01:18.937 --> 00:01:21.439
+et celles de vos fournisseurs arrivent dans Skydev.
+
+00:01:21.480 --> 00:01:25.057
+Une dernière chose : si vous êtes déjà inscrit chez un autre logiciel,
+
+00:01:25.057 --> 00:01:26.719
+désinscrivez-vous d'abord là-bas.
+
+00:01:26.799 --> 00:01:30.159
+Et si vous bloquez, cliquez sur Assistance : on vous aide.

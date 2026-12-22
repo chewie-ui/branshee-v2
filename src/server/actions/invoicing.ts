@@ -399,7 +399,7 @@ export async function saveInvoiceSettings(input: z.input<typeof settingsSchema>)
   }
   const v = p.data;
   const fe: Record<string, string> = {};
-  if (v.bce && !bceValid(v.bce)) fe.bce = "Numéro d'entreprise invalide (10 chiffres, ex. 1044.474.917).";
+  if (v.bce && !bceValid(v.bce)) fe.bce = "Numéro d'entreprise invalide (10 chiffres, ex. 0123.456.789).";
   if (v.iban && !ibanValid(v.iban)) fe.iban = "IBAN invalide.";
   if (v.vatRegime === "assujetti" && !v.vatNumber) fe.vatNumber = "Indiquez votre numéro de TVA.";
   if (Object.keys(fe).length) return { ok: false, error: "Vérifiez les champs indiqués.", fieldErrors: fe };
