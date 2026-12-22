@@ -6,7 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { businesses, members } from "@/db/schema";
-import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize } from "@/lib/apps";
+import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_NEEDS } from "@/lib/apps";
 import { recommendedApps } from "@/lib/app-store";
 import { requireContext } from "@/server/context";
 
@@ -37,27 +37,29 @@ export async function saveAppSetup(input: { teamSize: string; needs: string[] })
 }
 
 /** Ajouter une app à l'entreprise (App store), ou la retirer : elle reste disponible dans l'App store. */
-export async function setAppPinned(appId: string, pinned: boolean): Promise<Result> {
+export async function setAppPinned(appId: string, pinned: boolean, withDependents = false): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les apps de l'accueil." };
   if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
   if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette app arrive bientôt : elle n'est pas encore disponible." };
-  const [b] = await db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id));
-  const hidden = new Set(b?.o.hiddenApps ?? []);
-  // Apps indispensables à une autre (Boutique vend les produits du Stock) : ajoutées avec elle, et pas retirables tant qu'elle est là.
-  const needs = APP_NEEDS[appId as keyof typeof APP_NEEDS] ?? [];
-  const neededBy = Object.entries(APP_NEEDS).filter(([k, v]) => (v as readonly string[]).includes(appId) && !hidden.has(k)).map(([k]) => APPS.find((a) => a.id === k)?.name ?? k);
-  if (!pinned && neededBy.length) return { ok: false, error: `${APPS.find((a) => a.id === appId)?.name ?? appId} est indispensable à ${neededBy.join(", ")} : retirez d'abord ${neededBy.length > 1 ? "ces apps" : "cette app"}.` };
-  const added = pinned ? needs.filter((n) => hidden.has(n)) : [];
-  if (pinned) { hidden.delete(appId); for (const n of needs) hidden.delete(n); }
-  else hidden.add(appId);
-  await db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ hiddenApps: [...hidden] })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
-  revalidatePath("/app", "layout");
-  return { ok: true, message: pinned ? "App ajoutée." : "App retirée.", added: added.map((n) => APPS.find((a) => a.id === n)?.name ?? n) };
+  const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
+  // Ligne verrouillée le temps du changement : plusieurs retraits à la suite ne s'écrasent plus l'un l'autre.
+  const r = await db.transaction(async (tx): Promise<Result> => {
+    const [b] = await tx.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)).for("update");
+    const hidden = new Set(b?.o.hiddenApps ?? []);
+    // Apps indispensables à une autre (Boutique vend les produits du Stock) : ajoutées avec elle, et retirées seulement avec elle.
+    const needs = APP_NEEDS[appId] ?? [];
+    const dependents = Object.keys(APP_NEEDS).filter((k) => APP_NEEDS[k]!.includes(appId) && !hidden.has(k));
+    if (!pinned && dependents.length && !withDependents) return { ok: false, error: `${nameOf(appId)} est indispensable à ${dependents.map(nameOf).join(", ")} : retirez d'abord ${dependents.length > 1 ? "ces apps" : "cette app"}.` };
+    const added = pinned ? needs.filter((n) => hidden.has(n)) : [];
+    if (pinned) for (const x of [appId, ...needs]) hidden.delete(x);
+    else for (const x of [appId, ...dependents]) hidden.add(x);
+    await tx.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ hiddenApps: [...hidden] })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
+    return { ok: true, message: pinned ? "App ajoutée." : "App retirée.", added: added.map(nameOf) };
+  });
+  if (r.ok) revalidatePath("/app", "layout");
+  return r;
 }
-
-/** Une app qui a besoin d'une autre pour fonctionner. */
-const APP_NEEDS = { boutique: ["stock"] } as const;
 
 /** Épingler une app en favori (préférence personnelle) : elle passe en tête de l'accueil et dans les raccourcis. */
 /** Ordre des apps de l'accueil, choisi par glisser-déposer (propre à chaque membre). */

@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ChevronRight, Hammer, Plus, Search, Sparkles, Wand2, X } from "lucide-react";
-import { AppIcon } from "@/components/apps/app-icon";
+import { AppTile } from "@/components/apps/app-tile";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CATEGORY_LABEL, type AppCategory, type AppIcon as AppIconName, type AppId, type SkyApp } from "@/lib/apps";
 import { fold, searchApps } from "@/lib/app-store";
@@ -52,7 +52,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
     return (
       <li key={a.id} className={cn("flex flex-col rounded-2xl border border-border bg-surface p-4", (!a.available || a.soon) && "bg-surface-muted")}>
         <div className="flex items-start gap-3">
-          <Link href={a.href} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-label={t("Ouvrir {app}", { app: a.name })}><AppIcon icon={a.icon} /></Link>
+          <Link href={a.href} className="shrink-0 rounded-[14px]" aria-label={t("Ouvrir {app}", { app: a.name })}><AppTile id={a.id} icon={a.icon} size="md" /></Link>
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 font-semibold">
               {a.name}

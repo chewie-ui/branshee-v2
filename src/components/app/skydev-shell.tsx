@@ -1,11 +1,10 @@
 "use client";
 
-import { AppSwitcher } from "@/components/app/app-switcher";
 import { useSpacePath } from "@/lib/use-space-path";
 import { useState, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
-import { Sidebar } from "@/components/app/sidebar";
-import { CreateSheet, SkyAppNav, SkyBottomBar, SkyTopBar, type CreateItem } from "@/components/app/sky-nav";
+import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
+import { cn } from "@/lib/cn";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
 import { useT } from "@/components/app-locale";
@@ -13,14 +12,15 @@ import { useT } from "@/components/app-locale";
 export type ShellApp = { id: string; name: string; icon: AppIconName; href: string; nav: AppNavItem[]; match?: string[]; pinned?: boolean; fav?: boolean };
 type Biz = { id: string; name: string; businessType: string | null };
 
-/** Barre latérale Branshee, gardée telle quelle dans l'app RDV. */
+/** Menu de RDV : ses groupes d'origine, dans le même ordre. */
 export type RdvSidebar = { groups: { label: string | null; items: NavItem[] }[]; footer: NavItem[] };
 
 const starts = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
 
 /**
  * Espace pro Skydev. Accueil et réglages : une barre en haut. Dans une app : ses pages dans une colonne (ordinateur)
- * ou une rangée (téléphone), et quatre boutons en bas du téléphone. L'app RDV garde sa barre Branshee à l'identique.
+ * ou une rangée (téléphone), et quatre boutons en bas du téléphone. RDV a la même enveloppe, avec son menu d'origine :
+ * mêmes entrées, même ordre (des pros s'en servent tous les jours).
  */
 export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
@@ -33,12 +33,15 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   const app = last === "rdv" && found?.id !== "rdv" && inRdvSidebar ? (apps.find((a) => a.id === "rdv") ?? found) : found;
   if ((app?.id ?? null) !== last) setLast(app?.id ?? null);
 
-  const groups: { label: string | null; items: NavItem[] }[] = [...rdv.groups];
-  // Raccourcis : les apps épinglées (sauf celle ouverte), pour passer de RDV à Factures ou Clients en un clic.
-  const shortcuts = app ? apps.filter((a) => a.fav && a.id !== app.id).map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
+  // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les apps épinglées.
+  const isRdv = app?.id === "rdv";
+  const pages: NavItem[] = app ? app.nav.map((n) => ({ ...n, label: n.soon ? `${n.label} · ${t("bientôt")}` : n.label })) : [];
+  const groups: SkyNavGroup[] = isRdv ? rdv.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.href !== "/app") })).filter((g) => g.items.length) : [{ label: null, items: pages }];
+  const items = groups.flatMap((g) => g.items);
+  const shortcuts = isRdv ? apps.filter((a) => a.fav && a.id !== "rdv").map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
   if (shortcuts.length) groups.push({ label: t("Raccourcis"), items: shortcuts });
-  const activeHref = app && app.id !== "rdv" ? activeNavHref(app.nav, pathname) : undefined;
-  const section = activeHref ? app?.nav.find((n) => n.href === activeHref) : undefined;
+  const activeHref = !app ? undefined : isRdv ? items.filter((i) => starts(pathname, i.href)).sort((x, y) => y.href.length - x.href.length)[0]?.href : (activeNavHref(app.nav, pathname) ?? undefined);
+  const section = activeHref && !isRdv ? app?.nav.find((n) => n.href === activeHref) : undefined;
   const tabs = section?.tabs && section.tabs.length > 1 ? section.tabs : null;
 
   // Accueil et pages hors app (questionnaire de départ, compte, aide, parrainage) : pleine largeur, barre en haut
@@ -46,40 +49,39 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   // Les réglages et l'administration (équipe, compte, aide) ne sont pas des apps : même barre en haut que l'accueil.
   const adminPage = ["/app/reglages", "/app/equipe", "/app/compte", "/app/aide", "/app/parrainage", "/app/demarrer", "/app/apps", "/app/menu", "/app/ma-page", "/app/etablissements", "/app/modules"].some((p) => starts(pathname, p));
   const canCreate = create.length > 0;
-  const common = <><AppSwitcher apps={apps} /><CreateSheet items={create} /></>;
-  if (pathname === "/app" || !app || adminPage) {
-    // Questionnaires de départ : une seule chose à l'écran, pas de barre en bas.
-    const setup = starts(pathname, "/app/demarrer");
+  const setup = starts(pathname, "/app/demarrer");
+  const home = pathname === "/app" || !app || adminPage;
+  const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={pathname === "/app" || pathname === "/app/menu" || setup ? null : "/app/menu"} />;
+  if (home)
     return (
       <div data-look="sky" className="min-h-dvh">
-        <SkyTopBar business={business} businesses={businesses} user={user} canCreate={canCreate && !setup} back={pathname === "/app" || pathname === "/app/menu" || setup ? null : "/app/menu"} />
-        {common}
-        <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">{children}</main>
+        {top}
+        <CreateSheet items={create} />
+        <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>{children}</main>
+        {/* Questionnaires de départ : une seule chose à l'écran, pas de barre en bas. */}
         {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} />}
       </div>
     );
-  }
-  // RDV est utilisé tous les jours par des pros : son menu, son ordre et ses pages ne bougent pas.
-  if (app.id === "rdv")
-    return (
-      <div data-look="rdv" className="min-h-dvh">
-        <Sidebar brand="skydev" pageHref={pageHref} groups={groups} footer={rdv.footer} business={business} businesses={businesses} user={user} pendingCount={badges["/app/demandes"] ?? 0} supportUnread={badges["/app/aide"] ?? 0} activeHref={activeHref} switcher custom={{ href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée pour {app} ?", { app: app.name }) }} />
-        <AppSwitcher apps={apps} />
-        <main className="lg:pl-64">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
-        </main>
-      </div>
-    );
+  // Une app d'une seule page n'a pas besoin de menu : elle prend toute la largeur.
+  const solo = items.length < 2;
+  const extra = isRdv
+    ? [
+        ...(pageHref ? [{ href: pageHref, label: t("Ma page en ligne"), icon: "globe" as const, external: true }] : []),
+        { href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée ?"), icon: "wand" as const },
+      ]
+    : [];
   return (
     <div data-look="sky" className="min-h-dvh">
-      <SkyAppNav app={{ id: app.id, name: app.name, icon: app.icon, href: app.href, nav: app.nav.map((n) => ({ ...n, label: n.soon ? `${n.label} · ${t("bientôt")}` : n.label })) }} activeHref={activeHref ?? undefined} user={user} canCreate={canCreate} />
-      {common}
-      <main className="lg:pl-64">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
+      {top}
+      <SkyPhoneNav app={app} items={items} activeHref={activeHref} badges={badges} />
+      <CreateSheet items={create} />
+      <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-0 lg:pb-16", !solo && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8")}>
+        {solo ? null : <SkySidebar app={app} groups={groups} extra={extra} activeHref={activeHref} badges={badges} />}
+        <main className="min-w-0 lg:pt-2">
           {tabs ? <SectionTabs tabs={tabs} pathname={pathname} label={section!.label} /> : null}
           {children}
-        </div>
-      </main>
+        </main>
+      </div>
       <SkyBottomBar pathname={pathname} canCreate={canCreate} />
     </div>
   );

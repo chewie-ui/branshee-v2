@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Columns3, Search, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { MoreFilters } from "@/components/ui/more-filters";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
@@ -121,6 +122,7 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Rechercher une prestation…")} className="pl-9" aria-label={t("Rechercher une prestation")} />
         </div>
+        <MoreFilters active={[sort !== "default", !!type, !!status].filter(Boolean).length}>
         <Select value={sort} onChange={(e) => setSort(e.target.value)} className="w-auto" aria-label="Trier">
           <option value="default">{t("Ordre de la page")}</option>
           <option value="name-asc">{t("Nom (A → Z)")}</option>
@@ -140,6 +142,7 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
           <option value="active">Actives</option>
           <option value="hidden">Masquées</option>
         </Select>
+        </MoreFilters>
         <div className="relative">
           <Button variant="secondary" icon={<Columns3 className="size-4" aria-hidden="true" />} onClick={() => setShowCols((v) => !v)} aria-expanded={showCols}>Colonnes</Button>
           {showCols ? (

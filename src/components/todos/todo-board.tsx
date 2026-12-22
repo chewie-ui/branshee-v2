@@ -148,7 +148,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Tapez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
         </div>
       ) : !shown.some((g) => g.items.length) ? <p className="py-6 text-center text-sm text-muted">{t("Rien ici.")}</p> : shown.map((g) => g.items.length ? (
-        <section key={g.key} aria-label={g.label || title}>
+        <section key={g.key} aria-label={g.label || title} className="sky:rounded-xl sky:bg-surface sky:px-4 sky:pt-4 sky:pb-2 sky:sm:px-5">
           {g.label ? <h2 className={cn("mb-1 border-b border-border pb-1 text-sm font-semibold first-letter:uppercase", g.key === "late" && "text-danger")}>{t(g.label)}</h2> : null}
           <ul>
             {g.items.map((tp) => {

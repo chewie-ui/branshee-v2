@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Minus, Pin, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { VisibleApp } from "@/server/apps";
 import { AppTile } from "@/components/apps/app-tile";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
+import { useTileDrag } from "@/components/apps/use-tile-drag";
+import { APP_NEEDS } from "@/lib/apps";
 import { cn } from "@/lib/cn";
 import { setAppOrder, setAppPinned, setFavoriteApp } from "@/server/actions/apps";
 import { useT } from "@/components/app-locale";
@@ -30,69 +33,15 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
   // Retrait immédiat à l'écran : la tuile disparaît au clic, l'enregistrement suit en arrière-plan.
   const [removed, setRemoved] = useState<string[]>([]);
   const pinnedRaw = apps.filter((a) => a.pinned && !removed.includes(a.id));
-  // Glisser-déposer (mode « Modifier l'accueil ») : ordre local pendant le geste, enregistré au relâchement.
   const [order, setOrder] = useState<string[] | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const startOrder = useRef<string[]>([]);
   const pinned = order ? [...order.map((id) => pinnedRaw.find((a) => a.id === id)).filter((a): a is VisibleApp => !!a), ...pinnedRaw.filter((a) => !order.includes(a.id))] : pinnedRaw;
   const saveOrder = (ids: string[]) => {
     if (ids.join() === pinnedRaw.map((a) => a.id).join()) return setOrder(null);
-    start(async () => {
-      await setAppOrder(ids);
-      router.refresh();
-    });
+    setOrder(ids);
+    start(async () => { await setAppOrder(ids); });
   };
-  const onPointerDown = (e: React.PointerEvent, id: string) => {
-    if (!editing || (e.target as HTMLElement).closest("button")) return;
-    e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    startOrder.current = pinned.map((a) => a.id as string);
-    setOrder(startOrder.current);
-    setDragId(id);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragId) return;
-    const over = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-app-id]")?.dataset.appId;
-    if (!over || over === dragId) return;
-    setOrder((cur) => {
-      const list = [...(cur ?? startOrder.current)];
-      const from = list.indexOf(dragId), to = list.indexOf(over);
-      if (from < 0 || to < 0) return cur;
-      list.splice(from, 1);
-      list.splice(to, 0, dragId);
-      return list;
-    });
-  };
-  const onPointerUp = () => {
-    if (!dragId) return;
-    setDragId(null);
-    if (order) saveOrder(order);
-  };
-  // Déplacement en douceur (FLIP) : on retient la position de chaque tuile, et quand l'ordre change,
-  // chaque voisine repart de son ancienne place et glisse vers la nouvelle. La tuile tenue sous le doigt
-  // n'est pas animée : elle doit suivre le geste sans retard.
   const gridRef = useRef<HTMLUListElement>(null);
-  const tileRects = useRef(new Map<string, DOMRect>());
-  const tileAnims = useRef(new Map<string, Animation>());
-  useLayoutEffect(() => {
-    const root = gridRef.current;
-    if (!root) return;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const next = new Map<string, DOMRect>();
-    for (const el of root.querySelectorAll<HTMLElement>("[data-app-id]")) {
-      const id = el.dataset.appId;
-      if (!id) continue;
-      const now = el.getBoundingClientRect();
-      const before = tileRects.current.get(id);
-      next.set(id, now);
-      if (!before || calm || id === dragId) continue;
-      const dx = before.left - now.left, dy = before.top - now.top;
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-      tileAnims.current.get(id)?.cancel();
-      tileAnims.current.set(id, el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
-    }
-    tileRects.current = next;
-  });
+  const { onPointerDown, dragId } = useTileDrag(gridRef, editing, pinned.map((a) => a.id).join(), saveOrder);
 
   // Clavier : flèches gauche / droite sur une app en mode édition.
   const moveBy = (id: string, delta: number) => {
@@ -101,7 +50,6 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     if (i < 0 || j < 0 || j >= list.length) return;
     list.splice(i, 1);
     list.splice(j, 0, id);
-    setOrder(list);
     saveOrder(list);
   };
   const others = apps.filter((a) => !a.pinned);
@@ -118,30 +66,30 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       router.refresh();
     });
   };
-  const toggle = (id: string, pin: boolean) => {
-    if (!pin) {
-      setRemoved((r) => [...r, id]);
-      start(async () => {
-        // En cas d'échec, la tuile revient : on ne laisse pas croire qu'elle est retirée.
-        const ok = await setAppPinned(id, false).then((r) => (r as { ok?: boolean } | undefined)?.ok !== false).catch(() => false);
-        if (!ok) setRemoved((r) => r.filter((x) => x !== id));
-        router.refresh();
-      });
-      return;
-    }
-    setBusy(id);
+  // Retrait : la tuile part tout de suite, et revient avec l'explication si le serveur refuse.
+  const [note, setNote] = useState<string | null>(null);
+  const [both, setBoth] = useState<{ app: VisibleApp; with: VisibleApp[] } | null>(null);
+  const remove = (gone: VisibleApp[]) => {
+    const list = gone.map((a) => a.id as string);
+    setBoth(null);
+    setNote(null);
+    setRemoved((r) => [...r, ...list]);
     start(async () => {
-      await setAppPinned(id, pin);
-      setBusy(null);
-      router.refresh();
+      const r = await setAppPinned(list[0]!, false, list.length > 1).catch(() => ({ ok: false as const, error: t("Pas de connexion : l'app n'a pas été retirée.") }));
+      if (!r.ok) { setRemoved((x) => x.filter((i) => !list.includes(i))); setNote(r.error ?? null); }
     });
+  };
+  const askRemove = (app: VisibleApp) => {
+    const needing = pinned.filter((a) => APP_NEEDS[a.id]?.includes(app.id));
+    if (needing.length) setBoth({ app, with: needing });
+    else remove([app]);
   };
 
   const tile = (app: VisibleApp) => {
     const tag = tagOf(app, t), n = badges[app.id] ?? 0;
     return (
       <>
-        <span className="relative transition-transform duration-150 group-hover:scale-[1.04] motion-reduce:transform-none">
+        <span className={cn("relative transition-transform duration-150 motion-reduce:transform-none", !editing && "group-hover:scale-[1.04]")}>
           <AppTile id={app.id} icon={app.icon} size="lg" />
           {n && !editing ? <span className="absolute -top-2 -right-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-base font-bold text-zinc-900 shadow-md ring-1 ring-black/5" aria-label={t("{n} en attente", { n })}>{n > 99 ? "99+" : n}</span> : null}
         </span>
@@ -154,18 +102,16 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
 
   return (
     <div>
-      <ul ref={gridRef} className="grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-10">
+      <ul ref={gridRef} className="relative grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-10 xl:grid-cols-7">
         {shown.map((app) => {
           const removable = editing && app.id !== "reglages";
           return (
             <li
               key={app.id}
               data-app-id={app.id}
-              className={cn("group/tile relative transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none", editing && "touch-none select-none", dragId === app.id && "z-10 scale-105 opacity-80")}
+              className={cn("group/tile relative", editing && "touch-pan-y select-none [-webkit-touch-callout:none]", dragId === app.id && "z-10")}
               onPointerDown={(e) => onPointerDown(e, app.id)}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
+              onContextMenu={editing ? (e) => e.preventDefault() : undefined}
             >
               {editing ? (
                 <div
@@ -186,12 +132,12 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
               )}
               {/* Épingler : l'app reste à portée de clic dans le menu de RDV (« Raccourcis »). */}
               {removable ? (
-                <button type="button" onClick={() => favToggle(app.id, !app.fav)} disabled={busy === app.id} aria-pressed={app.fav} aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })} className={cn("absolute top-0 right-1/2 mr-8 flex size-9 items-center justify-center rounded-full border shadow-sm disabled:opacity-50 sm:mr-9", app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted")}>
+                <button type="button" onClick={() => favToggle(app.id, !app.fav)} disabled={busy === app.id} aria-pressed={app.fav} aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })} className={cn("absolute top-0 right-1/2 mr-9 hidden size-9 items-center justify-center rounded-full border shadow-sm disabled:opacity-50 lg:flex", app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted")}>
                   <Pin className={cn("size-4", app.fav && "fill-current")} aria-hidden="true" />
                 </button>
               ) : null}
               {removable ? (
-                <button type="button" onClick={() => toggle(app.id, false)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-0 left-1/2 ml-8 flex size-9 items-center justify-center rounded-full border border-border bg-surface text-danger shadow-sm hover:bg-danger-soft disabled:opacity-50 sm:ml-9">
+                <button type="button" onClick={() => askRemove(app)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-0 left-1/2 ml-8 flex size-9 items-center justify-center rounded-full border border-border bg-surface text-danger shadow-sm hover:bg-danger-soft disabled:opacity-50 sm:ml-9">
                   <Minus className="size-4" aria-hidden="true" />
                 </button>
               ) : null}
@@ -213,6 +159,18 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
             {focused ? `Afficher tout (${pinned.length} apps)` : "N'afficher que l'essentiel"}
           </button>
         </p>
+      ) : null}
+      {note ? <p role="alert" className="mt-6 text-center text-base font-medium text-danger">{note}</p> : null}
+      {both ? (
+        <ConfirmDialog
+          open
+          title={t("Retirer {app} et {autres} ?", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
+          confirmLabel={t("Retirer les deux")}
+          onCancel={() => setBoth(null)}
+          onConfirm={() => remove([both.app, ...both.with])}
+        >
+          {t("{autres} ne peut pas fonctionner sans {app}. Vos données sont gardées : vous retrouvez tout en rajoutant les apps.", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
+        </ConfirmDialog>
       ) : null}
       {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
       {canEdit ? (

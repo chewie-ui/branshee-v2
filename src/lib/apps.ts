@@ -630,3 +630,6 @@ export function withAppGrants(perms: Permissions | null, appIds: readonly string
   for (const id of appIds) for (const k of appGrants(id)) { const [d, a] = k.split("."); (out[d!] ??= {})[a!] = true; }
   return out as Permissions;
 }
+
+/** Une app qui a besoin d'une autre pour fonctionner (Boutique vend les produits du Stock). */
+export const APP_NEEDS: Record<string, readonly string[]> = { boutique: ["stock"] };

@@ -125,13 +125,13 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
           <Link href={qs({ vue: "mois" })} className={cn(seg(view === "month"), "border-l border-border")} aria-current={view === "month" ? "page" : undefined}>Mois</Link>
         </div>
         {view === "week" ? (
-          <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface" role="group" aria-label="Densité">
+          <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface sky:max-sm:hidden" role="group" aria-label="Densité">
             <Link href={qs({ densite: "" })} className={seg(!compact)}>Confortable</Link>
             <Link href={qs({ densite: "compacte" })} className={cn(seg(compact), "border-l border-border")}>Compacte</Link>
           </div>
         ) : null}
         {team.length > 1 ? (
-          <div className="flex flex-wrap gap-2 sm:ml-auto" role="group" aria-label={t("Filtrer par membre")}>
+          <div className="flex flex-wrap gap-2 sm:ml-auto sky:max-sm:-mx-4 sky:max-sm:basis-[calc(100%+2rem)] sky:max-sm:flex-nowrap sky:max-sm:overflow-x-auto sky:max-sm:px-4 sky:max-sm:py-1 sky:max-sm:[scrollbar-width:none] sky:max-sm:[&>*]:shrink-0" role="group" aria-label={t("Filtrer par membre")}>
             <Link href={qs({ membre: null })} className={pill(!memberFilter)}>{t("Toute l'équipe")}</Link>
             {team.map((m) => (
               <Link key={m.id} href={qs({ membre: m.id })} className={pill(memberFilter === m.id)}>{m.name}</Link>

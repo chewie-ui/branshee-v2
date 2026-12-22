@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, House, LayoutGrid, Menu, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, House, Menu, Plus, Search, X } from "lucide-react";
 import { openSwitcher } from "@/components/app/app-switcher";
+import { SkySearch } from "@/components/app/sky-search";
 import { useT } from "@/components/app-locale";
 import { NAV_ICONS } from "@/components/app/nav-icons";
 import { BusinessSwitcher } from "@/components/app/sidebar";
@@ -65,15 +66,6 @@ export function CreateSheet({ items }: { items: CreateItem[] }) {
   );
 }
 
-function SearchPill({ className }: { className?: string }) {
-  const t = useT();
-  return (
-    <button type="button" onClick={openSwitcher} className={cn("flex h-12 items-center gap-3 rounded-full bg-surface px-5 text-base text-muted transition-colors duration-150 hover:text-text", FOCUS, className)}>
-      <Search className="size-5 shrink-0" aria-hidden="true" /><span className="truncate">{t("Chercher")}</span>
-    </button>
-  );
-}
-
 const CreateButton = ({ className }: { className?: string }) => {
   const t = useT();
   return (
@@ -83,66 +75,93 @@ const CreateButton = ({ className }: { className?: string }) => {
   );
 };
 
-/** Barre du haut de l'accueil et des réglages. Téléphone : le logo (ou un retour) et la photo, rien d'autre. */
-export function SkyTopBar({ business, businesses, user, canCreate, back }: { business: Biz; businesses: Biz[]; user: User; canCreate: boolean; back?: string | null }) {
+/** Largeur commune à la barre du haut et aux pages : leurs bords tombent toujours l'un sous l'autre. */
+export const SKY_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
+
+/**
+ * Barre du haut, la même partout sur ordinateur : logo, entreprise, recherche, « Créer », compte.
+ * Téléphone : seulement sur l'accueil et les réglages (dans une app, c'est SkyPhoneNav).
+ */
+export function SkyTopBar({ business, businesses, user, create, apps, setup = false, back, inApp = false }: { business: Biz; businesses: Biz[]; user: User; create: CreateItem[]; apps: ComponentProps<typeof SkySearch>["apps"]; setup?: boolean; back?: string | null; inApp?: boolean }) {
   const t = useT();
   return (
-    <header className="edge-top sticky top-0 z-30 bg-background print:hidden">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 sm:px-6 lg:h-20 lg:px-8">
+    <header className={cn("edge-top sticky top-0 z-30 bg-background print:hidden", inApp && "max-lg:hidden")}>
+      <div className={cn(SKY_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
         {back ? <Link href={back} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />{t("Retour")}</Link> : null}
-        <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
-        {businesses.length > 1 ? <div className="hidden w-60 lg:block"><BusinessSwitcher current={business} all={businesses} brand="skydev" /></div> : <span className="hidden max-w-60 truncate text-base text-muted lg:block">{business.name}</span>}
-        <SearchPill className="mx-auto hidden w-full max-w-md lg:flex" />
-        {canCreate ? <CreateButton className="hidden lg:inline-flex" /> : null}
-        <Link href="/app/menu" className={cn("shrink-0 rounded-full max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")}><Avatar name={user.name} src={user.avatarUrl} size="md" className="size-11 text-sm" /></Link>
+        <div className="flex min-w-0 shrink-0 items-center gap-4 lg:min-w-60 lg:max-w-72">
+          <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
+          {businesses.length > 1 ? null : <span className="hidden min-w-0 truncate text-base text-muted lg:block">{business.name}</span>}
+        </div>
+        {businesses.length > 1 ? <div className="hidden w-56 shrink-0 lg:block"><BusinessSwitcher current={business} all={businesses} brand="skydev" /></div> : null}
+        {setup ? <span className="flex-1" /> : <SkySearch apps={apps} create={create} />}
+        {create.length && !setup ? <CreateButton className="hidden lg:inline-flex" /> : null}
+        <Link href="/app/menu" className={cn("shrink-0 rounded-full max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")} title={t("Menu et réglages")}><Avatar name={user.name} src={user.avatarUrl} size="md" className="size-11 text-sm" /></Link>
       </div>
     </header>
   );
 }
 
-const linkCls = (active: boolean) => cn("flex min-h-12 items-center gap-3 rounded-2xl px-3.5 text-base font-medium transition-colors duration-150", FOCUS, active ? "bg-surface text-text" : "text-muted hover:bg-surface/60 hover:text-text");
+export type SkyNavGroup = { label: string | null; items: NavItem[] };
+type OpenApp = { id: string; name: string; icon: AppIconName; href: string };
 
-/** Dans une app. Ordinateur : une colonne avec l'app ouverte et ses pages. Téléphone : son nom, puis ses pages à faire glisser. */
-export function SkyAppNav({ app, activeHref, user, canCreate }: { app: { id: string; name: string; icon: AppIconName; href: string; nav: NavItem[] }; activeHref?: string; user: User; canCreate: boolean }) {
+/** Ordinateur : les pages de l'app ouverte, dans une carte comme celles de la page. */
+export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { app: OpenApp; groups: SkyNavGroup[]; extra?: { href: string; label: string; icon: NavItem["icon"]; external?: boolean }[]; activeHref?: string; badges: Record<string, number> }) {
   const t = useT();
-  const row = useRef<HTMLDivElement>(null);
-  // Téléphone : la page ouverte est toujours visible dans la rangée.
+  const row = "flex min-h-10 items-center gap-3 rounded-xl px-3 text-base transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
+  return (
+    <aside className="sticky top-[calc(5rem+var(--top-edge))] hidden max-h-[calc(100dvh-6.5rem)] self-start overflow-y-auto rounded-[22px] bg-surface p-3 lg:block print:hidden">
+      <Link href="/app" className={cn(row, "text-muted hover:bg-surface-muted hover:text-text")}><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes apps")}</Link>
+      <Link href={app.href} className="mt-1 mb-3 flex items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
+      <nav aria-label={app.name}>
+        {groups.map((g) => (
+          <div key={g.label ?? "pages"} className="mt-3 first:mt-0">
+            {g.label ? <p className="mb-1 px-3 text-sm font-medium text-muted">{t(g.label)}</p> : null}
+            <ul className="space-y-0.5">
+              {g.items.map((n) => {
+                const on = n.href === activeHref, Icon = NAV_ICONS[n.icon], b = badges[n.href];
+                return (
+                  <li key={n.href}>
+                    <Link href={n.href} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}>
+                      <Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{t(n.label)}</span>
+                      {b ? <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      {extra.length ? (
+        <ul className="mt-3 space-y-0.5 border-t border-border pt-3">
+          {extra.map((x) => { const Icon = NAV_ICONS[x.icon]; const c = cn(row, "font-medium text-muted hover:bg-surface-muted hover:text-text"); return <li key={x.href}>{x.external ? <a href={x.href} target="_blank" rel="noopener" className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{x.label}</span></a> : <Link href={x.href} className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{x.label}</span></Link>}</li>; })}
+        </ul>
+      ) : null}
+    </aside>
+  );
+}
+
+/** Téléphone, dans une app : son nom, puis ses pages à faire glisser. */
+export function SkyPhoneNav({ app, items, activeHref, badges }: { app: OpenApp; items: NavItem[]; activeHref?: string; badges: Record<string, number> }) {
+  const t = useT();
+  const row = useRef<HTMLElement>(null);
+  // La page ouverte est toujours visible dans la rangée.
   useEffect(() => { const el = row.current, a = el?.querySelector<HTMLElement>("[aria-current=page]"); if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }, [activeHref]);
   return (
-    <>
-      <div className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
-        <div className="flex h-16 items-center gap-3 px-3">
-          <Link href="/app" className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
-          <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
-        </div>
-        {app.nav.length > 1 ? (
-          <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {app.nav.map((n) => {
-              const on = n.href === activeHref;
-              return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}</Link>;
-            })}
-          </nav>
-        ) : null}
+    <div className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
+      <div className="flex h-16 items-center gap-3 px-3">
+        <Link href="/app" className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
+        <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
       </div>
-      <aside className="edge-top fixed inset-y-0 left-0 z-20 hidden w-64 flex-col gap-5 px-4 py-5 lg:flex print:hidden">
-        <Link href="/app" className={cn("flex h-11 items-center rounded-lg px-2", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
-        <Link href="/app" className={linkCls(false)}><LayoutGrid className="size-5" aria-hidden="true" />{t("Mes apps")}</Link>
-        <nav aria-label={app.name} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
-          <Link href={app.href} className={cn("mb-3 flex items-center gap-3 rounded-2xl px-2", FOCUS)}><AppTile id={app.id} icon={app.icon} size="md" /><span className="min-w-0 truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
-          <ul className="space-y-1">
-            {app.nav.map((n) => {
-              const on = n.href === activeHref, Icon = NAV_ICONS[n.icon];
-              return <li key={n.href}><Link href={n.href} aria-current={on ? "page" : undefined} className={linkCls(on)}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{t(n.label)}</span></Link></li>;
-            })}
-          </ul>
+      {items.length > 1 ? (
+        <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {items.map((n) => {
+            const on = n.href === activeHref, b = badges[n.href];
+            return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}{b ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}</Link>;
+          })}
         </nav>
-        <div className="space-y-2">
-          {canCreate ? <CreateButton className="w-full" /> : null}
-          <SearchPill className="w-full" />
-          <Link href="/app/menu" className={linkCls(false)}><Avatar name={user.name} src={user.avatarUrl} size="sm" /><span className="truncate">{t("Menu et réglages")}</span></Link>
-        </div>
-      </aside>
-    </>
+      ) : null}
+    </div>
   );
 }
 

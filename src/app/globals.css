@@ -270,11 +270,10 @@ input::-webkit-datetime-edit { padding: 0; }
 }
 
 /*
- * Nouveau style Skydev. Tout passe par les variables du thème, posées sur l'espace concerné :
- *   data-look="sky" : accueil, réglages et toutes les apps ; data-look="rdv" : RDV, où seuls les bords s'adoucissent
- *   (ni taille, ni place : des pros s'en servent tous les jours). Branshee n'a pas l'attribut : rien n'y change.
+ * Nouveau style Skydev. Tout passe par les variables du thème, posées sur l'espace pro Skydev (data-look="sky").
+ * Branshee n'a pas l'attribut : rien n'y change.
  */
-[data-look="rdv"], [data-look="sky"] { --radius-lg: 0.75rem; --radius-xl: 1.25rem; --radius-2xl: 1.375rem; }
+[data-look="sky"] { --radius-lg: 0.75rem; --radius-xl: 1.25rem; --radius-2xl: 1.375rem; }
 [data-look="sky"] {
   --surface-muted: color-mix(in srgb, var(--text) 7%, var(--surface));
   --text-xs: 0.8125rem; --text-xs--line-height: 1.4;
@@ -282,7 +281,26 @@ input::-webkit-datetime-edit { padding: 0; }
   --text-base: 1.0625rem; --text-base--line-height: 1.5;
 }
 /* Cartes : la surface suffit à les détacher du fond, sans contour. */
-[data-look="sky"] main :is(section, article, div, li, form, details, a).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl) { border-color: transparent; }
+[data-look="sky"] main :is(section, article, div, li, ul, ol, dl, form, details, a, button, label, aside, fieldset, table).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl):not([aria-pressed="true"], [aria-checked="true"]) { border-color: transparent; }
+/* Une carte dans une carte garde son contour : même couleur de fond, on ne la verrait plus. */
+[data-look="sky"] main .bg-surface :is(section, article, div, li, ul, ol, dl, form, details, a, button, label, aside, fieldset, table).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl) { border-color: var(--border); }
+/* Onglets d'une page : un seul style partout (pastille), plus de trait dessous. */
+[data-look="sky"] main nav:has(> a[class*="border-b-2"]) { display: flex; width: fit-content; max-width: 100%; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; border: 0; border-radius: 1rem; background: var(--surface-muted); scrollbar-width: none; }
+[data-look="sky"] main nav > a[class*="border-b-2"] { display: inline-flex; align-items: center; flex-shrink: 0; height: 2.5rem; margin: 0; padding: 0 1rem; border: 0; border-radius: 0.75rem; }
+[data-look="sky"] main nav > a[class*="border-b-2"][aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+/* Tableaux : pas de bandeau gris, des lignes plus hautes, un survol doux. */
+[data-look="sky"] main :is(thead, .bg-surface > .border-b.bg-surface-muted) { background: transparent; }
+[data-look="sky"] main :is(.bg-surface, .bg-surface *) > table > tbody > tr > td { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+[data-look="sky"] main tbody tr:hover { background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
+/* Cases à cocher : les nôtres, pas celles du navigateur. */
+[data-look="sky"] main input[type="checkbox"]:not(.sr-only, .peer, [role="switch"]) {
+  appearance: none; width: 1.25rem; height: 1.25rem; flex-shrink: 0; border: 1.5px solid var(--border-strong); border-radius: 0.4rem; background: var(--surface) center / 0.9rem no-repeat; cursor: pointer; vertical-align: middle; transition: background-color 0.15s, border-color 0.15s;
+}
+[data-look="sky"] main input[type="checkbox"]:not(.sr-only, .peer, [role="switch"]):hover { border-color: var(--accent); }
+[data-look="sky"] main input[type="checkbox"]:not(.sr-only, .peer, [role="switch"]):checked {
+  border-color: var(--acc-l, #4f46e5); background-color: var(--acc-l, #4f46e5);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.8'/%3E%3C/svg%3E");
+}
 [data-look="sky"] main :is(button, a, input, select).h-10 { height: 2.75rem; }
 [data-look="sky"] main :is(button, a).h-8 { height: 2.25rem; }
 [data-look="sky"] main h1.text-2xl { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
@@ -299,6 +317,10 @@ input::-webkit-datetime-edit { padding: 0; }
   [data-look="sky"] main :is(button, a, input, select).h-10 { height: 3rem; }
   [data-look="sky"] main :is(button, a):is(.h-8, .h-9) { height: 2.75rem; }
   [data-look="sky"] main h1.text-2xl { font-size: 1.875rem; }
+}
+/* Sous la barre du haut (5 rem), ce qui reste collé en haut se colle dessous. */
+@media (min-width: 1024px) {
+  [data-look="sky"] main :is([class*="lg:sticky"], [class*="xl:sticky"]) { top: 5.5rem; }
 }
 /* Assistance sur ordinateur : un rond discret (le mot est dans « Menu »), il ne couvre plus les pages. */
 @media (min-width: 1024px) {

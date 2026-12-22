@@ -24,14 +24,14 @@ export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: 
   const t = useT();
   const pathname = useSpacePath();
   return (
-    <nav aria-label={t("Sections des réglages")} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0">
+    <nav aria-label={t("Sections des réglages")} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0 sky:[scrollbar-width:none] sky:lg:gap-0.5 sky:lg:rounded-[22px] sky:lg:bg-surface sky:lg:p-3">
       {[...SETTINGS_SECTIONS.slice(0, -4), ...extra.map((e) => ({ ...e, ready: true })), ...SETTINGS_SECTIONS.slice(-4)].filter((s) => !hide.includes(s.href) && (!allow || allow.includes(s.href) || extra.some((e) => e.href === s.href))).map((s) =>
         s.ready ? (
           <Link
             key={s.href}
             href={s.href}
             aria-current={pathname === s.href ? "page" : undefined}
-            className={cn("rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors", pathname === s.href ? "bg-surface text-text shadow-sm ring-1 ring-border" : "text-muted hover:bg-surface hover:text-text")}
+            className={cn("rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors sky:flex sky:min-h-11 sky:items-center sky:text-base sky:max-lg:rounded-full sky:max-lg:px-4 sky:lg:min-h-10", pathname === s.href ? "bg-surface text-text shadow-sm ring-1 ring-border sky:shadow-none sky:ring-0 sky:max-lg:bg-text sky:max-lg:text-background sky:lg:bg-surface-muted sky:lg:font-semibold" : "text-muted hover:bg-surface hover:text-text sky:max-lg:bg-surface sky:lg:hover:bg-surface-muted")}
           >
             {t(s.label)}
           </Link>
