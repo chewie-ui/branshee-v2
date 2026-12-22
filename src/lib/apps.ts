@@ -409,6 +409,7 @@ export const APPS: SkyApp[] = [
   },
   {
     id: "site",
+    paused: true,
     category: "marketing",
     name: "Site web",
     tagline: "Votre site, relié à vos rendez-vous.",
@@ -580,7 +581,6 @@ export type NeedId = "rdv" | "factures" | "site" | "vendre" | "equipe" | "teleph
 export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[] = [
   { id: "rdv", label: "Prendre des rendez-vous", hint: "Réservation en ligne, agenda, rappels", apps: ["rdv"] },
   { id: "factures", label: "Faire des devis et des factures", hint: "Et suivre les paiements et les dépenses", apps: ["factures", "depenses"] },
-  { id: "site", label: "Avoir un site internet", hint: "Prêt à l'emploi, ou sur mesure", apps: ["site"] },
   { id: "vendre", label: "Vendre des produits", hint: "En ligne, avec le stock", apps: ["boutique"] },
   { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés", apps: ["employes"] },
   { id: "projets", label: "Suivre des projets ou chantiers", hint: "Étapes, tâches, temps passé", apps: ["projets"] },

@@ -59,6 +59,6 @@ test("recherche tolérante : les mots des gens trouvent la bonne app", async () 
 
 test("apps retirées pour l'instant : ni au catalogue, ni proposées à un métier, ni comptées", () => {
   const seen = [...storeApps().map((x) => x.app.id), ...METIERS.flatMap((m) => m.apps.map((a) => a.id)), ...SHOWN_APPS.map((a) => a.id)] as string[];
-  for (const id of ["vehicules", "tel-ia", "documents", "interventions", "conges"]) assert.ok(!seen.includes(id), id);
+  for (const id of ["site", "vehicules", "tel-ia", "documents", "interventions", "conges"]) assert.ok(!seen.includes(id), id);
   assert.ok(!(appGrants("horaires") as string[]).includes("availability.manageOthersTimeOff"));
 });

@@ -3761,7 +3761,7 @@ export const EN: Record<string, string> = {
   "{done} sur {total} étapes terminées": "{done} of {total} steps done",
   "(vous)": "(you)",
   "Votre équipe actuelle": "Your current team",
-  "Toutes les apps : Rendez-vous, Clients, Site web, Factures, Employés…": "All apps: Appointments, Clients, Website, Invoices, Staff…",
+  "Toutes les apps : Rendez-vous, Clients, Factures, Caisse, Employés…": "All apps: Appointments, Clients, Invoices, Point of sale, Staff…",
   "Réservation en ligne et rendez-vous illimités": "Online booking and unlimited appointments",
   "Rappels automatiques, 30 messages WhatsApp par mois inclus": "Automatic reminders, 30 WhatsApp messages a month included",
   "Grades, accès et journal d'activité": "Roles, access and activity log",
@@ -4318,4 +4318,6 @@ export const EN: Record<string, string> = {
   "Galerie": "Gallery",
   "Chiffres clés": "Key figures",
   "Appel à l’action": "Call to action",
+  "Pas de site du tout ?": "No website at all?",
+  "On vous le crée sur mesure": "We'll build one for you",
 };

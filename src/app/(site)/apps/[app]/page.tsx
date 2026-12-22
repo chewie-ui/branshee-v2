@@ -58,7 +58,7 @@ export default async function AppPage({ params }: { params: Params }) {
   const d = load((await params).app, l);
   if (!d) notFound();
   // App retirée pour l'instant, ou réunie avec une autre : renvoi provisoire (l'adresse pourra resservir).
-  if (offCatalog(d.app)) redirect(d.app.id === "conges" ? storeHrefL("horaires", l) : localize("/apps", l));
+  if (offCatalog(d.app)) redirect(d.app.id === "conges" ? storeHrefL("horaires", l) : d.app.id === "site" ? (l === "fr" ? "/sur-mesure/creation-site-internet" : localize("/sur-mesure", l)) : localize("/apps", l));
   // Le sur mesure a ses propres pages.
   if (d.app.billing === "quote") permanentRedirect(localize("/sur-mesure", l));
   const { app, store } = d;

@@ -7,7 +7,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   return {
     name: sky ? "skydev" : "Branshee",
     short_name: sky ? "skydev" : "Branshee",
-    description: sky ? "Toutes les apps de votre entreprise : rendez-vous, factures, caisse, site web." : "Agenda et réservation en ligne pour les professionnels.",
+    description: sky ? "Toutes les apps de votre entreprise : rendez-vous, factures, caisse, équipe." : "Agenda et réservation en ligne pour les professionnels.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

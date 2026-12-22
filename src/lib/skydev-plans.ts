@@ -38,7 +38,7 @@ export function tierLabels() {
 }
 
 export const SKYDEV_FEATURES = [
-  "Toutes les apps : Rendez-vous, Clients, Site web, Factures, Employés…",
+  "Toutes les apps : Rendez-vous, Clients, Factures, Caisse, Employés…",
   "Réservation en ligne et rendez-vous illimités",
   "Rappels automatiques, 30 messages WhatsApp par mois inclus",
   "Grades, accès et journal d'activité",

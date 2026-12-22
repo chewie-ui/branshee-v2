@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(base),
     title: { default: name, template: `%s · ${name}` },
-    description: sky ? "Toutes les apps de votre entreprise : rendez-vous, factures, site web, équipe." : "La prise de rendez-vous en ligne, simple, pour les indépendants et les petites équipes.",
+    description: sky ? "Toutes les apps de votre entreprise : rendez-vous, factures, caisse, équipe." : "La prise de rendez-vous en ligne, simple, pour les indépendants et les petites équipes.",
     openGraph: { type: "website", siteName: name, locale: "fr_BE" },
     twitter: { card: "summary_large_image" },
     icons: sky

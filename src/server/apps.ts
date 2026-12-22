@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { businessModules, businesses, documents, grades, interventions, members, vehicles } from "@/db/schema";
+import { activityLogs, sites, businessModules, businesses, documents, grades, interventions, members, vehicles } from "@/db/schema";
 import { can, type Permissions } from "@/lib/permissions";
 import { APPS, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord } from "@/lib/terminology";
@@ -17,8 +17,10 @@ const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stoc
 /** Apps retirées du catalogue que cette entreprise utilise déjà (elle a des données dedans). */
 export const pausedInUse = cache(async (businessId: string): Promise<Set<string>> => {
   const has = (t: typeof vehicles | typeof interventions | typeof documents) => db.select({ x: sql`1` }).from(t).where(eq(t.businessId, businessId)).limit(1).then((r) => r.length > 0);
-  const [v, i, d, m] = await Promise.all([has(vehicles), has(interventions), has(documents), db.select({ x: sql`1` }).from(businessModules).where(and(eq(businessModules.businessId, businessId), eq(businessModules.moduleKey, "tel_ia"))).limit(1).then((r) => r.length > 0)]);
-  return new Set([v && "vehicules", i && "interventions", d && "documents", m && "tel-ia"].filter((x): x is string => !!x));
+  // Site : en ligne maintenant, ou déjà mis en ligne un jour (le couper ne doit pas faire disparaître l'app).
+  const site = () => db.select({ x: sql`1` }).from(sites).where(and(eq(sites.businessId, businessId), or(isNotNull(sites.publishedAt), exists(db.select({ x: sql`1` }).from(activityLogs).where(and(eq(activityLogs.businessId, businessId), eq(activityLogs.action, "site.published"))))))).limit(1).then((r) => r.length > 0);
+  const [w, v, i, d, m] = await Promise.all([site(), has(vehicles), has(interventions), has(documents), db.select({ x: sql`1` }).from(businessModules).where(and(eq(businessModules.businessId, businessId), eq(businessModules.moduleKey, "tel_ia"))).limit(1).then((r) => r.length > 0)]);
+  return new Set([w && "site", v && "vehicules", i && "interventions", d && "documents", m && "tel-ia"].filter((x): x is string => !!x));
 });
 
 export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };

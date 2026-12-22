@@ -4,7 +4,9 @@ import { and, count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, bookingSettings, businesses, members, notificationSettings, services, shopSettings, sites, weeklyHours } from "@/db/schema";
 import { HELP_GUIDES, type HelpCheck } from "@/lib/help-guides";
+import { APPS } from "@/lib/apps";
 import type { PermissionKey } from "@/lib/permissions";
+import { pausedInUse } from "@/server/apps";
 import { requireContext } from "@/server/context";
 
 export type HelpStatus = { allowed: string[]; checks: Partial<Record<HelpCheck, boolean>> };
@@ -15,7 +17,8 @@ export type HelpStatus = { allowed: string[]; checks: Partial<Record<HelpCheck, 
  */
 export async function helpStatus(): Promise<HelpStatus> {
   const ctx = await requireContext();
-  const allowed = HELP_GUIDES.filter((g) => (!g.needs.app || ctx.canApp(g.needs.app)) && (!g.needs.perm || ctx.member.isOwner || ctx.can(g.needs.perm as PermissionKey))).map((g) => g.key);
+  const kept = await pausedInUse(ctx.business.id);
+  const allowed = HELP_GUIDES.filter((g) => (!g.needs.app || (ctx.canApp(g.needs.app) && (!APPS.find((a) => a.id === g.needs.app)?.paused || kept.has(g.needs.app)))) && (!g.needs.perm || ctx.member.isOwner || ctx.can(g.needs.perm as PermissionKey))).map((g) => g.key);
   const bid = ctx.business.id;
   const [[b], [svc], [hrs], [appt], [notif], [rules], [team], [site], [shop]] = await Promise.all([
     db.select({ pausedAt: businesses.pausedAt, photoUrl: businesses.photoUrl, onboarding: businesses.onboarding }).from(businesses).where(eq(businesses.id, bid)),

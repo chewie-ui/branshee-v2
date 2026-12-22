@@ -262,7 +262,7 @@ export function metierForType(businessType: string | null | undefined): Metier |
 /** Apps installées d'office pour un métier (sinon les essentiels d'un indépendant). */
 export function recommendedApps(businessType: string | null | undefined): AppId[] {
   const m = metierForType(businessType);
-  return m ? m.apps.map((a) => a.id) : ["rdv", "factures", "site", "avis", "taches"];
+  return m ? m.apps.map((a) => a.id) : ["rdv", "factures", "avis", "taches"];
 }
 
 /**

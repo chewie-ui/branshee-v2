@@ -15,7 +15,6 @@ type Icon = typeof Globe;
 
 // Aperçu interactif : les apps les plus demandées (toutes les autres sont listées plus bas).
 const PICK: { key: AppId; chip: string; option?: boolean; widget: ReactNode }[] = [
-  { key: "site", chip: "Site web", widget: <><Li a="votre-entreprise.be" b={<span className="badge b-ok">En ligne</span>} /><Li a="Demandes de contact" b={<small>cette semaine</small>} /></> },
   { key: "rdv", chip: "Rendez-vous", widget: <><Li a="10:30 · Séance" b={<small>Mardi</small>} /><Li a="14:00 · Bilan" b={<small>Mardi</small>} /></> },
   { key: "factures", chip: "Factures", widget: <><Li a="Facture 2026-014" b={<span className="badge b-ok">Payée</span>} /><Li a="Devis 2026-008" b={<span className="badge b-acc">Signé</span>} /></> },
   { key: "caisse", chip: "Caisse", widget: <><Li a="Ticket n° 231 · 18,50 €" b={<small>Bancontact</small>} /><Li a="Clôture du jour" b={<span className="badge b-ok">Faite</span>} /></> },
@@ -44,7 +43,7 @@ const LINKED: { icon: Icon; title: string; text: string }[] = [
 // Être trouvé : l'annuaire public et la page de chaque entreprise.
 const FINDABLE: { icon: Icon; title: string; text: string }[] = [
   { icon: MapPin, title: "Trouvé par métier et par ville", text: "Votre page apparaît dans « coiffeur à Wavre », « kiné à Namur »… les recherches que vos clients font vraiment." },
-  { icon: Globe, title: "Votre page, à votre image", text: "Photos, présentation, prestations, prix, avis. Vous la personnalisez, ou vous passez à un vrai site web." },
+  { icon: Globe, title: "Votre page, à votre image", text: "Photos, présentation, prestations, prix, avis. Vous la personnalisez vous-même." },
   { icon: CalendarDays, title: "Réservé 24 h/24", text: "Le client réserve le créneau libre sans vous appeler. Vous recevez la réservation, il reçoit le rappel." },
   { icon: Check, title: "Une page complète passe devant", text: "Plus votre page est remplie, plus elle ressort haut dans l'annuaire. L'app vous dit ce qu'il manque." },
 ];
@@ -77,7 +76,7 @@ const JOBS = [
 const DOES: { icon: Icon; title: string; text: string; href: string; more: string }[] = [
   { icon: CalendarDays, title: "Vos clients réservent seuls", text: "Une page de réservation 24 h/24, des rappels WhatsApp ou email la veille, et un acompte si vous voulez éviter les absents.", href: "/apps/rendez-vous", more: "Les rendez-vous" },
   { icon: FileText, title: "Factures, Peppol et TVA", text: "Devis et factures conformes, envoyés par Peppol. Vos tickets sont lus par l'IA et votre TVA se prépare toute seule.", href: "/peppol", more: "Factures et Peppol" },
-  { icon: Globe, title: "On vous trouve sur Google", text: "Un site web rapide et votre page dans l'annuaire Skydev, avec vos prestations, vos prix et vos avis Google.", href: "/apps/site-web", more: "Le site web" },
+  { icon: Globe, title: "On vous trouve sur Google", text: "Votre page dans l'annuaire Skydev, avec vos prestations, vos prix et vos avis Google.", href: "/annuaire", more: "L'annuaire" },
   { icon: UsersRound, title: "Votre équipe s'organise", text: "Planning, congés, pointage et tâches. Chaque employé ne voit que ce que vous lui autorisez.", href: "/apps/planning", more: "L'équipe" },
 ];
 
@@ -88,7 +87,7 @@ const STEPS = [
 ];
 
 const FAQ = [
-  { q: "C'est quoi Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, site web, caisse, planning de l'équipe… Vous activez seulement ce qui vous sert." },
+  { q: "C'est quoi Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, caisse, planning de l'équipe… Vous activez seulement ce qui vous sert." },
   { q: "Combien ça coûte vraiment ?", a: "29 € par mois TVAC pour vous, avec toutes les apps incluses (hors options). Le premier mois est offert, sans carte bancaire. Chaque personne de l'équipe en plus coûte entre 25 € et 15 € par mois, de moins en moins cher à chaque ajout." },
   { q: "Je suis indépendant seul, c'est pour moi ?", a: "Oui. Skydev est pensé autant pour l'indépendant seul que pour une équipe. Seul, vous utiliserez surtout les rendez-vous, les factures Peppol et la compta : les apps dont vous n'avez pas besoin restent cachées." },
   { q: "Est-ce que ça remplace mon comptable ?", a: "Skydev prépare votre comptabilité : factures conformes, dépenses lues et vérifiées, déclaration TVA grille par grille, listing clients. Quand il y a un doute, il vous pose la question au lieu de deviner. Vous pouvez aussi donner un accès à votre comptable." },
@@ -100,7 +99,7 @@ const FAQ = [
 const IDEAS = ["Espace client", "Suivi de chantier", "App mobile", "Automatisation"];
 
 export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
-  const [picked, setPicked] = useState<Set<AppId>>(new Set(["site", "rdv", "factures"]));
+  const [picked, setPicked] = useState<Set<AppId>>(new Set(["rdv", "factures", "caisse"]));
   const [wish, setWish] = useState("");
   const [details, setDetails] = useState("");
   const [phone, setPhone] = useState("");
@@ -126,7 +125,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
         <div className="wrap">
           <div className="hero-txt">
             <span className="pill"><b>1 mois offert</b>Sans carte bancaire, sans engagement</span>
-            <h1>Rendez-vous, factures et site web. <span className="a">Au même endroit.</span></h1>
+            <h1>Rendez-vous, factures et caisse. <span className="a">Au même endroit.</span></h1>
             <p className="lead lead-tight">Le logiciel simple pour les indépendants et les petites entreprises en Belgique. Vos clients réservent en ligne, vos factures partent par Peppol et votre TVA se prépare toute seule. <b>29 € par mois, tout compris.</b></p>
           </div>
 
@@ -324,12 +323,6 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               <div className="cell-h"><span className="app-ic"><Gift className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Faire revenir vos clients</h3>
               <p>Carte de fidélité à scanner, cartes cadeaux, avis Google et campagnes email.</p>
-            </article>
-            <article className="cell" style={{ gridColumn: "1 / -1" }}>
-              <div className="cell-h"><span className="app-ic"><Globe className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
-              <h3>Site web</h3>
-              <p>Rapide sur mobile, pensé pour Google, relié à vos rendez-vous et à votre boutique. Le site et le domaine sont à vous.</p>
-              <div className="demo" aria-hidden="true"><div className="site-prev"><div className="sb" /><div className="sc"><div className="sk" style={{ width: "55%", height: 14, background: "var(--text)" }} /><div className="sk" style={{ width: "80%" }} /><div className="sk" style={{ width: "65%" }} /><div className="sk" style={{ width: 110, height: 28, background: "var(--accent)", borderRadius: 8, marginTop: 4 }} /></div></div></div>
             </article>
           </div>
 

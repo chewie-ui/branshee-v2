@@ -5,8 +5,8 @@ import { startFocus } from "./apps";
 test("Accueil simple : rendez-vous, clients, et les apps de ce qui a été coché", () => {
   assert.deepEqual(startFocus(undefined), ["rdv", "clients"]);
   assert.deepEqual(startFocus(["rdv"]), ["rdv", "clients"]);
-  // Devis et site (la photographe) : Comptabilité (où vivent Factures et Dépenses) et Site web sont visibles.
-  assert.deepEqual(startFocus(["rdv", "factures", "site"]), ["rdv", "clients", "compta", "site"]);
+  // Devis et site (la photographe) : Comptabilité (où vivent Factures et Dépenses) ; Site web est retirée pour l'instant.
+  assert.deepEqual(startFocus(["rdv", "factures", "site"]), ["rdv", "clients", "compta"]);
   const garage = startFocus(["rdv", "factures", "vendre"]);
   // Un besoin coché n'amène que l'app indispensable : caisse, stock et commande à table se prennent dans l'App store.
   assert.deepEqual(garage, ["rdv", "clients", "compta", "boutique"]);

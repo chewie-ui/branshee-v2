@@ -138,7 +138,7 @@ export function ConnectPanel({ origin, slug, shopEnabled, keys, hooks, deliverie
             ) : <Link href="/app/boutique/reglages" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted"><ShoppingBag className="size-4" aria-hidden="true" />{t("Ouvrir la boutique")}</Link>}
           </div>
         </Card>
-        <p className="flex items-center gap-2 text-sm text-muted"><Link2 className="size-4" aria-hidden="true" />{t("Pas de site du tout ? Créez-en un dans l'app")} <Link href="/app/site" className="font-medium text-accent hover:text-accent-hover">{t("Site web")}</Link> {t(": tout y est déjà relié.")}</p>
+        <p className="flex items-center gap-2 text-sm text-muted"><Link2 className="size-4" aria-hidden="true" />{t("Pas de site du tout ?")} <Link href="/app/sur-mesure" className="font-medium text-accent hover:text-accent-hover">{t("On vous le crée sur mesure")}</Link></p>
       </section>
 
       <section aria-labelledby="custom-site" className="space-y-3">
