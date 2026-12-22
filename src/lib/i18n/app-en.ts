@@ -143,6 +143,8 @@ export const EN: Record<string, string> = {
   "Refaire le questionnaire": "Redo the questionnaire",
   "Il vous manque quelque chose ?": "Missing something?",
   "Une modif dans une app, ou une app créée de zéro pour votre métier : prix fixe, on la construit.": "A change in an app, or an app built from scratch for your trade: fixed price, we build it.",
+  "Désépingler": "Unpin",
+  "L'app n'a pas été épinglée. Réessayez.": "The app wasn't pinned. Try again.",
   "Désépingler {app}": "Unpin {app}",
   "Épingler {app} en premier": "Pin {app} first",
   "Retirer {app} de l'accueil": "Remove {app} from home",

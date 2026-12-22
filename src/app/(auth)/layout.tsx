@@ -14,10 +14,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const locale = await siteLocale();
+  if ((await currentBrand()).id === "skydev")
+    return (
+      <AppLocaleProvider locale={locale}>
+        {/* Même style que l'espace pro. Avec le panneau d'apps (AuthAside) : formulaire à gauche, panneau à droite. */}
+        <div lang={locale} data-look="sky" data-auth className="relative flex min-h-dvh flex-col lg:has-[[data-auth-aside]]:pr-[50%]">
+          <LocaleGuard locale={locale} />
+          <header className="px-5 pt-6 sm:px-8 lg:px-10 lg:pt-8">
+            <a href={locale === "en" ? "/en" : "/"} className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" aria-label={locale === "en" ? "Skydev, home" : "Skydev, accueil"}><Brand brand="skydev" /></a>
+          </header>
+          <main className="mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center px-5 pt-8 pb-12 has-[[data-auth-wide]]:max-w-2xl sm:pb-20">{children}</main>
+        </div>
+      </AppLocaleProvider>
+    );
   return (
     <AppLocaleProvider locale={locale}>
     <div lang={locale} className="flex min-h-dvh flex-col items-center px-4 py-10 sm:py-16">
-      {(await currentBrand()).id === "skydev" ? <LocaleGuard locale={locale} /> : null}
       <Brand brand={(await currentBrand()).id} />
       <main className="mt-8 w-full max-w-sm">{children}</main>
     </div>

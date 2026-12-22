@@ -58,16 +58,22 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
   useEffect(() => { void Promise.resolve().then(() => { try { if (localStorage.getItem("sky-home-all") === "1") setAll(true); } catch {} }); }, []);
   const focused = !!focus && !all && !editing;
   const shown = focused ? pinned.filter((a) => focus!.includes(a.id)) : pinned;
+  // Épingler sur l'accueil : l'épingle change au clic, l'app glisse en tête dès que c'est enregistré.
+  const [note, setNote] = useState<string | null>(null);
+  const [favs, setFavs] = useState<Record<string, boolean>>({});
   const favToggle = (id: string, fav: boolean) => {
     setBusy(id);
+    setNote(null);
+    setFavs((f) => ({ ...f, [id]: fav }));
     start(async () => {
-      await setFavoriteApp(id, fav);
+      const r = await setFavoriteApp(id, fav).catch(() => ({ ok: false as const }));
+      if (r.ok) setOrder(null);
+      else { setFavs((f) => ({ ...f, [id]: !fav })); setNote(t("L'app n'a pas été épinglée. Réessayez.")); }
       setBusy(null);
       router.refresh();
     });
   };
   // Retrait : la tuile part tout de suite, et revient avec l'explication si le serveur refuse.
-  const [note, setNote] = useState<string | null>(null);
   const [both, setBoth] = useState<{ app: VisibleApp; with: VisibleApp[] } | null>(null);
   const remove = (gone: VisibleApp[]) => {
     const list = gone.map((a) => a.id as string);
@@ -104,7 +110,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     <div>
       <ul ref={gridRef} className="relative grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-10 xl:grid-cols-7">
         {shown.map((app) => {
-          const removable = editing && app.id !== "reglages";
+          const removable = editing && app.id !== "reglages", fav = favs[app.id] ?? app.fav;
           return (
             <li
               key={app.id}
@@ -130,10 +136,23 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
               ) : (
               <Link href={app.href} className={TILE}>{tile(app)}</Link>
               )}
-              {/* Épingler : l'app reste à portée de clic dans le menu de RDV (« Raccourcis »). */}
-              {removable ? (
-                <button type="button" onClick={() => favToggle(app.id, !app.fav)} disabled={busy === app.id} aria-pressed={app.fav} aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })} className={cn("absolute top-0 right-1/2 mr-9 hidden size-9 items-center justify-center rounded-full border shadow-sm disabled:opacity-50 lg:flex", app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted")}>
-                  <Pin className={cn("size-4", app.fav && "fill-current")} aria-hidden="true" />
+              {/* Épingler : l'app passe en tête de l'accueil et reste dans les « Raccourcis » de Rendez-vous.
+                  À la souris, l'épingle apparaît au survol ; elle reste visible sur une app déjà épinglée. */}
+              {app.id !== "reglages" ? (
+                <button
+                  type="button"
+                  onClick={() => favToggle(app.id, !fav)}
+                  disabled={busy === app.id}
+                  aria-pressed={fav}
+                  aria-label={fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })}
+                  title={fav ? t("Désépingler") : t("Épingler en premier")}
+                  className={cn(
+                    "absolute -top-1 right-1/2 mr-8 hidden size-9 cursor-pointer items-center justify-center rounded-full shadow-md ring-1 ring-black/5 transition duration-150 hover:scale-110 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none lg:[@media(hover:hover)]:flex",
+                    fav ? "bg-accent text-accent-foreground" : "bg-white text-zinc-700 hover:text-zinc-950",
+                    !editing && !fav && "opacity-0 group-hover/tile:opacity-100",
+                  )}
+                >
+                  <Pin className={cn("size-4", fav && "fill-current")} aria-hidden="true" />
                 </button>
               ) : null}
               {removable ? (

@@ -45,6 +45,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
 
   return (
     <AppLocaleProvider locale={locale}>
+      <span data-auth-wide hidden />
       <h1 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t("Bienvenue {name}", { name: user.name.split(" ")[0] ?? "" })}</h1>
       <p className="mx-auto mt-2 max-w-md text-center text-base text-muted">
         {step === "creer"

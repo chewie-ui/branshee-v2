@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { VerifyEmailForm } from "@/components/auth/verify-email-form";
-import { Card } from "@/components/ui/card";
+import { AuthBox } from "@/components/auth/auth-shell";
 import { getSessionUser } from "@/server/auth/session";
 import { safeInternalPath } from "@/lib/safe-path";
 import { isPro } from "@/server/client-account";
@@ -28,12 +28,12 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const home = brandSiteUrl((await currentBrand()).id);
   return (
     <>
-      <h1 className="text-center text-2xl font-semibold tracking-tight">Confirmez votre email</h1>
-      <p className="mt-1 text-center text-sm text-muted">Nous avons envoyé un code à 6 chiffres à <span className="font-medium text-text">{s.user.email}</span>.</p>
+      <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">Confirmez votre email</h1>
+      <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">Nous avons envoyé un code à 6 chiffres à <span className="font-medium text-text">{s.user.email}</span>.</p>
       {pro ? <p className="mt-3 rounded-lg bg-surface-muted p-3 text-center text-sm">Vous ouvrez votre <b>espace client</b> : vos propres rendez-vous, commandes et cartes de fidélité chez d&apos;autres professionnels. Il demande une adresse confirmée. Votre espace professionnel, lui, reste accessible sans ce code.</p> : null}
-      <Card className="mt-6 p-6">
+      <AuthBox>
         <VerifyEmailForm next={next} />
-      </Card>
+      </AuthBox>
       {pro ? (
         <p className="mt-4 text-center text-sm text-muted">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro peut vivre sur une autre adresse : navigation complète */}
@@ -47,14 +47,14 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
         </p>
       ) : null}
       {/* Il faut toujours pouvoir repartir d'ici : sans ça, une personne qui ne reçoit pas le code est bloquée. */}
-      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-sm text-muted">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center text-sm text-muted">
         {/* Vers le site public, pas « / » : sur client.skydev.be la racine ouvre l'espace client,
             qui renvoie ici tant que l'adresse n'est pas confirmée — le lien tournerait en rond. */}
         <a href={home} className="font-medium text-accent hover:text-accent-hover">Retour à l&apos;accueil</a>
         <form action={logout}>
           <button type="submit" className="font-medium text-muted underline-offset-4 hover:underline">Se déconnecter</button>
         </form>
-      </p>
+      </div>
     </>
   );
 }
