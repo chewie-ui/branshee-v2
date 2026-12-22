@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -43,7 +42,7 @@ export function ShopSettingsForm({ initial, stripeReady }: { initial: S; stripeR
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold">Paiement</h2>
         {check("payOnline", t("Carte et Bancontact en ligne"), stripeReady ? t("L'argent arrive sur votre compte Stripe.") : undefined, !stripeReady)}
-        {!stripeReady ? <p className="text-sm text-muted">{t("Pour le paiement en ligne, connectez d'abord votre compte Stripe dans")} <Link href="/app/reglages" className="font-medium text-accent hover:text-accent-hover">{t("Réglages")}</Link>.</p> : null}
+        {!stripeReady ? <p className="text-sm text-muted">{t("Pour le paiement en ligne, connectez d'abord votre compte Stripe, plus bas sur cette page.")}</p> : null}
         {check("payOnPickup", t("Paiement au retrait ou à la livraison"))}
         {check("payTransfer", t("Virement bancaire"), t("Votre IBAN (réglages de Factures) est affiché au client avec le n° de commande."))}
       </Card>

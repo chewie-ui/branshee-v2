@@ -150,8 +150,8 @@ export const TOURS: Tour[] = [
     title: "Politique d'annulation",
     desc: "Configurer une retenue automatique en cas d'annulation tardive ou d'absence.",
     steps: [
-      { path: "^/app/reglages/paiements$", go: "/app/reglages/paiements", target: "input[name=cancellationRule]", title: "Choisissez votre règle", body: "Annulation libre, 50 % retenus si annulation à moins de 24 h, ou 100 % à moins de 12 h." },
-      { path: "^/app/reglages/paiements$", go: "/app/reglages/paiements", target: SAVE, title: "Enregistrez", body: "Une carte est alors demandée en garantie à la réservation (rien n'est prélevé tant qu'il n'y a pas d'annulation tardive ou d'absence)." },
+      { path: "^/app/(reglages|rdv/parametres)/paiements$", go: "/app/reglages/paiements", target: "input[name=cancellationRule]", title: "Choisissez votre règle", body: "Annulation libre, 50 % retenus si annulation à moins de 24 h, ou 100 % à moins de 12 h." },
+      { path: "^/app/(reglages|rdv/parametres)/paiements$", go: "/app/reglages/paiements", target: SAVE, title: "Enregistrez", body: "Une carte est alors demandée en garantie à la réservation (rien n'est prélevé tant qu'il n'y a pas d'annulation tardive ou d'absence)." },
     ],
   },
 ];

@@ -32,14 +32,14 @@ const FEES = [
   { v: "full_12h", t: "Stricte : jusqu'à 100 %", d: "Moins de 24 h avant : la moitié ; moins de 12 h avant : tout le prix. Absence sans prévenir : tout le prix." },
 ] as const;
 
-export function StripeCard({ p }: { p: P }) {
+export function StripeCard({ p, shop = false }: { p: Pick<P, "stripeConfigured" | "stripe">; shop?: boolean }) {
   const t = useT();
   const brandName = useBrandName();
   const [manual, setManual] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <Section title={t("Paiement en ligne (Stripe)")} description={t("Recevez les paiements et les frais d'annulation directement sur votre compte bancaire, via Stripe.")}>
+    <Section title={t("Paiement en ligne (Stripe)")} description={shop ? t("Les paiements de la boutique arrivent directement sur votre compte bancaire, via Stripe. C'est le même compte que pour vos rendez-vous.") : t("Recevez les paiements et les frais d'annulation directement sur votre compte bancaire, via Stripe.")}>
       {!p.stripeConfigured ? (
         <p className="rounded-lg bg-surface-muted p-3 text-sm text-muted">{t("Le paiement en ligne n'est pas encore activé sur ce serveur (clés Stripe manquantes).")}</p>
       ) : p.stripe.status === "active" ? (
@@ -51,7 +51,7 @@ export function StripeCard({ p }: { p: P }) {
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-            <ButtonLink href="/app/reglages/paiements/stripe/connecter" prefetch={false} icon={<CreditCard className="size-4" aria-hidden="true" />}>
+            <ButtonLink href={`/app/reglages/paiements/stripe/connecter${shop ? "?de=boutique" : ""}`} prefetch={false} icon={<CreditCard className="size-4" aria-hidden="true" />}>
               {p.stripe.status === "pending" ? t("Terminer l'inscription Stripe") : t("Connecter Stripe")}
             </ButtonLink>
             <p className="text-sm text-muted">{p.stripe.status === "pending" ? t("Inscription commencée : il reste quelques informations à donner à Stripe.") : "5 minutes : identité, IBAN. Gratuit, Stripe prend une commission par paiement."}</p>

@@ -20,7 +20,7 @@ export async function saveSmsSettings(input: { smsReminders: boolean; smsConfirm
   if (!v.success) return { ok: false, error: "Réglages invalides." };
   await db.update(notificationSettings).set(v.data).where(eq(notificationSettings.businessId, ctx.business.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "settings.sms", description: "Réglages WhatsApp modifiés" });
-  revalidatePath("/app/reglages/sms");
+  revalidatePath("/app", "layout");
   return { ok: true, message: "Réglages enregistrés." };
 }
 
@@ -72,7 +72,7 @@ export async function saveAutoRecharge(input: { enabled: boolean; thresholdCents
   // Prélèvements automatiques sur la carte du propriétaire : lui seul peut les activer.
   if (owner !== ctx.user.id) return { ok: false, error: "Seul le propriétaire de l'établissement peut régler la recharge automatique." };
   await db.insert(smsWallets).values({ userId: owner, autoRecharge: v.data }).onConflictDoUpdate({ target: smsWallets.userId, set: { autoRecharge: v.data } });
-  revalidatePath("/app/reglages/sms");
+  revalidatePath("/app", "layout");
   return { ok: true, message: v.data.enabled ? "Recharge automatique activée." : "Recharge automatique désactivée." };
 }
 
@@ -83,6 +83,6 @@ export async function saveReminderChoice(input: { whatsapp: boolean; delayHours:
   if (!v.success) return { ok: false, error: "Réglages invalides." };
   if (v.data.whatsapp && !whatsappConfigured()) return { ok: false, error: "WhatsApp n'est pas encore disponible." };
   await db.update(notificationSettings).set({ whatsappReminders: v.data.whatsapp, whatsappConfirmations: v.data.whatsapp, reminderDelayHours: v.data.delayHours }).where(eq(notificationSettings.businessId, ctx.business.id));
-  revalidatePath("/app/reglages/sms");
+  revalidatePath("/app", "layout");
   return { ok: true, message: "Enregistré." };
 }

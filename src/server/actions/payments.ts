@@ -83,7 +83,7 @@ export async function savePaymentSettings(_prev: SettingsState, fd: FormData): P
     })
     .where(eq(paymentSettings.businessId, ctx.business.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "settings.payments", description: "Réglages de paiement modifiés" });
-  revalidatePath("/app/reglages/paiements");
+  revalidatePath("/app", "layout");
   return { ok: true };
 }
 
@@ -91,7 +91,7 @@ export async function disconnectStripe(): Promise<{ ok: boolean }> {
   const ctx = await requireContext("billing.manage", { write: true });
   await db.update(paymentSettings).set({ stripeAccountId: null, stripeStatus: "not_connected", stripeAccountEmail: null }).where(eq(paymentSettings.businessId, ctx.business.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "stripe.disconnect", description: "Compte Stripe déconnecté" });
-  revalidatePath("/app/reglages/paiements");
+  revalidatePath("/app", "layout");
   return { ok: true };
 }
 
@@ -116,6 +116,6 @@ export async function linkStripeAccount(accountId: string): Promise<{ ok: boolea
     return { ok: false, error: "Compte Stripe introuvable ou non relié à Branshee." };
   }
   await db.update(paymentSettings).set({ stripeAccountId: accountId.trim(), stripeStatus: active ? "active" : "pending", stripeAccountEmail: email }).where(eq(paymentSettings.businessId, ctx.business.id));
-  revalidatePath("/app/reglages/paiements");
+  revalidatePath("/app", "layout");
   return { ok: true };
 }

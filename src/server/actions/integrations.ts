@@ -11,7 +11,7 @@ import { disconnectCalendar } from "@/server/google";
 export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
   const ctx = await requireContext(undefined, { write: true });
   await disconnectCalendar(ctx.user.id);
-  revalidatePath("/app/reglages/integrations");
+  revalidatePath("/app", "layout");
   return { ok: true };
 }
 
@@ -21,6 +21,6 @@ export async function regenerateCalendarFeed(): Promise<{ ok: boolean; token: st
   if (ctx.impersonating) return { ok: false, token: "" };
   const token = randomBytes(24).toString("hex");
   await db.update(members).set({ calendarFeedToken: token }).where(eq(members.id, ctx.member.id));
-  revalidatePath("/app/reglages/integrations");
+  revalidatePath("/app", "layout");
   return { ok: true, token };
 }

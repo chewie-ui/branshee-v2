@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
+import { currentBrand } from "@/server/brand";
 import { db } from "@/db";
 import { googleCalendarConnections, members } from "@/db/schema";
 import { UpgradeNotice } from "@/components/app/upgrade-notice";
@@ -18,7 +20,18 @@ const NOTICES: Record<string, { ok: boolean; text: string }> = {
   erreur: { ok: false, text: "La connexion à Google a échoué. Réessayez." },
 };
 
-export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
+type Query = Promise<{ google?: string }>;
+
+// Skydev : ne sert qu'aux rendez-vous, donc rangé dans l'app (Rendez-vous › Réglages). L'ancienne adresse y mène. Branshee : inchangé.
+export default async function IntegrationsPage({ searchParams }: { searchParams: Query }) {
+  if ((await currentBrand()).id === "skydev") {
+    const q = (await searchParams).google;
+    redirect(`/app/rdv/parametres/integrations${q ? `?google=${encodeURIComponent(q)}` : ""}`);
+  }
+  return <BookingIntegrations searchParams={searchParams} />;
+}
+
+export async function BookingIntegrations({ searchParams }: { searchParams: Query }) {
   const t = await appT();
   const ctx = await requireContext();
   const [[conn], [me], allowed] = await Promise.all([

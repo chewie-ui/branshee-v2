@@ -31,7 +31,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     title: "Envoyer des rappels de rendez-vous",
     desc: "Moins d'oublis : un rappel automatique avant chaque rendez-vous.",
     keywords: "rappel rappels message sms whatsapp email mail notification oubli absence confirmer prévenir client",
-    paths: ["^/app/reglages/notifications", "^/app/reglages/sms", "^/app/rdv", "^/app/agenda"],
+    paths: ["^/app/reglages/notifications", "^/app/reglages/sms", "^/app/rdv/parametres/whatsapp", "^/app/rdv", "^/app/agenda"],
     needs: { app: "rdv", perm: "settings.manage" },
     steps: [
       { label: "Le rappel par email est déjà automatique", hint: "Chaque client reçoit un email avant son rendez-vous. Réglez le délai (24 h, 48 h…) et le texte ici.", href: "/app/reglages/notifications", check: "emailReminders" },
@@ -78,10 +78,10 @@ export const HELP_GUIDES: HelpGuide[] = [
     title: "Faire payer en ligne ou demander un acompte",
     desc: "Paiement à la réservation, carte en garantie, politique d'annulation.",
     keywords: "paiement payer acompte carte stripe bancontact annulation garantie absence encaisser",
-    paths: ["^/app/reglages/paiements"],
+    paths: ["^/app/reglages/paiements", "^/app/rdv/parametres/paiements"],
     needs: { perm: "settings.manage" },
     steps: [
-      { label: "Connectez votre compte de paiement", hint: "Réglages › Paiements : l'argent arrive directement sur votre compte.", href: "/app/reglages/paiements" },
+      { label: "Connectez votre compte de paiement", hint: "Rendez-vous › Réglages › Paiements : l'argent arrive directement sur votre compte.", href: "/app/reglages/paiements" },
       { label: "Choisissez votre règle d'annulation", hint: "Une carte est demandée en garantie, rien n'est prélevé sans annulation tardive.", href: "/app/reglages/paiements", tour: "cancellationPolicy" },
     ],
   },

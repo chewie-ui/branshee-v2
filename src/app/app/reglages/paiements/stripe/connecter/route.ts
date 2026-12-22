@@ -6,10 +6,13 @@ import { requireContext } from "@/server/context";
 import { stripe } from "@/server/payments";
 
 const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
-const back = (q: string) => NextResponse.redirect(`${appUrl()}/app/reglages/paiements?${q}`);
 
 /** Démarre (ou reprend) l'ouverture d'un compte Stripe Express ; Stripe héberge le formulaire. */
-export async function GET() {
+export async function GET(req: Request) {
+  // Parti de la boutique : on y revient.
+  const shop = new URL(req.url).searchParams.get("de") === "boutique";
+  const back = (q: string) => NextResponse.redirect(`${appUrl()}/app/${shop ? "boutique/reglages" : "reglages/paiements"}?${q}`);
+  const from = shop ? "?de=boutique" : "";
   const ctx = await requireContext("billing.manage");
   if (ctx.impersonating) return back("stripe=erreur");
   const s = stripe();
@@ -22,7 +25,7 @@ export async function GET() {
       accountId = acc.id;
       await db.update(paymentSettings).set({ stripeAccountId: accountId, stripeStatus: "pending", stripeAccountEmail: ctx.user.email }).where(eq(paymentSettings.businessId, ctx.business.id));
     }
-    const link = await s.accountLinks.create({ account: accountId, refresh_url: `${appUrl()}/app/reglages/paiements/stripe/actualiser`, return_url: `${appUrl()}/app/reglages/paiements/stripe/retour`, type: "account_onboarding" });
+    const link = await s.accountLinks.create({ account: accountId, refresh_url: `${appUrl()}/app/reglages/paiements/stripe/actualiser${from}`, return_url: `${appUrl()}/app/reglages/paiements/stripe/retour${from}`, type: "account_onboarding" });
     return NextResponse.redirect(link.url);
   } catch (e) {
     console.error("[stripe] connexion :", e);

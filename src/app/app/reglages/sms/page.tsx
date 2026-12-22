@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
+import { currentBrand } from "@/server/brand";
 import { db } from "@/db";
 import { businesses, notificationSettings } from "@/db/schema";
 import { UpgradeNotice } from "@/components/app/upgrade-notice";
@@ -12,7 +14,18 @@ import { appT, appMetadata } from "@/server/app-locale";
 
 export const generateMetadata = appMetadata("WhatsApp · Réglages");
 
-export default async function SmsPage({ searchParams }: { searchParams: Promise<{ recharge?: string }> }) {
+type Query = Promise<{ recharge?: string }>;
+
+// Skydev : ne sert qu'aux rendez-vous, donc rangé dans l'app (Rendez-vous › Réglages). L'ancienne adresse y mène. Branshee : inchangé.
+export default async function SmsPage({ searchParams }: { searchParams: Query }) {
+  if ((await currentBrand()).id === "skydev") {
+    const q = (await searchParams).recharge;
+    redirect(`/app/rdv/parametres/whatsapp${q ? `?recharge=${encodeURIComponent(q)}` : ""}`);
+  }
+  return <BookingWhatsapp searchParams={searchParams} />;
+}
+
+export async function BookingWhatsapp({ searchParams }: { searchParams: Query }) {
   const t = await appT();
   const ctx = await requireContext("settings.manage");
   const [[n], [b], plan] = await Promise.all([
