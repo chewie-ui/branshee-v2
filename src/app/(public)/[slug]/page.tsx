@@ -25,6 +25,10 @@ import { ReadMore } from "@/components/public/read-more";
 import { ReportReviewButton, ReviewForm } from "@/components/public/reviews";
 import Link from "next/link";
 import { getSessionUser } from "@/server/auth/session";
+import { publicState } from "@/server/live";
+import { db } from "@/db";
+import { members } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { reviewEligibility } from "@/server/client-account";
 import { Avatar } from "@/components/ui/avatar";
 import { LANGUAGE_NAMES } from "@/lib/languages";
@@ -67,9 +71,17 @@ function resumeFrom(sp: Awaited<Search>): BookingResume | null {
   };
 }
 
+async function isTeamMember(businessId: string) {
+  const u = (await getSessionUser())?.user;
+  if (!u) return false;
+  const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.businessId, businessId), eq(members.userId, u.id), eq(members.status, "active"))).limit(1);
+  return !!m || u.isSuperadmin;
+}
+
 export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: Search }): Promise<Metadata> {
   const data = await getPublicBusiness((await params).slug);
   if (!data) return { title: "Établissement introuvable" };
+  if (!data.business.isDemo && !(await publicState(data.business.id)).page) return { title: "Page pas en ligne", robots: { index: false } };
   const { business: b } = data;
   const sp = await searchParams;
   const site = typeof sp.sections !== "string" && !sp.reserver ? await publishedSiteFor(b.id) : null;
@@ -147,6 +159,13 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
   // Adresse mon-cabinet.skydev.be : réservée à l'option payante « nom de domaine », sinon page habituelle sur skydev.be.
   const viaSub = (await headers()).get("x-pro-subdomain");
   if (viaSub && !(await hasProSubdomain(data.business.id))) redirect(`https://skydev.be${wanted}`);
+  // Rien en ligne (ni rendez-vous, ni site publié) : pas de page. Seule l'équipe la voit, pour la préparer.
+  const live = data.business.isDemo ? null : await publicState(data.business.id);
+  const draft = !!live && !live.page;
+  if (draft) {
+    if (live.shop && !sp.apercu) redirect(`/boutique/${data.business.slug}`);
+    if (!(await isTeamMember(data.business.id))) notFound();
+  }
   const { business: b, theme } = data;
   const today = format(zoned(new Date(), b.timezone), "yyyy-MM-dd");
   const locale = await resolvePublicLocale(sp.lang, null, b.languages);
@@ -199,6 +218,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       className="group min-h-dvh bg-cover bg-fixed bg-center text-text"
       style={{ ...(vars as React.CSSProperties), background: undefined, backgroundColor: "var(--background)", backgroundImage: theme.pageBgImage ? `url("${theme.pageBgImage}")` : undefined, fontFamily: "var(--font-sans)" }}
     >
+      {draft && !sp.apercu ? <p className="bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-soft-foreground">Cette page n&apos;est pas en ligne : vous seul la voyez. Elle le sera dès que vous aurez ajouté une prestation dans RDV.</p> : null}
       {b.isDemo && !embedded && !sp.apercu ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} businessId={b.id} /> : null}
       {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
       {!embedded ? (

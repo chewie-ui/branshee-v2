@@ -27,6 +27,7 @@ import { StartCard } from "@/components/apps/start-card";
 import { assistantConfigured } from "@/server/assistant";
 import { onlineItems } from "@/server/online";
 import { publicPagePath } from "@/server/brand";
+import { publicState } from "@/server/live";
 
 /** Demande d'avis due : entreprise créée il y a plus de 14 jours, pas encore faite, « plus tard » écoulé. */
 function reviewAskDue(since: Date, r: { done?: boolean; later?: string } | undefined) {
@@ -85,7 +86,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const r = ask?.prefs.reviewAsk;
   const askReview = (await currentBrand()).id === "skydev" && canEdit && !!ask && reviewAskDue(ask.since, r);
   // Page publique : ce qu'il manque pour bien ressortir dans l'annuaire, et la page « métier à ville » où on la trouve.
-  const score = facts ? pageCompleteness(facts) : null;
+  const score = facts && (await publicState(ctx.business.id)).page ? pageCompleteness(facts) : null;
   const m = facts?.btype ? matchMetier(facts.btype) : null;
   const mSlug = m?.slug ?? (facts?.btype ? slugify(facts.btype) : "");
   const vSlug = facts?.city ? slugify(facts.city) : "";
@@ -95,8 +96,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const active = mods.map((m) => m.key.replace(/_/g, "-"));
   // Raccourci « Ma page en ligne » : voir, couper ou remettre en ligne la page publique sans ouvrir d'app.
   const appIds = new Set(apps.map((a) => a.id as string));
-  const myPage = canEdit && (appIds.has("rdv") || appIds.has("site"))
-    ? { url: `${(process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "")}${await publicPagePath(ctx.business.slug)}`, items: await onlineItems(ctx) }
+  // Rien n'est en ligne tant qu'on n'a ni rendez-vous, ni site, ni boutique : pas de page à montrer.
+  const live = (await publicState(ctx.business.id)).path;
+  const myPage = canEdit && live
+    ? { url: `${(process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "")}${live}`, items: await onlineItems(ctx) }
     : null;
   // Premiers pas (app RDV) : où en est la mise en place, pour ne montrer qu'une chose à faire à la fois.
   const start = canEdit && appIds.has("rdv") && ask

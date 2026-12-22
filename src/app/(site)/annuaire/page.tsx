@@ -102,7 +102,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
 
       {points.length ? (
         <div className="mt-8">
-          <DirectoryMap points={points.map((p) => ({ id: p.id, name: p.name, type: p.type, city: p.city, rating: p.rating, href: appPagePath(p.slug), lat: p.lat, lng: p.lng }))} />
+          <DirectoryMap points={points.map((p) => ({ id: p.id, name: p.name, type: p.type, city: p.city, rating: p.rating, href: p.books ? appPagePath(p.slug) : `/boutique/${p.slug}`, lat: p.lat, lng: p.lng }))} />
           <p className="mt-2 text-xs text-muted">{points.length} professionnel{points.length > 1 ? "s" : ""} sur la carte{points.length < res.total ? ` sur ${res.total} : les autres reçoivent en ligne ou n'ont pas indiqué d'adresse` : ""}. Cliquez sur un repère pour voir sa page.</p>
         </div>
       ) : null}

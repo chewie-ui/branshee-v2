@@ -32,7 +32,12 @@ export async function stripeDestination(businessId: string) {
 
 /** Boutique activée et compte non bloqué : la boutique publique répond (sert aux onglets et au site). */
 export async function shopIsOnline(businessId: string) {
-  return (await shopSettingsOf(businessId)).enabled && !(await isLocked(businessId));
+  return (await shopSettingsOf(businessId)).enabled && (await shopAppOn(businessId)) && !(await isLocked(businessId));
+}
+/** App Boutique retirée de l'accueil : la boutique n'est plus en ligne, même si elle était restée « ouverte ». */
+async function shopAppOn(businessId: string) {
+  const [b] = await db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, businessId));
+  return !(b?.o.hiddenApps ?? []).includes("boutique");
 }
 
 /** Boutique publique : établissement visible, boutique activée, produits en ligne. */
@@ -42,7 +47,7 @@ export async function publicShop(slug: string, opts: { preview?: boolean } = {})
   if (!b) return null;
   const s = await shopSettingsOf(b.id);
   // Aperçu de l'éditeur (membre de l'entreprise) : visible même boutique fermée.
-  if ((!s.enabled && !opts.preview) || (await isLocked(b.id))) return null;
+  if ((!opts.preview && !(s.enabled && (await shopAppOn(b.id)))) || (await isLocked(b.id))) return null;
   const [items, [seller], dest] = await Promise.all([
     db.select({ id: products.id, name: products.name, description: products.description, category: products.category, priceCents: products.priceCents, promoCents: products.promoCents, promoUntil: products.promoUntil, options: products.options, photoUrl: products.photoUrl, photoFit: products.photoFit, trackStock: products.trackStock, stockQty: products.stockQty, isModel: products.isModel, parentId: products.parentId, size: products.size, color: products.color, sizeGrid: products.sizeGrid }).from(products).where(and(eq(products.businessId, b.id), eq(products.active, true), eq(products.onlineEnabled, true))).orderBy(asc(products.category), asc(products.name)),
     db.select({ iban: invoiceSettings.iban, legalName: invoiceSettings.legalName, street: invoiceSettings.street, zip: invoiceSettings.zip, city: invoiceSettings.city, vat: invoiceSettings.vatNumber, bce: invoiceSettings.bce, email: invoiceSettings.email }).from(invoiceSettings).where(eq(invoiceSettings.businessId, b.id)),
