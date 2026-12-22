@@ -9,6 +9,7 @@ import { optionalPhone, z } from "@/lib/zod";
 import { db } from "@/db";
 import { members, users } from "@/db/schema";
 import { decrypt, encrypt } from "@/lib/field-crypto";
+import { currentBrand } from "@/server/brand";
 import { generateSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { rateLimit } from "@/server/auth/rate-limit";
@@ -178,7 +179,7 @@ export async function startTwoFactor(): Promise<{ ok: true; secret: string; qr: 
   const u = await me();
   if (u.twoFactorSecret) return { ok: false, error: "La double authentification est déjà activée." };
   const secret = generateSecret();
-  const qr = await QRCode.toDataURL(otpauthUrl(secret, u.email), { width: 220, margin: 1 });
+  const qr = await QRCode.toDataURL(otpauthUrl(secret, u.email, (await currentBrand()).name), { width: 220, margin: 1 });
   return { ok: true, secret, qr };
 }
 
@@ -195,6 +196,7 @@ export async function disableTwoFactor(code: string): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
   if (!u.twoFactorSecret) return { ok: true };
+  if (u.isSuperadmin) return { ok: false, error: "Obligatoire pour un compte administrateur." };
   if (!rateLimit(`2fa-off:${u.id}`, 6, 15 * 60 * 1000).ok) return { ok: false, error: "Trop d'essais." };
   const secret = decrypt(u.twoFactorSecret);
   if (!secret || !verifyTotp(secret, code)) return { ok: false, error: "Code incorrect." };

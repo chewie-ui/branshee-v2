@@ -1,13 +1,13 @@
+import { adminSession } from "@/server/admin";
 import { desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, users } from "@/db/schema";
-import { getSessionUser } from "@/server/auth/session";
 import { csvResponse, toCsv } from "@/server/csv";
 
 /** Export des établissements (aucune donnée de clients ni de santé). */
 export async function GET() {
-  const s = await getSessionUser();
-  if (!s?.user.isSuperadmin || s.impersonatedById) return new Response("Introuvable", { status: 404 });
+  const s = await adminSession();
+  if (!s) return new Response("Introuvable", { status: 404 });
   const rows = await db
     .select({
       name: businesses.name,

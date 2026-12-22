@@ -51,10 +51,10 @@ const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
  * Le cookie contient un jeton aléatoire ; la base ne stocke que son empreinte SHA-256.
  * Une fuite de la table `sessions` ne permet donc pas de se connecter.
  */
-export async function createSession(userId: string, meta: { userAgent?: string | null; ip?: string | null } = {}) {
+export async function createSession(userId: string, meta: { userAgent?: string | null; ip?: string | null; twoFactor?: boolean } = {}) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000);
-  await db.insert(sessions).values({ userId, tokenHash: sha256(token), expiresAt, userAgent: meta.userAgent ?? null, ip: meta.ip ?? null });
+  await db.insert(sessions).values({ userId, tokenHash: sha256(token), expiresAt, userAgent: meta.userAgent ?? null, ip: meta.ip ?? null, adminOkAt: meta.twoFactor ? new Date() : null });
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
   await writeAuthCookie(SESSION_COOKIE, token, {
     httpOnly: true,

@@ -13,13 +13,16 @@ import { decrypt } from "@/lib/field-crypto";
 import { takeQuota } from "@/server/assistant";
 import { requireContext } from "@/server/context";
 import { addRows, aiPending, askAi, ibanHash, listLines, settleTransfers, syncConnection, type Line } from "@/server/bank/ledger";
-import { bankOpenFor, closeSession, listBanks, startAuth } from "@/server/bank/provider";
+import { BankError, bankOpenFor, closeSession, listBanks, startAuth } from "@/server/bank/provider";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
 const access = () => requireContext("invoices.manage", { app: "compta" });
 type Ctx = Awaited<ReturnType<typeof access>>;
 const refresh = () => { for (const p of ["/app/banque", "/app/depenses", "/app/compta"]) revalidatePath(p); revalidatePath("/app/factures", "layout"); };
+/** Clé reconnue, accès refusé : l'application n'est pas (ou plus) activée chez le prestataire. */
+const inactive = (e: unknown) => e instanceof BankError && e.status === 403;
+const INACTIVE = "L'accès aux banques n'est pas encore activé chez Enable Banking : reliez un compte à l'application, puis réessayez.";
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export async function bankChoices(psu: "business" | "personal"): Promise<{ ok: true; banks: { name: string }[] } | { ok: false; error: string }> {
@@ -29,6 +32,7 @@ export async function bankChoices(psu: "business" | "personal"): Promise<{ ok: t
     return { ok: true, banks: (await listBanks(psu === "personal" ? "personal" : "business")).map(({ name }) => ({ name })) };
   } catch (e) {
     console.error("[banque] liste :", e instanceof Error ? e.message : e);
+    if (inactive(e)) return { ok: false, error: INACTIVE };
     return { ok: false, error: "La liste des banques ne répond pas pour le moment. Réessayez dans quelques minutes." };
   }
 }
@@ -50,6 +54,7 @@ export async function connectBank(input: { bank: string; psu: "business" | "pers
     return { ok: true, url };
   } catch (e) {
     console.error("[banque] demande :", e instanceof Error ? e.message : e);
+    if (inactive(e)) return { ok: false, error: INACTIVE };
     return { ok: false, error: "Votre banque ne répond pas pour le moment. Réessayez dans quelques minutes, ou importez un relevé." };
   }
 }

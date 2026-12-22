@@ -9,7 +9,7 @@ import { burnPasswordCheck, hashPassword, isLegacyHash, verifyPassword } from "@
 import { looksRandomName } from "@/server/auth/bot-guard";
 import { rateLimit, resetRateLimit } from "@/server/auth/rate-limit";
 import { decrypt } from "@/lib/field-crypto";
-import { verifyTotp } from "@/lib/totp";
+import { acceptTotp } from "@/server/security";
 import { linkInvitations } from "@/server/team";
 import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
@@ -78,7 +78,7 @@ async function verify2fa(body: Record<string, unknown>) {
   } catch {
     return fail(500, "two_factor_unreadable", "Double authentification illisible : contactez le support.");
   }
-  if (!secret || !verifyTotp(secret, str(body.code, 12))) return fail(401, "invalid_code", "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.");
+  if (!secret || !acceptTotp(user.id, secret, str(body.code, 12))) return fail(401, "invalid_code", "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.");
   return signIn(user.id, "two_factor");
 }
 

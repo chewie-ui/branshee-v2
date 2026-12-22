@@ -10,7 +10,7 @@ import { emails } from "@/server/email/templates";
  * Codes à 6 chiffres envoyés par email (vérification d'adresse, changement d'email,
  * suppression de compte). Hachés en base, 15 minutes, 5 essais, un seul actif par usage.
  */
-type Purpose = "email_verification" | "email_change" | "account_deletion";
+type Purpose = "email_verification" | "email_change" | "account_deletion" | "admin_ip";
 const TTL_MIN = 15;
 const MAX_ATTEMPTS = 5;
 const hash = (email: string, code: string) => createHash("sha256").update(`${email}:${code}`).digest("hex");

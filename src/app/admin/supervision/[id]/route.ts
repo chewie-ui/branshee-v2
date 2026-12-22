@@ -1,15 +1,16 @@
+import { adminSession } from "@/server/admin";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, businesses, supervisionRequests } from "@/db/schema";
-import { getSessionUser, startImpersonation } from "@/server/auth/session";
+import { startImpersonation } from "@/server/auth/session";
 import { absoluteUrl } from "@/lib/app-url";
 
 /** Ouvre la session supervisée une fois que le pro a accepté (lien à usage unique, 10 minutes). */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const s = await getSessionUser();
-  if (!s?.user.isSuperadmin || s.impersonatedById) return new NextResponse("Introuvable", { status: 404 });
+  const s = await adminSession();
+  if (!s) return new NextResponse("Introuvable", { status: 404 });
   if (!/^[0-9a-f-]{36}$/.test(id)) return new NextResponse("Introuvable", { status: 404 });
   const [r] = await db
     .update(supervisionRequests)

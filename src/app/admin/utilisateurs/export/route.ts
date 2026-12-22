@@ -1,13 +1,13 @@
+import { adminSession } from "@/server/admin";
 import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { getSessionUser } from "@/server/auth/session";
 import { csvResponse, toCsv } from "@/server/csv";
 
 /** Export des comptes (identité et activité ; pas de données de santé). */
 export async function GET() {
-  const s = await getSessionUser();
-  if (!s?.user.isSuperadmin || s.impersonatedById) return new Response("Introuvable", { status: 404 });
+  const s = await adminSession();
+  if (!s) return new Response("Introuvable", { status: 404 });
   const rows = await db
     .select({ name: users.fullName, email: users.email, phone: users.phone, createdAt: users.createdAt, lastLoginAt: users.lastLoginAt, disabledAt: users.disabledAt, verified: users.emailVerifiedAt, referralCode: users.referralCode })
     .from(users)

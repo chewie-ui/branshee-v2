@@ -13,11 +13,11 @@ import { rateLimit, resetRateLimit } from "@/server/auth/rate-limit";
 import { checkBot } from "@/server/auth/bot-guard";
 import { clearPendingTwoFactor, createSession, destroySession, getPendingTwoFactor, getSessionUser, setPendingTwoFactor } from "@/server/auth/session";
 import { decrypt } from "@/lib/field-crypto";
-import { verifyTotp } from "@/lib/totp";
 import { linkInvitations } from "@/server/team";
 import { isPro } from "@/server/client-account";
 import { issueCode } from "@/server/codes";
 import { clientIp } from "@/lib/client-ip";
+import { acceptTotp, logSecurity } from "@/server/security";
 
 export type AuthState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> } | undefined;
 
@@ -134,14 +134,22 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   const acctKey = `login-acct:${email}`;
   const limit = rateLimit(limitKey, 8, 15 * 60 * 1000);
   const acct = limit.ok ? rateLimit(acctKey, 20, 60 * 60 * 1000) : limit;
+  // Par adresse seule : une même machine qui essaie beaucoup de comptes différents.
+  const sweep = acct.ok ? rateLimit(`login-ip:${meta.ip}`, 40, 60 * 60 * 1000) : acct;
+  if (!limit.ok || !acct.ok || !sweep.ok) await logSecurity("login_blocked", { email });
+  if (!sweep.ok && acct.ok) return { error: `Trop de tentatives. Réessayez dans ${Math.ceil(sweep.retryAfterSec / 60)} min.`, values };
   if (!limit.ok || !acct.ok) return { error: `Trop de tentatives. Réessayez dans ${Math.ceil(Math.max(limit.retryAfterSec, acct.retryAfterSec) / 60)} min.`, values };
 
   const [user] = await db.select().from(users).where(sql`lower(${users.email}) = ${email}`);
   if (!user) {
     await burnPasswordCheck(password);
+    await logSecurity("login_failed", { email });
     return { error: "Email ou mot de passe incorrect.", values };
   }
-  if (!(await verifyPassword(password, user.passwordHash))) return { error: "Email ou mot de passe incorrect.", values };
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    await logSecurity("login_failed", { userId: user.id });
+    return { error: "Email ou mot de passe incorrect.", values };
+  }
   resetRateLimit(limitKey);
   resetRateLimit(acctKey);
   if (user.disabledAt) return { error: "Ce compte a été désactivé. Pour en savoir plus, écrivez-nous depuis la page Contact.", values };
@@ -188,9 +196,12 @@ export async function verifyLoginTwoFactor(_prev: TwoFactorState, formData: Form
   } catch {
     return { error: "Double authentification illisible : contactez le support." };
   }
-  if (!secret || !verifyTotp(secret, String(formData.get("code") ?? ""))) return { error: "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez." };
+  if (!secret || !acceptTotp(user.id, secret, String(formData.get("code") ?? ""))) {
+    await logSecurity("code_failed", { userId: user.id });
+    return { error: "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez." };
+  }
   await clearPendingTwoFactor();
-  await createSession(user.id, meta);
+  await createSession(user.id, { ...meta, twoFactor: true });
   await db.insert(loginEvents).values({ userId: user.id, method: "two_factor", ip: meta.ip });
   await linkInvitations(user.id, user.email);
   redirect(await spaceHref(pending.next ?? (await landing(user.id, !!user.emailVerifiedAt, user.signupIntent))));

@@ -301,11 +301,12 @@ export const emails = {
   },
 
   /** Code à 6 chiffres : vérification d'email, changement d'email, suppression de compte… */
-  verificationCode(name: string, code: string, purpose: "email_verification" | "email_change" | "account_deletion") {
+  verificationCode(name: string, code: string, purpose: "email_verification" | "email_change" | "account_deletion" | "admin_ip") {
     const t = {
       email_verification: { title: "Confirmez votre adresse email", intro: "voici votre code pour confirmer votre adresse email.", note: "Vous n'avez pas créé de compte Branshee ? Ignorez cet email." },
       email_change: { title: "Confirmez votre nouvelle adresse", intro: "voici votre code pour confirmer votre nouvelle adresse email.", note: "Vous n'avez rien demandé ? Ignorez cet email : votre adresse ne change pas." },
       account_deletion: { title: "Suppression de votre compte", intro: "voici votre code pour confirmer la suppression définitive de votre compte.", note: "Vous n'avez rien demandé ? Ignorez cet email et changez votre mot de passe." },
+      admin_ip: { title: "Nouvel accès à l'administration", intro: "voici votre code pour ouvrir l'administration depuis une nouvelle adresse internet.", note: "Ce n'est pas vous ? Quelqu'un connaît votre mot de passe : changez-le tout de suite et ne donnez ce code à personne." },
     }[purpose];
     return {
       subject: `${code} est votre code Branshee`,

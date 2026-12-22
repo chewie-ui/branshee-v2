@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { uniqueIndex, boolean, date, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { id, legacyId, timestamps } from "./_shared";
 
 export const localeEnum = pgEnum("locale", ["fr", "en", "nl", "de", "es", "it"]);
@@ -89,6 +89,8 @@ export const sessions = pgTable(
     impersonatedById: uuid("impersonated_by_id").references(() => users.id),
     /** « web » = cookie du site ; « api » = jeton de rafraîchissement de l'application mobile / de bureau. */
     kind: text("kind", { enum: ["web", "api"] }).notNull().default("web"),
+    /** Dernier code d'application (A2F) saisi dans cette session : ouvre l'administration pour 12 heures. */
+    adminOkAt: timestamp("admin_ok_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
@@ -101,7 +103,7 @@ export const verificationCodes = pgTable(
     id: id(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
-    purpose: text("purpose", { enum: ["password_reset", "email_change", "account_deletion", "email_verification"] }).notNull(),
+    purpose: text("purpose", { enum: ["password_reset", "email_change", "account_deletion", "email_verification", "admin_ip"] }).notNull(),
     codeHash: text("code_hash").notNull(),
     attempts: integer("attempts").notNull().default(0),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -110,6 +112,29 @@ export const verificationCodes = pgTable(
   },
   (t) => [index("verification_codes_email_idx").on(t.email, t.purpose)],
 );
+
+/** Adresses d'où l'administration s'ouvre : chacune est confirmée par un code envoyé par email. */
+export const adminIps = pgTable("admin_ips", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** IPv4 entière, ou réseau /64 d'une IPv6 (la fin change sans arrêt sur un même appareil). */
+  ipKey: text("ip_key").notNull(),
+  device: text("device"),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  ...timestamps,
+}, (t) => [uniqueIndex("admin_ips_user_ip_uq").on(t.userId, t.ipKey)]);
+
+/** Journal de sécurité (90 jours) : essais ratés, blocages, accès à l'administration. Jamais de mot de passe ni de code. */
+export const securityEvents = pgTable("security_events", {
+  id: id(),
+  kind: text("kind").$type<"login_failed" | "login_blocked" | "code_failed" | "admin_open" | "admin_new_ip" | "admin_ip_asked">().notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  /** Adresse essayée quand aucun compte n'y correspond, masquée (q…@gmail.com). */
+  emailHint: text("email_hint"),
+  ip: text("ip"),
+  device: text("device"),
+  createdAt: timestamps.createdAt,
+}, (t) => [index("security_events_created_idx").on(t.createdAt), index("security_events_user_idx").on(t.userId, t.createdAt)]);
 
 export const loginEvents = pgTable(
   "login_events",

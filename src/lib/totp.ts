@@ -64,6 +64,6 @@ export function verifyTotp(secret: string, code: string, at = Date.now()) {
   });
 }
 
-export function otpauthUrl(secret: string, email: string) {
-  return `otpauth://totp/${encodeURIComponent(`Branshee (${email})`)}?secret=${secret}&issuer=Branshee`;
+export function otpauthUrl(secret: string, email: string, issuer = "Branshee") {
+  return `otpauth://totp/${encodeURIComponent(`${issuer} (${email})`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
 }
