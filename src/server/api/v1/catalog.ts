@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { formQuestions, serviceCategories, serviceHours, serviceMembers, services } from "@/db/schema";
 import { deleteService, saveService, toggleService } from "@/server/actions/services";
 import { saveFormQuestions } from "@/server/actions/booking-page";
-import { effectivePlan } from "@/server/plan";
+import { rightsPlan } from "@/server/plan";
 import { limitOf } from "@/lib/plans";
 import { bool, ensureOk, fail, formData, has, invalid, str, type ApiRequest, type Route } from "@/server/api/http";
 import { membersOf, needCtx, splitName } from "@/server/api/v1/shared";
@@ -116,7 +116,7 @@ async function team(r: ApiRequest) {
 async function form() {
   const ctx = await needCtx();
   const rows = await db.select().from(formQuestions).where(eq(formQuestions.businessId, ctx.business.id)).orderBy(asc(formQuestions.position));
-  const plan = (await effectivePlan(ctx.business.id)).plan;
+  const plan = await rightsPlan(ctx.business.id);
   return {
     form: {
       active: rows.length > 0,
@@ -150,7 +150,7 @@ export const catalogRoutes: Route[] = [
       const before = await serviceDto(ctx.business.id, r.params.id!);
       await toggleService(before.id, !before.active);
       const after = await serviceDto(ctx.business.id, before.id);
-      if (after.active === before.active) return fail(403, "plan_limit", "Votre forfait ne permet pas plus de prestations actives. Masquez-en une ou changez de forfait sur le site.");
+      if (after.active === before.active) return fail(403, "plan_limit", "Sans abonnement, vous ne pouvez pas activer plus de prestations. Masquez-en une ou abonnez-vous sur le site.");
       return { service: after };
     },
   },

@@ -21,7 +21,7 @@ import { clearSiteDraft, putSiteDraft } from "@/server/site-preview";
 import type { SiteSection } from "@/lib/site-templates";
 
 type Result = { ok: boolean; error?: string; message?: string };
-const LOCKED: Result = { ok: false, error: "« Mon site » est inclus dans le forfait Pro+." };
+const LOCKED: Result = { ok: false, error: "« Mon site » n'est pas disponible avec votre abonnement." };
 
 async function ctxWithSite() {
   const ctx = await requireContext("customization.manage", { app: "site" });

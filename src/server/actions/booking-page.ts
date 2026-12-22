@@ -13,7 +13,7 @@ import { resolveTheme, themeSchema } from "@/lib/booking-theme";
 import { slugify } from "@/lib/slug";
 import { RESERVED_SLUGS } from "@/server/business";
 import { requireContext } from "@/server/context";
-import { businessHas, effectivePlan } from "@/server/plan";
+import { businessHas, rightsPlan } from "@/server/plan";
 import { limitOf } from "@/lib/plans";
 import { richTextToPlain, sanitizeRichText } from "@/server/rich-text";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
@@ -34,9 +34,9 @@ export async function saveFormQuestions(input: unknown): Promise<Result> {
   const parsed = z.array(questionSchema).max(10, "10 questions maximum.").safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
   for (const q of parsed.data) if (q.type === "choice" && q.options.length < 2) return { ok: false, error: `« ${q.label} » : ajoutez au moins deux choix.` };
-  const plan = (await effectivePlan(ctx.business.id)).plan;
+  const plan = await rightsPlan(ctx.business.id);
   const maxQ = limitOf(plan, "formQuestions");
-  if (parsed.data.length > maxQ) return { ok: false, error: `Votre forfait permet ${maxQ} question${maxQ > 1 ? "s" : ""}. Passez au forfait supérieur pour en ajouter.` };
+  if (parsed.data.length > maxQ) return { ok: false, error: `Votre abonnement permet ${maxQ} question${maxQ > 1 ? "s" : ""} au maximum.` };
   // Prestations ciblées : uniquement celles de l'établissement (les autres sont ignorées).
   const own = new Set((await db.select({ id: services.id }).from(services).where(eq(services.businessId, ctx.business.id))).map((s) => s.id));
   await db.transaction(async (tx) => {
@@ -214,7 +214,7 @@ export async function saveSocial(input: unknown): Promise<Result> {
 
 export async function saveTheme(input: unknown): Promise<Result> {
   const ctx = await requireContext("customization.manage", { app: "rdv" });
-  if (!(await businessHas(ctx.business.id, "customization"))) return { ok: false, error: "La personnalisation de la page est disponible à partir du forfait Pro." };
+  if (!(await businessHas(ctx.business.id, "customization"))) return { ok: false, error: "La personnalisation de la page est comprise dans l'abonnement (Réglages › Abonnement)." };
   const parsed = themeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
   const t = parsed.data;

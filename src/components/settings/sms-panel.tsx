@@ -43,13 +43,13 @@ export function SmsPanel({ initial, included, used, balanceCents, autoRecharge, 
         <Card className="p-5">
           <p className="text-sm text-muted">{t("Ce mois-ci")}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{Math.min(used, included)} / {included}</p>
-          <p className="text-sm text-muted">{t("messages inclus dans votre forfait")}</p>
+          <p className="text-sm text-muted">{t("messages compris dans votre abonnement")}</p>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full bg-accent" style={{ width: `${included ? Math.min(100, (used / included) * 100) : 0}%` }} /></div>
         </Card>
         <Card className="p-5">
           <p className="text-sm text-muted">{t("Solde prépayé")}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{eur(balanceCents)}</p>
-          <p className="text-sm text-muted">{eur(prices.wa)} {t("par message WhatsApp au-delà du forfait")}</p>
+          <p className="text-sm text-muted">{eur(prices.wa)} {t("par message WhatsApp en plus")}</p>
           {isOwner ? <p className="text-xs text-muted">{t("Montants TVA comprise.")}</p> : null}
           {isOwner && !waReady ? <p className="mt-3 text-xs text-muted">{t("La recharge sera disponible dès l'activation de WhatsApp.")}</p> : null}
           {isOwner && waReady ? (
