@@ -10,3 +10,6 @@ insert into expenses(business_id,date,category,amount_cents,vat_cents,supplier,d
 select b.id,current_date-v.d,v.cat,v.a,v.t,v.s,v.x from businesses b,(values (3,'Matériel et équipement',12100,2100,'Magasin Exemple','Tapis de sol'),(12,'Téléphone et internet',3500,607,'Opérateur Démo','Abonnement téléphone')) v(d,cat,a,t,s,x) where b.slug='cabinet-horizon';
 insert into todo_tasks(business_id,title,due_date,assignee_member_id,created_by_member_id,position)
 select m.business_id,v.t,current_date+v.d,m.id,m.id,v.p from members m join users u on u.id=m.user_id,(values ('Rappeler la salle de sport',0,1),('Envoyer le devis du club',0,2),('Commander du papier',3,3),('Préparer la déclaration TVA',7,4)) v(t,d,p) where u.email='claire@cabinet-horizon.example';
+insert into invoice_settings(business_id,legal_name,trade_name,street,zip,city,bce,vat_number,email,iban,vat_regime)
+select id,'Claire Dumont','Cabinet Horizon','Rue de l''Exemple 1','1300','Wavre','0123456789','BE0123456789','contact@cabinet-horizon.example','BE68539007547034','assujetti' from businesses where slug='cabinet-horizon'
+on conflict (business_id) do nothing;
