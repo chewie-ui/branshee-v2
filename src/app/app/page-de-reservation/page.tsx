@@ -31,6 +31,7 @@ export default async function BookingPageContent() {
   // L'ancienne carte était stockée telle quelle (code iframe) : on la représente par son URL.
   const embed = b!.mapEmbedUrl ? `<iframe src="${b!.mapEmbedUrl}"></iframe>` : "";
 
+  const booking = ctx.can("settings.manage") ? (await onlineItems(ctx)).find((i) => i.kind === "booking") : null;
   return (
     <>
       <PageHeader
@@ -38,7 +39,7 @@ export default async function BookingPageContent() {
         description={t("Ce que vos clients voient quand ils réservent en ligne.")}
         action={
           <div className="flex flex-wrap items-start justify-end gap-3">
-            {ctx.can("settings.manage") ? <OnlineToggle item={(await onlineItems(ctx)).find((i) => i.kind === "booking")!} /> : null}
+            {booking ? <OnlineToggle item={booking} /> : null}
             <ButtonLink href={appPagePath(ctx.business.slug)} target="_blank" variant="secondary" icon={<ExternalLink className="size-4" aria-hidden="true" />}>{t("Voir ma page")}</ButtonLink>
           </div>
         }
