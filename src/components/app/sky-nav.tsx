@@ -75,8 +75,8 @@ const CreateButton = ({ className }: { className?: string }) => {
   );
 };
 
-/** Largeur commune à la barre du haut et aux pages : leurs bords tombent toujours l'un sous l'autre. */
-export const SKY_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
+/** Barre du haut et pages : toute la largeur de l'écran, avec les mêmes marges des deux côtés. */
+export const SKY_WIDTH = "w-full px-4 sm:px-6 lg:px-8 2xl:px-10";
 
 /**
  * Barre du haut, la même partout sur ordinateur : logo, entreprise, recherche, « Créer », compte.

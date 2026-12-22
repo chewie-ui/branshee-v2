@@ -10,6 +10,7 @@ const STEP = 15;
 const hhmm = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
 type Range = { from: number; to: number; lane: number };
+const shownLength = (r: Range | null) => (r ? r.to - r.from : 0);
 
 /**
  * Couche cliquable sous les rendez-vous d'une journée.
@@ -17,7 +18,7 @@ type Range = { from: number; to: number; lane: number };
  * - Clic maintenu et glissé : sélection de la plage horaire (début → fin), reprise dans le formulaire.
  * Le membre est celui de la colonne où la sélection commence.
  */
-export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { day: string; startHour: number; hourPx: number; lanes: (string | null)[]; canManage: boolean }) {
+export function DayClickLayer({ day, startHour, hours, lanes, canManage }: { day: string; startHour: number; hours: number; lanes: (string | null)[]; canManage: boolean }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ anchor: number; lane: number; y: number; moved: boolean } | null>(null);
@@ -56,7 +57,7 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
     const rect = ref.current.getBoundingClientRect();
     const h = menuRef.current?.offsetHeight ?? 140;
     const w = menuRef.current?.offsetWidth ?? 192;
-    const y = (min: number) => rect.top + ((min - startHour * 60) / 60) * hourPx;
+    const y = (min: number) => rect.top + ((min - startHour * 60) / (hours * 60)) * rect.height;
     const below = y(menu.to > menu.from ? menu.to : menu.from) + 4;
     const above = y(menu.from) - h - 4;
     const vh = window.innerHeight, vw = window.innerWidth;
@@ -64,15 +65,15 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
     top = Math.min(Math.max(8, top), vh - h - 8);
     const left = Math.min(Math.max(8, rect.left + menu.x - w / 2), vw - w - 8);
     setPos({ top, left });
-  }, [menu, startHour, hourPx]);
+  }, [menu, startHour, hours]);
 
   if (!canManage) return null;
 
   const minuteAt = (clientY: number, round: "floor" | "ceil" | "round") => {
     const rect = ref.current!.getBoundingClientRect();
-    const raw = ((clientY - rect.top) / hourPx) * 60;
+    const raw = ((clientY - rect.top) / rect.height) * hours * 60;
     const snapped = Math[round](raw / STEP) * STEP;
-    return Math.min(Math.max(0, snapped), Math.round((rect.height / hourPx) * 60)) + startHour * 60;
+    return Math.min(Math.max(0, snapped), hours * 60) + startHour * 60;
   };
 
   const qs = (r: Range, withEnd: boolean) => {
@@ -96,7 +97,9 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
     if (!d.moved) setSel(null);
   };
 
-  const top = (min: number) => ((min - startHour * 60) / 60) * hourPx;
+  /** Position dans la journée, en pour cent : juste quelle que soit la hauteur d'une heure à l'écran. */
+  const top = (min: number) => ((min - startHour * 60) / (hours * 60)) * 100;
+  const long = shownLength(menu ?? sel);
   const shown = menu ?? sel;
   const laneW = 100 / lanes.length;
 
@@ -135,10 +138,10 @@ export function DayClickLayer({ day, startHour, hourPx, lanes, canManage }: { da
       {shown && shown.to > shown.from ? (
         <div
           className="pointer-events-none absolute z-20 overflow-hidden rounded-md border-2 border-accent bg-accent-soft/80 px-1.5 text-xs leading-4 font-semibold text-accent-soft-foreground"
-          style={{ top: top(shown.from), height: Math.max(top(shown.to) - top(shown.from), 12), left: `calc(${shown.lane * laneW}% + 2px)`, width: `calc(${laneW}% - 4px)`, paddingTop: top(shown.to) - top(shown.from) >= 24 ? 4 : 0 }}
+          style={{ top: `${top(shown.from)}%`, height: `max(${top(shown.to) - top(shown.from)}%, 12px)`, left: `calc(${shown.lane * laneW}% + 2px)`, width: `calc(${laneW}% - 4px)`, paddingTop: long >= 45 ? 4 : 0 }}
           aria-hidden="true"
         >
-          {top(shown.to) - top(shown.from) >= 18 ? `${hhmm(shown.from)} – ${hhmm(shown.to)}` : null}
+          {long >= 30 ? `${hhmm(shown.from)} – ${hhmm(shown.to)}` : null}
         </div>
       ) : null}
       {menu && typeof document !== "undefined" ? createPortal(

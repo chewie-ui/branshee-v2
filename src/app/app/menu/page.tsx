@@ -21,8 +21,8 @@ export default async function MenuPage() {
   const t = makeT(ctx.user.locale ?? "fr");
   const go = <ChevronRight className="ml-auto size-5 shrink-0 text-muted" aria-hidden="true" />;
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <div className="flex items-center gap-4">
+    <div className="space-y-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="flex items-center gap-4 lg:col-span-2">
         <Avatar name={ctx.user.name} src={ctx.user.avatarUrl} size="lg" className="size-16 text-xl" />
         <div className="min-w-0"><h1 className="truncate text-[28px] leading-tight font-bold tracking-[-0.03em]">{ctx.user.name}</h1><p className="truncate text-base text-muted">{ctx.user.email}</p></div>
       </div>
@@ -33,7 +33,7 @@ export default async function MenuPage() {
           <ul className={LIST}>{g.items.map((i) => <li key={i.href}><Link href={i.href} className={ROW}><AppIcon icon={i.icon} className="size-6 text-muted" />{i.label}{go}</Link></li>)}</ul>
         </section>
       ))}
-      <ul className={LIST}>
+      <ul className={`${LIST} lg:mt-8`}>
         <li><OpenAssistance className={ROW}><LifeBuoy className="size-6 text-muted" aria-hidden="true" />{t("Besoin d'aide ?")}{go}</OpenAssistance></li>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace client vit sur client.skydev.be : navigation complète */}
         <li><a href="/espace-client" className={ROW}><CalendarHeart className="size-6 text-muted" aria-hidden="true" />{t("Mes rendez-vous en tant que client")}{go}</a></li>

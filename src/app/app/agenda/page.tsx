@@ -190,10 +190,13 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const days = Array.from({ length: 7 }, (_, i) => addDays(range.start, i));
   const nowMin = minutesOfDay(new Date(), tz);
+  /** Minutes → hauteur, selon la hauteur d'une heure à l'écran. */
+  const at = (min: number) => `calc(var(--h, 56px) * ${min / 60})`;
   const dayKey = (d: Date) => format(zoned(d, tz), "yyyy-MM-dd");
 
   return (
-    <Card className="overflow-hidden">
+    // Hauteur d'une heure : fixe, ou plus haute sur un grand écran pour que la semaine remplisse la page (vue confortable).
+    <Card className={cn("overflow-hidden", hourPx >= 56 && "lg:sky:[--h:max(56px,calc((100dvh_-_27rem)/var(--n)))]")} style={{ "--n": hours.length, ...(hourPx >= 56 ? {} : { "--h": `${hourPx}px` }) } as React.CSSProperties}>
       <div className="overflow-x-auto">
         <div style={{ minWidth: 56 + 7 * 110 }}>
           <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border">
@@ -218,7 +221,7 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
           <div className="grid grid-cols-[56px_repeat(7,1fr)]">
             <div>
               {hours.map((h) => (
-                <div key={h} className="relative pr-2 pt-1 text-right text-xs leading-none text-muted tabular-nums" style={{ height: hourPx }}>
+                <div key={h} className="relative pr-2 pt-1 text-right text-xs leading-none text-muted tabular-nums" style={{ height: at(60) }}>
                   {String(h).padStart(2, "0")}:00
                 </div>
               ))}
@@ -229,11 +232,11 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
               // Semaine : pas une colonne par personne (illisible à 7 jours), mais côte à côte seulement quand des RDV se chevauchent.
               const place = overlapLayout(dayItems.filter((a) => !(a.kind === "block" && a.memberId === null)));
               return (
-                <div key={key} className="relative border-l border-border" style={{ height: hours.length * hourPx }}>
+                <div key={key} className="relative border-l border-border" style={{ height: at(hours.length * 60) }}>
                   {hours.map((h) => (
-                    <div key={h} className="pointer-events-none border-b border-border/70" style={{ height: hourPx, backgroundImage: "linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--border) 45%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--border) 45%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px))" }} />
+                    <div key={h} className="pointer-events-none border-b border-border/70" style={{ height: at(60), backgroundImage: "linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--border) 45%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--border) 45%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px))" }} />
                   ))}
-                  <DayClickLayer day={key} startHour={startHour} hourPx={hourPx} lanes={lanes} canManage={canManage} />
+                  <DayClickLayer day={key} startHour={startHour} hours={hours.length} lanes={lanes} canManage={canManage} />
                   {offs.filter((o) => o.date === key).flatMap((o) => {
                     // Fermeture de l'établissement : toute la journée ; congé d'un membre : sa colonne.
                     // Ici les RDV ne sont pas rangés par personne : le congé d'un membre n'est hachuré que dans sa vue seule
@@ -252,7 +255,7 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                       <div
                         key={`off-${o.memberId ?? "all"}-${i}`}
                         className="pointer-events-none absolute z-[1] overflow-hidden px-1.5 pt-1 text-[11px] font-medium text-muted"
-                        style={{ top: ((z.start - startHour * 60) / 60) * hourPx, height: ((z.end - z.start) / 60) * hourPx, left: `${left}%`, width: `${width}%`, backgroundImage: HATCH }}
+                        style={{ top: at(z.start - startHour * 60), height: at(z.end - z.start), left: `${left}%`, width: `${width}%`, backgroundImage: HATCH }}
                         title={t(offLabel(o))}
                       >
                         {i === 0 && (z.end - z.start) >= 45 ? <span className="rounded bg-surface/80 px-1">{t(offLabel(o))}</span> : null}
@@ -260,11 +263,12 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                     ));
                   })}
                   {key === todayKey && nowMin >= startHour * 60 && nowMin <= endHour * 60 ? (
-                    <div className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-danger" style={{ top: ((nowMin - startHour * 60) / 60) * hourPx }} aria-hidden="true" />
+                    <div className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-danger" style={{ top: at(nowMin - startHour * 60) }} aria-hidden="true" />
                   ) : null}
                   {dayItems.map((a) => {
-                    const top = ((minutesOfDay(a.startsAt, tz) - startHour * 60) / 60) * hourPx;
-                    const height = Math.min(Math.max(((a.endsAt.getTime() - a.startsAt.getTime()) / 3600000) * hourPx - 2, 20), hours.length * hourPx - top);
+                    const from = minutesOfDay(a.startsAt, tz) - startHour * 60;
+                    const top = at(from);
+                    const height = `min(max(${at((a.endsAt.getTime() - a.startsAt.getTime()) / 60000)} - 2px, 20px), ${at(hours.length * 60 - from)})`;
                     const color = itemColor(a);
                     // Blocage de tout l'établissement : toute la largeur de la journée.
                     const fullWidth = a.kind === "block" && a.memberId === null;
@@ -287,7 +291,7 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                           color,
                         }}
                         className={cn(
-                          "absolute z-[5] overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-xs leading-tight text-text hover:brightness-95",
+                          "absolute z-[5] [container-type:size] overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-xs leading-tight text-text hover:brightness-95",
                           a.status === "pending" && "border-dashed",
                           a.kind === "block" && "bg-[repeating-linear-gradient(135deg,#f4f4f5,#f4f4f5_6px,#e4e4e7_6px,#e4e4e7_12px)]",
                         )}
@@ -297,11 +301,10 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                           {a.kind === "group" ? <Users className="mr-1 inline size-3" aria-hidden="true" /> : null}
                           {t(a.title)}
                         </p>
-                        {height > 30 ? (
-                          <p className="truncate opacity-80">
+                        {/* Deuxième ligne : seulement si la case est assez haute. */}
+                          <p className="hidden truncate opacity-80 [@container(min-height:23px)]:block">
                             {formatTime(a.startsAt, tz)} · {a.kind === "block" ? (a.memberId ? "Indisponible" : t("Établissement fermé")) : a.kind === "group" ? t("Cours collectif") : a.serviceName}
                           </p>
-                        ) : null}
                       </EventLink>
                     );
                   })}

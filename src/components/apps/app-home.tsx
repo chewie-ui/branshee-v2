@@ -102,7 +102,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
 
   return (
     <div>
-      <ul ref={gridRef} className="relative grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-10 xl:grid-cols-7">
+      <ul ref={gridRef} className="relative grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] lg:gap-x-6 lg:gap-y-10">
         {shown.map((app) => {
           const removable = editing && app.id !== "reglages";
           return (
