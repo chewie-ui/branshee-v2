@@ -241,7 +241,7 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
   const row = "flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   const iconBtn = "relative flex size-10 items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text sm:w-auto sm:gap-2 sm:px-3 sm:text-sm sm:font-medium";
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface">
+    <header className="edge-top sticky top-0 z-30 border-b border-border bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-2 px-4 py-2 sm:h-16 sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-0">
         <Link href="/app" className="flex h-10 shrink-0 items-center rounded-lg px-1" aria-label={`${brand === "skydev" ? "Skydev" : "Branshee"}, ${t("Accueil").toLowerCase()}`}>
           <Brand brand={brand} small />
@@ -333,7 +333,7 @@ export function Sidebar(props: Props) {
   return (
     <>
       {/* Barre du haut — mobile uniquement */}
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface px-4 lg:hidden">
+      <div className="edge-top sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} className="-ml-2 flex size-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted" aria-label={t("Ouvrir le menu")}>
           <Menu className="size-5" aria-hidden="true" />
         </button>
@@ -356,7 +356,7 @@ export function Sidebar(props: Props) {
       ) : null}
 
       {/* Colonne fixe — ordinateur */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-border bg-surface lg:block">
+      <aside className="edge-top fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-border bg-surface lg:block">
         <SidebarContent {...props} pathname={pathname} />
       </aside>
     </>

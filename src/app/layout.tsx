@@ -32,6 +32,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: EARLY_PREFS_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">
+        {/* App installée sur iPad/iPhone : bande unie sous la barre d’état, sinon iOS 26 floute le haut (globals.css). */}
+        <div className="ios-top-edge" aria-hidden="true" />
         {isStaging() ? (
           <div role="status" className="bg-warning-soft px-4 py-1.5 text-center text-xs font-medium text-warning">
             Version de test — les emails, messages WhatsApp et notifications ne partent pas vers les clients.

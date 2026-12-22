@@ -89,7 +89,7 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
   return (
     <div style={vars} className="min-h-dvh">
       {fonts ? <link rel="stylesheet" href={fonts} /> : null}
-      <header className="sticky top-0 z-30 border-b border-[var(--s-border)] backdrop-blur" style={{ background: `color-mix(in srgb, ${t.bgColor} 92%, transparent)` }}>
+      <header className="edge-top sticky top-0 z-30 border-b border-[var(--s-border)] backdrop-blur" style={{ background: `color-mix(in srgb, ${t.bgColor} 92%, transparent)` }}>
         <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <a href="#top" className="flex items-center gap-2 font-semibold" style={{ fontFamily: "var(--s-heading)" }}>
             {site.logoUrl ? (

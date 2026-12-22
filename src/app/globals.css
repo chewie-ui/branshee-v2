@@ -233,3 +233,27 @@ input::-webkit-datetime-edit { padding: 0; }
 @media (max-width: 639px) {
   input.text-sm, input.text-xs, select.text-sm, select.text-xs, textarea.text-sm, textarea.text-xs { font-size: 16px; }
 }
+
+/*
+ * App installée sur iPad / iPhone (iOS 26+) : le système floute environ 30 px sous la barre d'état, par-dessus la page.
+ * Une bande fixe, opaque et pleine largeur le remplace par une couleur unie ; le contenu commence dessous, donc il
+ * reste net même si le flou revient. Navigateur, Mac et Android : rien ne change (--top-edge = 0).
+ */
+:root { --top-edge: 0px; }
+.ios-top-edge { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --top-edge: 14px; }
+    body { padding-top: var(--top-edge); }
+    body .min-h-dvh { min-height: calc(100dvh - var(--top-edge)); }
+    .ios-top-edge { display: block; position: fixed; inset: 0 0 auto; height: var(--top-edge); z-index: 100; background: var(--surface); }
+    .edge-top, [role="dialog"].fixed.inset-0 { top: var(--top-edge); }
+  }
+  @media (display-mode: standalone) and (max-width: 639px) {
+    /* Assistance en plein écran sur téléphone. */
+    [role="dialog"].fixed.h-dvh { top: var(--top-edge); height: calc(100dvh - var(--top-edge)); }
+  }
+  @media (display-mode: standalone) and (min-width: 700px) {
+    :root { --top-edge: 28px; }
+  }
+}

@@ -66,7 +66,7 @@ export function ImpersonationBar({ name }: { name: string }) {
   const t = useT();
   const brandName = useBrandName();
   return (
-    <div className="sticky top-0 z-[65] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-text px-4 py-2 text-sm text-surface lg:pl-64">
+    <div className="edge-top sticky top-0 z-[65] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-text px-4 py-2 text-sm text-surface lg:pl-64">
       <Eye className="size-4" aria-hidden="true" />
       <span>{t("Supervision : vous voyez l'espace de")} <strong>{name}</strong>{t(". Réglages de sécurité du compte bloqués.")}</span>
       {/* Route serveur (cookies) : vrai chargement de page, pas de navigation client. */}
