@@ -7,7 +7,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import QRCode from "qrcode";
 import { optionalPhone, z } from "@/lib/zod";
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { members, users } from "@/db/schema";
 import { decrypt, encrypt } from "@/lib/field-crypto";
 import { generateSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
@@ -108,6 +108,8 @@ export async function updateProfile(fd: FormData): Promise<Result> {
       ...(avatar !== undefined ? { avatarUrl: avatar } : {}),
     })
     .where(eq(users.id, u.id));
+  // Le nom affiché dans chaque équipe est une copie : il suit le profil, sauf s'il a été personnalisé (« Claire, ostéo »).
+  if (v.fullName !== u.fullName) await db.update(members).set({ displayName: v.fullName.slice(0, 80) }).where(and(eq(members.userId, u.id), eq(members.displayName, u.fullName)));
   if (avatar !== undefined) await deletePublicImage(u.avatarUrl);
   revalidatePath("/", "layout");
   return { ok: true, message: "Profil enregistré." };
