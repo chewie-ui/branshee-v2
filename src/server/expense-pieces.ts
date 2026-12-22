@@ -134,7 +134,7 @@ export async function pieceFromPeppol(businessId: string, salesPeppolId: string,
   return store(businessId, { ...r, category }, { source: "peppol", proof: { ref, name: `${(r.number ?? "facture").replace(/[^\w.-]+/g, "_")}.xml`, type: "application/xml" }, issues, auto: true, salesPeppolId, description: r.credit ? "Note de crédit reçue par Peppol" : "Facture reçue par Peppol" });
 }
 
-export type PieceInput = { supplier: string; supplierVat: string; number: string; date: string; category: string; lines: VatLine[]; notDuplicate: boolean; description: string; reverseCharge?: "eu" | "eu_goods" | "non_eu" | "none" | ""; reverseRate?: number };
+export type PieceInput = { supplier: string; supplierVat: string; number: string; date: string; category: string; lines: VatLine[]; notDuplicate: boolean; zeroOk?: boolean; description: string; reverseCharge?: "eu" | "eu_goods" | "non_eu" | "none" | ""; reverseRate?: number };
 
 /**
  * Vérification humaine : on refait TOUS les contrôles sur les valeurs corrigées. Validée seulement s'il ne reste
@@ -148,7 +148,7 @@ export async function validatePiece(businessId: string, userId: string, userName
   const lines = input.lines.map((l) => ({ rate: Number(l.rate), base: Math.abs(Math.round(Number(l.base))), vat: Math.abs(Math.round(Number(l.vat))) }));
   const t = pieceTotals(lines);
   const read: PieceRead = { supplier: input.supplier.trim() || null, supplierVat: input.supplierVat.trim() || null, number: input.number.trim() || null, date: input.date || null, currency: "EUR", lines, total: t.amount, uncertain: [], readable: true };
-  const issues = checkPiece(read, todayIn("Europe/Brussels"));
+  const issues = checkPiece(read, todayIn("Europe/Brussels"), { zeroOk: input.zeroOk });
   if (!isExpenseCategory(input.category)) issues.push({ field: "category", message: "Choisissez une catégorie." });
   const rcChoice = input.reverseCharge || "";
   const isRc = rcChoice === "eu" || rcChoice === "eu_goods" || rcChoice === "non_eu";

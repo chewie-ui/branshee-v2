@@ -101,3 +101,15 @@ test("saisie manuelle : date future et pièce trop ancienne", () => {
   assert.match(checkManualExpense({ date: "2027-01-05", amount: 12100, vat: 2100 }, "2026-12-21")[0]!.message, /futur/);
   assert.match(checkManualExpense({ date: "2025-01-05", amount: 12100, vat: 2100 }, "2026-12-21")[0]!.message, /plus d'un an/);
 });
+
+test("n° « EU… » : valable, réservé aux entreprises hors UE", async () => {
+  const { isOssVat, vatNumberOk, checkPiece } = await import("./expense-check");
+  const { isEuForeignVat } = await import("./expenses");
+  assert.equal(vatNumberOk("EU372062016"), true);
+  assert.equal(isOssVat("EU 372 062 016"), true);
+  assert.equal(isEuForeignVat("EU372062016"), false);
+  assert.equal(vatNumberOk("EU12345"), false);
+  const zero = { supplier: "Eleven Labs Inc.", supplierVat: "EU372062016", number: "1", date: "2026-12-20", currency: "EUR", lines: [{ rate: 21, base: 0, vat: 0 }], total: 0, uncertain: [], readable: true };
+  assert.deepEqual(checkPiece(zero, "2026-12-22").map((i) => i.field), ["total"]);
+  assert.deepEqual(checkPiece(zero, "2026-12-22", { zeroOk: true }), []);
+});

@@ -42,12 +42,18 @@ export function toCents(v: unknown): number | null {
   return neg ? -c : c;
 }
 
-/** N° de TVA : belge avec clé de contrôle, ou d'un autre pays de l'UE (format général). */
+/**
+ * N° « EU… » (EU + 9 chiffres) : guichet unique de l'UE pour les entreprises établies HORS de l'UE (ex. Eleven Labs).
+ * Valable, mais ce n'est pas un numéro d'un pays de l'UE.
+ */
+export const isOssVat = (v: string | null | undefined) => /^EU\d{9}$/.test(String(v ?? "").replace(/[\s.\-]/g, "").toUpperCase());
+
+/** N° de TVA : belge avec clé de contrôle, d'un autre pays de l'UE (format général), ou « EU… ». */
 export function vatNumberOk(v: string | null | undefined) {
   const s = String(v ?? "").replace(/[\s.\-]/g, "").toUpperCase();
   if (!s) return true;
   if (/^BE[01]\d{9}$/.test(s)) return validEnterpriseNumber(s.slice(2));
-  return /^(AT|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[0-9A-Z]{2,13}$/.test(s);
+  return isOssVat(s) || /^(AT|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[0-9A-Z]{2,13}$/.test(s);
 }
 export const normVat = (v: string | null | undefined) => String(v ?? "").replace(/[\s.\-]/g, "").toUpperCase() || null;
 
@@ -60,7 +66,7 @@ export const vatOf = (base: number, rate: number) => Math.round((base * rate) / 
  * Tous les contrôles. `today` AAAA-MM-JJ. Tolérance d'arrondi : 1 centime par ligne de TVA et pour le total
  * (les caisses arrondissent ligne par ligne) ; au-delà, c'est une question.
  */
-export function checkPiece(p: PieceRead, today: string, opts: { party?: "fournisseur" | "client" } = {}): Issue[] {
+export function checkPiece(p: PieceRead, today: string, opts: { party?: "fournisseur" | "client"; zeroOk?: boolean } = {}): Issue[] {
   const party = opts.party ?? "fournisseur";
   const out: Issue[] = [];
   const ask = (field: string, message: string) => { if (!out.some((i) => i.field === field && i.message === message)) out.push({ field, message }); };
@@ -74,7 +80,7 @@ export function checkPiece(p: PieceRead, today: string, opts: { party?: "fournis
   }
   if (p.currency && p.currency.toUpperCase() !== "EUR") ask("currency", `Montants en ${p.currency} : indiquez l'équivalent en euros.`);
   if (p.total == null) ask("total", "Quel est le montant total payé (TVA comprise) ?");
-  else if (p.total === 0) ask("total", "Le total est de 0 € : est-il bien lu ?");
+  else if (p.total === 0 && !opts.zeroOk) ask("total", "Le total est de 0 € : recopiez les montants de la pièce, en euros.");
   if (!p.lines.length) ask("lines", "Quels sont les montants hors TVA et la TVA (par taux) ?");
   p.lines.forEach((l, i) => {
     const f = `lines.${i}`;

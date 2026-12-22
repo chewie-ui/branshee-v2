@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { BE_RATES, checkPiece, pieceTotals, toCents, type Issue } from "@/lib/expense-check";
+import { BE_RATES, checkPiece, isOssVat, pieceTotals, toCents, vatNumberOk, type Issue } from "@/lib/expense-check";
 import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
 import { deleteExpense } from "@/server/actions/expenses";
 import { addSaleByHand, deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
@@ -109,7 +109,8 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
   const [f, setF] = useState({ supplier: piece.supplier, supplierVat: piece.supplierVat, number: piece.number, date: piece.date, category: piece.category === "Autre" && piece.issues.some((i) => i.field === "category") ? "" : piece.category, description: piece.description });
   const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map((l) => ({ rate: l.rate, base: toEuroText(l.base), vat: toEuroText(l.vat) })));
   const [notDup, setNotDup] = useState(false);
-  const [rc, setRc] = useState<string>(piece.reverseCharge ?? "");
+  const [zeroOk, setZeroOk] = useState(false);
+  const [rcPicked, setRc] = useState<string>(piece.reverseCharge ?? "");
   const [rcRate, setRcRate] = useState<number>(piece.reverseRate ?? 21);
   const [issues, setIssues] = useState<Issue[]>(piece.issues);
   const [err, setErr] = useState<string | null>(null);
@@ -118,25 +119,30 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
   const valid = parsed.every((l) => l.base != null && l.vat != null && l.base >= 0 && l.vat >= 0);
   const t = valid ? pieceTotals(parsed as Line[]) : null;
   // Contrôles refaits en direct pendant la correction (le serveur les refait à la validation).
-  const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today, { party: k.partyWord }) : [];
-  const has = (field: string) => issues.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines"))) || live.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines")));
+  const live = valid ? checkPiece({ ...f, supplierVat: f.supplierVat || null, number: f.number || null, currency: "EUR", lines: parsed as Line[], total: t!.amount, uncertain: [], readable: true }, today, { party: k.partyWord, zeroOk }) : [];
+  const zero = !sale && t?.amount === 0;
+  // Un n° « EU… » est réservé aux entreprises hors UE : la réponse est connue d'avance (modifiable).
+  const rc = rcPicked || (!sale && isOssVat(f.supplierVat) ? "non_eu" : "");
+  const has = (field: string) => issues.some((i) => !settled(i) && (i.field === field || (field === "lines" && i.field.startsWith("lines")))) || live.some((i) => i.field === field || (field === "lines" && i.field.startsWith("lines")));
   const dup = issues.some((i) => i.field === "duplicate");
   const noVat = valid && (parsed as Line[]).every((l) => l.vat === 0);
-  const showRc = !sale && noVat && (!!piece.reverseCharge || issues.some((i) => i.field === "reverseCharge") || (!!f.supplierVat.trim() && !/^BE/i.test(f.supplierVat.trim())));
+  const showRc = !sale && noVat && !zero && (!!piece.reverseCharge || issues.some((i) => i.field === "reverseCharge") || (!!f.supplierVat.trim() && !/^BE/i.test(f.supplierVat.trim())));
   const proofUrl = k.proof(piece.id);
 
   const validate = () =>
     start(async () => {
       setErr(null);
       if (!valid) { setErr("Un montant n'est pas un nombre."); return; }
-      const payload = { ...f, category: sale ? "Autre" : f.category, notDuplicate: notDup, lines: parsed, reverseCharge: rc, reverseRate: rcRate };
+      const payload = { ...f, category: sale ? "Autre" : f.category, notDuplicate: notDup, zeroOk: zero && zeroOk, lines: parsed, reverseCharge: showRc ? rc : "", reverseRate: rcRate };
       const r = await (sale ? validateSaleAction(piece.id, payload) : validatePieceAction(piece.id, payload)).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
       if (r.ok) router.refresh();
       else { setErr(r.error); if ("issues" in r && r.issues) setIssues(r.issues); }
     });
   const remove = () => start(async () => { await (sale ? deleteSaleAction(piece.id) : deleteExpense(piece.id)); router.refresh(); });
 
-  const shown = [...issues.filter((i) => (i.field !== "duplicate" || !notDup) && (i.field !== "reverseCharge" || !rc)), ...live.filter((l) => !issues.some((i) => i.message === l.message))];
+  // Une question réglée par la correction en cours disparaît tout de suite, sans attendre « Valider ».
+  const settled = (i: Issue) => (/^Le total est de 0 €/.test(i.message) && (zeroOk || !!t?.amount)) || (/^Le n° de TVA « .* » n'est pas valide/.test(i.message) && vatNumberOk(f.supplierVat));
+  const shown = [...issues.filter((i) => !settled(i) && (i.field !== "duplicate" || !notDup) && (i.field !== "reverseCharge" || !rc)), ...live.filter((l) => !issues.some((i) => !settled(i) && (i.message === l.message || (/^Le total est de 0 €/.test(i.message) && /^Le total est de 0 €/.test(l.message)))))];
   return (
     <div className="grid gap-5 p-5 lg:grid-cols-[220px_minmax(0,1fr)]">
       <div className="space-y-2">
@@ -209,6 +215,7 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
             ) : null}
           </div>
         ) : null}
+        {zero ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={zeroOk} onChange={(e) => setZeroOk(e.target.checked)} disabled={!canManage} />La pièce est vraiment à 0 € (essai, code promo, crédit…)</label> : null}
         {dup ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={notDup} onChange={(e) => setNotDup(e.target.checked)} disabled={!canManage} />Ce n&apos;est pas un doublon</label> : null}
         {err ? <p className="text-sm text-danger" role="alert">{err}</p> : null}
         {canManage ? (
