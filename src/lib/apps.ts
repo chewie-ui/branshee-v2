@@ -228,7 +228,10 @@ const UPCOMING: SkyApp[] = [
     billing: "included",
     features: ["Devis signés en ligne et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
     nav: [
-      { href: "/app/compta", label: "Accueil", icon: "checklist", permission: "invoices.view" },
+      { href: "/app/compta", label: "Accueil", icon: "checklist", permission: "invoices.view", tabs: [
+        { href: "/app/compta", label: "Accueil" },
+        { href: "/app/compta/chiffres", label: "Mes chiffres" },
+      ] },
       { href: "/app/factures/liste", label: "Vendre", icon: "file", permission: "invoices.view", also: ["/app/factures"], tabs: [
         { href: "/app/factures/liste", label: "Factures" },
         { href: "/app/factures/devis", label: "Devis" },

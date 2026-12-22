@@ -75,7 +75,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
           <p className="mt-2 max-w-prose text-[15px] text-muted">{text}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {guide.regime === "franchise" ? <Link href="/app/compta/listing" className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground hover:bg-accent-hover">Mon listing clients<ArrowRight className="size-4" aria-hidden="true" /></Link> : null}
-            <Link href="/app/compta" className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-surface px-5 text-sm font-medium hover:bg-surface-muted">Voir si j&apos;ai une déclaration spéciale à faire</Link>
+            <Link href="/app/compta/chiffres" className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-surface px-5 text-sm font-medium hover:bg-surface-muted">Voir si j&apos;ai une déclaration spéciale à faire</Link>
             <Link href="/app/compta/guide" className="inline-flex h-11 items-center rounded-lg border border-border-strong bg-surface px-5 text-sm font-medium hover:bg-surface-muted">Mon guide</Link>
           </div>
         </Card>

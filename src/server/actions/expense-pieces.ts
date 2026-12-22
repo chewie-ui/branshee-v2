@@ -35,7 +35,7 @@ export async function scanPiece(fd: FormData): Promise<ScanResult> {
   // Sans régime de TVA enregistré, la lecture ne sait pas quoi faire des montants et échoue plus loin,
   // avec un message que personne ne peut relier à la cause. On le dit ici, avec l'endroit où le régler.
   const seller = await getSellerSettings(ctx.business.id);
-  if (!seller.saved) return { ok: false, error: "Avant de lire vos pièces, indiquez votre régime de TVA dans Compta › Ma situation. Sans lui, Skydev ne sait pas comment traiter les montants." };
+  if (!seller.saved) return { ok: false, error: "Configurez d'abord votre activité : rechargez la page, c'est la première chose demandée." };
   try {
     const r = await pieceFromScan({ businessId: ctx.business.id, timezone: ctx.business.timezone, userId: ctx.user.id }, { data, mime, name: f.name || "piece" });
     revalidatePath("/app/depenses");

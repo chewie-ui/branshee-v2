@@ -16,7 +16,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
   const ctx = await requireContext("invoices.manage", { app: "compta" });
   const sp = await searchParams;
   const done = sp.voir === "ranges";
-  const header = <PageHeader title={t("Banque")} description={t("Chaque mouvement est reconnu et rangé avec vous : dépense, client qui paie, virement entre vos comptes.")} />;
+  const header = <PageHeader title={t("Banque")} />;
   // Session de supervision (support) : les mouvements bancaires d'un client ne s'affichent pas.
   if (ctx.impersonating) return <>{header}<p className="text-sm text-muted">{t("Les mouvements bancaires ne sont pas visibles en session de supervision.")}</p></>;
   const [accounts, todo, lines, ai] = await Promise.all([

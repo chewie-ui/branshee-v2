@@ -15,7 +15,7 @@ export default async function Page() {
   const [answers, seller] = await Promise.all([comptaAnswers(ctx.business.id), getSellerSettings(ctx.business.id)]);
   return (
     <>
-      <PageHeader title="Guide comptable" description="Vous n'y connaissez rien ? Répondez à quelques questions : Skydev vous explique votre situation, ce que vous devez faire, quand, et ce qu'il fait pour vous." />
+      <PageHeader title="Mon guide" description="Ce que vous devez faire, et quand." />
       <ComptaGuide initial={answers} today={todayIn(ctx.business.timezone)} canManage={ctx.can("invoices.manage")} invoiceRegime={seller.saved ? seller.vatRegime : null} ai={assistantConfigured()} />
     </>
   );

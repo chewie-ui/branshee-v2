@@ -11,7 +11,6 @@ import { requireContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
-import Link from "next/link";
 
 export const generateMetadata = appMetadata("Dépenses");
 
@@ -35,20 +34,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const years = Array.from({ length: Math.max(year, current) - from + 1 }, (_, i) => from + i).slice(-5);
   return (
     <>
-      <PageHeader title={t("Dépenses")} description={t("Vos achats et frais professionnels, avec leurs justificatifs. Photographiez une pièce : elle est lue, vérifiée et rangée toute seule.")} />
-      {/* Dit avant d'essayer, pas après l'échec : sans régime de TVA, la lecture d'une pièce
-          ne peut pas aboutir, et l'erreur qui en sortait ne disait pas pourquoi. */}
-      {!seller.saved ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4">
-          <p className="min-w-0 flex-1 text-sm">
-            <span className="block font-semibold">{t("Une chose à régler avant de commencer")}</span>
-            {t("Indiquez votre régime de TVA : sans lui, Skydev ne sait pas comment traiter les montants de vos pièces, et la lecture des photos ne peut pas fonctionner. Deux minutes, une fois pour toutes.")}
-          </p>
-          <Link href="/app/compta/guide" className="inline-flex h-10 shrink-0 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground hover:bg-accent-hover">
-            {t("Indiquer ma situation")}
-          </Link>
-        </div>
-      ) : null}
+      <PageHeader title={t("Dépenses")} />
       <PiecesInbox
         canManage={ctx.can("invoices.manage")}
         scan={assistantConfigured()}
