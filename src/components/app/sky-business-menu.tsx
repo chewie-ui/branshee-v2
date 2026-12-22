@@ -9,8 +9,8 @@ import { switchBusiness } from "@/server/actions/business";
 
 type Biz = { id: string; name: string; businessType: string | null };
 
-const Initial = ({ name, active, small }: { name: string; active?: boolean; small?: boolean }) => (
-  <span className={cn("flex shrink-0 items-center justify-center font-semibold", small ? "size-8 rounded-[9px] text-sm" : "size-12 rounded-[14px] text-lg", active ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text")} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
+const Initial = ({ name, active, small, round }: { name: string; active?: boolean; small?: boolean; round?: boolean }) => (
+  <span className={cn("flex shrink-0 items-center justify-center font-semibold", small ? "size-8 rounded-[9px] text-sm" : "size-12 rounded-[14px] text-lg", active ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text", round && "rounded-full")} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
 );
 
 /**
@@ -39,14 +39,14 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
         <li key={b.id}>
           <form action={switchBusiness.bind(null, b.id)}>
             <button type="submit" className={row} aria-current={b.id === current.id || undefined}>
-              <span className={lead}><Initial name={b.name} small active={b.id === current.id} /></span>
+              <span className={lead}><Initial name={b.name} small round={floating} active={b.id === current.id} /></span>
               <span className="min-w-0 flex-1 truncate">{b.name}</span>
               {b.id === current.id ? <Check className="size-5 shrink-0 text-accent" aria-label={t("Actif")} /> : null}
             </button>
           </form>
         </li>
       ))}
-      <li><Link href="/bienvenue?mode=creer" className={row}><span className={lead}><span className="flex size-8 items-center justify-center rounded-[9px] border-2 border-dashed border-border-strong text-muted"><Plus className="size-4" aria-hidden="true" /></span></span>{t("Ajouter une entreprise")}</Link></li>
+      <li><Link href="/bienvenue?mode=creer" className={row}><span className={lead}><span className={cn("flex size-8 items-center justify-center border-2 border-dashed border-border-strong text-muted", floating ? "rounded-full" : "rounded-[9px]")}><Plus className="size-4" aria-hidden="true" /></span></span>{t("Ajouter une entreprise")}</Link></li>
       <li><Link href="/bienvenue?mode=rejoindre" className={row}><span className={cn(lead, "text-muted")}><UserPlus className="size-6" strokeWidth={1.75} aria-hidden="true" /></span>{t("Rejoindre une entreprise")}</Link></li>
       <li><Link href="/app/etablissements" className={row}><span className={cn(lead, "text-muted")}><Settings2 className="size-6" strokeWidth={1.75} aria-hidden="true" /></span>{t("Gérer mes entreprises")}</Link></li>
     </ul>
@@ -55,7 +55,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
     return (
       <div ref={box} className="relative">
         <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-12 w-full items-center gap-2.5 rounded-full bg-surface pr-4 pl-2 text-left focus-visible:rounded-full! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <Initial name={current.name} active small /><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
+          <Initial name={current.name} active small round /><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
         </button>
         {open ? <div className="absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}

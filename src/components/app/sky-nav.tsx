@@ -88,11 +88,11 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
     <header className={cn("edge-top sticky top-0 z-30 bg-background print:hidden", inApp && "max-lg:hidden")}>
       <div className={cn(SKY_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
         {back ? <Link href={back} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />{t("Retour")}</Link> : null}
-        <div className="flex min-w-0 shrink-0 items-center gap-4 lg:min-w-60 lg:max-w-72">
+        <div className={cn("flex min-w-0 shrink-0 items-center gap-4 lg:max-w-72", businesses.length > 1 ? "xl:min-w-60" : "lg:min-w-60")}>
           <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
           {businesses.length > 1 ? null : <span className="hidden min-w-0 truncate text-base text-muted lg:block">{business.name}</span>}
         </div>
-        {businesses.length > 1 ? <div className="hidden w-56 shrink-0 lg:block"><SkyBusinessMenu current={business} all={businesses} floating /></div> : null}
+        {businesses.length > 1 ? <div className="hidden max-w-80 shrink-0 lg:block"><SkyBusinessMenu current={business} all={businesses} floating /></div> : null}
         {setup ? <span className="flex-1" /> : <SkySearch apps={apps} create={create} />}
         {create.length && !setup ? <CreateButton className="hidden lg:inline-flex" /> : null}
         {/* Menu et réglages : la roue dentée dit ce qu'il y a derrière ; au survol, le bouton s'allume et la roue tourne. */}
