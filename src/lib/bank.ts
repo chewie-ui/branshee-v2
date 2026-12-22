@@ -186,6 +186,40 @@ export function parseStatement(text: string): { rows: StatementRow[]; skipped: n
   return null;
 }
 
+/* ───────────── Relevé PDF (recopié par l'IA) ───────────── */
+
+export type PdfAccount = { ownIban: string | null; rows: StatementRow[]; /** Solde de départ + mouvements = solde de fin. Null : soldes absents du PDF, rien à comparer. */ balanced: boolean | null };
+
+/**
+ * Réponse de l'IA → mouvements, chaque champ vérifié. Une seule ligne illisible ou un total qui ne tombe pas juste
+ * suffit à refuser le relevé : un mouvement oublié ou un signe inversé fausserait la comptabilité sans se voir.
+ */
+export function parsePdfStatement(text: string, today: string): PdfAccount[] | null {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let j: { comptes?: unknown };
+  try { j = JSON.parse(m[0]); } catch { return null; }
+  if (!Array.isArray(j.comptes)) return null;
+  const out: PdfAccount[] = [];
+  for (const x of j.comptes) {
+    const c = (x ?? {}) as Record<string, unknown>;
+    if (!Array.isArray(c.mouvements)) return null;
+    const currency = /^[A-Z]{3}$/.test(String(c.devise)) ? String(c.devise) : "EUR";
+    const rows: StatementRow[] = [];
+    for (const r of c.mouvements) {
+      if (!Array.isArray(r)) return null;
+      const s = r.map((v) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : ""));
+      const day = csvDay(s[0] ?? ""), cents = csvCents(s[1] ?? "");
+      if (!day || cents === null || day > today) return null;
+      if (cents) rows.push({ day, amountCents: cents, currency, party: (s[2] ?? "").slice(0, 140), partyIban: cleanIban(s[3]), note: (s[4] ?? "").slice(0, 500) });
+    }
+    const bal = (v: unknown) => (typeof v === "string" || typeof v === "number" ? csvCents(String(v)) : null);
+    const [a, b] = [bal(c.solde_debut), bal(c.solde_fin)];
+    out.push({ ownIban: cleanIban(typeof c.iban === "string" ? c.iban : null), rows, balanced: a === null || b === null ? null : a + rows.reduce((n, r) => n + r.amountCents, 0) === b });
+  }
+  return out;
+}
+
 /* ───────────── IA ───────────── */
 
 /** Réponse de l'IA → propositions, chaque champ vérifié. Jamais « sûr » : une proposition d'IA se confirme. */

@@ -6,13 +6,13 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { activityLogs, bankAccounts, bankConnections, bankTransactions, expenses, salesDocuments } from "@/db/schema";
-import { BANK_KINDS, parseStatement } from "@/lib/bank";
+import { BANK_KINDS } from "@/lib/bank";
 import { isExpenseCategory } from "@/lib/expenses";
 import { quotaError } from "@/lib/assistant";
 import { decrypt } from "@/lib/field-crypto";
 import { takeQuota } from "@/server/assistant";
 import { requireContext } from "@/server/context";
-import { addRows, aiPending, askAi, ibanHash, listLines, settleTransfers, syncConnection, type Line } from "@/server/bank/ledger";
+import { aiPending, askAi, listLines, syncConnection, type Line } from "@/server/bank/ledger";
 import { BankError, bankOpenFor, closeSession, listBanks, startAuth } from "@/server/bank/provider";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
@@ -72,31 +72,6 @@ export async function syncBanks(): Promise<Result> {
   }
   refresh();
   return { ok: true, message: added ? `${plural(added, "nouveau mouvement", "nouveaux mouvements")}.` : "C'est à jour, rien de nouveau." };
-}
-
-export async function importStatement(fd: FormData): Promise<Result> {
-  const ctx = await access();
-  if (ctx.impersonating) return SUPERVISION;
-  const file = fd.get("file");
-  if (!(file instanceof File) || !file.size) return { ok: false, error: "Choisissez un fichier." };
-  if (file.size > 5 * 1024 * 1024) return { ok: false, error: "Fichier trop lourd (5 Mo maximum). Exportez une période plus courte." };
-  const buf = Buffer.from(await file.arrayBuffer());
-  let text: string;
-  // Beaucoup de banques exportent encore en Windows-1252 : sans ça, les accents des en-têtes seraient perdus.
-  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { text = new TextDecoder("windows-1252").decode(buf); }
-  const r = parseStatement(text);
-  if (!r) return { ok: false, error: "Ce fichier n'est pas un relevé lisible. Dans votre banque, exportez vos mouvements au format CSV (pas PDF)." };
-  if (!r.rows.length) return { ok: false, error: "Aucun mouvement dans ce relevé." };
-  if (r.rows.length > 10_000) return { ok: false, error: "Trop de mouvements d'un coup (10 000 maximum). Exportez une période plus courte." };
-  const hash = r.ownIban ? ibanHash(r.ownIban) : null;
-  const [same] = await db.select({ id: bankAccounts.id }).from(bankAccounts).where(and(eq(bankAccounts.businessId, ctx.business.id), hash ? eq(bankAccounts.ibanHash, hash) : and(isNull(bankAccounts.ibanHash), isNull(bankAccounts.connectionId)))).limit(1);
-  const accountId = same?.id ?? (await db.insert(bankAccounts).values({ businessId: ctx.business.id, name: "Relevés importés", ibanHash: hash, last4: r.ownIban?.slice(-4) ?? null, currency: r.rows[0]!.currency }).returning({ id: bankAccounts.id }))[0]!.id;
-  const added = await addRows(ctx.business.id, accountId, r.rows, "csv");
-  await db.update(bankAccounts).set({ updatedAt: new Date() }).where(eq(bankAccounts.id, accountId));
-  await settleTransfers(ctx.business.id);
-  refresh();
-  const known = r.rows.length - added;
-  return { ok: true, message: [`${plural(added, "mouvement ajouté", "mouvements ajoutés")}`, known ? `${plural(known, "déjà là", "déjà là")}` : "", r.skipped ? `${plural(r.skipped, "ligne ignorée (refusée ou illisible)", "lignes ignorées (refusées ou illisibles)")}` : ""].filter(Boolean).join(", ") + "." };
 }
 
 /** Demande à l'IA de ranger ce que les règles n'ont pas reconnu. Appelée toute seule à l'ouverture de la page. */

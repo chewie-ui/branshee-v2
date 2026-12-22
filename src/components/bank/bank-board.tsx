@@ -13,7 +13,7 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import type { BankKind } from "@/lib/bank";
 import { EXPENSE_CATEGORIES } from "@/lib/expenses";
-import { acceptSure, bankChoices, connectBank, importStatement, proposeWithAi, removeAccount, sortLine, syncBanks, undoLine } from "@/server/actions/bank";
+import { acceptSure, bankChoices, connectBank, proposeWithAi, removeAccount, sortLine, syncBanks, undoLine } from "@/server/actions/bank";
 import type { Line } from "@/server/bank/ledger";
 
 type Account = { id: string; name: string; last4: string | null; currency: string; balanceCents: number | null; synced: string | null; live: boolean; expired: boolean; soon: boolean };
@@ -46,6 +46,7 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<Msg>(back ? BACK[back] ?? null : null);
   const [connect, setConnect] = useState(false);
+  const [reading, setReading] = useState(false);
   const [remove, setRemove] = useState<Account | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -77,18 +78,28 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
     });
   };
   const upload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+    const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (!f) return;
-    const fd = new FormData();
-    fd.set("file", f);
-    run("import", () => importStatement(fd));
+    if (!files.length) return;
+    setReading(files.some((f) => /\.pdf$/i.test(f.name)));
+    run("import", async () => {
+      // Un fichier à la fois : une erreur sur l'un n'empêche pas les autres.
+      const done: { name: string; ok: boolean; text: string }[] = [];
+      for (const f of files) {
+        const fd = new FormData();
+        fd.set("file", f);
+        const r = await fetch("/api/banque/releve", { method: "POST", body: fd }).then((x) => x.json() as Promise<{ ok: true; message: string } | { ok: false; error: string }>).catch(() => FAILED);
+        done.push({ name: f.name, ok: r.ok, text: t(r.ok ? r.message : r.error) });
+      }
+      const text = done.length === 1 ? done[0]!.text : done.map((d) => `${d.name} : ${d.text}`).join("\n");
+      return done.every((d) => d.ok) ? { ok: true, message: text } : { ok: false, error: text };
+    });
   };
   const sure = lines.filter((l) => l.suggestion?.sure).length;
   const empty = !accounts.length;
   const actions = (
     <>
-      <input ref={file} type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" tabIndex={-1} aria-label={t("Relevé CSV")} onChange={upload} />
+      <input ref={file} type="file" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" multiple className="sr-only" tabIndex={-1} aria-label={t("Extrait de compte (PDF ou CSV)")} onChange={upload} />
       {canConnect ? <Button variant={empty ? "primary" : "secondary"} icon={<Landmark className="size-4" aria-hidden="true" />} onClick={() => setConnect(true)}>{t(empty ? "Connecter ma banque" : "Ajouter une banque")}</Button> : null}
       <Button variant={canConnect || !empty ? "secondary" : "primary"} loading={busy === "import"} disabled={pending} icon={<Upload className="size-4" aria-hidden="true" />} onClick={() => file.current?.click()}>{t("Importer un relevé")}</Button>
     </>
@@ -96,11 +107,12 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
 
   return (
     <div className="space-y-4">
-      {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+      {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm whitespace-pre-line", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+      {busy === "import" && reading ? <p className="flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Lecture du PDF : jusqu'à une ou deux minutes. Gardez cette page ouverte.")}</p> : null}
 
       {empty ? (
         <Card>
-          <EmptyState icon={<Landmark />} title="Vos mouvements, rangés avec vous" description={canConnect ? "Connectez votre compte : chaque paiement arrive ici avec une proposition. Il vous reste à valider." : "Exportez vos mouvements en CSV depuis votre banque et déposez le fichier ici : chaque paiement reçoit une proposition, il vous reste à valider."} action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>} />
+          <EmptyState icon={<Landmark />} title="Vos mouvements, rangés avec vous" description={canConnect ? "Connectez votre compte : chaque paiement arrive ici avec une proposition. Il vous reste à valider." : "Ajoutez vos extraits de compte, en PDF ou en CSV : chaque paiement reçoit une proposition, il vous reste à valider."} action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>} />
           <p className="flex items-start justify-center gap-2 border-t border-border px-5 py-4 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("Lecture seule : Skydev ne peut faire aucun paiement, et ne voit jamais vos codes.")}</p>
         </Card>
       ) : (

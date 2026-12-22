@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { csvCents, merchant, parseAiSuggestions, parseStatement, partyKey, sameParty, suggest, type Known, type TxFacts } from "./bank";
+import { csvCents, merchant, parseAiSuggestions, parsePdfStatement, parseStatement, partyKey, sameParty, suggest, type Known, type TxFacts } from "./bank";
 
 const none: Known = { owners: ["Arnault Lambillotte", "Alowi"], expenses: [], invoices: [] };
 const tx = (o: Partial<TxFacts>): TxFacts => ({ day: "2026-12-15", amountCents: -1000, party: "", note: "", partyIsOwnAccount: false, ...o });
@@ -77,4 +77,18 @@ test("même commerçant : un vrai mot commun, pas une ville", () => {
   assert.equal(sameParty("BRICO WAVRE", "Brico Belgium NV"), true);
   assert.equal(sameParty("Boulangerie Wavre", "Garage de Wavre"), false);
   assert.equal(sameParty("", "Brico"), false);
+});
+
+test("relevé PDF : accepté seulement si les soldes tombent juste", () => {
+  const read = (fin: string | null, m = [["2026-12-15", "-10,50", "Brico", "BE68 5390 0754 7034", "x"], ["16/12/2026", "+250,00", "Client", "", "+++1+++"]]) => parsePdfStatement("```json\n" + JSON.stringify({ comptes: [{ iban: "BE71 0961 2345 6769", devise: "EUR", solde_debut: "1.000,00", solde_fin: fin, mouvements: m }] }) + "\n```", "2026-12-22");
+  const ok = read("1.239,50")!;
+  assert.equal(ok[0]!.balanced, true);
+  assert.equal(ok[0]!.ownIban, "BE71096123456769");
+  assert.deepEqual(ok[0]!.rows.map((r) => [r.day, r.amountCents]), [["2026-12-15", -1050], ["2026-12-16", 25000]]);
+  assert.equal(read("1.260,50")![0]!.balanced, false);
+  assert.equal(read(null)![0]!.balanced, null);
+  // Date dans le futur, date ou montant illisible : tout le relevé est refusé.
+  for (const bad of [["2027-01-02", "1,00"], ["32/12/2026", "1,00"], ["2026-12-01", "?"]]) assert.equal(read("1", [bad]), null);
+  assert.deepEqual(parsePdfStatement('{"comptes":[]}', "2026-12-22"), []);
+  assert.equal(parsePdfStatement("désolé", "2026-12-22"), null);
 });
