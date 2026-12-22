@@ -75,7 +75,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
       {top}
       <SkyPhoneNav app={app} items={items} activeHref={activeHref} badges={badges} />
       <CreateSheet items={create} />
-      <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-0 lg:pb-16", !solo && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8")}>
+      <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-0 lg:pb-16", !solo && "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8")}>
         {solo ? null : <SkySidebar app={app} groups={groups} extra={extra} activeHref={activeHref} badges={badges} />}
         <main className="min-w-0 lg:pt-2">
           {tabs ? <SectionTabs tabs={tabs} pathname={pathname} label={section!.label} /> : null}

@@ -122,7 +122,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
                 return (
                   <li key={n.href}>
                     <Link href={n.href} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}>
-                      <Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{t(n.label)}</span>
+                      <Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{t(n.label)}</span>
                       {b ? <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}
                     </Link>
                   </li>
@@ -134,7 +134,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
       </nav>
       {extra.length ? (
         <ul className="mt-3 space-y-0.5 border-t border-border pt-3">
-          {extra.map((x) => { const Icon = NAV_ICONS[x.icon]; const c = cn(row, "font-medium text-muted hover:bg-surface-muted hover:text-text"); return <li key={x.href}>{x.external ? <a href={x.href} target="_blank" rel="noopener" className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{x.label}</span></a> : <Link href={x.href} className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="truncate">{x.label}</span></Link>}</li>; })}
+          {extra.map((x) => { const Icon = NAV_ICONS[x.icon]; const c = cn(row, "font-medium text-muted hover:bg-surface-muted hover:text-text"); return <li key={x.href}>{x.external ? <a href={x.href} target="_blank" rel="noopener" className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{x.label}</span></a> : <Link href={x.href} className={c}><Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{x.label}</span></Link>}</li>; })}
         </ul>
       ) : null}
     </aside>
@@ -151,7 +151,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges }: { app: OpenApp; 
     <div className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
       <div className="flex h-16 items-center gap-3 px-3">
         <Link href="/app" className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
-        <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
+        <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 text-lg leading-tight font-semibold tracking-tight">{app.name}</span></Link>
       </div>
       {items.length > 1 ? (
         <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

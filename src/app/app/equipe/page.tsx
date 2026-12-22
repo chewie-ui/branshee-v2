@@ -65,19 +65,21 @@ export default async function TeamPage() {
             const content = (
               <>
                 <Avatar name={shown} src={photo} />
-                <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0 sm:flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {shown}
                     {m.id === ctx.member.id ? <span className="text-sm font-normal text-muted">{t("(vous)")}</span> : null}
                   </p>
                   <p className="truncate text-sm text-muted">{m.roleLabel ?? (canManage ? (email ?? m.inviteEmail) : null) ?? (m.userId ? "—" : t("Sans email"))}</p>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end">
                   {m.isOwner ? <Badge tone="accent">Propriétaire</Badge> : gradeName ? <Badge>{gradeName}</Badge> : null}
                   {m.status === "invited" || (!m.userId && m.inviteEmail) ? <Badge tone="warning">{t("Invitation en attente")}</Badge> : null}
                   {m.status === "active" && !m.userId && !m.inviteEmail ? <Badge>{t("Sans accès")}</Badge> : null}
                   {!m.isActive ? <Badge tone="danger">Désactivé</Badge> : null}
                   {!m.isBookable ? <Badge>{t("Non réservable")}</Badge> : null}
+                </div>
                 </div>
                 {canManage ? <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" /> : null}
               </>

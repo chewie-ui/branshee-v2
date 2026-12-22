@@ -57,9 +57,9 @@ export function CategoriesEditor({ categories, style }: { categories: Cat[]; sty
               editing === c.id ? (
                 <li key={c.id} className="p-2"><CategoryForm initial={{ id: c.id, name: c.name, icon: c.icon ?? "" }} onDone={() => setEditing(null)} /></li>
               ) : (
-                <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+                <li key={c.id} className="flex items-center gap-3 px-4 py-3 max-sm:flex-wrap">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-lg" aria-hidden="true">{c.icon || "🏷️"}</span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 max-sm:min-w-3/5">
                     <p className="truncate font-medium">{c.name}</p>
                     <p className="text-sm text-muted">{c.count} prestation{c.count > 1 ? "s" : ""}</p>
                   </div>
@@ -70,7 +70,7 @@ export function CategoriesEditor({ categories, style }: { categories: Cat[]; sty
                       <Button size="sm" variant="danger" loading={pending} onClick={() => start(async () => { await deleteCategory(c.id); setConfirm(null); })}><Check className="size-4" aria-label={t("Oui, supprimer")} /></Button>
                     </span>
                   ) : (
-                    <div className="flex shrink-0 items-center">
+                    <div className="flex shrink-0 items-center max-sm:ml-auto">
                       <button type="button" disabled={i === 0 || pending} onClick={() => start(async () => void (await moveCategory(c.id, "up")))} className="flex size-8 items-center justify-center rounded text-muted hover:text-text disabled:opacity-25" aria-label={`Monter ${c.name}`}><ArrowUp className="size-4" aria-hidden="true" /></button>
                       <button type="button" disabled={i === categories.length - 1 || pending} onClick={() => start(async () => void (await moveCategory(c.id, "down")))} className="flex size-8 items-center justify-center rounded text-muted hover:text-text disabled:opacity-25" aria-label={`Descendre ${c.name}`}><ArrowDown className="size-4" aria-hidden="true" /></button>
                       <button type="button" onClick={() => setEditing(c.id)} className="flex size-8 items-center justify-center rounded text-muted hover:text-text" aria-label={`Renommer ${c.name}`}><Pencil className="size-4" aria-hidden="true" /></button>

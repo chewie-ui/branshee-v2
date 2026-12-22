@@ -297,12 +297,12 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                         )}
                         style={{ top, height, left: `calc(${left}% + 2px)`, width: `calc(${width}% - 4px)`, borderLeftColor: color, background: a.kind === "block" ? undefined : `${color}1f` }}
                       >
-                        <p className="truncate font-semibold">
+                        <p className="truncate font-semibold [@container(min-height:30px)]:whitespace-normal">
                           {a.kind === "group" ? <Users className="mr-1 inline size-3" aria-hidden="true" /> : null}
                           {t(a.title)}
                         </p>
                         {/* Deuxième ligne : seulement si la case est assez haute. */}
-                          <p className="hidden truncate opacity-80 [@container(min-height:23px)]:block">
+                          <p className="hidden truncate opacity-80 [@container(min-height:23px)_and_(min-width:85px)]:block [@container(min-height:44px)]:block [@container(min-height:44px)]:whitespace-normal">
                             {formatTime(a.startsAt, tz)} · {a.kind === "block" ? (a.memberId ? "Indisponible" : t("Établissement fermé")) : a.kind === "group" ? t("Cours collectif") : a.serviceName}
                           </p>
                       </EventLink>

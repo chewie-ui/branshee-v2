@@ -285,6 +285,8 @@ input::-webkit-datetime-edit { padding: 0; }
 /* Une carte dans une carte garde son contour : même couleur de fond, on ne la verrait plus. */
 [data-look="sky"] main .bg-surface :is(section, article, div, li, ul, ol, dl, form, details, a, button, label, aside, fieldset, table).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl) { border-color: var(--border); }
 /* Onglets d'une page : un seul style partout (pastille), plus de trait dessous. */
+/* Jamais de texte coupé par « … » : il passe à la ligne. Exceptions : cases de l'agenda (hauteur fixe) et éléments marqués data-coupe. */
+[data-look="sky"] :is(main, aside) .truncate:not([class*="@container"], [data-coupe]) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 [data-look="sky"] main nav:has(> a[class*="border-b-2"]) { display: flex; width: fit-content; max-width: 100%; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; border: 0; border-radius: 1rem; background: var(--surface-muted); scrollbar-width: none; }
 [data-look="sky"] main nav > a[class*="border-b-2"] { display: inline-flex; align-items: center; flex-shrink: 0; height: 2.5rem; margin: 0; padding: 0 1rem; border: 0; border-radius: 0.75rem; }
 [data-look="sky"] main nav > a[class*="border-b-2"][aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
