@@ -4,16 +4,17 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import type { listMemberships } from "@/server/memberships";
-import { CancelRequestButton, InvitationButtons, JoinSearch, LeaveButton, OwnerControls } from "./membership-actions";
+import { JoinArea } from "./join-area";
+import type { JoinRow } from "@/lib/join-requests";
+import { InvitationButtons, LeaveButton, OwnerControls } from "./membership-actions";
 import { appT } from "@/server/app-locale";
 
 type Rows = Awaited<ReturnType<typeof listMemberships>>;
 
 /** Invitations reçues + demandes envoyées + recherche pour rejoindre (partagé entre Bienvenue et Mes établissements). */
-export async function InvitationsAndJoin({ rows, brandName = "Branshee" }: { rows: Rows; brandName?: string }) {
+export async function InvitationsAndJoin({ rows, join, brandName = "Branshee" }: { rows: Rows; join: JoinRow[]; brandName?: string }) {
   const t = await appT();
   const invitations = rows.filter((r) => r.status === "invited");
-  const requests = rows.filter((r) => r.status === "requested");
   return (
     <div className="space-y-6">
       {invitations.length ? (
@@ -33,23 +34,7 @@ export async function InvitationsAndJoin({ rows, brandName = "Branshee" }: { row
           </ul>
         </Card>
       ) : null}
-      {requests.length ? (
-        <Card>
-          <CardHeader title={t("Demandes envoyées")} description={t("En attente de réponse de l'établissement.")} />
-          <ul className="divide-y divide-border">
-            {requests.map((r) => (
-              <li key={r.memberId} className="flex flex-wrap items-center gap-3 px-5 py-4 text-sm">
-                <span className="flex-1 font-medium">{r.business.name}</span>
-                <CancelRequestButton memberId={r.memberId} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-      <Card>
-        <CardHeader title={t("Rejoindre un établissement")} description={`Vous travaillez dans une équipe déjà sur ${brandName} ? Envoyez une demande au responsable.`} />
-        <div className="p-5"><JoinSearch /></div>
-      </Card>
+      <JoinArea search initial={join} title={t("Rejoindre une entreprise")} description={`Vous travaillez dans une équipe déjà sur ${brandName} ? Envoyez une demande au responsable.`} />
     </div>
   );
 }

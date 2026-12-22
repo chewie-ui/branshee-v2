@@ -362,6 +362,19 @@ export const emails = {
     };
   },
 
+  joinAccepted(p: { businessName: string; url: string }) {
+    return {
+      subject: `${p.businessName} a accepté votre demande`,
+      ...render({
+        preheader: "Vous faites partie de l'équipe",
+        title: `Bienvenue chez ${p.businessName}`,
+        intro: `Votre demande pour rejoindre ${p.businessName} est acceptée. Vous pouvez ouvrir son espace dès maintenant.`,
+        cta: { label: "Ouvrir l'espace", url: p.url },
+        footer: `Branshee — ${p.businessName}`,
+      }),
+    };
+  },
+
   supportNewMessage(p: { from: string; email: string; body: string; url: string }) {
     return {
       subject: `Support : nouveau message de ${p.from}`,

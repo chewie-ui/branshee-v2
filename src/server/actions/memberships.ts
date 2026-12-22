@@ -12,6 +12,8 @@ import { requireContext } from "@/server/context";
 import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
 import { collaboratorUsage } from "@/server/plan";
+import { joinRows } from "@/server/memberships";
+import type { JoinRow } from "@/lib/join-requests";
 import { syncSkydevUsers } from "@/server/billing";
 
 /** Skydev : l'abonnement suit le nombre d'utilisateurs (sans effet ailleurs). */
@@ -91,6 +93,11 @@ export async function requestJoin(businessId: string): Promise<Result> {
   return { ok: true, message: `Demande envoyée à ${biz.name}.` };
 }
 
+/** Où j'en suis avec chaque entreprise : lu toutes les quelques secondes tant qu'une demande attend une réponse. */
+export async function joinStatus(): Promise<JoinRow[]> {
+  return joinRows((await me()).id);
+}
+
 export async function cancelJoinRequest(memberId: string): Promise<Result> {
   const u = await me();
   await db.delete(members).where(and(eq(members.id, uuid(memberId)), eq(members.userId, u.id), eq(members.status, "requested")));
@@ -108,10 +115,15 @@ export async function decideJoinRequest(memberId: string, accept: boolean): Prom
     if (seats.used >= seats.max && seats.trial) return { ok: false, error: "Pendant l'essai gratuit, on ne peut pas ajouter de membre. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
     if (seats.used >= seats.max) return { ok: false, error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous dans Réglages › Abonnement." : "Plus de place de collaborateur : ajoutez un siège dans Réglages › Abonnement." };
     const [grade] = await db.select({ id: grades.id }).from(grades).where(and(eq(grades.businessId, ctx.business.id), eq(grades.name, "Collaborateur")));
-    await db.update(members).set({ status: "active", joinedAt: new Date(), gradeId: grade?.id ?? null, isBookable: true }).where(eq(members.id, m.id));
+    await db.update(members).set({ status: "active", joinedAt: new Date(), gradeId: grade?.id ?? null, isBookable: true, isActive: true }).where(eq(members.id, m.id));
   } else await db.delete(members).where(eq(members.id, m.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: accept ? "team.request_accept" : "team.request_refuse", description: `${accept ? "Demande acceptée" : "Demande refusée"} : ${m.displayName}` });
-  if (accept) await syncUsers(ctx.business.id);
+  if (accept) {
+    await syncUsers(ctx.business.id);
+    // Promis au moment de la demande : la personne est prévenue, même si elle a fermé la page.
+    const [who] = m.userId ? await db.select({ email: users.email }).from(users).where(eq(users.id, m.userId)) : [];
+    if (who) await sendEmail({ ...emails.joinAccepted({ businessName: ctx.business.name, url: `${appUrl()}/app` }), to: who.email, template: "join_accepted", businessId: ctx.business.id }).catch((e) => console.error("[email] demande acceptée :", e));
+  }
   revalidatePath("/app/equipe");
   return { ok: true, message: accept ? `${m.displayName} a rejoint l'équipe.` : "Demande refusée." };
 }

@@ -10,8 +10,9 @@ import { CreateBusinessForm } from "@/components/auth/create-business-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardHeader } from "@/components/ui/card";
 import { requireUser } from "@/server/context";
-import { InvitationButtons, JoinSearch } from "@/components/memberships/membership-actions";
-import { listMemberships } from "@/server/memberships";
+import { JoinArea } from "@/components/memberships/join-area";
+import { InvitationButtons } from "@/components/memberships/membership-actions";
+import { joinRows, listMemberships } from "@/server/memberships";
 import { professionList } from "@/server/site";
 import { currentBrand } from "@/server/brand";
 import { AppLocaleProvider } from "@/components/app-locale";
@@ -34,7 +35,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const user = await requireUser();
   const sky = (await currentBrand()).id === "skydev";
   const brandName = sky ? "Skydev" : "Branshee";
-  const [rows, professions] = await Promise.all([listMemberships(user.id), professionList({ allActivities: sky })]);
+  const [rows, professions, join] = await Promise.all([listMemberships(user.id), professionList({ allActivities: sky }), joinRows(user.id)]);
   const invitations = rows.filter((r) => r.status === "invited");
   const requests = rows.filter((r) => r.status === "requested");
   // L'essai gratuit ne vaut que pour la 1re entreprise du compte (même supprimée depuis) : on le dit avant la création.
@@ -79,11 +80,8 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         </Card>
       ) : null}
 
-      {requests.length ? (
-        <p className="mt-6 rounded-xl border border-border bg-surface-muted p-4 text-center text-sm" role="status">
-          {t("Votre demande a été envoyée à {name}. Vous serez prévenu dès qu'elle est acceptée.", { name: requests.map((r) => r.business.name).join(", ") })}
-        </p>
-      ) : null}
+      {/* Demandes déjà envoyées, suivies en direct : le bouton « Ouvrir » apparaît dès l'accord du responsable. */}
+      {step === null && requests.length ? <div className="mt-8"><JoinArea initial={join} search={false} title="" description="" /></div> : null}
 
       {step === null ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -144,12 +142,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
               </Card>
             </>
           ) : (
-            <Card className="mt-4">
-              <CardHeader title={t("Trouvez votre entreprise")} description={t("Tapez son nom. Le responsable reçoit votre demande et vous ouvre l'accès.")} />
-              <div className="p-5">
-                <JoinSearch />
-              </div>
-            </Card>
+            <div className="mt-4"><JoinArea initial={join} search title={t("Trouvez votre entreprise")} description={t("Tapez son nom. Le responsable reçoit votre demande et vous ouvre l'accès.")} /></div>
           )}
         </>
       )}

@@ -2,12 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Search } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { acceptInvitation, cancelJoinRequest, decideJoinRequest, declineInvitation, deleteBusinessByOwner, leaveBusiness, requestJoin, searchBusinesses, setBusinessPausedByOwner } from "@/server/actions/memberships";
+import { acceptInvitation, decideJoinRequest, declineInvitation, deleteBusinessByOwner, leaveBusiness, setBusinessPausedByOwner } from "@/server/actions/memberships";
 import { useT } from "@/components/app-locale";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
@@ -46,12 +44,6 @@ export function InvitationButtons({ memberId }: { memberId: string }) {
   );
 }
 
-export function CancelRequestButton({ memberId }: { memberId: string }) {
-  const t = useT();
-  const { pending, run } = useRun();
-  return <Button size="sm" variant="ghost" loading={pending} onClick={() => run(() => cancelJoinRequest(memberId))}>{t("Annuler la demande")}</Button>;
-}
-
 export function JoinRequestButtons({ memberId }: { memberId: string }) {
   const { pending, run, node } = useRun();
   return (
@@ -59,48 +51,6 @@ export function JoinRequestButtons({ memberId }: { memberId: string }) {
       <Button size="sm" loading={pending} onClick={() => run(() => decideJoinRequest(memberId, true))}>Accepter</Button>
       <Button size="sm" variant="ghost" loading={pending} onClick={() => run(() => decideJoinRequest(memberId, false))}>Refuser</Button>
       {node}
-    </div>
-  );
-}
-
-export function JoinSearch() {
-  const t = useT();
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<Awaited<ReturnType<typeof searchBusinesses>> | null>(null);
-  const [searching, startSearch] = useTransition();
-  const [sent, setSent] = useState<Record<string, string>>({});
-  const [pending, start] = useTransition();
-  return (
-    <div className="space-y-3">
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); startSearch(async () => setResults(await searchBusinesses(q))); }}>
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom de l'établissement ou ville")} className="pl-9" aria-label={t("Rechercher un établissement")} minLength={2} />
-        </div>
-        <Button type="submit" variant="secondary" loading={searching}>{t("Rechercher")}</Button>
-      </form>
-      {results ? (
-        results.length === 0 ? (
-          <p className="text-sm text-muted">{t("Aucun établissement trouvé.")}</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border">
-            {results.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <Avatar name={b.name} src={b.photoUrl} />
-                <div className="min-w-0 flex-[1_1_10rem] text-sm">
-                  <p className="font-medium">{b.name}</p>
-                  <p className="text-muted">{[b.businessType, b.city].filter(Boolean).join(" · ")}</p>
-                </div>
-                {sent[b.id] ? (
-                  <span className="text-sm text-muted">{sent[b.id]}</span>
-                ) : (
-                  <Button size="sm" variant="secondary" className="max-sm:w-full" loading={pending} onClick={() => start(async () => { const r = await requestJoin(b.id); setSent((s) => ({ ...s, [b.id]: r.ok ? t("Demande envoyée") : r.error })); })}>{t("Demander à rejoindre")}</Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
     </div>
   );
 }
