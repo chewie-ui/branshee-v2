@@ -46,7 +46,7 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
   }, [taskId, t]);
 
   const name = (id: string | null | undefined) => (id ? (who.get(id) ?? t("quelqu'un")) : t("personne"));
-  const listName = (id: string | null | undefined) => (id ? (lists.find((l) => l.id === id)?.name ?? t("une liste")) : t("la boîte de réception"));
+  const listName = (id: string | null | undefined) => (id ? (lists.find((l) => l.id === id)?.name ?? t("une liste")) : "");
   const day = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(t.locale), { day: "numeric", month: "short" });
   const time = (iso: string) => new Date(iso).toLocaleTimeString(intlLocale(t.locale), { hour: "2-digit", minute: "2-digit" });
 
@@ -62,7 +62,7 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
       case "due":
         return m.to ? `${t("a mis l'échéance au")} ${day(`${m.to}T12:00:00Z`)}` : t("a retiré l'échéance");
       case "priority": return `${t("a mis la priorité sur")} ${PRIORITY_LABEL[Number(m.to)] ?? m.to}`;
-      case "moved": return `${t("l'a déplacée vers")} ${listName(m.to)}`;
+      case "moved": return m.to ? `${t("l'a déplacée vers")} ${listName(m.to)}` : t("l'a sortie de sa liste");
       case "renamed": return `${t("l'a renommée en")} « ${m.to} »`;
       default: return t("a modifié la tâche");
     }

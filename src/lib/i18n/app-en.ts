@@ -4080,4 +4080,10 @@ export const EN: Record<string, string> = {
   "Une chose à vérifier": "One thing to check",
   "Deux choses à vérifier": "A few things to check",
   "Corrigez ci-dessus, ou enregistrez quand même si c'est juste.": "Fix it above, or save anyway if it is right.",
+  "Écrivez une tâche chez quelqu'un, ou glissez-la d'une personne à l'autre. La personne est prévenue.": "Write a task under someone, or drag it from one person to another. They are told.",
+  "Mes tâches · Tâches": "My tasks · Tasks",
+  "Aucune liste": "No list",
+  "l'a sortie de sa liste": "took it out of its list",
+  "Personnes": "People",
+  "vous et la personne choisie la voyez": "you and the person chosen see it",
 };

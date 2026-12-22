@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dueLabel, nextDue, parseQuickAdd } from "./todos";
+import { dueLabel, mentionAt, nextDue, parseQuickAdd } from "./todos";
 
 const T = "2026-10-28"; // mercredi
 const lists = [{ id: "L1", name: "Chantier Dupont" }, { id: "L2", name: "Admin" }];
@@ -40,4 +40,24 @@ test("libellés", () => {
   assert.deepEqual(dueLabel(T, T), { text: "Aujourd'hui", late: false });
   assert.equal(dueLabel("2026-10-30", T).text, "Vendredi");
   assert.equal(dueLabel("2026-10-20", T).late, true);
+});
+
+test("noms complets choisis dans les propositions", () => {
+  const twins = [{ id: "A", name: "Quentin Rennies" }, { id: "B", name: "Quentin Rennier" }, { id: "C", name: "Léa" }];
+  const r = parseQuickAdd("Appeler le client @Quentin Rennier demain", T, lists, twins);
+  assert.deepEqual([r.title, r.assigneeId, r.dueDate], ["Appeler le client", "B", "2026-10-29"]);
+  assert.equal(parseQuickAdd("Devis #Chantier Dupont", T, lists, twins).title, "Devis");
+  assert.deepEqual([parseQuickAdd("Été @LÉA café", T, lists, twins).title, parseQuickAdd("Été @LÉA café", T, lists, twins).assigneeId], ["Été café", "C"]);
+});
+
+test("propositions pendant la frappe", () => {
+  const at = (x: string) => mentionAt(x, x.length, lists, people);
+  assert.deepEqual(at("Appeler @lu"), { sign: "@", start: 8, items: [people[0]] });
+  assert.equal(at("@")?.items.length, 2);
+  assert.equal(at("Voir @mar")?.items[0]?.id, "M1"); // par le nom de famille aussi
+  assert.equal(at("Voir #cha")?.items[0]?.id, "L1");
+  assert.equal(at("Voir @Lucas Martin"), null); // déjà complet
+  assert.equal(at("Voir @Lucas Martin demain"), null);
+  assert.equal(at("mail a@lu"), null); // une adresse e-mail n'est pas une personne
+  assert.equal(mentionAt("@lu Appeler", 3, lists, people)?.start, 0);
 });

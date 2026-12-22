@@ -10,8 +10,8 @@ import { cn } from "@/lib/cn";
 import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
+import { QuickInput } from "@/components/todos/quick-input";
 import { TaskThread } from "@/components/todos/task-thread";
-import { intlLocale } from "@/lib/i18n/app";
 
 export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null };
 export type TodoList = { id: string; name: string; color: string; visibility: string; createdBy: string | null; open: number; memberIds?: string[] };
@@ -23,8 +23,8 @@ const PRIO_RING: Record<number, string> = { 1: "border-red-600 text-red-600", 2:
 const PRIO_FILL: Record<number, string> = { 1: "bg-red-600", 2: "bg-orange-500", 3: "bg-blue-600", 4: "bg-muted" };
 const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 
-/** Vue de tâches (Aujourd'hui, À venir, Boîte de réception, une liste) avec ajout rapide et détail. */
-export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, list, canEditList, showDone }: { title: string; view: "inbox" | "today" | "upcoming" | "list"; tasks: TodoTask[]; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; me: string; list?: TodoList; canEditList?: boolean; showDone: boolean }) {
+/** Vue de tâches (Mes tâches, une liste) avec ajout rapide et détail. */
+export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, list, canEditList, showDone }: { title: string; view: "mine" | "list"; tasks: TodoTask[]; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; me: string; list?: TodoList; canEditList?: boolean; showDone: boolean }) {
   const t = useT();
   const router = useRouter();
   const [text, setText] = useState("");
@@ -56,21 +56,20 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
     e.preventDefault();
     if (!text.trim()) return;
     setMsg(null);
-    run(() => addTask({ text, listId: dest || null, dueDate: view === "today" ? today : null }), () => setText(""));
+    run(() => addTask({ text, listId: dest || null }), () => setText(""));
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !editList && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, editList]);
 
   const done = (tp: TodoTask) => optimistic[tp.id] ?? !!tp.completedAt;
   const groups: { key: string; label: string; items: TodoTask[] }[] = [];
-  if (view === "today") {
-    const late = tasks.filter((tp) => tp.dueDate! < today);
-    if (late.length) groups.push({ key: "late", label: t("En retard"), items: late });
-    groups.push({ key: "today", label: t("Aujourd'hui"), items: tasks.filter((tp) => tp.dueDate! >= today) });
-  } else if (view === "upcoming") {
-    const late = tasks.filter((tp) => tp.dueDate! < today);
-    if (late.length) groups.push({ key: "late", label: t("En retard"), items: late });
-    const days = [...new Set(tasks.filter((tp) => tp.dueDate! >= today).map((tp) => tp.dueDate!))].sort();
-    for (const d of days) { const l = dueLabel(d, today); groups.push({ key: d, label: `${l.text} · ${new Intl.DateTimeFormat(intlLocale(t.locale), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}`, items: tasks.filter((tp) => tp.dueDate === d) }); }
+  if (view === "mine") {
+    // Une seule page, rangée par urgence : « Aujourd'hui », « À venir » et « Boîte de réception » montraient les mêmes tâches trois fois.
+    groups.push(
+      { key: "late", label: t("En retard"), items: tasks.filter((tp) => tp.dueDate && tp.dueDate < today) },
+      { key: "today", label: t("Aujourd'hui"), items: tasks.filter((tp) => tp.dueDate === today) },
+      { key: "next", label: t("À venir"), items: tasks.filter((tp) => tp.dueDate && tp.dueDate > today) },
+      { key: "none", label: t("Sans date"), items: tasks.filter((tp) => !tp.dueDate) },
+    );
   } else groups.push({ key: "all", label: "", items: tasks });
   const openTask = tasks.find((tp) => tp.id === open) ?? subs.find((tp) => tp.id === open) ?? null;
   const total = tasks.filter((tp) => !done(tp)).length;
@@ -93,7 +92,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
         {/* Sur téléphone, le bouton passe sous le champ : côte à côte, il mangeait la moitié du texte. */}
         <div className="flex flex-wrap items-center gap-2">
           <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
-          <input ref={input} id="todo-add" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 w-full min-w-0 flex-1 basis-40 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
+          <QuickInput inputRef={input} id="todo-add" value={text} onValue={setText} people={team} lists={lists} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
           <Button type="submit" size="sm" className="w-full sm:w-auto" loading={pending && !!text} disabled={!text.trim()}>{t("Ajouter")}</Button>
         </div>
         {!text ? <p className="mt-1 pl-7 text-xs text-muted">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
@@ -108,7 +107,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
             <option value="">{t("Moi seul")}</option>
             {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
-          <span>{dest ? t("toute l'équipe de cette liste la voit") : t("personne d'autre ne la voit")}</span>
+          <span>{preview?.listId || dest ? t("toute l'équipe de cette liste la voit") : preview?.assigneeId && preview.assigneeId !== me ? t("vous et la personne choisie la voyez") : t("personne d'autre ne la voit")}</span>
         </div>
         {preview && (preview.dueDate || preview.listId || preview.assigneeId || preview.priority < 4 || preview.recurrence) ? (
           <p className="mt-2 flex flex-wrap gap-2 pl-7 text-xs" aria-live="polite">
@@ -125,7 +124,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
       {!tasks.length ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <ListChecks className="mx-auto size-10 text-muted" aria-hidden="true" />
-          <p className="mt-3 font-medium">{view === "today" ? t("Rien pour aujourd'hui") : view === "upcoming" ? t("Rien de prévu") : t("Aucune tâche")}</p>
+          <p className="mt-3 font-medium">{t("Aucune tâche")}</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Tapez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
         </div>
       ) : groups.map((g) => g.items.length ? (
@@ -146,7 +145,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
                     <span className={cn("block text-sm", isDone && "text-muted line-through")}>{t(tp.title)}</span>
                     {tp.notes ? <span className="block truncate text-xs text-muted">{tp.notes}</span> : null}
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
-                      {due && view !== "today" ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(due.text)}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
+                      {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(due.text)}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
                       {tp.recurrence ? <Repeat className="size-3.5" aria-label={RECURRENCE_LABEL[tp.recurrence as Recurrence]} /> : null}
                       {sub.length ? <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" aria-hidden="true" />{sub.filter((s) => s.completedAt).length}/{sub.length}</span> : null}
                       {l && view !== "list" ? <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
@@ -194,7 +193,7 @@ function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: { task:
             <Field label="Priorité" htmlFor="td-p"><Select id="td-p" defaultValue={task.priority} onChange={(e) => save({ priority: Number(e.target.value) })}>{[1, 2, 3, 4].map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</Select></Field>
             {!task.parentId ? <Field label="Répéter" htmlFor="td-r"><Select id="td-r" defaultValue={task.recurrence ?? ""} onChange={(e) => save({ recurrence: (e.target.value || null) as Recurrence | null })}><option value="">Jamais</option>{Object.entries(RECURRENCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field> : <span />}
             <Field label={t("Confiée à")} htmlFor="td-a"><Select id="td-a" defaultValue={task.assignee ?? ""} onChange={(e) => save({ assigneeId: e.target.value || null })}><option value="">Personne</option>{team.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
-            {!task.parentId ? <Field label="Liste" htmlFor="td-l"><Select id="td-l" defaultValue={task.listId ?? ""} onChange={(e) => save({ listId: e.target.value || null })}><option value="">{t("Boîte de réception")}</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field> : null}
+            {!task.parentId ? <Field label="Liste" htmlFor="td-l"><Select id="td-l" defaultValue={task.listId ?? ""} onChange={(e) => save({ listId: e.target.value || null })}><option value="">{t("Aucune liste")}</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field> : null}
           </div>
           {task.dueDate && task.dueDate < today && !task.completedAt ? <p className="text-sm text-danger">En retard depuis {dueLabel(task.dueDate, today).text.toLowerCase()}.</p> : null}
           {!task.parentId ? (

@@ -8,5 +8,6 @@ test("Accueil simple : rendez-vous, clients, et les apps de ce qui a été coch�
   // Devis et site (la photographe) : Comptabilité (où vivent Factures et Dépenses) et Site web sont visibles.
   assert.deepEqual(startFocus(["rdv", "factures", "site"]), ["rdv", "clients", "compta", "site"]);
   const garage = startFocus(["rdv", "factures", "vendre"]);
-  for (const id of ["compta", "caisse", "stock", "boutique", "commandes"] as const) assert.ok(garage.includes(id), id);
+  // Un besoin coché n'amène que l'app indispensable : caisse, stock et commande à table se prennent dans l'App store.
+  assert.deepEqual(garage, ["rdv", "clients", "compta", "boutique"]);
 });

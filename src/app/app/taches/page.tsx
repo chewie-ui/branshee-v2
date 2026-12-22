@@ -1,12 +1,10 @@
-import type { Metadata } from "next";
 import { TodoPage } from "@/server/todo-page";
-import { appMetadata } from "@/server/app-locale";
-import { appT } from "@/server/app-locale";
+import { appMetadata, appT } from "@/server/app-locale";
 
-export const generateMetadata = appMetadata("Boîte de réception · Tâches");
+export const generateMetadata = appMetadata("Mes tâches · Tâches");
 
-/** Boîte de réception : les tâches sans liste (les siennes, ou celles qu'on m'a confiées). */
+/** Mes tâches : celles qu'on m'a confiées, et celles que j'ai créées sans les confier à personne. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ terminees?: string }> }) {
   const t = await appT();
-  return <TodoPage view="inbox" title={t("Boîte de réception")} showDone={!!(await searchParams).terminees} />;
+  return <TodoPage view="mine" title={t("Mes tâches")} showDone={!!(await searchParams).terminees} />;
 }

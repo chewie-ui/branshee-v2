@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, UserRound } from "lucide-react";
+import { CalendarClock, Loader2, Plus, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
+import { QuickInput } from "@/components/todos/quick-input";
 import { PRIORITY_LABEL, dueLabel } from "@/lib/todos";
-import { updateTask } from "@/server/actions/todos";
+import { addTask, updateTask } from "@/server/actions/todos";
 
 export type TeamTask = { id: string; title: string; dueDate: string | null; priority: number; assignee: string | null; listId: string | null };
 
@@ -15,7 +16,7 @@ export type TeamTask = { id: string; title: string; dueDate: string | null; prio
  * On déplace une tâche d'une colonne à l'autre pour la confier — c'est le geste qu'on fait vraiment
  * quand on répartit le travail à deux devant un écran.
  */
-export function TeamBoard({ tasks, team, today, me }: { tasks: TeamTask[]; team: { id: string; name: string }[]; today: string; me: string }) {
+export function TeamBoard({ tasks, team, today, me, listId }: { tasks: TeamTask[]; team: { id: string; name: string }[]; today: string; me: string; listId: string | null }) {
   const t = useT();
   const router = useRouter();
   const [drag, setDrag] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export function TeamBoard({ tasks, team, today, me }: { tasks: TeamTask[]; team:
   return (
     <div className="space-y-3">
       {err ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{err}</p> : null}
-      <p className="text-sm text-muted">{t("Glissez une tâche sur une personne pour la lui confier. Elle est prévenue.")}</p>
+      <p className="text-sm text-muted">{t("Écrivez une tâche chez quelqu'un, ou glissez-la d'une personne à l'autre. La personne est prévenue.")}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {columns.map((col) => {
           const mine = tasks.filter((x) => (x.assignee ?? "") === col.id);
@@ -87,12 +88,58 @@ export function TeamBoard({ tasks, team, today, me }: { tasks: TeamTask[]; team:
                     </li>
                   );
                 })}
-                {!mine.length ? <li className="rounded-lg border border-dashed border-border px-2.5 py-3 text-center text-xs text-muted">{t("Rien pour l'instant")}</li> : null}
               </ul>
+              <AddTo assigneeId={col.id || null} name={col.id === me ? t("Vous") : col.name} listId={listId} team={team} />
             </section>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/** Ajout direct dans une colonne : la tâche est confiée à la personne chez qui on l'écrit. Le champ reste actif pour en enchaîner plusieurs. */
+function AddTo({ assigneeId, name, listId, team }: { assigneeId: string | null; name: string; listId: string | null; team: { id: string; name: string }[] }) {
+  const t = useT();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value || pending) return;
+    start(async () => {
+      setErr(null);
+      const r = await addTask({ text: value, assigneeId, listId }).catch(() => ({ ok: false as const, error: t("Action impossible.") }));
+      if (!r.ok) return setErr(t(r.error));
+      setText("");
+      router.refresh();
+      input.current?.focus();
+    });
+  };
+  return (
+    <form onSubmit={submit} className="mt-2">
+      <div className="flex items-center gap-1 rounded-lg border border-dashed border-border pl-2.5 focus-within:border-solid focus-within:border-accent">
+        <QuickInput
+          inputRef={input}
+          value={text}
+          onValue={setText}
+          people={team}
+          readOnly={pending}
+          maxLength={500}
+          autoComplete="off"
+          enterKeyHint="done"
+          aria-label={`${t("Ajouter une tâche")} : ${name}`}
+          placeholder={t("Ajouter une tâche…")}
+          className="h-11 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:h-9 sm:text-sm"
+        />
+        <button type="submit" disabled={!text.trim() || pending} aria-label={t("Ajouter")} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-accent hover:bg-surface-muted disabled:cursor-not-allowed disabled:text-muted sm:size-9">
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+        </button>
+      </div>
+      {err ? <p className="mt-1 text-xs text-danger" role="alert">{err}</p> : null}
+    </form>
   );
 }

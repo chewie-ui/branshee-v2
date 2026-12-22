@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { TodoPage } from "@/server/todo-page";
-import { appMetadata } from "@/server/app-locale";
-import { appT } from "@/server/app-locale";
+import { redirect } from "next/navigation";
 
-export const generateMetadata = appMetadata("Aujourd'hui · Tâches");
-
-export default async function Page({ searchParams }: { searchParams: Promise<{ terminees?: string }> }) {
-  const t = await appT();
-  return <TodoPage view="today" title={t("Aujourd'hui")} showDone={!!(await searchParams).terminees} />;
+/** Ancienne adresse (e-mails et notifications déjà partis, favoris) : tout est dans « Mes tâches ». */
+export default function Page() {
+  redirect("/app/taches");
 }

@@ -35,11 +35,11 @@ async function notifyAssignee(ctx: AppContext, assigneeId: string | null, title:
   if (n >= 100) return;
   const [u] = await db.select({ email: users.email }).from(members).innerJoin(users, eq(users.id, members.userId)).where(eq(members.id, assigneeId));
   if (!u) return;
-  const url = `${(process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}/app/taches/aujourdhui`;
+  const url = `${(process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}/app/taches/equipe`;
   await sendEmail({ to: u.email, ...emails.todoAssigned({ from: ctx.user.name, title, due, url, business: ctx.business.name }), template: "todo_assigned", businessId: ctx.business.id }).catch(() => {});
 }
 
-const addSchema = z.object({ text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional() });
+const addSchema = z.object({ text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), assigneeId: z.string().max(40).nullable().optional() });
 
 /** Ajout rapide : « Appeler Marc demain 14h p1 #Chantier @Lucas ». */
 export async function addTask(input: z.input<typeof addSchema>): Promise<Result> {
@@ -51,6 +51,9 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
   const team = await teamOf(ctx.business.id);
   const today = todayIn(ctx.business.timezone);
   const q = parseQuickAdd(v.data.text, today, lists, team);
+  // Un « @prénom » écrit dans le texte passe avant la colonne où l'on tape.
+  const assigneeId = q.assigneeId ?? (await activeMember(ctx.business.id, v.data.assigneeId));
+  if (assigneeId === undefined) return { ok: false, error: "Personne introuvable." };
   let listId = q.listId ?? v.data.listId ?? null;
   let parentId: string | null = null;
   if (v.data.parentId) {
@@ -65,14 +68,14 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
   if (all >= 200000) return { ok: false, error: "Limite de tâches atteinte : supprimez d'anciennes tâches terminées." };
   const [t] = await db
     .insert(todoTasks)
-    .values({ businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: q.assigneeId, createdByMemberId: ctx.member.id })
+    .values({ businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: assigneeId, createdByMemberId: ctx.member.id })
     .returning({ id: todoTasks.id });
   await logTodo(ctx, t!.id, "created", { meta: { title: q.title.slice(0, 300) } });
-  if (q.assigneeId) {
-    await logTodo(ctx, t!.id, "assigned", { meta: { to: q.assigneeId } });
-    await notifyTodoMember(ctx, q.assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${q.title.slice(0, 120)} »` });
+  if (assigneeId) {
+    await logTodo(ctx, t!.id, "assigned", { meta: { to: assigneeId } });
+    await notifyTodoMember(ctx, assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${q.title.slice(0, 120)} »` });
   }
-  await notifyAssignee(ctx, q.assigneeId, q.title, q.dueDate);
+  await notifyAssignee(ctx, assigneeId, q.title, q.dueDate);
   refresh();
   return { ok: true, id: t!.id };
 }

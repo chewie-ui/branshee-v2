@@ -38,6 +38,22 @@ function upcoming(today: string, m: number, d: number) {
   return validDate(y + 1, m, d);
 }
 
+/**
+ * Ce qu'on est en train de taper juste avant le curseur : « @que » ou « #cha ». Sert à proposer des noms.
+ * `null` quand il n'y a rien à compléter, ou que le nom est déjà complet.
+ */
+export function mentionAt(text: string, caret: number, lists: { id: string; name: string }[], people: { id: string; name: string }[]) {
+  const m = /(?:^|\s)([@#])([^@#]{0,40})$/u.exec(text.slice(0, caret));
+  if (!m) return null;
+  const sign = m[1] as "@" | "#";
+  const q = norm(m[2]!);
+  const items = (sign === "@" ? people : lists).filter((x) => {
+    const n = norm(x.name);
+    return n && n !== q && (n.startsWith(q) || n.split(/[\s-]+/).some((w) => q && w.startsWith(q)));
+  }).slice(0, 6);
+  return items.length ? { sign, start: caret - m[2]!.length - 1, items } : null;
+}
+
 export function parseQuickAdd(input: string, today: string, lists: { id: string; name: string }[] = [], people: { id: string; name: string }[] = []): QuickAdd {
   let s = ` ${input.replace(/\s+/g, " ").trim()} `;
   const out: QuickAdd = { title: "", dueDate: null, dueTime: null, priority: 4, listId: null, assigneeId: null, recurrence: null };
@@ -46,14 +62,30 @@ export function parseQuickAdd(input: string, today: string, lists: { id: string;
     if (m && fn(m) !== false) s = s.replace(m[0], " ");
   };
 
+  // Nom complet choisi dans les propositions (« @Quentin Rennies ») : le plus long d'abord.
+  const takeFull = (sign: "#" | "@", items: { id: string; name: string }[]) => {
+    s = s.normalize("NFC");
+    for (const x of [...items].sort((a, b) => b.name.length - a.name.length)) {
+      const needle = ` ${sign}${norm(x.name)} `;
+      if (needle.length < 4) continue;
+      const at = norm(s).indexOf(needle);
+      if (at < 0) continue;
+      s = `${s.slice(0, at)} ${s.slice(at + needle.length)}`;
+      return x.id;
+    }
+    return null;
+  };
+  out.listId = takeFull("#", lists);
+  out.assigneeId = takeFull("@", people);
+
   // #liste et @personne (comparés sans accents ni majuscules, début du nom suffisant).
-  take(/\s#([\p{L}\p{N}_-]{1,40})(?=\s)/u, (m) => {
+  if (!out.listId) take(/\s#([\p{L}\p{N}_-]{1,40})(?=\s)/u, (m) => {
     const k = norm(m[1]!).replace(/[_-]/g, " ");
     const l = lists.find((x) => norm(x.name) === k) ?? lists.find((x) => norm(x.name).startsWith(k));
     if (!l) return false;
     out.listId = l.id;
   });
-  take(/\s@([\p{L}\p{N}_-]{1,40})(?=\s)/u, (m) => {
+  if (!out.assigneeId) take(/\s@([\p{L}\p{N}_-]{1,40})(?=\s)/u, (m) => {
     const k = norm(m[1]!);
     const p = people.find((x) => norm(x.name).split(" ")[0] === k) ?? people.find((x) => norm(x.name).startsWith(k));
     if (!p) return false;

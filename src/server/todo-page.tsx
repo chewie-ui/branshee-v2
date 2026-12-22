@@ -19,7 +19,7 @@ export async function TodoPage({ view, title, showDone, listId }: { view: TodoVi
   return (
     <TodoBoard
       title={list?.name ?? title}
-      view={view as "inbox" | "today" | "upcoming" | "list"}
+      view={view as "mine" | "list"}
       tasks={top.map(ser)}
       subs={subs.map(ser)}
       lists={lists}

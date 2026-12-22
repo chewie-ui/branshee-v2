@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { members, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import type { AppContext } from "@/server/context";
 
-export type TodoView = { kind: "inbox" } | { kind: "today" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" };
+export type TodoView = { kind: "mine" } | { kind: "inbox" } | { kind: "today" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" };
 
 /** Listes visibles par ce membre : celles de l'équipe, les siennes, celles où il a été ajouté. */
 export async function visibleLists(ctx: AppContext) {
@@ -59,7 +59,8 @@ export async function tasksFor(ctx: AppContext, view: TodoView, today: string, w
   const done = withDone ? or(isNull(todoTasks.completedAt), sql`${todoTasks.completedAt} > now() - interval '7 days'`) : isNull(todoTasks.completedAt);
   const mine = or(eq(todoTasks.assigneeMemberId, me), and(isNull(todoTasks.assigneeMemberId), eq(todoTasks.createdByMemberId, me)));
   const scope =
-    view.kind === "inbox" ? isNull(todoTasks.listId)
+    view.kind === "mine" ? mine
+    : view.kind === "inbox" ? isNull(todoTasks.listId)
     : view.kind === "today" ? and(mine, isNotNull(todoTasks.dueDate), lte(todoTasks.dueDate, today))
     : view.kind === "upcoming" ? and(mine, isNotNull(todoTasks.dueDate), sql`${todoTasks.dueDate} <= ${today}::date + 30`)
     : view.kind === "assigned" ? eq(todoTasks.assigneeMemberId, me)
