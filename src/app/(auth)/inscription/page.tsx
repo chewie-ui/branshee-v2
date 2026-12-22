@@ -73,6 +73,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <Card className="mt-6 p-6">
         {googleConfigured() ? <GoogleButton suite={sp.ref ? undefined : (sp.suite ?? (client ? "/espace-client" : undefined))} refCode={sp.ref?.slice(0, 40)} label={en ? "Sign up with Google" : "S'inscrire avec Google"} locale={l} /> : null}
         <RegisterForm client={client} next={sp.suite} refCode={sp.ref?.slice(0, 40)} defaults={{ email: sp.email?.slice(0, 200), fullName: sp.nom?.slice(0, 120) }} locale={l} formToken={formToken("register")} />
+        <p className="mt-4 text-center text-sm text-muted">
+          {en ? "By creating an account, you accept the " : "En créant un compte, vous acceptez les "}
+          <Link href="/conditions-utilisation" target="_blank" className="font-medium text-text underline underline-offset-2 hover:text-accent">{en ? "terms of use" : "conditions d'utilisation"}</Link>
+          {en ? " and confirm you have read the " : " et confirmez avoir lu la "}
+          <Link href="/confidentialite" target="_blank" className="font-medium text-text underline underline-offset-2 hover:text-accent">{en ? "privacy policy" : "politique de confidentialité"}</Link>.
+        </p>
       </Card>
       {brand.id === "skydev" && !client && !en ? (
         <figure className="mt-6 rounded-xl border border-border p-4 text-sm">

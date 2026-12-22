@@ -1,7 +1,10 @@
 import "server-only";
 import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { cleanIban } from "@/lib/bank";
+import { decrypt, encrypt } from "@/lib/field-crypto";
 
 /**
  * Enable Banking : prestataire agréé (AISP) qui donne accès, en lecture seule, aux comptes des banques européennes.
@@ -9,13 +12,41 @@ import { cleanIban } from "@/lib/bank";
  */
 const API = () => (process.env.ENABLEBANKING_API_URL || "https://api.enablebanking.com").replace(/\/$/, "");
 
-function privateKey(): string | null {
+const keyFile = () => join(resolve(/* turbopackIgnore: true */ process.env.STORAGE_DIR ?? "storage"), "config", "enablebanking.json");
+type Credentials = { appId: string; key: string };
+
+/** Accès au prestataire : déposé dans l'admin (chiffré sur le disque), sinon dans l'environnement. */
+function credentials(): Credentials | null {
+  try {
+    const f = JSON.parse(readFileSync(/* turbopackIgnore: true */ keyFile(), "utf8")) as { appId?: string; keyEnc?: string };
+    const key = f.keyEnc ? decrypt(f.keyEnc) : null;
+    if (f.appId && key) return { appId: f.appId, key };
+  } catch { /* rien de déposé */ }
+  const appId = process.env.ENABLEBANKING_APP_ID;
   const file = process.env.ENABLEBANKING_PRIVATE_KEY_FILE;
-  if (file) { try { return readFileSync(/* turbopackIgnore: true */ file, "utf8"); } catch { return null; } }
-  return process.env.ENABLEBANKING_PRIVATE_KEY?.replace(/\\n/g, "\n") || null;
+  if (!appId || !file) return null;
+  try { return { appId, key: readFileSync(/* turbopackIgnore: true */ file, "utf8") }; } catch { return null; }
 }
 
-export const bankConfigured = () => !!process.env.ENABLEBANKING_APP_ID && !!(process.env.ENABLEBANKING_PRIVATE_KEY_FILE || process.env.ENABLEBANKING_PRIVATE_KEY);
+export const bankConfigured = () => !!credentials();
+export type BankApp = { appId: string; name: string; active: boolean };
+
+/** Vérifie la clé chez le prestataire, puis l'enregistre chiffrée. Elle n'est jamais renvoyée ni journalisée. */
+export async function saveBankKey(c: Credentials): Promise<BankApp> {
+  const app = await readApp(c);
+  await mkdir(dirname(keyFile()), { recursive: true, mode: 0o700 });
+  await writeFile(keyFile(), JSON.stringify({ appId: c.appId, keyEnc: encrypt(c.key) }), { mode: 0o600 });
+  return app;
+}
+export async function bankApp(): Promise<BankApp | "error" | null> {
+  const c = credentials();
+  return c ? readApp(c).catch(() => "error" as const) : null;
+}
+async function readApp(c: Credentials): Promise<BankApp> {
+  const r = await call<{ name?: string; active?: boolean }>("/application", { as: c });
+  return { appId: c.appId, name: String(r.name ?? "").slice(0, 80), active: r.active === true };
+}
+
 export const bankRedirectUrl = () => process.env.ENABLEBANKING_REDIRECT_URL || "https://pro.skydev.be/banque/retour";
 
 export class BankError extends Error {
@@ -25,18 +56,17 @@ export class BankError extends Error {
 }
 
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
-function token() {
-  const key = privateKey();
-  if (!key) throw new BankError(0, "NO_KEY");
+function token(c: Credentials | null) {
+  if (!c) throw new BankError(0, "NO_KEY");
   const now = Math.floor(Date.now() / 1000);
-  const body = `${b64({ typ: "JWT", alg: "RS256", kid: process.env.ENABLEBANKING_APP_ID })}.${b64({ iss: "enablebanking.com", aud: "api.enablebanking.com", iat: now, exp: now + 3600 })}`;
-  return `${body}.${createSign("RSA-SHA256").update(body).sign(key, "base64url")}`;
+  const body = `${b64({ typ: "JWT", alg: "RS256", kid: c.appId })}.${b64({ iss: "enablebanking.com", aud: "api.enablebanking.com", iat: now, exp: now + 3600 })}`;
+  return `${body}.${createSign("RSA-SHA256").update(body).sign(c.key, "base64url")}`;
 }
 
-async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+async function call<T>(path: string, init: { method?: string; body?: unknown; as?: Credentials } = {}): Promise<T> {
   const res = await fetch(`${API()}${path}`, {
     method: init.method ?? "GET",
-    headers: { Authorization: `Bearer ${token()}`, ...(init.body ? { "content-type": "application/json" } : {}) },
+    headers: { Authorization: `Bearer ${token(init.as ?? credentials())}`, ...(init.body ? { "content-type": "application/json" } : {}) },
     body: init.body ? JSON.stringify(init.body) : undefined,
     signal: AbortSignal.timeout(30_000),
     cache: "no-store",
