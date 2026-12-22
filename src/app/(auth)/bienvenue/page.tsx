@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ArrowLeft, Building2, Users } from "lucide-react";
 import { db } from "@/db";
@@ -42,8 +43,10 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const locale = user.locale ?? "fr";
   const t = makeT(locale);
   // Déjà dans une entreprise (venu du menu) : titre clair et retour vers son espace, pas l'accueil d'un nouveau compte.
-  const inside = sky && rows.some((r) => r.status === "active");
+  const inside = sky && rows.some((r) => r.status === "active" && r.isActive);
   const step = mode === "creer" || mode === "rejoindre" ? mode : null;
+  // Déjà dans une entreprise et rien à accepter : cet écran de départ ne sert plus. Ajouter ou rejoindre se fait depuis le menu.
+  if (inside && !step && !invitations.length) redirect("/app");
 
   return (
     <AppLocaleProvider locale={locale}>

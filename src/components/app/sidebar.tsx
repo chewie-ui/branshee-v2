@@ -111,7 +111,7 @@ export function BusinessSwitcher({ current, all, brand }: { current: Props["busi
                 </Link>
               </>
             ) : null}
-            <Link href="/bienvenue" role="menuitem" className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted hover:bg-surface-muted hover:text-text">
+            <Link href="/bienvenue?mode=creer" role="menuitem" className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-muted hover:bg-surface-muted hover:text-text">
               <Plus className="size-4" aria-hidden="true" />
               {sky ? t("Ajouter une entreprise") : t("Ajouter un établissement")}
             </Link>

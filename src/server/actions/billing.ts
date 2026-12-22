@@ -8,7 +8,10 @@ import { db } from "@/db";
 import { referralStatus } from "@/server/referral-status";
 import { REFERRAL_MONTH_CENTS } from "@/lib/referral";
 import { activityLogs, businessPlans, referralCredits, users } from "@/db/schema";
-import { META, activeCampaign, addonPriceFor, billingEnabled, brandOrigin, billableUsers, businessPricing, describePromo, skydevPriceForBusiness, findPromo, getOrCreateCustomer, hadSubscriptionBefore, isAddonPrice, lockedProPrice, modulePrice, monthlyPriceCents, planFromPrice, planFromStripePrice, priceFor, syncSubscription, vatRate, completeDirectSubscription, ensureSkydevProductName } from "@/server/billing";
+import { META, activeCampaign, addonPriceFor, billingEnabled, brandOrigin, billableUsers, businessPricing, describePromo, skydevPriceForBusiness, findPromo, getOrCreateCustomer, hadSubscriptionBefore, isAddonPrice, lockedProPrice, modulePrice, monthlyPriceCents, planFromPrice, planFromStripePrice, priceFor, syncSubscription, vatRate, completeDirectSubscription, ensureSkydevProductName, testPayments } from "@/server/billing";
+import { paidDetails } from "@/lib/billing-details";
+import { rememberPaidDetails } from "@/server/billing-details";
+import { vatNumberOk } from "@/lib/expense-check";
 import { businessBrand } from "@/server/brand";
 import { MODULE_ADDONS, SKYDEV_ADDONS, SKYDEV_NAME, SKYDEV_PLAN, teamQuote, type ModuleAddon } from "@/lib/skydev-plans";
 import { requireContext, type AppContext } from "@/server/context";
@@ -47,6 +50,7 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
   if (!parsed.success) return { ok: false, error: "Forfait invalide." };
   // Prix selon la marque de l'établissement (fixée à sa création), jamais selon l'adresse visitée.
   const brand = businessBrand(ctx.business);
+  if (brand === "skydev" && testPayments()) return { ok: true, url: `/app/reglages/abonnement/paiement-test?periode=${parsed.data.interval}` };
   if (!billingEnabled(brand)) return { ok: false, error: "Le paiement des abonnements n'est pas encore configuré sur ce serveur." };
   // Skydev : un seul abonnement (toutes les apps), facturé au nombre d'utilisateurs de l'équipe.
   const plan = brand === "skydev" ? SKYDEV_PLAN : parsed.data.plan;
@@ -94,7 +98,7 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
     cancel_url: `${origin}/app/reglages/abonnement`,
     locale: "fr",
     // Mentions légales : nom, adresse complète et n° de TVA (entreprises) repris sur la facture.
-    custom_text: { submit: { message: "Indiquez le nom et l'adresse complète à mettre sur la facture. Si vous êtes une entreprise assujettie à la TVA, cochez « J'achète en tant qu'entreprise » et ajoutez votre numéro de TVA. En payant, vous acceptez les conditions d'utilisation de Branshee (branshee.com/conditions-utilisation)." } },
+    custom_text: { submit: { message: `Indiquez le nom et l'adresse complète à mettre sur la facture. Si vous êtes une entreprise assujettie à la TVA, cochez « J'achète en tant qu'entreprise » et ajoutez votre numéro de TVA. En payant, vous acceptez les conditions d'utilisation de ${brand === "skydev" ? "Skydev (skydev.be/conditions-utilisation)" : "Branshee (branshee.com/conditions-utilisation)"}.` } },
     billing_address_collection: "required",
     tax_id_collection: { enabled: true },
     customer_update: { name: "auto", address: "auto" },
@@ -131,14 +135,13 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
     }
   }
   // Paiement en un clic avec une carte déjà enregistrée (Réglages › Factures et cartes) : pas de passage par la page Stripe.
-  if (input.savedCard) {
+  const card = input.savedCard ? await s.customers.retrieve(customer) : null;
+  // Facture : sans nom ni adresse connus, on passe par la page de paiement, qui les demande.
+  if (input.savedCard && card && !card.deleted && card.name && card.address?.line1) {
     const pmId = String(input.savedCard);
     const pm = /^pm_[A-Za-z0-9]{6,60}$/.test(pmId) ? await s.paymentMethods.retrieve(pmId).catch(() => null) : null;
     const pmCustomer = pm ? (typeof pm.customer === "string" ? pm.customer : pm.customer?.id) : null;
     if (!pm || pmCustomer !== customer) return { ok: false, error: "Carte introuvable : choisissez « Payer avec une autre carte »." };
-    const c = await s.customers.retrieve(customer);
-    // Mentions obligatoires de la facture : sans nom ni adresse enregistrés, on passe par la page de paiement (qui les demande).
-    if (c.deleted || !c.name || !c.address?.line1) return { ok: false, error: "Il manque l'adresse de facturation : complétez vos coordonnées dans Réglages › Factures et cartes (ou choisissez « Payer avec une autre carte »)." };
     const meta = (params.metadata ?? metadata) as Record<string, string>;
     try {
       const sub = await s.subscriptions.create({
@@ -169,9 +172,33 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
   return { ok: true, url: session.url! };
 }
 
+/** Version de test sans Stripe : active l'abonnement sans carte ni débit. Impossible sur le vrai site. */
+export async function payTest(input: { name: string; street: string; zip: string; city: string; vat: string; interval: string }): Promise<Result> {
+  if (!testPayments()) return { ok: false, error: "Paiement simulé indisponible ici." };
+  const ctx = await requireContext("billing.manage", { allowLocked: true });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
+  const d = paidDetails({ ...input, country: "BE" });
+  if (!d.legalName || !d.street || !d.zip || !d.city) return { ok: false, error: "Indiquez le nom et l'adresse complète pour la facture." };
+  if (!vatNumberOk(d.vatNumber)) return { ok: false, error: "Ce numéro de TVA n'est pas valable (ex. BE0123456749)." };
+  const interval = input.interval === "year" ? ("year" as const) : ("month" as const);
+  const periodEnd = new Date();
+  periodEnd.setMonth(periodEnd.getMonth() + (interval === "year" ? 12 : 1));
+  const values = { plan: SKYDEV_PLAN, interval, status: "active" as const, stripeSubscriptionId: `essai_${ctx.business.id}`, periodEnd, cancelAtPeriodEnd: false, isTrial: false, grantedUntil: null, billedUsers: await billableUsers(ctx.business.id), updatedAt: new Date() };
+  await db.insert(businessPlans).values({ businessId: ctx.business.id, ...values }).onConflictDoUpdate({ target: businessPlans.businessId, set: values });
+  await rememberPaidDetails(ctx.business.id, d);
+  await log(ctx, "billing.subscribe", "Abonnement Skydev activé (paiement simulé, version de test)");
+  revalidatePath("/app", "layout");
+  return { ok: true };
+}
+
 export async function cancelPlan(): Promise<Result> {
   const ctx = await requireContext("billing.manage", { allowLocked: true });
   if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
+  if (testPayments()) {
+    await db.update(businessPlans).set({ plan: "free", stripeSubscriptionId: null, billedUsers: null, periodEnd: null }).where(eq(businessPlans.businessId, ctx.business.id));
+    revalidatePath("/app", "layout");
+    return { ok: true, message: "Abonnement simulé retiré : vous pouvez refaire le parcours." };
+  }
   const live = await liveSubscription(ctx);
   if (!live) return { ok: false, error: "Aucun abonnement payant à résilier." };
   const updated = await stripe()!.subscriptions.update(live.id, { cancel_at_period_end: true });

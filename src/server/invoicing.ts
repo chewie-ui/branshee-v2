@@ -17,17 +17,18 @@ export async function getSellerSettings(businessId: string): Promise<SellerSetti
     return { ...rest, saved: true };
   }
   const [b] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+  // Coordonnées données en payant l'abonnement : proposées ici, pour ne pas les redemander.
+  const paid = b?.onboarding.paidDetails;
   return {
     saved: false,
-    legalName: "",
+    legalName: paid?.legalName ?? "",
     tradeName: b?.name ?? "",
     legalForm: "Personne physique",
-    street: b?.address ?? "",
-    zip: b?.postalCode ?? "",
-    city: b?.city ?? "",
-    country: b?.country && b.country !== "BE" ? b.country : "Belgique",
-    bce: "",
-    vatNumber: "",
+    ...(paid?.street
+      ? { street: paid.street, zip: paid.zip, city: paid.city, country: paid.country }
+      : { street: b?.address ?? "", zip: b?.postalCode ?? "", city: b?.city ?? "", country: b?.country && b.country !== "BE" ? b.country : "Belgique" }),
+    bce: paid?.bce ?? "",
+    vatNumber: paid?.vatNumber ?? "",
     email: b?.email ?? "",
     phone: b?.phone ?? "",
     website: b?.website ?? "",

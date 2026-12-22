@@ -17,7 +17,7 @@ export default async function BusinessesPage() {
   const rows = await listMemberships(ctx.user.id);
   return (
     <>
-      <PageHeader title={t("Mes établissements")} description={t("Ceux que vous gérez ou dont vous faites partie.")} action={<ButtonLink href="/bienvenue" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Créer un établissement")}</ButtonLink>} />
+      <PageHeader title={t("Mes établissements")} description={t("Ceux que vous gérez ou dont vous faites partie.")} action={<ButtonLink href="/bienvenue?mode=creer" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Créer un établissement")}</ButtonLink>} />
       <div className="space-y-6">
         <MyBusinesses rows={rows} userId={ctx.user.id} />
         <InvitationsAndJoin rows={rows} brandName={(await currentBrand()).name} />

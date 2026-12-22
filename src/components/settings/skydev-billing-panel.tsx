@@ -213,16 +213,14 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
                 </div>
               ) : canManage ? (
                 <Button className="w-full" variant={isCurrent ? "secondary" : "primary"} disabled={isCurrent || !enabled} loading={busy === "plan"} onClick={() => run("plan", () => choosePlan({ plan: "pro_plus", interval }))}>
-                  {isCurrent ? t("Votre abonnement") : paid ? (interval === "year" ? t("Passer à l'annuel") : t("Passer au mensuel")) : `S'abonner · ${teamUsers} utilisateur${teamUsers > 1 ? "s" : ""} · ${eur(teamMonthly)} / mois`}
+                  {isCurrent ? t("Votre abonnement") : paid ? (interval === "year" ? t("Passer à l'annuel") : t("Passer au mensuel")) : `S'abonner · ${eur(teamMonthly)} / mois`}
                 </Button>
               ) : (
                 <p className="text-sm text-muted">{t("Seul le titulaire du compte peut gérer l'abonnement.")}</p>
               )}
               {canManage && !paid ? (
                 <p className="mt-3 text-xs text-muted">
-                  {t("Assujetti à la TVA (indépendant ou société) ?")}{" "}
-                  <Link href="/app/reglages/factures#coordonnees" className="font-medium text-accent hover:text-accent-hover">{t("Ajoutez votre n° de TVA")}</Link>{" "}
-                  {t("avant de payer : il sera sur vos factures.")}
+                  {t("Nom, adresse et n° de TVA pour la facture : on vous les demande au moment de payer.")}
                 </p>
               ) : null}
               <p className="mt-3 text-xs text-muted">

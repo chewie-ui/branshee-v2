@@ -5,6 +5,9 @@ import { db } from "@/db";
 import { businessModules, businessPlans, businesses, formQuestions, members, notificationSettings, promoCampaigns, promoCodes, promoRedemptions, services, subscriptions, users } from "@/db/schema";
 import { LIMITS, PLANS, collaboratorLimit, type Plan } from "@/lib/plans";
 import { stripe } from "@/server/payments";
+import { isStaging } from "@/lib/staging";
+import { fromStripe } from "@/lib/billing-details";
+import { rememberPaidDetails } from "@/server/billing-details";
 import { invoiceFooter } from "@/lib/legal";
 import type { BrandId } from "@/lib/brand";
 import { MODULE_ADDONS, SKYDEV_ADDONS, SKYDEV_PLAN, YEARLY_MONTHS, billedFor, pricingFrom, type ModuleAddon, type UserPricing } from "@/lib/skydev-plans";
@@ -149,6 +152,9 @@ export async function billableUsers(businessId: string) {
 }
 
 export const billingEnabled = (brand: BrandId = "branshee") => !!stripe() && !!priceFor("pro", "month", brand);
+
+/** Version de test sans clés Stripe : le paiement est simulé (jamais sur le vrai site). */
+export const testPayments = () => isStaging() && !stripe();
 
 /** Utilisateurs facturés sur Skydev : propriétaire et membres actifs ou invités (pas les demandes en attente). */
 export async function countBilledUsers(businessId: string) {
@@ -443,6 +449,9 @@ export async function completeCheckout(session: Stripe.Checkout.Session) {
   const sub = typeof session.subscription === "string" ? await s.subscriptions.retrieve(session.subscription) : session.subscription;
   if (!metaBusiness(sub.metadata) && metaBusiness(session.metadata)) await s.subscriptions.update(sub.id, { metadata: { ...sub.metadata, [META.business()]: metaBusiness(session.metadata)!, [META.user()]: metaUser(session.metadata) ?? "" } });
   const synced = await syncSubscription({ ...sub, metadata: { ...sub.metadata, ...(session.metadata ?? {}) } } as Stripe.Subscription);
+  // Ce que le client vient d'indiquer (nom, adresse, n° de TVA) sert aussi à ses propres factures. Ne bloque jamais l'activation.
+  const biz = synced ? metaBusiness(session.metadata) : null;
+  if (biz) await rememberPaidDetails(biz, fromStripe(session.customer_details)).catch((e) => console.error("[billing] coordonnées :", e instanceof Error ? e.message : e));
   const promoId = session.metadata?.promoCodeId;
   const userId = metaUser(session.metadata);
   if (synced && promoId && userId) {

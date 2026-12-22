@@ -95,6 +95,7 @@ export const EN: Record<string, string> = {
   "Actif": "Active",
   "Mes entreprises": "My businesses",
   "Mes établissements": "My locations",
+  "Nom, adresse et n° de TVA pour la facture : on vous les demande au moment de payer.": "Name, address and VAT number for the invoice: we ask for them when you pay.",
   "Rejoindre une entreprise": "Join a business",
   "Retour à mon espace": "Back to my space",
   "Ajouter une entreprise": "Add a business",

@@ -8,7 +8,7 @@ import { db } from "@/db";
 import { businessPlans, promoCodes, users } from "@/db/schema";
 import { BillingPanel, ReferralCard } from "@/components/settings/billing-panel";
 import { referralStatus } from "@/server/referral-status";
-import { activeCampaign, billingEnabled, businessPricing, countBilledUsers, describePromo } from "@/server/billing";
+import { activeCampaign, billingEnabled, businessPricing, countBilledUsers, describePromo, testPayments } from "@/server/billing";
 import { requireContext } from "@/server/context";
 import { effectivePlan } from "@/server/plan";
 
@@ -65,7 +65,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <SkydevBillingPanel
           aiTestLeft={(await aiAddonStatus(ctx.business.id)).testLeftMicro / 1_000_000}
           canManage={canManage}
-          enabled={billingEnabled("skydev")}
+          enabled={billingEnabled("skydev") || testPayments()}
           teamUsers={teamUsers}
           pricing={pricing}
           savedCard={savedCard ? { id: savedCard.id, label: savedCard.label } : null}
