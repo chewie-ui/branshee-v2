@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { members, todoListMembers, todoLists, todoTasks } from "@/db/schema";
+import { members, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import type { AppContext } from "@/server/context";
 
-export type TodoView = { kind: "mine" } | { kind: "inbox" } | { kind: "today" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" };
+export type TodoView = { kind: "mine" } | { kind: "inbox" } | { kind: "today" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" } | { kind: "delegated" };
 
 /** Listes visibles par ce membre : celles de l'équipe, les siennes, celles où il a été ajouté. */
 export async function visibleLists(ctx: AppContext) {
@@ -64,6 +64,7 @@ export async function tasksFor(ctx: AppContext, view: TodoView, today: string, w
     : view.kind === "today" ? and(mine, isNotNull(todoTasks.dueDate), lte(todoTasks.dueDate, today))
     : view.kind === "upcoming" ? and(mine, isNotNull(todoTasks.dueDate), sql`${todoTasks.dueDate} <= ${today}::date + 30`)
     : view.kind === "assigned" ? eq(todoTasks.assigneeMemberId, me)
+    : view.kind === "delegated" ? and(eq(todoTasks.createdByMemberId, me), isNotNull(todoTasks.assigneeMemberId), ne(todoTasks.assigneeMemberId, me))
     : eq(todoTasks.listId, view.id);
   const top = await db.select(COLS).from(todoTasks).where(and(base, scope, done, isNull(todoTasks.parentId))).orderBy(asc(todoTasks.completedAt), sql`${todoTasks.dueDate} asc nulls last`, asc(todoTasks.priority), asc(todoTasks.position), asc(todoTasks.createdAt)).limit(500);
   const subs = top.length ? await db.select(COLS).from(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), inArray(todoTasks.parentId, top.map((t) => t.id)))).orderBy(asc(todoTasks.completedAt), asc(todoTasks.position), asc(todoTasks.createdAt)) : [];
@@ -80,19 +81,35 @@ export async function todayCount(ctx: AppContext, today: string) {
   return top.length;
 }
 
+export type TeamActivity = { id: string; kind: string; body: string | null; meta: Record<string, string | null> | null; memberId: string | null; author: string; at: string; taskId: string; title: string };
+
 /**
- * Toutes les tâches ouvertes que l'on a le droit de voir, pour la vue « Qui fait quoi ».
- * Les sous-tâches restent dans le détail de leur tâche : ici on ne montre que le travail à répartir.
+ * La vue « Qui fait quoi » : les tâches ouvertes que l'on a le droit de voir, leurs sous-tâches, celles terminées
+ * depuis 7 jours, le nombre de messages de chacune, et les derniers changements.
  */
 export async function teamBoard(ctx: AppContext) {
   const lists = (await visibleLists(ctx)).map((l) => l.id);
-  return db
-    .select(COLS)
-    .from(todoTasks)
-    .where(and(visibleTask(ctx, lists), isNull(todoTasks.completedAt), isNull(todoTasks.parentId)))
-    .orderBy(sql`${todoTasks.dueDate} asc nulls last`, asc(todoTasks.priority), asc(todoTasks.createdAt))
-    .limit(1000);
+  const visible = and(visibleTask(ctx, lists), isNull(todoTasks.parentId));
+  const week = sql`${todoTasks.completedAt} > now() - interval '7 days'`;
+  const [open, done, activity] = await Promise.all([
+    db.select(COLS).from(todoTasks).where(and(visible, isNull(todoTasks.completedAt))).orderBy(sql`${todoTasks.dueDate} asc nulls last`, asc(todoTasks.priority), asc(todoTasks.createdAt)).limit(1000),
+    db.select({ ...COLS, completedBy: todoTasks.completedByMemberId }).from(todoTasks).where(and(visible, week)).orderBy(desc(todoTasks.completedAt)).limit(300),
+    db.select({ id: todoActivity.id, kind: todoActivity.kind, body: todoActivity.body, meta: todoActivity.meta, memberId: todoActivity.memberId, author: members.displayName, at: todoActivity.createdAt, taskId: todoTasks.id, title: todoTasks.title })
+      .from(todoActivity).innerJoin(todoTasks, eq(todoTasks.id, todoActivity.taskId)).leftJoin(members, eq(members.id, todoActivity.memberId))
+      .where(and(eq(todoActivity.businessId, ctx.business.id), visibleTask(ctx, lists), sql`${todoActivity.createdAt} > now() - interval '14 days'`)).orderBy(desc(todoActivity.createdAt)).limit(30),
+  ]);
+  // Créée et confiée dans la foulée : une seule ligne, « l'a confiée à… ».
+  const recent = activity.filter((a) => a.kind !== "created" || !activity.some((b) => b.kind === "assigned" && b.taskId === a.taskId && Math.abs(b.at.getTime() - a.at.getTime()) < 5000)).slice(0, 8);
+  const ids = [...open, ...done].map((t) => t.id);
+  const [subs, talk] = ids.length ? await Promise.all([
+    db.select(COLS).from(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), inArray(todoTasks.parentId, ids))).orderBy(asc(todoTasks.completedAt), asc(todoTasks.position), asc(todoTasks.createdAt)),
+    db.select({ id: todoActivity.taskId, n: sql<number>`count(*)::int` }).from(todoActivity).where(and(eq(todoActivity.businessId, ctx.business.id), eq(todoActivity.kind, "comment"), inArray(todoActivity.taskId, ids))).groupBy(todoActivity.taskId),
+  ]) : [[], []];
+  return { open, done, subs, comments: Object.fromEntries(talk.map((c) => [c.id, c.n])), activity: recent.map((a): TeamActivity => ({ ...a, author: a.author ?? "", at: a.at.toISOString() })) };
 }
+
+/** Ce que j'ai terminé depuis 7 jours (résumé de « Mes tâches »). */
+export const doneThisWeek = (ctx: AppContext) => db.$count(todoTasks, and(eq(todoTasks.businessId, ctx.business.id), isNull(todoTasks.parentId), eq(todoTasks.completedByMemberId, ctx.member.id), sql`${todoTasks.completedAt} > now() - interval '7 days'`));
 
 /**
  * Garantit qu'une liste partagée existe. Sans elle, une tâche tapée dans « Aujourd'hui » part dans la

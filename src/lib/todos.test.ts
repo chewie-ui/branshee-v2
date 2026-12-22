@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dueLabel, mentionAt, nextDue, parseQuickAdd } from "./todos";
+import { bucketOf, dueLabel, dueText, mentionAt, nextDue, parseQuickAdd } from "./todos";
 
 const T = "2026-10-28"; // mercredi
 const lists = [{ id: "L1", name: "Chantier Dupont" }, { id: "L2", name: "Admin" }];
@@ -60,4 +60,11 @@ test("propositions pendant la frappe", () => {
   assert.equal(at("Voir @Lucas Martin demain"), null);
   assert.equal(at("mail a@lu"), null); // une adresse e-mail n'est pas une personne
   assert.equal(mentionAt("@lu Appeler", 3, lists, people)?.start, 0);
+});
+
+test("échéances : rangement et texte sans ambiguïté", () => {
+  assert.deepEqual([null, "2026-10-27", T, "2026-11-04", "2026-11-05"].map((d) => bucketOf(d, T)), ["none", "late", "today", "week", "later"]);
+  assert.equal(dueText("2026-10-27", T), "Prévue hier");
+  assert.equal(dueText("2026-10-20", T), "Prévue le 20 oct.");
+  assert.equal(dueText("2026-10-29", T), "Demain");
 });

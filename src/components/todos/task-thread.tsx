@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
-import { PRIORITY_LABEL } from "@/lib/todos";
+import { eventLine, shortDay } from "@/components/todos/event-line";
 import { addComment, taskThread } from "@/server/actions/todos";
 
 type Event = { id: string; kind: string; body: string | null; meta: Record<string, string | null> | null; memberId: string | null; author: string; at: string };
@@ -21,7 +21,6 @@ function initials(name: string) {
  */
 export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id: string; name: string }[]; lists: { id: string; name: string }[] }) {
   const t = useT();
-  const who = new Map(team.map((p) => [p.id, p.name] as const));
   const [events, setEvents] = useState<Event[] | null>(null);
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -45,28 +44,7 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
     return () => { alive = false; };
   }, [taskId, t]);
 
-  const name = (id: string | null | undefined) => (id ? (who.get(id) ?? t("quelqu'un")) : t("personne"));
-  const listName = (id: string | null | undefined) => (id ? (lists.find((l) => l.id === id)?.name ?? t("une liste")) : "");
-  const day = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(t.locale), { day: "numeric", month: "short" });
   const time = (iso: string) => new Date(iso).toLocaleTimeString(intlLocale(t.locale), { hour: "2-digit", minute: "2-digit" });
-
-  /** Une phrase par changement, au passé, avec l'auteur devant. */
-  const line = (e: Event): string => {
-    const m = e.meta ?? {};
-    switch (e.kind) {
-      case "created": return t("a créé la tâche");
-      case "completed": return t("a terminé la tâche");
-      case "reopened": return t("a rouvert la tâche");
-      case "assigned":
-        return m.to ? `${t("l'a confiée à")} ${name(m.to)}` : t("ne l'a plus confiée à personne");
-      case "due":
-        return m.to ? `${t("a mis l'échéance au")} ${day(`${m.to}T12:00:00Z`)}` : t("a retiré l'échéance");
-      case "priority": return `${t("a mis la priorité sur")} ${PRIORITY_LABEL[Number(m.to)] ?? m.to}`;
-      case "moved": return m.to ? `${t("l'a déplacée vers")} ${listName(m.to)}` : t("l'a sortie de sa liste");
-      case "renamed": return `${t("l'a renommée en")} « ${m.to} »`;
-      default: return t("a modifié la tâche");
-    }
-  };
 
   const send = () => {
     const body = text.trim();
@@ -94,13 +72,13 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
               <li key={e.id} className="flex gap-2">
                 <span aria-hidden="true" className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[11px] font-semibold">{initials(e.author)}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted"><span className="font-medium text-text">{e.author || t("Quelqu'un")}</span> · {day(e.at)} {time(e.at)}</p>
+                  <p className="text-xs text-muted"><span className="font-medium text-text">{e.author || t("Quelqu'un")}</span> · {shortDay(e.at, t)} {time(e.at)}</p>
                   <p className="whitespace-pre-wrap break-words text-sm">{e.body}</p>
                 </div>
               </li>
             ) : (
               <li key={e.id} className="flex gap-2 pl-9 text-xs text-muted">
-                <span className="min-w-0 flex-1"><span className="font-medium">{e.author || t("Quelqu'un")}</span> {line(e)} · {day(e.at)} {time(e.at)}</span>
+                <span className="min-w-0 flex-1"><span className="font-medium">{e.author || t("Quelqu'un")}</span> {eventLine(e, t, team, lists)} · {shortDay(e.at, t)} {time(e.at)}</span>
               </li>
             ),
           )}

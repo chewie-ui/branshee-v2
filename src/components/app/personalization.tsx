@@ -24,7 +24,7 @@ type Ctx = {
 const PrefsContext = createContext<Ctx | null>(null);
 export const usePersonalization = () => useContext(PrefsContext);
 
-const POLL_MS = 30_000;
+const POLL_MS = 15_000;
 const isBooking = (kind: string) => kind === "booking";
 
 /**
@@ -124,10 +124,12 @@ export function PersonalizationProvider({ initial, children, notifications = tru
     }, POLL_MS);
     const onFocus = () => void poll();
     window.addEventListener("focus", onFocus);
+    window.addEventListener("sky-live", onFocus);
     return () => {
       clearTimeout(first);
       clearInterval(id);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("sky-live", onFocus);
     };
   }, [poll, notifications]);
 

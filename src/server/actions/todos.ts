@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { after } from "next/server";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { emailLogs, members, todoActivity, todoListMembers, todoLists, todoTasks, users } from "@/db/schema";
@@ -10,6 +11,7 @@ import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todo
 import { requireContext, type AppContext } from "@/server/context";
 import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
+import { publishTodo } from "@/server/realtime";
 import { canSeeTask, teamOf, visibleLists } from "@/server/todos";
 import { logTodo, notifyTodoMember, notifyTodoWatchers, todoThread, type TodoEvent } from "@/server/todo-activity";
 
@@ -17,7 +19,19 @@ type Result = { ok: true; message?: string; id?: string } | { ok: false; error: 
 const SUPERVISION = { ok: false as const, error: "Lecture seule pendant la supervision." };
 const RECUR = ["daily", "weekdays", "weekly", "monthly", "yearly"] as const;
 const isoDate = z.string().regex(/^(20\d{2})-\d{2}-\d{2}$/, "Date invalide.");
-const refresh = () => revalidatePath("/app/taches", "layout");
+/** La page de celui qui agit, puis celles des autres (en direct). */
+const refresh = (ctx: AppContext) => { revalidatePath("/app/taches", "layout"); void publishTodo(ctx.business.id); };
+
+/** Cloche puis e-mail, après la réponse : un serveur d'e-mail lent ne doit jamais faire attendre celui qui écrit. */
+function tellAssignee(ctx: AppContext, assigneeId: string | null, title: string, due: string | null) {
+  if (!assigneeId || assigneeId === ctx.member.id) return;
+  after(async () => {
+    await notifyTodoMember(ctx, assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${title.slice(0, 120)} »` });
+    // La cloche est écrite : l'écran de la personne sonne maintenant, sans attendre sa prochaine relève.
+    await publishTodo(ctx.business.id);
+    await notifyAssignee(ctx, assigneeId, title, due);
+  });
+}
 const manager = (ctx: AppContext) => ctx.member.isOwner || ctx.can("settings.manage");
 
 async function activeMember(businessId: string, id: string | null | undefined) {
@@ -39,7 +53,7 @@ async function notifyAssignee(ctx: AppContext, assigneeId: string | null, title:
   await sendEmail({ to: u.email, ...emails.todoAssigned({ from: ctx.user.name, title, due, url, business: ctx.business.name }), template: "todo_assigned", businessId: ctx.business.id }).catch(() => {});
 }
 
-const addSchema = z.object({ text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), assigneeId: z.string().max(40).nullable().optional() });
+const addSchema = z.object({ /** Choisi par l'écran, qui affiche la tâche avant la réponse et la reconnaît ensuite. */ id: z.uuid().optional(), text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), assigneeId: z.string().max(40).nullable().optional() });
 
 /** Ajout rapide : « Appeler Marc demain 14h p1 #Chantier @Lucas ». */
 export async function addTask(input: z.input<typeof addSchema>): Promise<Result> {
@@ -47,8 +61,11 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
   if (ctx.impersonating) return SUPERVISION;
   const v = addSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Écrivez la tâche." };
-  const lists = await visibleLists(ctx);
-  const team = await teamOf(ctx.business.id);
+  const [lists, team, [{ n, all }]] = await Promise.all([
+    visibleLists(ctx),
+    teamOf(ctx.business.id),
+    db.select({ n: sql<number>`count(*) filter (where ${todoTasks.completedAt} is null)::int`, all: sql<number>`count(*)::int` }).from(todoTasks).where(eq(todoTasks.businessId, ctx.business.id)),
+  ]) as [Awaited<ReturnType<typeof visibleLists>>, Awaited<ReturnType<typeof teamOf>>, [{ n: number; all: number }]];
   const today = todayIn(ctx.business.timezone);
   const q = parseQuickAdd(v.data.text, today, lists, team);
   // Un « @prénom » écrit dans le texte passe avant la colonne où l'on tape.
@@ -63,21 +80,19 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
     listId = parent.listId;
   }
   if (listId && !lists.some((l) => l.id === listId)) return { ok: false, error: "Liste introuvable." };
-  const [{ n, all }] = await db.select({ n: sql<number>`count(*) filter (where ${todoTasks.completedAt} is null)::int`, all: sql<number>`count(*)::int` }).from(todoTasks).where(eq(todoTasks.businessId, ctx.business.id));
   if (n >= 20000) return { ok: false, error: "Trop de tâches ouvertes : terminez-en quelques-unes." };
   if (all >= 200000) return { ok: false, error: "Limite de tâches atteinte : supprimez d'anciennes tâches terminées." };
   const [t] = await db
     .insert(todoTasks)
-    .values({ businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: assigneeId, createdByMemberId: ctx.member.id })
+    .values({ ...(v.data.id ? { id: v.data.id } : {}), businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: assigneeId, createdByMemberId: ctx.member.id })
+    .onConflictDoNothing()
     .returning({ id: todoTasks.id });
-  await logTodo(ctx, t!.id, "created", { meta: { title: q.title.slice(0, 300) } });
-  if (assigneeId) {
-    await logTodo(ctx, t!.id, "assigned", { meta: { to: assigneeId } });
-    await notifyTodoMember(ctx, assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${q.title.slice(0, 120)} »` });
-  }
-  await notifyAssignee(ctx, assigneeId, q.title, q.dueDate);
-  refresh();
-  return { ok: true, id: t!.id };
+  if (!t) return { ok: false, error: "Cette tâche est déjà ajoutée." };
+  await logTodo(ctx, t.id, "created", { meta: { title: q.title.slice(0, 300) } });
+  if (assigneeId) await logTodo(ctx, t.id, "assigned", { meta: { to: assigneeId } });
+  tellAssignee(ctx, assigneeId, q.title, q.dueDate ?? v.data.dueDate ?? null);
+  refresh(ctx);
+  return { ok: true, id: t.id };
 }
 
 const updSchema = z.object({
@@ -130,10 +145,23 @@ export async function updateTask(id: string, input: z.input<typeof updSchema>): 
   if (set.listId !== undefined && set.listId !== t.listId) await logTodo(ctx, t.id, "moved", { meta: { from: t.listId, to: set.listId ?? null } });
   if (set.assigneeMemberId !== undefined && set.assigneeMemberId !== t.assigneeMemberId) {
     await logTodo(ctx, t.id, "assigned", { meta: { from: t.assigneeMemberId, to: set.assigneeMemberId ?? null } });
-    await notifyTodoMember(ctx, set.assigneeMemberId ?? null, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${(set.title ?? t.title).slice(0, 120)} »` });
+    tellAssignee(ctx, set.assigneeMemberId ?? null, set.title ?? t.title, set.dueDate !== undefined ? set.dueDate : t.dueDate);
   }
-  if (set.assigneeMemberId && set.assigneeMemberId !== t.assigneeMemberId) await notifyAssignee(ctx, set.assigneeMemberId, set.title ?? t.title, set.dueDate ?? t.dueDate);
-  refresh();
+  refresh(ctx);
+  return { ok: true };
+}
+
+/** Mes tâches en retard : toutes à aujourd'hui, ou sans date. Celles des autres ne bougent pas. */
+export async function clearLate(to: "today" | "none"): Promise<Result> {
+  const ctx = await requireContext(undefined, { app: "taches" });
+  if (ctx.impersonating) return SUPERVISION;
+  const today = todayIn(ctx.business.timezone), me = ctx.member.id, due = to === "today" ? today : null;
+  const mine = await db.select({ id: todoTasks.id, dueDate: todoTasks.dueDate }).from(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), isNull(todoTasks.completedAt), isNull(todoTasks.parentId), lt(todoTasks.dueDate, today), or(eq(todoTasks.assigneeMemberId, me), and(isNull(todoTasks.assigneeMemberId), eq(todoTasks.createdByMemberId, me))), to === "none" ? isNull(todoTasks.recurrence) : undefined)).limit(1000);
+  if (mine.length) {
+    await db.update(todoTasks).set({ dueDate: due, ...(due ? {} : { dueTime: null }), updatedAt: new Date() }).where(inArray(todoTasks.id, mine.map((t) => t.id)));
+    await db.insert(todoActivity).values(mine.map((t) => ({ businessId: ctx.business.id, taskId: t.id, memberId: me, kind: "due", meta: { from: t.dueDate, to: due } }))).catch((e: unknown) => console.error("[tâches] historique :", e instanceof Error ? e.message : e));
+  }
+  refresh(ctx);
   return { ok: true };
 }
 
@@ -149,15 +177,15 @@ export async function toggleTask(id: string): Promise<Result> {
   } else if (t.recurrence && t.dueDate && !t.parentId) {
     const next = nextDue(t.dueDate, t.recurrence as Recurrence, todayIn(ctx.business.timezone));
     await db.update(todoTasks).set({ dueDate: next, updatedAt: new Date() }).where(and(eq(todoTasks.id, t.id), eq(todoTasks.dueDate, t.dueDate)));
-    refresh();
+    refresh(ctx);
     return { ok: true, message: `Fait ! Prochaine fois : ${new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${next}T12:00:00Z`))}.` };
   } else {
     await db.update(todoTasks).set({ completedAt: new Date(), completedByMemberId: ctx.member.id, updatedAt: new Date() }).where(and(eq(todoTasks.id, t.id), isNull(todoTasks.completedAt)));
     await logTodo(ctx, t.id, "completed");
     // Celui qui a confié la tâche veut savoir qu'elle est faite, sans avoir à aller voir.
-    await notifyTodoWatchers(ctx, t.id, { title: "Tâche terminée", body: `${ctx.user.name} a terminé « ${t.title.slice(0, 120)} »` });
+    after(async () => { await notifyTodoWatchers(ctx, t.id, { title: "Tâche terminée", body: `${ctx.user.name} a terminé « ${t.title.slice(0, 120)} »` }); await publishTodo(ctx.business.id); });
   }
-  refresh();
+  refresh(ctx);
   return { ok: true };
 }
 
@@ -174,7 +202,7 @@ export async function deleteTask(id: string): Promise<Result> {
   }
   if (!allowed) return { ok: false, error: "Seul l'auteur de la tâche (ou le responsable) peut la supprimer. Vous pouvez la cocher." };
   await db.delete(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), sql`(${todoTasks.id} = ${t.id} or ${todoTasks.parentId} = ${t.id})`));
-  refresh();
+  refresh(ctx);
   return { ok: true, message: "Tâche supprimée." };
 }
 
@@ -203,7 +231,7 @@ export async function saveList(input: z.input<typeof listSchema>): Promise<Resul
       await tx.delete(todoListMembers).where(eq(todoListMembers.listId, l.id));
       if (ids.length) await tx.insert(todoListMembers).values(ids.map((memberId) => ({ listId: l.id, memberId })));
     });
-    refresh();
+    refresh(ctx);
     return { ok: true, id: l.id, message: "Liste enregistrée." };
   }
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(todoLists).where(and(eq(todoLists.businessId, ctx.business.id), isNull(todoLists.archivedAt)));
@@ -213,7 +241,7 @@ export async function saveList(input: z.input<typeof listSchema>): Promise<Resul
     if (ids.length) await tx.insert(todoListMembers).values(ids.map((memberId) => ({ listId: l!.id, memberId })));
     return l!.id;
   });
-  refresh();
+  refresh(ctx);
   return { ok: true, id, message: "Liste créée." };
 }
 
@@ -225,7 +253,7 @@ export async function archiveList(id: string): Promise<Result> {
   if (!l) return { ok: false, error: "Liste introuvable." };
   if (!(manager(ctx) || l.createdByMemberId === ctx.member.id)) return { ok: false, error: "Seul le créateur de la liste (ou le responsable) peut l'archiver." };
   await db.update(todoLists).set({ archivedAt: new Date() }).where(eq(todoLists.id, l.id));
-  refresh();
+  refresh(ctx);
   return { ok: true, message: "Liste archivée." };
 }
 
@@ -242,7 +270,7 @@ export async function addComment(input: z.input<typeof commentSchema>): Promise<
   // Les personnes à prévenir se lisent avant d'écrire : sinon l'auteur se prévient lui-même.
   await notifyTodoWatchers(ctx, t.id, { title: "Nouveau message sur une tâche", body: `${ctx.user.name} : « ${v.data.body.slice(0, 120)} »` });
   await db.insert(todoActivity).values({ businessId: ctx.business.id, taskId: t.id, memberId: ctx.member.id, kind: "comment", body: v.data.body });
-  refresh();
+  refresh(ctx);
   return { ok: true };
 }
 

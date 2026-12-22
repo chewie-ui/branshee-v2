@@ -163,6 +163,19 @@ export function nextDue(due: string, r: Recurrence, today: string): string {
   return n <= today ? addDays(today, 1) : n;
 }
 
+/** Où ranger une tâche d'après son échéance (résumé et filtres). */
+export type Bucket = "late" | "today" | "week" | "later" | "none";
+export function bucketOf(due: string | null, today: string): Bucket {
+  if (!due) return "none";
+  return due < today ? "late" : due === today ? "today" : due <= addDays(today, 7) ? "week" : "later";
+}
+
+/** « Hier » seul se lisait « créée hier » : une échéance passée le dit en toutes lettres. */
+export function dueText(due: string, today: string) {
+  const d = dueLabel(due, today);
+  return !d.late ? d.text : d.text === "Hier" ? "Prévue hier" : `Prévue le ${d.text}`;
+}
+
 /** Libellé court d'une échéance : « Aujourd'hui », « Demain », « Lundi », « 12 nov. », en retard. */
 export function dueLabel(due: string, today: string) {
   const diff = Math.round((toDate(due).getTime() - toDate(today).getTime()) / DAY);

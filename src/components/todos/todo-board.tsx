@@ -7,10 +7,12 @@ import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plu
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, parseQuickAdd, type Recurrence } from "@/lib/todos";
+import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
 import { QuickInput } from "@/components/todos/quick-input";
+import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
+import { useTasks } from "@/components/todos/use-tasks";
 import { TaskThread } from "@/components/todos/task-thread";
 
 export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null };
@@ -21,12 +23,14 @@ type Res = { ok: boolean; message?: string; error?: string; id?: string };
 export const DOT: Record<string, string> = { slate: "bg-slate-400", red: "bg-red-500", orange: "bg-orange-500", amber: "bg-amber-500", green: "bg-green-600", teal: "bg-teal-600", blue: "bg-blue-600", violet: "bg-violet-600", pink: "bg-pink-500" };
 const PRIO_RING: Record<number, string> = { 1: "border-red-600 text-red-600", 2: "border-orange-500 text-orange-500", 3: "border-blue-600 text-blue-600", 4: "border-border-strong text-muted" };
 const PRIO_FILL: Record<number, string> = { 1: "bg-red-600", 2: "bg-orange-500", 3: "bg-blue-600", 4: "bg-muted" };
-const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 
 /** Vue de tâches (Mes tâches, une liste) avec ajout rapide et détail. */
-export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, list, canEditList, showDone }: { title: string; view: "mine" | "list"; tasks: TodoTask[]; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; me: string; list?: TodoList; canEditList?: boolean; showDone: boolean }) {
+export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, subs, lists, team, today, me, list, canEditList, showDone }: { title: string; view: "mine" | "list"; tasks: TodoTask[]; /** Tâches que j'ai confiées à d'autres (« Mes tâches »). */ given?: TodoTask[]; doneWeek?: number | null; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; me: string; list?: TodoList; canEditList?: boolean; showDone: boolean }) {
   const t = useT();
   const router = useRouter();
+  const [tasks, apply] = useTasks(served);
+  const [filter, setFilter] = useState<SummaryFilter>(null);
   const [text, setText] = useState("");
   // Destination de la nouvelle tâche. « Pour moi » (chaîne vide) n'est visible que par soi ;
   // une liste d'équipe l'est par tout le monde. Le choix est devant les yeux au lieu d'être deviné.
@@ -35,7 +39,7 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
   const [open, setOpen] = useState<string | null>(null);
   const [editList, setEditList] = useState(false);
   const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
-  const [pending, start] = useTransition();
+  const [, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const preview = useMemo(() => (text.trim() ? parseQuickAdd(text, today, lists, team) : null), [text, today, lists, team]);
   const listName = new Map(lists.map((l) => [l.id, l] as const));
@@ -46,7 +50,6 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
       const r: Res = await fn().catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
       if (!r.ok || r.message) setMsg({ ok: r.ok, text: r.ok ? r.message! : (r.error ?? t("Action impossible.")) });
       if (r.ok) after?.(r);
-      router.refresh();
     });
   const toggle = (tp: TodoTask) => {
     setOptimistic((o) => ({ ...o, [tp.id]: !tp.completedAt }));
@@ -56,7 +59,15 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
     e.preventDefault();
     if (!text.trim()) return;
     setMsg(null);
-    run(() => addTask({ text, listId: dest || null }), () => setText(""));
+    setText("");
+    const id = crypto.randomUUID(), value = text, q = parseQuickAdd(text, today, lists, team);
+    const here = list ? (q.listId ?? (dest || null)) === list.id : !q.assigneeId || q.assigneeId === me;
+    start(async () => {
+      // Affichée tout de suite ; si l'envoi échoue, elle disparaît et le texte revient dans le champ.
+      if (here) apply({ add: { id, title: q.title, notes: null, dueDate: q.dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId: q.listId ?? (dest || null), parentId: null, assignee: q.assigneeId, createdBy: me, completedAt: null } });
+      const r: Res = await addTask({ id, text: value, listId: dest || null }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("Action impossible.") }); setText((now) => now || value); }
+    });
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !editList && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, editList]);
 
@@ -70,12 +81,16 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
       { key: "next", label: t("À venir"), items: tasks.filter((tp) => tp.dueDate && tp.dueDate > today) },
       { key: "none", label: t("Sans date"), items: tasks.filter((tp) => !tp.dueDate) },
     );
+    if (given.length) groups.push({ key: "given", label: t("Confiées à d'autres"), items: given });
   } else groups.push({ key: "all", label: "", items: tasks });
-  const openTask = tasks.find((tp) => tp.id === open) ?? subs.find((tp) => tp.id === open) ?? null;
-  const total = tasks.filter((tp) => !done(tp)).length;
+  // Le filtre du résumé ne porte que sur mes tâches ouvertes, comme ses chiffres.
+  const shown = !filter ? groups : filter === "done" ? [{ key: "done", label: "", items: tasks.filter(done) }] : groups.filter((g) => g.key !== "given").map((g) => ({ ...g, items: g.items.filter((tp) => !done(tp) && matches(tp.dueDate, today, filter)) }));
+  const openMine = tasks.filter((tp) => !done(tp));
+  const openTask = [...tasks, ...given].find((tp) => tp.id === open) ?? subs.find((tp) => tp.id === open) ?? null;
+  const total = openMine.length;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {list ? <span className={cn("size-3 rounded-full", DOT[list.color] ?? DOT.slate)} aria-hidden="true" /> : null}
         <h1 className="text-2xl font-semibold">{title}</h1>
@@ -87,13 +102,15 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
         </div>
       </div>
 
+      {view === "mine" ? <><TodoSummary dues={openMine.map((tp) => tp.dueDate)} today={today} done={doneWeek ?? 0} filter={filter} onFilter={(f) => { if (f === "done") router.push("?terminees=1", { scroll: false }); setFilter(f); }} /><LateBar count={openMine.filter((tp) => tp.dueDate && tp.dueDate < today).length} /></> : null}
+
       <form onSubmit={add} className="rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-accent">
         <label htmlFor="todo-add" className="sr-only">{t("Ajouter une tâche")}</label>
         {/* Sur téléphone, le bouton passe sous le champ : côte à côte, il mangeait la moitié du texte. */}
         <div className="flex flex-wrap items-center gap-2">
           <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
           <QuickInput inputRef={input} id="todo-add" value={text} onValue={setText} people={team} lists={lists} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
-          <Button type="submit" size="sm" className="w-full sm:w-auto" loading={pending && !!text} disabled={!text.trim()}>{t("Ajouter")}</Button>
+          <Button type="submit" size="sm" className="w-full sm:w-auto" disabled={!text.trim()}>{t("Ajouter")}</Button>
         </div>
         {!text ? <p className="mt-1 pl-7 text-xs text-muted">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs text-muted">
@@ -121,13 +138,13 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
       </form>
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
 
-      {!tasks.length ? (
+      {!tasks.length && !given.length && !filter ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <ListChecks className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("Aucune tâche")}</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Tapez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
         </div>
-      ) : groups.map((g) => g.items.length ? (
+      ) : !shown.some((g) => g.items.length) ? <p className="py-6 text-center text-sm text-muted">{t("Rien ici.")}</p> : shown.map((g) => g.items.length ? (
         <section key={g.key} aria-label={g.label || title}>
           {g.label ? <h2 className={cn("mb-1 border-b border-border pb-1 text-sm font-semibold first-letter:uppercase", g.key === "late" && "text-danger")}>{t(g.label)}</h2> : null}
           <ul>
@@ -145,12 +162,13 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
                     <span className={cn("block text-sm", isDone && "text-muted line-through")}>{t(tp.title)}</span>
                     {tp.notes ? <span className="block truncate text-xs text-muted">{tp.notes}</span> : null}
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
-                      {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(due.text)}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
+                      {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(dueText(tp.dueDate!, today))}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
                       {tp.recurrence ? <Repeat className="size-3.5" aria-label={RECURRENCE_LABEL[tp.recurrence as Recurrence]} /> : null}
                       {sub.length ? <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" aria-hidden="true" />{sub.filter((s) => s.completedAt).length}/{sub.length}</span> : null}
                       {l && view !== "list" ? <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
                     </span>
                   </button>
+                  {tp.createdBy && tp.createdBy !== me && tp.assignee === me && who.get(tp.createdBy) ? <span className="hidden shrink-0 pt-1 text-xs text-muted sm:inline">{t("par")} {who.get(tp.createdBy)}</span> : null}
                   {tp.assignee ? <span title={who.get(tp.assignee)} className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", tp.assignee === me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text")} aria-label={`Confiée à ${who.get(tp.assignee) ?? "un membre"}`}>{initials(who.get(tp.assignee) ?? "?")}</span> : null}
                 </li>
               );
@@ -165,17 +183,16 @@ export function TodoBoard({ title, view, tasks, subs, lists, team, today, me, li
   );
 }
 
-function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: { task: TodoTask; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; onClose: () => void; onOpen: (id: string) => void }) {
+export function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: { task: TodoTask; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; onClose: () => void; onOpen: (id: string) => void }) {
   const t = useT();
-  const router = useRouter();
   const [f, setF] = useState({ title: task.title, notes: task.notes ?? "" });
   const [sub, setSub] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
-  const save = (patch: Parameters<typeof updateTask>[1]) => start(async () => { const r: Res = await updateTask(task.id, patch).catch(() => ({ ok: false, error: t("Enregistrement impossible.") })); setErr(r.ok ? null : (r.error ?? t("Enregistrement impossible."))); router.refresh(); });
-  const act = (fn: () => Promise<Res>, after?: () => void) => start(async () => { const r: Res = await fn().catch(() => ({ ok: false, error: t("Action impossible.") })); setErr(r.ok ? null : (r.error ?? t("Action impossible."))); if (r.ok) after?.(); router.refresh(); });
+  const save = (patch: Parameters<typeof updateTask>[1]) => start(async () => { const r: Res = await updateTask(task.id, patch).catch(() => ({ ok: false, error: t("Enregistrement impossible.") })); setErr(r.ok ? null : (r.error ?? t("Enregistrement impossible."))); });
+  const act = (fn: () => Promise<Res>, after?: () => void) => start(async () => { const r: Res = await fn().catch(() => ({ ok: false, error: t("Action impossible.") })); setErr(r.ok ? null : (r.error ?? t("Action impossible."))); if (r.ok) after?.(); });
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-labelledby="td-title">
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
@@ -195,7 +212,7 @@ function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: { task:
             <Field label={t("Confiée à")} htmlFor="td-a"><Select id="td-a" defaultValue={task.assignee ?? ""} onChange={(e) => save({ assigneeId: e.target.value || null })}><option value="">Personne</option>{team.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             {!task.parentId ? <Field label="Liste" htmlFor="td-l"><Select id="td-l" defaultValue={task.listId ?? ""} onChange={(e) => save({ listId: e.target.value || null })}><option value="">{t("Aucune liste")}</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field> : null}
           </div>
-          {task.dueDate && task.dueDate < today && !task.completedAt ? <p className="text-sm text-danger">En retard depuis {dueLabel(task.dueDate, today).text.toLowerCase()}.</p> : null}
+          {task.dueDate && task.dueDate < today && !task.completedAt ? <p className="text-sm text-danger">{t("En retard")} · {t(dueText(task.dueDate, today))}.</p> : null}
           {!task.parentId ? (
             <section aria-labelledby="td-subs" className="space-y-2">
               <h3 id="td-subs" className="text-sm font-semibold">Sous-tâches</h3>

@@ -8,7 +8,8 @@ import { db } from "@/db";
  * serveurs (skydev.be, branshee.com) ; chaque serveur le pousse aux navigateurs abonnés (SSE).
  * L'évènement ne contient que l'identifiant du salon : le contenu se lit ensuite avec les droits du membre.
  */
-export type ChatEvent = { b: string; c: string; m?: string[] };
+/** `k` absent : messagerie. « todo » : une tâche de l'entreprise a changé (sans dire laquelle : la page se relit avec les droits du membre). */
+export type ChatEvent = { b: string; c: string; m?: string[]; k?: "todo" };
 type Sub = { memberId: string; fn: (e: ChatEvent) => void };
 
 const CHANNEL = "sky_chat";
@@ -48,3 +49,6 @@ export async function subscribeChat(businessId: string, memberId: string, fn: (e
 export async function publishChat(e: ChatEvent) {
   await db.execute(sql`select pg_notify(${CHANNEL}, ${JSON.stringify(e)})`).catch(() => {});
 }
+
+/** Une tâche a changé : les écrans ouverts de l'entreprise se mettent à jour tout de suite. */
+export const publishTodo = (businessId: string) => publishChat({ b: businessId, c: "", k: "todo" });
