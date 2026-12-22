@@ -239,7 +239,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                   >
                     <option value="">{t("Ajouter depuis le catalogue…")}</option>
                     {catalog.some((c) => c.source === "prestation") ? (
-                      <optgroup label={t("Vos prestations RDV")}>
+                      <optgroup label={t("Vos prestations")}>
                         {catalog.filter((c) => c.source === "prestation").map((c) => <option key={c.id} value={`prestation:${c.id}`}>{c.name} · {money(c.price)}</option>)}
                       </optgroup>
                     ) : null}

@@ -121,7 +121,7 @@ export function PaymentsForm({ p }: { p: P }) {
                     </label>
                   ))}
                 </div>
-                <p className="text-sm text-muted">{t("Le client accepte ces montants (calculés sur le prix de la prestation) en cochant une case avant de réserver ; son accord est conservé avec le RDV. Les frais d'absence sont prélevés quand vous marquez le RDV « Absent non excusé » ; « Absent excusé » ne prélève rien. Vous pouvez toujours rembourser depuis la fiche du RDV.")}</p>
+                <p className="text-sm text-muted">{t("Le client accepte ces montants (calculés sur le prix de la prestation) en cochant une case avant de réserver ; son accord est conservé avec le rendez-vous. Les frais d'absence sont prélevés quand vous marquez le rendez-vous « Absent non excusé » ; « Absent excusé » ne prélève rien. Vous pouvez toujours rembourser depuis la fiche du rendez-vous.")}</p>
               </div>
             ) : (
               <label className="flex items-start gap-3 text-sm">
@@ -166,7 +166,7 @@ export function PaymentsForm({ p }: { p: P }) {
                 <Field label="IBAN" htmlFor="iban" error={err.iban}><Input id="iban" name="iban" defaultValue={p.accepted.bankTransfer.iban} placeholder="BE68 5390 0754 7034" /></Field>
                 <Field label="BIC" htmlFor="bic" error={err.bic}><Input id="bic" name="bic" defaultValue={p.accepted.bankTransfer.bic} /></Field>
                 <Field label={t("Banque")} htmlFor="bankName"><Input id="bankName" name="bankName" defaultValue={p.accepted.bankTransfer.bankName} /></Field>
-                <Field label={t("Communication / note")} htmlFor="bankNote"><Input id="bankNote" name="bankNote" defaultValue={p.accepted.bankTransfer.note} placeholder={t("Nom + date du RDV")} /></Field>
+                <Field label={t("Communication / note")} htmlFor="bankNote"><Input id="bankNote" name="bankNote" defaultValue={p.accepted.bankTransfer.note} placeholder={t("Nom + date du rendez-vous")} /></Field>
               </div>
             ) : null}
             <label className="flex items-start gap-3 text-sm">

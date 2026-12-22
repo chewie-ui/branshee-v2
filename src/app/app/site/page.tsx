@@ -37,7 +37,6 @@ export default async function MySitePage() {
   const base = (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
   return (
     <>
-      <PageHeader title={t("Mon site")} description="Publié, il remplace votre page de réservation à la même adresse ; la réservation y est intégrée." />
       <SiteEditor
         initial={{
           sections: site.sections as SiteSection[],

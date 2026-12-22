@@ -12,7 +12,7 @@ export const PAGE_FEATURES = [
 /** Fonctionnalités de l'espace pro activables / désactivables (actives par défaut). */
 export const APP_FEATURES = [
   { key: "group_sessions", label: "Cours collectifs" },
-  { key: "buffer_time", label: "Temps de battement entre les RDV" },
+  { key: "buffer_time", label: "Temps de battement entre les rendez-vous" },
 ] as const;
 
 /** Interrupteurs « cachés » : désactivés tant qu'ils ne sont pas allumés (comme l'ancien Branshee). */

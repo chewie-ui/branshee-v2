@@ -6,8 +6,9 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { businesses, members } from "@/db/schema";
-import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_NEEDS } from "@/lib/apps";
+import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_GROUPS, APP_NEEDS } from "@/lib/apps";
 import { recommendedApps } from "@/lib/app-store";
+import { pausedInUse } from "@/server/apps";
 import { requireContext } from "@/server/context";
 
 type Result = { ok: true; message?: string; added?: string[] } | { ok: false; error: string };
@@ -41,8 +42,11 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les apps de l'accueil." };
   if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
+  if (pinned && APPS.find((a) => a.id === appId)?.paused && !(await pausedInUse(ctx.business.id)).has(appId)) return { ok: false, error: "Cette app n'est pas disponible pour l'instant." };
   if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette app arrive bientôt : elle n'est pas encore disponible." };
   const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
+  // Une app qui en regroupe d'autres (Comptabilité, Planning et congés) s'ajoute et se retire avec elles.
+  const family = (id: string): string[] => APP_GROUPS.find((g) => g.includes(id as AppId)) ?? [id];
   // Ligne verrouillée le temps du changement : plusieurs retraits à la suite ne s'écrasent plus l'un l'autre.
   const r = await db.transaction(async (tx): Promise<Result> => {
     const [b] = await tx.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)).for("update");
@@ -52,8 +56,8 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
     const dependents = Object.keys(APP_NEEDS).filter((k) => APP_NEEDS[k]!.includes(appId) && !hidden.has(k));
     if (!pinned && dependents.length && !withDependents) return { ok: false, error: `${nameOf(appId)} est indispensable à ${dependents.map(nameOf).join(", ")} : retirez d'abord ${dependents.length > 1 ? "ces apps" : "cette app"}.` };
     const added = pinned ? needs.filter((n) => hidden.has(n)) : [];
-    if (pinned) for (const x of [appId, ...needs]) hidden.delete(x);
-    else for (const x of [appId, ...dependents]) hidden.add(x);
+    if (pinned) for (const x of [appId, ...needs].flatMap(family)) hidden.delete(x);
+    else for (const x of [appId, ...dependents].flatMap(family)) hidden.add(x);
     await tx.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ hiddenApps: [...hidden] })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
     return { ok: true, message: pinned ? "App ajoutée." : "App retirée.", added: added.map(nameOf) };
   });

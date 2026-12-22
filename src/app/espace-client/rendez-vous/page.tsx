@@ -108,7 +108,7 @@ export default async function MyAppointments() {
                     <Link href={appPagePath(b.slug)} className="block truncate font-medium hover:text-accent">{b.name}</Link>
                     <p className="text-xs text-muted">
                       {(() => { const n = doneCount(b.id); return `${n} séance${n > 1 ? "s" : ""} faite${n > 1 ? "s" : ""}`; })()}
-                      {(() => { const nx = nextOf(b.id); return nx ? ` · prochain RDV le ${formatDay(nx.startsAt, b.timezone, "d MMM")} à ${formatTime(nx.startsAt, b.timezone)}` : ""; })()}
+                      {(() => { const nx = nextOf(b.id); return nx ? ` · prochain rendez-vous le ${formatDay(nx.startsAt, b.timezone, "d MMM")} à ${formatTime(nx.startsAt, b.timezone)}` : ""; })()}
                     </p>
                   </div>
                   <ButtonLink href={appPagePath(b.slug)} size="sm" variant="secondary" icon={<RotateCcw className="size-4" aria-hidden="true" />}>Réserver</ButtonLink>

@@ -1,9 +1,10 @@
 import "server-only";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { cache } from "react";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { businesses, grades, members } from "@/db/schema";
+import { businessModules, businesses, documents, grades, interventions, members, vehicles } from "@/db/schema";
 import { can, type Permissions } from "@/lib/permissions";
-import { APPS, APP_GROUPS, SHOWN_APPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
+import { APPS, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
 import { hiddenNavHrefs, soonApps } from "@/server/features";
@@ -12,6 +13,13 @@ import { tr } from "@/lib/i18n/app";
 
 /** App indispensable à une autre : son raccourci reste dans les menus même si elle est rangée hors de l'accueil. */
 const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stock" };
+
+/** Apps retirées du catalogue que cette entreprise utilise déjà (elle a des données dedans). */
+export const pausedInUse = cache(async (businessId: string): Promise<Set<string>> => {
+  const has = (t: typeof vehicles | typeof interventions | typeof documents) => db.select({ x: sql`1` }).from(t).where(eq(t.businessId, businessId)).limit(1).then((r) => r.length > 0);
+  const [v, i, d, m] = await Promise.all([has(vehicles), has(interventions), has(documents), db.select({ x: sql`1` }).from(businessModules).where(and(eq(businessModules.businessId, businessId), eq(businessModules.moduleKey, "tel_ia"))).limit(1).then((r) => r.length > 0)]);
+  return new Set([v && "vehicules", i && "interventions", d && "documents", m && "tel-ia"].filter((x): x is string => !!x));
+});
 
 export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
 
@@ -38,7 +46,9 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   // Comptabilité reste visible si au moins une des apps qu'elle regroupe l'était.
   for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const clients = t(clientWord(ctx.business.businessType, { plural: true, capitalize: true }));
-  return SHOWN_APPS.filter((a) => ctx.canApp(a.id)).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
+  // Apps retirées pour l'instant : gardées seulement là où elles servent déjà.
+  const kept = await pausedInUse(ctx.business.id);
+  return APPS.filter((a) => (a.paused ? kept.has(a.id) : !a.mergedInto)).filter((a) => ctx.canApp(a.id)).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
     id: a.id,
     name: a.id === "clients" ? clients : appText(a, locale).name,
     icon: a.icon,

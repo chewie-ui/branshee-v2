@@ -32,7 +32,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
   const allow = Object.keys(need).filter((k) => need[k]);
   return (
     <>
-      <PageHeader title={t("Réglages")} description={sky ? t("Les réglages communs à toutes vos apps. Ceux d'une app sont dans l'app (ex. RDV › Réglages de RDV).") : t("Tout ce qu'on règle une fois, rangé par thème.")} />
+      <PageHeader title={t("Réglages")} description={sky ? t("Les réglages communs à toutes vos apps. Ceux d'une app sont dans l'app (ex. Rendez-vous › Réglages).") : t("Tout ce qu'on règle une fois, rangé par thème.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
           <SettingsNav extra={extra} allow={allow} hide={brand.id === "skydev" ? ["/app/reglages/reservation", "/app/reglages/notifications"] : []} />

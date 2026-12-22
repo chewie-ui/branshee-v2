@@ -53,8 +53,8 @@ export function CustomersTable({ rows, term, filtered, canDelete }: { rows: Row[
               <th scope="col" className="px-4 py-2.5 font-medium first-letter:uppercase">{term}</th>
               <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">{t("Téléphone")}</th>
               <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">Praticien</th>
-              <th scope="col" className="hidden px-4 py-2.5 text-right font-medium sm:table-cell">{t("RDV")}</th>
-              <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">{t("Dernier RDV")}</th>
+              <th scope="col" className="hidden px-4 py-2.5 text-right font-medium sm:table-cell">{t("Rendez-vous")}</th>
+              <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">{t("Dernier rendez-vous")}</th>
               <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">Statut</th>
             </tr>
           </thead>
@@ -71,7 +71,7 @@ export function CustomersTable({ rows, term, filtered, canDelete }: { rows: Row[
                         {c.blocked ? <Badge tone="danger">Bloqué</Badge> : null}
                       </span>
                       {c.email ? <span className="block truncate text-muted">{c.email}</span> : null}
-                      <span className="block text-muted sm:hidden">{c.last ? `Dernier RDV : ${c.last}` : t("Aucun RDV")}</span>
+                      <span className="block text-muted sm:hidden">{c.last ? `Dernier rendez-vous : ${c.last}` : t("Aucun rendez-vous")}</span>
                     </span>
                   </Link>
                 </td>

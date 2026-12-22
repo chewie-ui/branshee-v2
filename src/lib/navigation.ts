@@ -52,7 +52,7 @@ export const NAV_FOOTER: NavItem[] = [
 export const SKYDEV_NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
   { label: null, items: [{ href: "/app", label: "Accueil", icon: "apps" }] },
   {
-    label: "RDV",
+    label: "Rendez-vous",
     items: [
       { href: "/app/rdv", label: "Aujourd'hui", icon: "today" },
       { href: "/app/demandes", label: "Demandes", icon: "inbox", permission: "appointments.manage" },

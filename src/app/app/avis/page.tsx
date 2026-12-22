@@ -51,7 +51,7 @@ export default async function ReviewsPage() {
                 {recent.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm">
                     <span className="w-14 shrink-0 text-muted">{fdate(r.createdAt)}</span>
-                    <span className="min-w-0 flex-1 truncate">{r.name ?? r.email}{r.appointmentId ? <span className="text-muted"> {t("· après RDV")}</span> : null}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.name ?? r.email}{r.appointmentId ? <span className="text-muted"> {t("· après rendez-vous")}</span> : null}</span>
                     <span className={r.googleClickedAt ? "rounded bg-success-soft px-1.5 text-xs font-medium text-success" : r.feedbackAt ? "rounded bg-warning-soft px-1.5 text-xs font-medium text-warning" : "text-xs text-muted"}>{r.googleClickedAt ? t("Parti vers Google") : r.feedbackAt ? t("Remarque privée") : r.openedAt ? "Ouvert" : "Envoyé"}</span>
                   </li>
                 ))}

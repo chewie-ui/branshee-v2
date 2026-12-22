@@ -130,7 +130,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           .map((g) => (g.items.some((i) => i.href === "/app/horaires") ? { ...g, items: [
             ...g.items,
             ...(ctx.can("customization.manage") && !hidden.has("/app/page-de-reservation") ? [{ href: "/app/page-de-reservation", label: t("Personnaliser"), icon: "wand" as const }] : []),
-            ...(ctx.can("settings.manage") ? [{ href: "/app/rdv/parametres", label: t("Réglages de RDV"), icon: "settings" as const }] : []),
+            ...(ctx.can("settings.manage") ? [{ href: "/app/rdv/parametres", label: t("Réglages"), icon: "settings" as const }] : []),
           ] } : g))
           .filter((g) => g.items.length > 0),
       ],

@@ -16,7 +16,7 @@ type Icon = typeof Globe;
 // Aperçu interactif : les apps les plus demandées (toutes les autres sont listées plus bas).
 const PICK: { key: AppId; chip: string; option?: boolean; widget: ReactNode }[] = [
   { key: "site", chip: "Site web", widget: <><Li a="votre-entreprise.be" b={<span className="badge b-ok">En ligne</span>} /><Li a="Demandes de contact" b={<small>cette semaine</small>} /></> },
-  { key: "rdv", chip: "RDV", widget: <><Li a="10:30 · Séance" b={<small>Mardi</small>} /><Li a="14:00 · Bilan" b={<small>Mardi</small>} /></> },
+  { key: "rdv", chip: "Rendez-vous", widget: <><Li a="10:30 · Séance" b={<small>Mardi</small>} /><Li a="14:00 · Bilan" b={<small>Mardi</small>} /></> },
   { key: "factures", chip: "Factures", widget: <><Li a="Facture 2026-014" b={<span className="badge b-ok">Payée</span>} /><Li a="Devis 2026-008" b={<span className="badge b-acc">Signé</span>} /></> },
   { key: "caisse", chip: "Caisse", widget: <><Li a="Ticket n° 231 · 18,50 €" b={<small>Bancontact</small>} /><Li a="Clôture du jour" b={<span className="badge b-ok">Faite</span>} /></> },
   { key: "boutique", chip: "Boutique", widget: <><Li a="Commande n° 1042" b={<span className="badge b-ok">Payée</span>} /><Li a="À préparer" b={<small>3 commandes</small>} /></> },
@@ -25,7 +25,6 @@ const PICK: { key: AppId; chip: string; option?: boolean; widget: ReactNode }[] 
   { key: "fidelite", chip: "Fidélité", widget: <><Li a="Léa · 8 / 10 tampons" b={<small>QR scanné</small>} /><Li a="Récompenses à offrir" b={<span className="badge b-acc">1</span>} /></> },
   { key: "taches", chip: "Tâches", widget: <><Li a="Rappeler le fournisseur" b={<small>aujourd&apos;hui</small>} /><Li a="Commander les cartes" b={<small>@Julie</small>} /></> },
   { key: "commandes", chip: "Commande à table", widget: <><Li a="Table 4 · 2 plats" b={<span className="badge b-soon">En cuisine</span>} /><Li a="Table 7" b={<span className="badge b-ok">Servie</span>} /></> },
-  { key: "tel-ia", chip: "Tél IA", option: true, widget: <><Li a="Demande de devis" b={<small>il y a 12 min</small>} /><Li a="Question horaires" b={<small>ce matin</small>} /></> },
   { key: "sur-mesure", chip: "Sur mesure", widget: <><Li a="Construit pour vous" b={<span className="badge b-acc">Sur mesure</span>} /><Li a="Maquette" b={<small>avant de payer</small>} /></> },
 ];
 
@@ -61,7 +60,7 @@ const WORK = [
   { url: "https://from-arusha.com", name: "From Arusha", what: "Boutique en ligne" },
   { url: "https://coachennutrition.be", name: "Coach en nutrition", what: "Nutrition et yoga" },
   { url: "https://filroses.eu", name: "Fil Roses", what: "Catalogue de roses" },
-  { url: "https://branshee.com", name: "Branshee", what: "Le moteur de l'app RDV" },
+  { url: "https://branshee.com", name: "Branshee", what: "Le moteur de l'app Rendez-vous" },
 ];
 
 const JOBS = [
@@ -90,7 +89,7 @@ const STEPS = [
 
 const FAQ = [
   { q: "C'est quoi Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, site web, caisse, planning de l'équipe… Vous activez seulement ce qui vous sert." },
-  { q: "Combien ça coûte vraiment ?", a: "29 € par mois TVAC pour vous, avec toutes les apps incluses (hors options comme le téléphone IA). Le premier mois est offert, sans carte bancaire. Chaque personne de l'équipe en plus coûte entre 25 € et 15 € par mois, de moins en moins cher à chaque ajout." },
+  { q: "Combien ça coûte vraiment ?", a: "29 € par mois TVAC pour vous, avec toutes les apps incluses (hors options). Le premier mois est offert, sans carte bancaire. Chaque personne de l'équipe en plus coûte entre 25 € et 15 € par mois, de moins en moins cher à chaque ajout." },
   { q: "Je suis indépendant seul, c'est pour moi ?", a: "Oui. Skydev est pensé autant pour l'indépendant seul que pour une équipe. Seul, vous utiliserez surtout les rendez-vous, les factures Peppol et la compta : les apps dont vous n'avez pas besoin restent cachées." },
   { q: "Est-ce que ça remplace mon comptable ?", a: "Skydev prépare votre comptabilité : factures conformes, dépenses lues et vérifiées, déclaration TVA grille par grille, listing clients. Quand il y a un doute, il vous pose la question au lieu de deviner. Vous pouvez aussi donner un accès à votre comptable." },
   { q: "Et si j'arrête ?", a: "Vous résiliez en un clic, sans frais. Rien n'est supprimé : vos données restent consultables si vous revenez." },
@@ -221,7 +220,6 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
           </div>
           <div className="addons">
             <span className="lbl">Options</span>
-            <span className="addon">Tél IA <small>forfait de minutes</small></span>
             <span className="addon">Rappels WhatsApp <small>packs de crédits</small></span>
             <span className="addon">Votre nom de domaine</span>
           </div>
@@ -327,17 +325,11 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               <h3>Faire revenir vos clients</h3>
               <p>Carte de fidélité à scanner, cartes cadeaux, avis Google et campagnes email.</p>
             </article>
-            <article className="cell s3">
+            <article className="cell" style={{ gridColumn: "1 / -1" }}>
               <div className="cell-h"><span className="app-ic"><Globe className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Site web</h3>
               <p>Rapide sur mobile, pensé pour Google, relié à vos rendez-vous et à votre boutique. Le site et le domaine sont à vous.</p>
               <div className="demo" aria-hidden="true"><div className="site-prev"><div className="sb" /><div className="sc"><div className="sk" style={{ width: "55%", height: 14, background: "var(--text)" }} /><div className="sk" style={{ width: "80%" }} /><div className="sk" style={{ width: "65%" }} /><div className="sk" style={{ width: 110, height: 28, background: "var(--accent)", borderRadius: 8, marginTop: 4 }} /></div></div></div>
-            </article>
-            <article className="cell s3">
-              <div className="cell-h"><span className="app-ic"><Phone className="ico" aria-hidden="true" /></span><span className="badge b-acc">Option</span></div>
-              <h3>Tél IA</h3>
-              <p>Une IA décroche quand vous êtes occupé, répond aux questions courantes et vous envoie le résumé de l&apos;appel.</p>
-              <div className="demo" aria-hidden="true"><div className="call"><span className="live" /><span style={{ flex: 1, fontWeight: 500 }}>Appel en cours</span><span className="wave">{[0, 0.15, 0.3, 0.45, 0.6, 0.75].map((d) => <i key={d} style={{ animationDelay: `${d}s` }} />)}</span></div></div>
             </article>
           </div>
 

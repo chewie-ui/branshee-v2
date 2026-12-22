@@ -248,6 +248,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             active={aiUser}
             action={canManage ? <Button size="sm" variant={aiUser ? "ghost" : "primary"} disabled={!paid} loading={busy === "ai"} onClick={() => run("ai", () => setModuleAddon("assistant_ia", !aiUser))}>{aiUser ? t("Retirer") : t("Ajouter")}</Button> : null}
           />
+          {telIa ? (
           <AddonRow
             icon={<PhoneCall />}
             title={t(SKYDEV_ADDONS.tel_ia.label)}
@@ -256,6 +257,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             active={telIa}
             action={canManage ? <Button size="sm" variant={telIa ? "ghost" : "primary"} disabled={!paid} loading={busy === "tel"} onClick={() => run("tel", () => setModuleAddon("tel_ia", !telIa))}>{telIa ? t("Retirer") : t("Ajouter")}</Button> : null}
           />
+          ) : null}
           <AddonRow
             icon={<Globe />}
             title={t(SKYDEV_ADDONS.domain.label)}

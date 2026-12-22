@@ -53,7 +53,7 @@ export type SlotInput = {
   grouping?: { windowHours: number; weekdays: number[]; anchors: BusyInterval[] } | null;
 };
 
-export type Slot = { time: string; startsAt: Date; endsAt: Date; memberIds: string[]; /** Proche d'un RDV existant (regroupement). */ grouped?: boolean };
+export type Slot = { time: string; startsAt: Date; endsAt: Date; memberIds: string[]; /** Proche d'un rendez-vous existant (regroupement). */ grouped?: boolean };
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];

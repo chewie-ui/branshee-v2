@@ -81,7 +81,7 @@ export function CatalogManager({ items, services, franchise, canManage }: { item
       {services.length ? (
         <Card>
           <div className="border-b border-border px-5 py-4">
-            <h2 className="text-base font-semibold">{t("Vos prestations RDV")}</h2>
+            <h2 className="text-base font-semibold">{t("Vos prestations")}</h2>
             <p className="mt-0.5 text-sm text-muted">{t("Déjà disponibles dans les factures, avec le prix de votre page de réservation.")}</p>
           </div>
           <ul className="divide-y divide-border">

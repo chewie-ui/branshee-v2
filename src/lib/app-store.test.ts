@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPS } from "@/lib/apps";
+import { APPS, SHOWN_APPS, appGrants } from "@/lib/apps";
 import { METIERS, STORE_APPS, storeApps } from "@/lib/app-store";
 
 test("chaque app active (hors Réglages) a sa fiche publique", () => {
@@ -37,7 +37,7 @@ test("métier saisi → pack métier", async () => {
   assert.equal(metierForType("Menuisier")?.slug, "artisan");
   assert.equal(metierForType(""), null);
   assert.equal(metierForType("Astronaute"), null);
-  assert.ok(recommendedApps("Garagiste").includes("vehicules"));
+  assert.ok(recommendedApps("Garagiste").includes("stock"));
   assert.ok(!recommendedApps("Kiné").includes("vehicules"));
   assert.ok(recommendedApps(null).includes("factures"));
 });
@@ -55,4 +55,10 @@ test("recherche tolérante : les mots des gens trouvent la bonne app", async () 
   assert.equal(first("garagiste")?.length ? true : false, true);
   assert.deepEqual(searchApps(items, "de la"), []);
   assert.deepEqual(searchApps(items, "zzzz"), []);
+});
+
+test("apps retirées pour l'instant : ni au catalogue, ni proposées à un métier, ni comptées", () => {
+  const seen = [...storeApps().map((x) => x.app.id), ...METIERS.flatMap((m) => m.apps.map((a) => a.id)), ...SHOWN_APPS.map((a) => a.id)] as string[];
+  for (const id of ["vehicules", "tel-ia", "documents", "interventions", "conges"]) assert.ok(!seen.includes(id), id);
+  assert.ok(!(appGrants("horaires") as string[]).includes("availability.manageOthersTimeOff"));
 });

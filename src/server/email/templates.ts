@@ -323,7 +323,7 @@ export const emails = {
 
   proRescheduledByCustomer(a: AppointmentInfo, previousWhen: string, appUrl: string) {
     return {
-      subject: `RDV déplacé par le client : ${a.customerName}, ${a.when}`,
+      subject: `Rendez-vous déplacé par le client : ${a.customerName}, ${a.when}`,
       ...render({
         preheader: `Avant : ${previousWhen}`,
         title: "Un client a déplacé son rendez-vous",

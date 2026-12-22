@@ -12,7 +12,7 @@ const hhmm = (t: string) => t.slice(0, 5);
  * Charge tout ce qu'il faut depuis la base puis délègue au moteur pur `computeSlots`.
  * `days` : jours "YYYY-MM-DD" dans le fuseau de l'établissement.
  */
-type AvailabilityParams = { businessId: string; serviceId?: string | null; days: string[]; memberId?: string; now?: Date; ignoreOnlineRules?: boolean; excludeAppointmentId?: string; /** Durée libre (RDV sans prestation, créé par le pro). */ durationMin?: number };
+type AvailabilityParams = { businessId: string; serviceId?: string | null; days: string[]; memberId?: string; now?: Date; ignoreOnlineRules?: boolean; excludeAppointmentId?: string; /** Durée libre (rendez-vous sans prestation, créé par le pro). */ durationMin?: number };
 
 export async function getAvailableSlots(params: AvailabilityParams): Promise<Record<string, Slot[]>> {
   return (await getAvailability(params)).slots;

@@ -111,7 +111,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
   return (
     <aside className="sticky top-[calc(5rem+var(--top-edge))] hidden max-h-[calc(100dvh-6.5rem)] self-start overflow-y-auto rounded-[22px] bg-surface p-3 lg:block print:hidden">
       <Link href="/app" className={cn(row, "text-muted hover:bg-surface-muted hover:text-text")}><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes apps")}</Link>
-      <Link href={app.href} className="mt-1 mb-3 flex items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 truncate text-lg font-semibold tracking-tight">{app.name}</span></Link>
+      <Link href={app.href} className="mt-1 mb-3 flex items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 leading-tight text-lg font-semibold tracking-tight">{app.name}</span></Link>
       <nav aria-label={app.name}>
         {groups.map((g) => (
           <div key={g.label ?? "pages"} className="mt-3 first:mt-0">

@@ -99,7 +99,7 @@ export function ConnectPanel({ origin, slug, shopEnabled, keys, hooks, deliverie
       <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-sm">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
         <p className="text-muted">
-          {t("Reliez votre site à Skydev : les réservations, les messages et les commandes arrivent directement dans vos apps (Clients, RDV, Boutique).")}
+          {t("Reliez votre site à Skydev : les réservations, les messages et les commandes arrivent directement dans vos apps (Clients, Rendez-vous, Boutique).")}
           <span className="text-text"> {t("Aucun mot de passe n'est partagé")}</span> {t(": les widgets n'exposent que ce qui est déjà public, et les clés API sont secrètes, révocables à tout moment et limitées aux droits que vous choisissez.")}
         </p>
       </div>
@@ -114,7 +114,7 @@ export function ConnectPanel({ origin, slug, shopEnabled, keys, hooks, deliverie
           <CardHeader title={t("Prise de rendez-vous")} description={t("Calendrier dans la page, bouton qui ouvre la réservation, ou bulle flottante sur tout le site.")} />
           <div className="flex flex-wrap items-center gap-3 p-5">
             <Link href="/app/page-de-reservation/partager" className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"><CalendarDays className="size-4" aria-hidden="true" />{t("Choisir le format et copier le code")}</Link>
-            <span className="text-sm text-muted">{t("Les rendez-vous arrivent dans l'app RDV, la fiche client est créée.")}</span>
+            <span className="text-sm text-muted">{t("Les rendez-vous arrivent dans l'app Rendez-vous, la fiche client est créée.")}</span>
           </div>
         </Card>
         <Card>

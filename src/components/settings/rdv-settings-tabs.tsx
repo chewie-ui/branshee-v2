@@ -14,7 +14,7 @@ export function RdvSettingsTabs() {
   const t = useT();
   const path = useSpacePath();
   return (
-    <nav aria-label={t("Réglages de RDV")} className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label={t("Réglages des rendez-vous")} className="flex gap-1 overflow-x-auto border-b border-border">
       {TABS.map((x) => (
         <Link key={x.href} href={x.href} aria-current={path === x.href ? "page" : undefined} className={cn("-mb-px border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap", path === x.href ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>
           {t(x.label)}

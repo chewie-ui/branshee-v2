@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ExternalLink, Eye, EyeOff, ImagePlus, Loader2, Plus, RotateCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, ChartNoAxesColumn, ChevronRight, CircleHelp, ExternalLink, Eye, EyeOff, Images, ImagePlus, Loader2, Mail, Megaphone, Monitor, PanelTop, Plus, Scissors, ShoppingBag, Smartphone, Star, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import type { SocialLinks } from "@/db/schema";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -18,9 +18,12 @@ const textarea = "w-full rounded-lg border border-border-strong bg-surface px-3 
 const TABS = [
   { key: "content", label: "Contenu" },
   { key: "templates", label: "Modèles" },
-  { key: "style", label: "Apparence" },
+  { key: "style", label: "Style" },
   { key: "settings", label: "Réglages" },
 ] as const;
+
+const SECTION_ICONS: Record<SiteSection["type"], LucideIcon> = { hero: PanelTop, services: Scissors, booking: CalendarDays, about: UserRound, gallery: Images, testimonials: Star, faq: CircleHelp, contact: Mail, stats: ChartNoAxesColumn, cta: Megaphone, shop: ShoppingBag };
+const BACK = "-ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-accent";
 
 async function upload(file: File) {
   const fd = new FormData();
@@ -86,7 +89,7 @@ function SectionFields({ sec, set }: { sec: SiteSection; set: (data: Record<stri
           <ImageField label={t("Image de fond")} value={v("bgImage")} onChange={(u) => set({ ...d, bgImage: u })} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Alignement" htmlFor={id("align")}><Select id={id("align")} value={v("textAlign") || "center"} onChange={up("textAlign")}><option value="center">Centré</option><option value="left">{t("À gauche")}</option></Select></Field>
-            <Field label={`Assombrir l'image (${Number(d.overlayOpacity ?? 45)} %)`} htmlFor={id("ov")}><input id={id("ov")} type="range" min={35} max={85} value={Number(d.overlayOpacity ?? 45)} onChange={(e) => set({ ...d, overlayOpacity: Number(e.target.value) })} className="w-full accent-[var(--accent)]" /></Field>
+            {v("bgImage") ? <Field label={t("Assombrir l'image")} htmlFor={id("ov")}><input id={id("ov")} type="range" min={35} max={85} value={Number(d.overlayOpacity ?? 45)} onChange={(e) => set({ ...d, overlayOpacity: Number(e.target.value) })} className="w-full accent-[var(--accent)]" /></Field> : null}
           </div>
         </>
       );
@@ -178,7 +181,9 @@ export function SiteEditor({ initial, published: initialPublished, publicUrl, vi
   const [st, setSt] = useState<State>(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("content");
-  const [open, setOpen] = useState<string | null>(initial.sections[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [pane, setPane] = useState<"edit" | "view">("edit");
+  const [phone, setPhone] = useState(false);
   const [published, setPublished] = useState(initialPublished);
   // Aperçu en direct : chaque changement s'affiche (brouillon non enregistré) ; une 2e iframe se charge
   // en arrière-plan puis remplace la première, à la même position de défilement (pas de flash blanc).
@@ -201,13 +206,6 @@ export function SiteEditor({ initial, published: initialPublished, publicUrl, vi
   const setSections = (f: (l: SiteSection[]) => SiteSection[]) => setSt((s) => ({ ...s, sections: f(s.sections) }));
   const move = (i: number, dir: -1 | 1) => setSections((l) => { const c = [...l]; const j = i + dir; if (j < 0 || j >= c.length) return c; [c[i], c[j]] = [c[j]!, c[i]!]; return c; });
 
-  const save = () =>
-    start(async () => {
-      const r = await saveSite({ ...st, theme: { ...st.theme, headingFont: (st.theme.headingFont ?? "") as SiteTheme["fontFamily"] } } as never);
-      setMsg({ ok: r.ok, text: r.ok ? (r.message ?? t("Enregistré.")) : (r.error ?? t("Erreur.")) });
-      if (r.ok) { setSaved(JSON.stringify(st)); refresh(false); }
-    });
-
   // Changement non enregistré : aperçu mis à jour ~0,6 s après la dernière modification.
   const draftJson = JSON.stringify(st);
   const wasDirty = useRef(false);
@@ -226,63 +224,128 @@ export function SiteEditor({ initial, published: initialPublished, publicUrl, vi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftJson, dirty]);
 
+  const run = (f: () => Promise<{ ok: boolean; text: string }>) => start(async () => setMsg(await f()));
+  const store = async () => {
+    const r = await saveSite({ ...st, theme: { ...st.theme, headingFont: (st.theme.headingFont ?? "") as SiteTheme["fontFamily"] } } as never);
+    if (r.ok) { setSaved(JSON.stringify(st)); refresh(false); }
+    return { ok: r.ok, text: r.ok ? (r.message ?? t("Enregistré.")) : (r.error ?? t("Erreur.")) };
+  };
+  const setOnline = async (on: boolean) => {
+    const r = await setSitePublished(on);
+    if (r.ok) setPublished(on);
+    return { ok: r.ok, text: r.ok ? (r.message ?? "") : (r.error ?? t("Erreur.")) };
+  };
+  // Publier enregistre d'abord ce qui ne l'est pas : un seul bouton, jamais de site en ligne à moitié à jour.
+  const publish = () => run(async () => { if (dirty) { const s = await store(); if (!s.ok) return s; } return setOnline(true); });
+
+  const index = st.sections.findIndex((x) => x.id === open);
+  const current = index >= 0 ? st.sections[index]! : null;
+  const show = (id: string | null) => {
+    setOpen(id);
+    const el = id ? [...frameEls.current.values()].at(-1)?.contentDocument : null;
+    const target = el?.getElementById(id === st.sections.find((x) => x.type === "booking")?.id ? "booking" : id!);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  // Un clic dans l'aperçu ouvre la partie du site à modifier (les liens de l'aperçu ne partent pas ailleurs).
+  const pick = (el: HTMLIFrameElement) => {
+    const doc = el.contentDocument;
+    if (!doc) return;
+    doc.addEventListener("click", (e) => {
+      const from = e.target as Element | null;
+      e.preventDefault();
+      const id = from?.closest?.("section[id]")?.id;
+      if (!id) return;
+      setTab("content"); setAdding(false); setPane("edit");
+      setOpen(id === "booking" ? (st.sections.find((x) => x.type === "booking")?.id ?? null) : id);
+    }, true);
+  };
+  const seg = (on: boolean) => cn("inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", on ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text");
+  const actions = (
+    <>
+      {dirty ? <Button variant="ghost" disabled={pending} onClick={() => { setSt(JSON.parse(saved)); setMsg(null); }}>{t("Annuler")}</Button> : null}
+      {dirty ? <Button variant={published ? "primary" : "secondary"} loading={pending} onClick={() => run(store)}>{published ? t("Mettre à jour le site") : t("Enregistrer")}</Button> : null}
+      {published && !dirty ? <a href={publicUrl} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent">{t("Voir le site")}<ExternalLink className="size-4" aria-hidden="true" /></a> : null}
+      {published ? null : <Button disabled={pending} onClick={publish}>{t("Publier")}</Button>}
+    </>
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-4">
-        <div className="min-w-0 flex-1 basis-full sm:basis-0">
-          <p className="flex items-center gap-2 font-medium">
-            <span className={cn("size-2 rounded-full", published ? "bg-success" : "bg-border-strong")} aria-hidden="true" />
-            {published ? t("En ligne") : t("Brouillon (non publié)")}
-          </p>
-          <p className="truncate text-sm text-muted">{published ? <a href={publicUrl} target="_blank" rel="noreferrer" className="hover:underline">{publicUrl.replace(/^https?:\/\//, "")}</a> : t("Votre page de réservation reste affichée tant que le site n'est pas publié.")} · {visits} visite{visits > 1 ? "s" : ""}</p>
-        </div>
-        {msg ? <p className={cn("text-sm", msg.ok ? "text-success" : "text-danger")} role="status">{t(msg.text)}</p> : null}
-        <Button variant="secondary" disabled={pending || !dirty} onClick={() => { setSt(JSON.parse(saved)); setMsg(null); }}>{t("Annuler")}</Button>
-        <Button loading={pending} disabled={!dirty} onClick={save}>{t("Enregistrer")}</Button>
-        <Button
-          variant={published ? "secondary" : "primary"}
-          disabled={pending || dirty}
-          title={dirty ? t("Enregistrez d'abord vos changements") : undefined}
-          onClick={() => start(async () => { const r = await setSitePublished(!published); if (r.ok) setPublished(!published); setMsg({ ok: r.ok, text: r.ok ? (r.message ?? "") : (r.error ?? t("Erreur.")) }); })}
-        >
-          {published ? t("Retirer le site") : "Publier"}
-        </Button>
+    <div>
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("Mon site")}</h1>
+        <span className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium", published ? "bg-success-soft text-success" : "bg-surface-muted text-muted")}>
+          <span className={cn("size-2 rounded-full", published ? "bg-success" : "bg-border-strong")} aria-hidden="true" />
+          {published ? t("En ligne") : t("Pas encore en ligne")}
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:[&>*]:grow">{actions}</div>
+      </div>
+      {msg ? <p className={cn("mb-4 rounded-xl px-4 py-3 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role="status">{t(msg.text)}</p> : null}
+
+      {/* Petit écran : on modifie ou on regarde, un seul des deux à la fois. */}
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1 xl:hidden">
+        <button type="button" aria-pressed={pane === "edit"} onClick={() => setPane("edit")} className={seg(pane === "edit")}>{t("Modifier")}</button>
+        <button type="button" aria-pressed={pane === "view"} onClick={() => setPane("view")} className={seg(pane === "view")}>{t("Aperçu")}</button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <div className="rounded-xl border border-border bg-surface">
-          <div className="flex border-b border-border" role="tablist" aria-label={t("Éditeur du site")}>
-            {TABS.map((tb) => (
-              <button key={tb.key} type="button" role="tab" aria-selected={tab === tb.key} onClick={() => setTab(tb.key)} className={cn("-mb-px flex-1 border-b-2 px-2 py-3 text-sm font-medium", tab === tb.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>{t(tb.label)}</button>
-            ))}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[24rem_minmax(0,1fr)]">
+        <div className={cn("min-w-0 self-start rounded-xl border border-border bg-surface", pane === "view" && "max-xl:hidden")}>
+          <div className="p-3 pb-0">
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1" role="tablist" aria-label={t("Éditeur du site")}>
+              {TABS.map((tb) => (
+                <button key={tb.key} type="button" role="tab" aria-selected={tab === tb.key} onClick={() => { setTab(tb.key); setAdding(false); }} className={cn(seg(tab === tb.key), "px-1")}>{t(tb.label)}</button>
+              ))}
+            </div>
           </div>
-          <div className="max-h-[calc(100dvh-220px)] space-y-3 overflow-y-auto p-4">
-            {tab === "content" ? (
+          <div className="space-y-4 p-4 xl:max-h-[calc(100dvh-230px)] xl:overflow-y-auto">
+            {tab === "content" && adding ? (
               <>
-                {st.sections.map((sec, i) => (
-                  <div key={sec.id} className={cn("rounded-lg border", open === sec.id ? "border-accent" : "border-border")}>
-                    <div className="flex items-center gap-1 px-2 py-1.5">
-                      <button type="button" onClick={() => setOpen(open === sec.id ? null : sec.id)} aria-expanded={open === sec.id} className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-sm font-medium">
-                        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open === sec.id && "rotate-180")} aria-hidden="true" />
-                        <span className={cn("truncate", !sec.enabled && "text-muted line-through")}>{SECTION_LABELS[sec.type]}</span>
+                <button type="button" onClick={() => setAdding(false)} className={BACK}><ArrowLeft className="size-4" aria-hidden="true" />{t("Retour")}</button>
+                <p className="text-lg font-semibold">{t("Que voulez-vous ajouter ?")}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(Object.keys(SECTION_LABELS) as SiteSection["type"][]).filter((ty) => (ty !== "booking" && ty !== "shop") || !st.sections.some((x) => x.type === ty)).map((ty) => {
+                    const Icon = SECTION_ICONS[ty];
+                    return (
+                      <button key={ty} type="button" className="flex min-h-24 flex-col items-start justify-between gap-2 rounded-xl bg-surface-muted p-3 text-left text-sm font-medium transition-colors duration-150 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { const id = `${ty}-${Date.now().toString(36)}`; setSections((l) => [...l, { id, type: ty, enabled: true, data: { title: t(SECTION_LABELS[ty]) } }]); setOpen(id); setAdding(false); }}>
+                        <Icon className="size-5 text-accent" aria-hidden="true" />{t(SECTION_LABELS[ty])}
                       </button>
-                      <button type="button" onClick={() => setSections((l) => l.map((x) => (x.id === sec.id ? { ...x, enabled: !x.enabled } : x)))} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-muted" aria-label={sec.enabled ? `Masquer ${SECTION_LABELS[sec.type]}` : `Afficher ${SECTION_LABELS[sec.type]}`}>{sec.enabled ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}</button>
-                      <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-muted disabled:opacity-30" aria-label="Monter"><ArrowUp className="size-4" aria-hidden="true" /></button>
-                      <button type="button" disabled={i === st.sections.length - 1} onClick={() => move(i, 1)} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-muted disabled:opacity-30" aria-label="Descendre"><ArrowDown className="size-4" aria-hidden="true" /></button>
-                      <button type="button" onClick={() => setSections((l) => l.filter((x) => x.id !== sec.id))} className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger" aria-label={`Supprimer ${SECTION_LABELS[sec.type]}`}><Trash2 className="size-4" aria-hidden="true" /></button>
-                    </div>
-                    {open === sec.id ? <div className="space-y-3 border-t border-border p-3"><SectionFields sec={sec} set={(data) => setSections((l) => l.map((x) => (x.id === sec.id ? { ...x, data } : x)))} /></div> : null}
-                  </div>
-                ))}
-                {adding ? (
-                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-dashed border-border-strong p-3">
-                    {(Object.keys(SECTION_LABELS) as SiteSection["type"][]).filter((ty) => (ty !== "booking" && ty !== "shop") || !st.sections.some((x) => x.type === ty)).map((ty) => (
-                      <button key={ty} type="button" className="rounded-lg border border-border px-3 py-2 text-left text-sm hover:border-accent" onClick={() => { const id = `${ty}-${Date.now().toString(36)}`; setSections((l) => [...l, { id, type: ty, enabled: true, data: { title: SECTION_LABELS[ty] } }]); setOpen(id); setAdding(false); }}>{SECTION_LABELS[ty]}</button>
-                    ))}
-                  </div>
-                ) : (
-                  <Button variant="secondary" className="w-full" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setAdding(true)} disabled={st.sections.length >= 20}>{t("Ajouter une section")}</Button>
-                )}
+                    );
+                  })}
+                </div>
+              </>
+            ) : tab === "content" && current ? (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" onClick={() => setOpen(null)} className={BACK}><ArrowLeft className="size-4" aria-hidden="true" />{t("Toutes les parties")}</button>
+                  <button type="button" role="switch" aria-checked={current.enabled} onClick={() => setSections((l) => l.map((x) => (x.id === current.id ? { ...x, enabled: !x.enabled } : x)))} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
+                    {current.enabled ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}{current.enabled ? t("Affichée") : t("Masquée")}
+                  </button>
+                </div>
+                <p className="text-lg font-semibold">{t(SECTION_LABELS[current.type])}</p>
+                <SectionFields key={current.id} sec={current} set={(data) => setSections((l) => l.map((x) => (x.id === current.id ? { ...x, data } : x)))} />
+                <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+                  <Button type="button" size="sm" variant="secondary" disabled={index === 0} icon={<ArrowUp className="size-4" aria-hidden="true" />} onClick={() => move(index, -1)}>{t("Monter")}</Button>
+                  <Button type="button" size="sm" variant="secondary" disabled={index === st.sections.length - 1} icon={<ArrowDown className="size-4" aria-hidden="true" />} onClick={() => move(index, 1)}>{t("Descendre")}</Button>
+                  <Button type="button" size="sm" variant="ghost" className="ml-auto" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => { setSections((l) => l.filter((x) => x.id !== current.id)); setOpen(null); }}>{t("Supprimer")}</Button>
+                </div>
+              </>
+            ) : tab === "content" ? (
+              <>
+                <ul className="-mx-1">
+                  {st.sections.map((sec) => {
+                    const Icon = SECTION_ICONS[sec.type];
+                    return (
+                      <li key={sec.id}>
+                        <button type="button" onClick={() => show(sec.id)} className="flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left font-medium transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent">
+                          <Icon className={cn("size-5 shrink-0", sec.enabled ? "text-accent" : "text-muted")} aria-hidden="true" />
+                          <span className={cn("min-w-0 flex-1 truncate", !sec.enabled && "text-muted")}>{t(SECTION_LABELS[sec.type])}</span>
+                          {sec.enabled ? null : <span className="text-sm font-normal text-muted">{t("Masquée")}</span>}
+                          <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Button variant="secondary" className="w-full" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setAdding(true)} disabled={st.sections.length >= 20}>{t("Ajouter une partie")}</Button>
               </>
             ) : null}
 
@@ -337,30 +400,39 @@ export function SiteEditor({ initial, published: initialPublished, publicUrl, vi
                 <Field label={t("Votre domaine (facultatif)")} htmlFor="dom" hint={`Chez votre registraire, créez un enregistrement CNAME de ce domaine vers ${appHost}. La mise en service (certificat HTTPS) est faite par l'équipe : écrivez-nous depuis Aide et support.`}>
                   <Input id="dom" value={st.customDomain} onChange={(e) => patch({ customDomain: e.target.value.trim().toLowerCase() })} placeholder="www.moncabinet.be" maxLength={120} />
                 </Field>
+                {published ? (
+                  <div className="border-t border-border pt-4">
+                    <p className="mb-3 text-sm text-muted">{t(visits > 1 ? "{n} visites depuis la mise en ligne." : "{n} visite depuis la mise en ligne.", { n: visits })}</p>
+                    <Button variant="secondary" disabled={pending} onClick={() => run(() => setOnline(false))}>{t("Retirer le site")}</Button>
+                  </div>
+                ) : null}
               </>
             ) : null}
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2 text-sm text-muted">
-            <span>{t("Aperçu")}{dirty ? ` · ${t("en direct, pas encore enregistré")}` : ""}</span>
-            <span className="flex gap-1">
-              <button type="button" onClick={() => refresh(dirty)} className="flex size-8 items-center justify-center rounded-lg hover:bg-surface-muted" aria-label={t("Recharger l'aperçu")}><RotateCw className="size-4" aria-hidden="true" /></button>
-              <a href="/apercu-site" target="_blank" rel="noreferrer" className="flex size-8 items-center justify-center rounded-lg hover:bg-surface-muted" aria-label={t("Ouvrir l'aperçu dans un onglet")}><ExternalLink className="size-4" aria-hidden="true" /></a>
+        <div className={cn("min-w-0 overflow-hidden rounded-xl border border-border bg-surface", pane === "edit" && "max-xl:hidden")}>
+          <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm text-muted">
+            <span className="px-1 max-sm:hidden">{t("Cliquez sur une partie du site pour la modifier.")}</span>
+            <span className="ml-auto flex items-center gap-1">
+              <span className="hidden gap-1 rounded-xl bg-surface-muted p-1 md:flex">
+                <button type="button" aria-pressed={!phone} onClick={() => setPhone(false)} aria-label={t("Voir comme sur un ordinateur")} title={t("Ordinateur")} className={cn(seg(!phone), "min-h-9")}><Monitor className="size-4" aria-hidden="true" /></button>
+                <button type="button" aria-pressed={phone} onClick={() => setPhone(true)} aria-label={t("Voir comme sur un téléphone")} title={t("Téléphone")} className={cn(seg(phone), "min-h-9")}><Smartphone className="size-4" aria-hidden="true" /></button>
+              </span>
+              <a href="/apercu-site" target="_blank" rel="noreferrer" className="flex size-11 items-center justify-center rounded-lg hover:bg-surface-muted" aria-label={t("Ouvrir l'aperçu dans un onglet")}><ExternalLink className="size-4" aria-hidden="true" /></a>
             </span>
           </div>
-          <div className="relative h-[calc(100dvh-220px)] min-h-[520px]">
+          <div className={cn("relative h-[calc(100dvh-230px)] min-h-[520px]", phone && "bg-surface-muted")}>
             {frames.map((f) => (
               <iframe
                 key={f.n}
                 ref={(el) => { if (el) frameEls.current.set(f.n, el); else frameEls.current.delete(f.n); }}
                 src={f.src}
                 title={t("Aperçu du site")}
-                onLoad={f.shown ? undefined : () => swapIn(f.n)}
+                onLoad={(e) => { pick(e.currentTarget); if (!f.shown) swapIn(f.n); }}
                 aria-hidden={f.shown ? undefined : true}
                 tabIndex={f.shown ? undefined : -1}
-                className={cn("absolute inset-0 size-full bg-white", !f.shown && "pointer-events-none opacity-0")}
+                className={cn("absolute inset-0 mx-auto h-full bg-white", phone ? "w-full max-w-[390px]" : "w-full", !f.shown && "pointer-events-none opacity-0")}
               />
             ))}
           </div>

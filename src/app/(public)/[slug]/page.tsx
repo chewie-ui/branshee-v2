@@ -218,7 +218,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       className="group min-h-dvh bg-cover bg-fixed bg-center text-text"
       style={{ ...(vars as React.CSSProperties), background: undefined, backgroundColor: "var(--background)", backgroundImage: theme.pageBgImage ? `url("${theme.pageBgImage}")` : undefined, fontFamily: "var(--font-sans)" }}
     >
-      {draft && !sp.apercu ? <p className="bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-soft-foreground">Cette page n&apos;est pas en ligne : vous seul la voyez. Elle le sera dès que vous aurez ajouté une prestation dans RDV.</p> : null}
+      {draft && !sp.apercu ? <p className="bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-soft-foreground">Cette page n&apos;est pas en ligne : vous seul la voyez. Elle le sera dès que vous aurez ajouté une prestation dans l&apos;app Rendez-vous.</p> : null}
       {b.isDemo && !embedded && !sp.apercu ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} businessId={b.id} /> : null}
       {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
       {!embedded ? (

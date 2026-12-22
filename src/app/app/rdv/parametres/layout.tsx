@@ -8,7 +8,7 @@ export default async function RdvSettingsLayout({ children }: { children: ReactN
   const t = await appT();
   return (
     <>
-      <PageHeader title={t("Réglages de RDV")} description={t("Comment vos clients réservent, et les emails qu'ils reçoivent.")} />
+      <PageHeader title={t("Réglages des rendez-vous")} description={t("Comment vos clients réservent, et les emails qu'ils reçoivent.")} />
       <RdvSettingsTabs />
       <div className="mt-6">{children}</div>
     </>

@@ -39,7 +39,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
       </form>
       <Card className="overflow-hidden">
         {rows.length === 0 ? (
-          <EmptyState icon={<History />} title={q ? t("Aucun résultat") : t("Journal vide")} description={t("Les actions de l'équipe (RDV, horaires, prestations, réglages…) apparaîtront ici.")} />
+          <EmptyState icon={<History />} title={q ? t("Aucun résultat") : t("Journal vide")} description={t("Les actions de l'équipe (rendez-vous, horaires, prestations, réglages…) apparaîtront ici.")} />
         ) : (
           <ul className="divide-y divide-border">
             {rows.map((r) => (

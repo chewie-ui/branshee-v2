@@ -20,7 +20,7 @@ const T = {
   fr: {
     title: (n: number) => `Toutes les apps Skydev : ${n} apps pour gérer votre activité`,
     titleFor: (un: string) => `Apps pour ${un} — Skydev`,
-    description: (n: number, trial: string) => `Rendez-vous, factures, caisse, boutique, stock, planning, fidélité, véhicules… ${n} apps reliées entre elles dans un seul abonnement dès 29 €/mois. ${trial}.`,
+    description: (n: number, trial: string) => `Rendez-vous, factures, caisse, boutique, stock, planning, fidélité… ${n} apps reliées entre elles dans un seul abonnement dès 29 €/mois. ${trial}.`,
     h1: (n: number) => `${n} apps pour gérer toute votre activité`,
     lead: "Activez seulement celles dont vous avez besoin. Elles partagent vos clients, votre agenda et votre stock : rien à encoder deux fois. Toutes sont incluses dans un seul abonnement dès 29 € par mois, sauf les options. Et s'il manque une fonction, on l'ajoute pour vous.",
     filter: "Filtrer par métier", yours: "Votre métier", all: "Toutes les apps",

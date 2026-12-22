@@ -67,7 +67,7 @@ const STORE_BASE: Omit<StoreApp, "tags">[] = [
   { id: "vehicules", slug: "vehicules", titre: "Vitrine de véhicules d'occasion", description: "Encodez vos voitures avec photos, kilométrage, options et Car-Pass. Vitrine en ligne prête pour Google et demandes reçues dans vos messages.", intro: "Chaque voiture a sa fiche complète et sa page en ligne. Quand elle est vendue, elle disparaît de la vitrine (et de votre site s'il est relié à Skydev).", usages: ["Un garage qui publie ses occasions avec 30 photos", "Afficher les voitures sur son propre site via Skydev", "Recevoir les demandes d'essai ou un « Rappelez-moi »"], avec: ["clients", "site", "interventions"] },
   { id: "tel-ia", slug: "telephone-ia", titre: "Réceptionniste IA au téléphone", description: "Une IA décroche quand vous êtes occupé, répond aux questions courantes et vous envoie le résumé de chaque appel.", intro: "Quand vous ne pouvez pas décrocher, une IA répond à votre place, avec vos infos : horaires, adresse, prestations. Vous recevez un résumé de l'appel par email.", usages: ["Ne plus perdre un client parce que vous étiez occupé", "Répondre aux mêmes questions à votre place", "Garder votre numéro actuel"], avec: ["rdv", "clients"] },
   { id: "horaires", slug: "planning", titre: "Planning d'équipe", description: "Les horaires de votre équipe semaine par semaine, export Excel et PDF, synchronisés dans Google Agenda, Apple ou Outlook.", intro: "Faites le planning de la semaine en quelques minutes, par personne ou jour par jour. Chacun le retrouve dans son agenda habituel.", usages: ["Organiser les horaires d'un magasin ou d'un restaurant", "Imprimer le planning pour l'arrière-boutique", "Voir les absences prévues en même temps"], avec: ["conges", "paie", "employes"] },
-  { id: "conges", slug: "conges", titre: "Gestion des congés", description: "Demandes de congés en ligne, validation en un clic, soldes par personne et jours fériés belges. Calendrier des absences de l'équipe.", intro: "Vos employés demandent leurs congés en ligne, vous validez en un clic. Les soldes se calculent seuls et les absences apparaissent dans l'agenda et le planning.", usages: ["Fini les congés notés sur un papier", "Voir qui est absent avant d'accepter une demande", "Bloquer l'agenda RDV pendant une fermeture"], avec: ["horaires", "paie", "employes"] },
+  { id: "conges", slug: "conges", titre: "Gestion des congés", description: "Demandes de congés en ligne, validation en un clic, soldes par personne et jours fériés belges. Calendrier des absences de l'équipe.", intro: "Vos employés demandent leurs congés en ligne, vous validez en un clic. Les soldes se calculent seuls et les absences apparaissent dans l'agenda et le planning.", usages: ["Fini les congés notés sur un papier", "Voir qui est absent avant d'accepter une demande", "Bloquer l'agenda des rendez-vous pendant une fermeture"], avec: ["horaires", "paie", "employes"] },
   { id: "commandes", slug: "commande-a-table", titre: "Commande à table par QR code", description: "Vos clients scannent un QR code, voient la carte avec photos et allergènes, et commandent. La cuisine reçoit la commande en direct.", intro: "Un QR code par table : le client consulte la carte sur son téléphone et commande. La commande arrive en cuisine, et le client suit où elle en est.", usages: ["Un bar ou un restaurant qui gagne du temps au service", "Une carte toujours à jour, avec les allergènes", "Un food truck qui évite la file"], avec: ["caisse", "stock", "fidelite"] },
   { id: "paie", slug: "pre-paie", titre: "Pré-paie pour le secrétariat social", description: "Les prestations du mois, chèques-repas, primes et kilomètres, prêts pour Partena, SD Worx, Securex ou Acerta en un export.", intro: "Les heures viennent du planning, les absences des congés. À la fin du mois, vous exportez tout pour votre secrétariat social, sans recopier.", usages: ["Envoyer les prestations du mois en un fichier", "Ajouter primes et kilomètres au bon endroit", "Avoir un brut indicatif par personne"], avec: ["horaires", "conges", "employes"] },
   { id: "ventes", slug: "prospection-ventes", titre: "Prospection et suivi des ventes", description: "Liste d'appels, pistes en colonnes, relances du jour et devis en un clic. Suivez vos ventes jusqu'à la signature.", intro: "Appelez vos prospects avec un script, notez le résultat en un clic, puis suivez chaque piste jusqu'à la signature. Les relances du jour vous attendent chaque matin.", usages: ["Faire une session d'appels sans tableur", "Ne plus oublier de relancer un devis", "Prévoir le chiffre d'affaires du mois"], avec: ["clients", "factures", "signature"] },
@@ -97,9 +97,12 @@ export const storeAppBySlug = (slug: string) => BY_SLUG.get(slug) ?? null;
 export const storeAppById = (id: AppId) => STORE_APPS.find((s) => s.id === id)!;
 export const storeHref = (id: AppId) => `/apps/${storeAppById(id).slug}`;
 
+/** Hors catalogue : retirée pour l'instant, ou réunie avec une autre (Congés dans Planning et congés). */
+export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || app.id === "conges";
+
 /** Apps visibles dans le catalogue public : actives, hors Réglages. */
 export function storeApps(): { app: SkyApp; store: StoreApp }[] {
-  return STORE_APPS.map((store) => ({ app: appById(store.id), store })).filter(({ app }) => app && app.status === "active" && app.billing !== "system");
+  return STORE_APPS.map((store) => ({ app: appById(store.id), store })).filter(({ app }) => app && app.status === "active" && app.billing !== "system" && !offCatalog(app));
 }
 
 export type Metier = {
@@ -115,11 +118,11 @@ export type Metier = {
   surMesure: string[];
 };
 
-export const METIERS: Metier[] = [
+const ALL_METIERS: Metier[] = [
   {
     slug: "garage", nom: "Garage", un: "un garage", titre: "Logiciel pour garage",
-    description: "Vente de véhicules d'occasion, rendez-vous d'entretien, interventions, devis et factures : tout pour un garage, dans un seul abonnement.",
-    intro: "Vos occasions en vitrine, les entretiens réservés en ligne, les réparations documentées et facturées : votre garage dans un seul outil, à partir de 29 € par mois.",
+    description: "Rendez-vous d'entretien, devis et factures, stock de pièces et avis Google : tout pour un garage, dans un seul abonnement.",
+    intro: "Les entretiens réservés en ligne, les réparations facturées, les pièces suivies : votre garage dans un seul outil, à partir de 29 € par mois.",
     apps: [
       { id: "vehicules", pourquoi: "Vos occasions en ligne, avec photos, options et Car-Pass." },
       { id: "rdv", pourquoi: "Les clients réservent l'entretien ou le contrôle en ligne." },
@@ -185,7 +188,7 @@ export const METIERS: Metier[] = [
   },
   {
     slug: "artisan", nom: "Artisan et construction", un: "un artisan", titre: "Logiciel pour artisan et entreprise de construction",
-    description: "Devis signés en ligne, chantiers, interventions, factures et dépenses : le logiciel simple pour artisans et entreprises du bâtiment.",
+    description: "Devis signés en ligne, chantiers, factures et dépenses : le logiciel simple pour artisans et entreprises du bâtiment.",
     intro: "Faites signer vos devis le soir même, suivez chaque chantier, et facturez sans repasser par le bureau.",
     apps: [
       { id: "factures", pourquoi: "Devis et factures conformes." },
@@ -217,7 +220,7 @@ export const METIERS: Metier[] = [
     intro: "Chaque employé a ses accès, son planning et ses congés. Vous gardez une vue sur tout, et votre secrétariat social reçoit les prestations du mois.",
     apps: [
       { id: "employes", pourquoi: "Comptes et accès par grade." },
-      { id: "horaires", pourquoi: "Planning de la semaine." },
+      { id: "horaires", pourquoi: "Planning de la semaine et congés." },
       { id: "conges", pourquoi: "Demandes et soldes de congés." },
       { id: "paie", pourquoi: "Export pour le secrétariat social." },
       { id: "taches", pourquoi: "Tâches confiées et suivies." },
@@ -226,6 +229,9 @@ export const METIERS: Metier[] = [
     surMesure: ["Pointage des heures sur téléphone", "Tableau de bord sur mesure", "Connexion à vos logiciels existants"],
   },
 ];
+
+/** Métiers, sans les apps retirées pour l'instant. */
+export const METIERS: Metier[] = ALL_METIERS.map((m) => ({ ...m, apps: m.apps.filter((a) => !offCatalog(appById(a.id))) }));
 
 export const metierBySlug = (slug: string) => METIERS.find((m) => m.slug === slug) ?? null;
 /** Métiers dans lesquels une app est mise en avant. */
@@ -272,7 +278,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   boutique: "boutique en ligne e-commerce vendre vente produit commande click collect livraison panier shop",
   vehicules: "vehicule voiture auto automobile occasion vendre vente moto camionnette utilitaire annonce garage concession car-pass kilometrage",
   "tel-ia": "telephone appel repondeur ia intelligence artificielle standard secretaire decrocher manque",
-  horaires: "planning horaire semaine shift service tournee roulement",
+  horaires: "conge vacances absence maladie solde ferie planning horaire semaine shift service tournee roulement",
   conges: "conge vacances absence maladie recuperation solde jour ferie",
   commandes: "commande table qr menu carte restaurant cuisine serveur allergene",
   paie: "paie salaire fiche secretariat social prestation cheque-repas prime kilometre",

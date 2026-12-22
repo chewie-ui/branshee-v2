@@ -51,6 +51,8 @@ export type SkyApp = {
   match?: string[];
   /** Regroupée dans une autre app (ex. Factures et Dépenses dans Comptabilité) : plus affichée seule. */
   mergedInto?: AppId;
+  /** Retirée pour l'instant : plus proposée nulle part, mais ceux qui s'en servent déjà la gardent (rien n'est effacé). */
+  paused?: boolean;
 };
 
 const soon = (id: AppId, category: AppCategory, name: string, icon: AppIcon, tagline: string, features: string[]): SkyApp => ({
@@ -71,20 +73,26 @@ const UPCOMING: SkyApp[] = [
   {
     id: "horaires",
     category: "equipe",
-    name: "Planning",
-    tagline: "Les horaires de votre équipe, semaine par semaine.",
+    name: "Planning et congés",
+    tagline: "Les horaires et les congés de votre équipe, au même endroit.",
     icon: "planning",
     href: "/app/planning",
     status: "active",
     billing: "included",
-    features: ["Planning de la semaine, par personne ou jour par jour", "Pointage : arrivée, pauses et départ en un clic", "Export Excel et impression (PDF)", "Dans Google Agenda, Apple ou Outlook"],
+    features: ["Planning de la semaine, par personne ou jour par jour", "Congés : demande en ligne, validation en un clic, soldes par personne", "Pointage : arrivée, pauses et départ en un clic", "Export Excel, PDF, Google Agenda, Apple ou Outlook"],
     nav: [
-      { href: "/app/planning", label: "Semaine", icon: "planning" },
+      { href: "/app/planning", label: "Planning", icon: "planning" },
+      { href: "/app/conges", label: "Congés", icon: "plane", tabs: [
+        { href: "/app/conges", label: "Demandes" },
+        { href: "/app/conges/calendrier", label: "Calendrier" },
+        { href: "/app/conges/soldes", label: "Soldes", permission: "availability.manageOthersTimeOff" },
+      ] },
       { href: "/app/planning/pointage", label: "Pointage", icon: "clock" },
     ],
   },
   {
     id: "conges",
+    mergedInto: "horaires",
     category: "equipe",
     name: "Congés",
     tagline: "Demandes, validation et soldes de congés.",
@@ -92,7 +100,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/conges",
     status: "active",
     billing: "included",
-    features: ["Demande en ligne, validation en un clic", "Soldes par personne, jours ouvrables et fériés belges", "Calendrier des absences de l'équipe", "Jours fermés dans l'agenda RDV et visibles dans le Planning"],
+    features: ["Demande en ligne, validation en un clic", "Soldes par personne, jours ouvrables et fériés belges", "Calendrier des absences de l'équipe", "Jours fermés dans l'agenda des rendez-vous et visibles dans le Planning"],
     nav: [
       { href: "/app/conges", label: "Congés", icon: "plane" },
       { href: "/app/conges/calendrier", label: "Calendrier", icon: "calendar" },
@@ -162,6 +170,7 @@ const UPCOMING: SkyApp[] = [
   },
   {
     id: "interventions",
+    paused: true,
     category: "operations",
     name: "Interventions",
     tagline: "Vos techniciens sur le terrain.",
@@ -318,6 +327,7 @@ const UPCOMING: SkyApp[] = [
   },
   {
     id: "documents",
+    paused: true,
     category: "services",
     name: "Documents",
     tagline: "Tous vos fichiers, partagés avec l'équipe.",
@@ -362,7 +372,7 @@ export const APPS: SkyApp[] = [
   {
     id: "rdv",
     category: "clients",
-    name: "RDV",
+    name: "Rendez-vous",
     tagline: "Vos clients réservent en ligne, 24 h/24.",
     icon: "calendar",
     href: "/app/rdv",
@@ -379,7 +389,7 @@ export const APPS: SkyApp[] = [
       { href: "/app/prestations", label: "Prestations", icon: "scissors", permission: "services.view" },
       { href: "/app/horaires", label: "Horaires", icon: "clock" },
       { href: "/app/page-de-reservation", label: "Page de réservation", icon: "globe", permission: "customization.manage" },
-      { href: "/app/rdv/parametres", label: "Réglages de RDV", icon: "settings", permission: "settings.manage" },
+      { href: "/app/rdv/parametres", label: "Réglages", icon: "settings", permission: "settings.manage" },
     ],
   },
   {
@@ -391,7 +401,7 @@ export const APPS: SkyApp[] = [
     href: "/app/clients",
     status: "active",
     billing: "included",
-    features: ["Fiches clients et historique", "Notes et documents", "Import et export", "Partagé entre RDV, Factures et Boutique"],
+    features: ["Fiches clients et historique", "Notes et documents", "Import et export", "Partagé entre Rendez-vous, Factures et Boutique"],
     nav: [
       { href: "/app/clients", label: "Clients", icon: "users", permission: "customers.view" },
       { href: "/app/clients/messages", label: "Messages du site", icon: "inbox", permission: "customers.view" },
@@ -454,6 +464,7 @@ export const APPS: SkyApp[] = [
   },
   {
     id: "vehicules",
+    paused: true,
     category: "clients",
     name: "Véhicules",
     tagline: "Vos voitures en vente, en vitrine.",
@@ -466,6 +477,7 @@ export const APPS: SkyApp[] = [
   },
   {
     id: "tel-ia",
+    paused: true,
     category: "services",
     name: "Tél IA",
     tagline: "Une IA répond quand vous ne pouvez pas décrocher.",
@@ -511,9 +523,9 @@ export const APPS: SkyApp[] = [
 
 export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
 /** Apps affichées seules (hors celles regroupées dans une autre). */
-export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto);
+export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto && !a.paused);
 /** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
-export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"]];
+export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"]];
 
 export const BILLING_LABEL: Record<SkyApp["billing"], string> = {
   included: "Inclus",
@@ -571,8 +583,7 @@ export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[]
   { id: "site", label: "Avoir un site internet", hint: "Prêt à l'emploi, ou sur mesure", apps: ["site"] },
   { id: "vendre", label: "Vendre des produits", hint: "En ligne, avec le stock", apps: ["boutique"] },
   { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés", apps: ["employes"] },
-  { id: "telephone", label: "Ne plus rater d'appels", hint: "Une IA répond quand vous êtes occupé", apps: ["tel-ia"] },
-  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Tâches, interventions, documents", apps: ["projets"] },
+  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Étapes, tâches, temps passé", apps: ["projets"] },
   { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["marketing"] },
 ];
 
@@ -614,7 +625,8 @@ export function appGrants(appId: string): PermissionKey[] {
     if (n.permission) keys.add(n.permission);
     for (const tb of n.tabs ?? []) if (tb.permission) keys.add(tb.permission);
   }
-  return [...keys].filter((k) => !NOT_GRANTED_BY_APP.has(k));
+  // Valider les congés des autres reste un droit du grade : ouvrir « Planning et congés » à quelqu'un ne le donne pas.
+  return [...keys].filter((k) => !NOT_GRANTED_BY_APP.has(k) && !(appId === "horaires" && k === "availability.manageOthersTimeOff"));
 }
 
 /** Une app ne s'ouvre qu'avec un droit d'administration (ex. Marketing : réglages) : à donner dans le grade. */

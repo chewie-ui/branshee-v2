@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { ArrowRight, Check, ChevronRight, Globe2, Lightbulb } from "lucide-react";
 import { AppIcon } from "@/components/apps/app-icon";
 import { AppTile, BillingBadge, ReachBadge, TRIAL_TEXT_L } from "@/components/store/store-parts";
 import { appById } from "@/lib/apps";
 import { APP_REACH, appText } from "@/lib/apps-i18n";
-import { metiersOfApp, storeAppById } from "@/lib/app-store";
+import { metiersOfApp, offCatalog, storeAppById } from "@/lib/app-store";
 import { metierHrefL, metierL, storeAppBySlugAny, storeHrefL, storeL } from "@/lib/app-store-i18n";
 import { localize, type SiteLocale } from "@/lib/site-locale";
 import { currentBrand } from "@/server/brand";
@@ -57,6 +57,8 @@ export default async function AppPage({ params }: { params: Params }) {
   const t = T[l];
   const d = load((await params).app, l);
   if (!d) notFound();
+  // App retirée pour l'instant, ou réunie avec une autre : renvoi provisoire (l'adresse pourra resservir).
+  if (offCatalog(d.app)) redirect(d.app.id === "conges" ? storeHrefL("horaires", l) : localize("/apps", l));
   // Le sur mesure a ses propres pages.
   if (d.app.billing === "quote") permanentRedirect(localize("/sur-mesure", l));
   const { app, store } = d;
@@ -65,7 +67,7 @@ export default async function AppPage({ params }: { params: Params }) {
   const metiers = metiersOfApp(app.id).map((m) => metierL(m, l));
   const related = store.avec
     .map((id) => { const a = appById(id); return { app: { ...a, ...appText(a, l) }, store: storeL(storeAppById(id), l) }; })
-    .filter((x) => x.app?.status === "active");
+    .filter((x) => x.app?.status === "active" && !offCatalog(x.app));
   const url = siteUrl();
   const jsonLd = {
     "@context": "https://schema.org",

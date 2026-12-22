@@ -97,7 +97,7 @@ export function RulesForm({ r, showBuffers = true }: { r: R; showBuffers?: boole
               <input type="hidden" name="slotIntervalMin" value={r.slotIntervalMin} />
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" hidden={!showBuffers}>
-              <Field label={t("Temps de battement avant")} htmlFor="bufferBeforeMin" hint={t("Préparation avant chaque RDV.")}>
+              <Field label={t("Temps de battement avant")} htmlFor="bufferBeforeMin" hint={t("Préparation avant chaque rendez-vous.")}>
                 <Select id="bufferBeforeMin" name="bufferBeforeMin" defaultValue={String(r.bufferBeforeMin)}>
                   {BUFFERS.map((m) => <option key={m} value={m}>{m ? `${m} min` : t("Aucun")}</option>)}
                 </Select>
@@ -113,7 +113,7 @@ export function RulesForm({ r, showBuffers = true }: { r: R; showBuffers?: boole
           <Section title={t("Quand peut-on réserver ?")} description={t("S'applique uniquement aux réservations en ligne.")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Field label={t("Délai minimum avant un RDV")} htmlFor="minLeadSel" error={err.minLeadMin} hint={t("Pour avoir le temps de vous préparer.")}>
+                <Field label={t("Délai minimum avant un rendez-vous")} htmlFor="minLeadSel" error={err.minLeadMin} hint={t("Pour avoir le temps de vous préparer.")}>
                   <Select id="minLeadSel" value={lead} onChange={(e) => setLead(e.target.value)}>
                     {LEADS.map((o) => <option key={o.v} value={o.v}>{t(o.l)}</option>)}
                     <option value="custom">{t("Personnalisé…")}</option>
@@ -153,7 +153,7 @@ export function RulesForm({ r, showBuffers = true }: { r: R; showBuffers?: boole
             <Toggle name="autoConfirm" defaultChecked={r.autoConfirm} label={t("Confirmer automatiquement les réservations")} description={t("Décoché : chaque réservation arrive en « demande à valider ».")} />
             <Toggle name="phoneRequired" defaultChecked={r.phoneRequired} label={t("Téléphone obligatoire")} description={t("Le client doit laisser un numéro pour réserver.")} />
             <Toggle name="waitlistEnabled" defaultChecked={r.waitlistEnabled} label={t("Liste d'attente")} description={t("Sur un jour complet, le client peut laisser son email : il est prévenu automatiquement si une place se libère.")} />
-            <Toggle name="allowOverbooking" defaultChecked={r.allowOverbooking} label={t("Autoriser la surréservation")} description={t("Deux rendez-vous sur le même créneau pour un même membre, à vos risques. Vaut pour les RDV que vous créez vous-même.")} />
+            <Toggle name="allowOverbooking" defaultChecked={r.allowOverbooking} label={t("Autoriser la surréservation")} description={t("Deux rendez-vous sur le même créneau pour un même membre, à vos risques. Vaut pour les rendez-vous que vous créez vous-même.")} />
           </Section>
 
           <Section title={t("Regroupement des rendez-vous")} description={t("Idéal quand vous démarrez avec peu de clients : les créneaux proches d'un rendez-vous déjà pris sont mis en avant, pour éviter les journées découpées. Les autres restent réservables.")}>

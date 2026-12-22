@@ -115,15 +115,15 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         <MoreFilters active={[periode, statut, dossier, pathologie, sexe, age, praticien, prescripteur].filter(Boolean).length}>
         <Select name="periode" defaultValue={periode} className="w-auto" aria-label={t("Période")}>
           <option value="">{t("Toutes les dates")}</option>
-          <option value="avenir">{t("RDV à venir")}</option>
+          <option value="avenir">{t("Rendez-vous à venir")}</option>
           <option value="7">{t("Venus ces 7 jours")}</option>
           <option value="30">{t("Venus ces 30 jours")}</option>
           <option value="90">{t("Venus ces 90 jours")}</option>
         </Select>
         <Select name="statut" defaultValue={statut} className="w-auto" aria-label="Statut">
           <option value="">{t("Tous les statuts")}</option>
-          <option value="confirmed">{t("Dernier RDV confirmé")}</option>
-          <option value="cancelled">{t("Dernier RDV annulé")}</option>
+          <option value="confirmed">{t("Dernier rendez-vous confirmé")}</option>
+          <option value="cancelled">{t("Dernier rendez-vous annulé")}</option>
           <option value="noshow">{t("Au moins une absence")}</option>
           <option value="blocked">Bloqués</option>
         </Select>

@@ -146,7 +146,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           {customer.phone ? <ButtonLink href={`tel:${customer.phone.replace(/[^+0-9]/g, "")}`} variant="secondary" icon={<Phone className="size-4" aria-hidden="true" />}>Appeler</ButtonLink> : null}
           {customer.phone ? <ButtonLink href={`https://wa.me/${normalizeMsisdn(customer.phone)}`} target="_blank" rel="noopener noreferrer" variant="secondary" icon={<MessageCircle className="size-4" aria-hidden="true" />} aria-label={t("Écrire sur WhatsApp")}>WhatsApp</ButtonLink> : null}
           {customer.email ? <ButtonLink href={`mailto:${customer.email}`} variant="secondary" icon={<Mail className="size-4" aria-hidden="true" />}>Email</ButtonLink> : null}
-          {ctx.can("appointments.manage") ? <ButtonLink href={`/app/agenda/nouveau?client=${customer.id}`} icon={<CalendarPlus className="size-4" aria-hidden="true" />}>{t("Nouveau RDV")}</ButtonLink> : null}
+          {ctx.can("appointments.manage") ? <ButtonLink href={`/app/agenda/nouveau?client=${customer.id}`} icon={<CalendarPlus className="size-4" aria-hidden="true" />}>{t("Nouveau rendez-vous")}</ButtonLink> : null}
         </div>
       </div>
 
