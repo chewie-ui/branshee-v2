@@ -7,6 +7,7 @@ import { peppolCatchUp } from "@/server/peppol";
 import { salesPeppolRetry } from "@/server/sales-peppol";
 import { sendComptaReminders } from "@/server/compta-guide";
 import { syncStripeSales } from "@/server/stripe-sales";
+import { syncAllBanks } from "@/server/bank/ledger";
 import { indexNowSitemap } from "@/server/indexnow";
 import { reconcileSkydevUsers, sendCreateBusinessNudges, sendSalesFollowUps, sendLowStockAlerts, sendGrantExpiryReminders, sendOnboardingNudges, sendPlanEndedNotices } from "@/server/jobs";
 
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
     peppol: await run("Peppol (rattrapage des envois)", peppolCatchUp),
     clientsPeppol: await run("Peppol entreprises (rattrapage)", salesPeppolRetry),
     comptaReminders: await run("rappels d'échéances compta", () => sendComptaReminders()),
+    banks: await run("relève des banques", syncAllBanks),
     stripeSales: await run("ventes Stripe → compta Skydev", syncStripeSales),
   })));
 }

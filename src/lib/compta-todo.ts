@@ -13,6 +13,8 @@ export function comptaTodos(i: {
   guideDone: boolean;
   nextDue: { date: string; label: string; kind: "vat" | "listing" } | null;
   pieces: number;
+  /** Mouvements bancaires qui attendent d'être rangés. */
+  bank?: number;
   drafts: number;
   external: number;
   overdue: { count: number; cents: number };
@@ -40,6 +42,7 @@ export function comptaTodos(i: {
   if (i.control?.block) out.push({ id: "control", tone: "urgent", title: `${i.control.block} ${plural(i.control.block, "point à corriger dans vos pièces", "points à corriger dans vos pièces")}`, text: "Le contrôle a trouvé une erreur qui fausserait vos chiffres. Chaque point mène à la pièce concernée.", href: "/app/compta/controle", cta: "Corriger" });
   else if (i.control?.warn) out.push({ id: "control", tone: "todo", title: `${i.control.warn} ${plural(i.control.warn, "point à confirmer dans vos pièces", "points à confirmer dans vos pièces")}`, text: "Rien de bloquant : un coup d'œil, et vous décidez.", href: "/app/compta/controle", cta: "Regarder" });
   if (i.pieces) out.push({ id: "pieces", tone: "todo", title: `${i.pieces} ${plural(i.pieces, "dépense à vérifier", "dépenses à vérifier")}`, text: "L'IA les a lues : un coup d'œil et vous validez. Elles ne comptent qu'une fois validées.", href: "/app/depenses", cta: "Vérifier" });
+  if (i.bank) out.push({ id: "bank", tone: "todo", title: `${i.bank} ${plural(i.bank, "mouvement bancaire à ranger", "mouvements bancaires à ranger")}`, text: "Chacun a déjà une proposition quand Skydev l'a reconnu : il vous reste à valider.", href: "/app/banque", cta: "Ranger" });
   if (i.external) out.push({ id: "external", tone: "todo", title: `${i.external} ${plural(i.external, "vente faite ailleurs à vérifier", "ventes faites ailleurs à vérifier")}`, text: "Des factures faites en dehors de Skydev attendent votre accord.", href: "/app/factures/externes", cta: "Vérifier" });
   if (i.overdue.count) out.push({ id: "overdue", tone: "todo", title: `${i.overdue.count} ${plural(i.overdue.count, "facture impayée en retard", "factures impayées en retard")}`, text: "Relancez le client en un clic depuis la facture.", href: "/app/factures/liste", cta: "Voir" });
   if (i.drafts) out.push({ id: "drafts", tone: "todo", title: `${i.drafts} ${plural(i.drafts, "facture en brouillon", "factures en brouillon")}`, text: "Un brouillon n'est pas envoyé et ne compte pas : terminez-le ou supprimez-le.", href: "/app/factures/liste", cta: "Voir" });

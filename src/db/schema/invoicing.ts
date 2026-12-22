@@ -143,8 +143,8 @@ export const expenses = pgTable(
     fxRateDate: date("fx_rate_date"),
     /** validated : compte dans la compta ; to_check : lue automatiquement, attend une vérification humaine. */
     status: text("status").$type<"validated" | "to_check">().notNull().default("validated"),
-    /** D'où vient la pièce : saisie à la main, photo/PDF lu par l'IA, facture Peppol reçue. */
-    source: text("source").$type<"manual" | "scan" | "peppol">().notNull().default("manual"),
+    /** D'où vient la pièce : saisie à la main, photo/PDF lu par l'IA, facture Peppol reçue, mouvement bancaire. */
+    source: text("source").$type<"manual" | "scan" | "peppol" | "bank">().notNull().default("manual"),
     supplierVat: text("supplier_vat"),
     invoiceNumber: text("invoice_number"),
     /** TVA par taux telle que sur la pièce (centimes). */

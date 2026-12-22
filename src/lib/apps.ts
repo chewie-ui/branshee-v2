@@ -240,6 +240,7 @@ const UPCOMING: SkyApp[] = [
         { href: "/app/depenses", label: "Dépenses" },
         { href: "/app/factures/recues", label: "Reçues par Peppol" },
       ] },
+      { href: "/app/banque", label: "Banque", icon: "card", permission: "invoices.manage" },
       { href: "/app/compta/declaration", label: "Déclarer", icon: "calculator", permission: "invoices.view", tabs: [
         { href: "/app/compta/declaration", label: "Déclaration TVA" },
         { href: "/app/compta/controle", label: "Contrôle" },
@@ -250,7 +251,7 @@ const UPCOMING: SkyApp[] = [
       ] },
       { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },
     ],
-    match: ["/app/factures", "/app/depenses", "/app/signatures"],
+    match: ["/app/factures", "/app/depenses", "/app/signatures", "/app/banque"],
   },
   {
     id: "marketing",

@@ -1,10 +1,11 @@
 import "server-only";
-import { and, desc, eq, ilike, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, between, desc, eq, ilike, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLogs, expenses } from "@/db/schema";
+import { activityLogs, bankTransactions, expenses } from "@/db/schema";
+import { sameParty } from "@/lib/bank";
 import { checkPiece, normVat, pieceTotals, readingDiff, readPurchaseUbl, sameReading, type Issue, type PieceRead, type VatLine } from "@/lib/expense-check";
 import { isEuForeignVat, isExpenseCategory } from "@/lib/expenses";
-import { todayIn } from "@/lib/planning";
+import { addDays, todayIn } from "@/lib/planning";
 import { readPiece } from "@/server/expense-ai";
 import { savePrivateFile } from "@/server/storage";
 
@@ -34,7 +35,7 @@ export async function duplicateOf(businessId: string, r: { supplier: string | nu
   const [d] = await db
     .select({ id: expenses.id, date: expenses.date, supplier: expenses.supplier, amount: expenses.amountCents })
     .from(expenses)
-    .where(and(eq(expenses.businessId, businessId), or(...any), excludeId ? ne(expenses.id, excludeId) : undefined))
+    .where(and(eq(expenses.businessId, businessId), or(...any), sql`not (${expenses.source} = 'bank' and ${expenses.proofRef} is null)`, excludeId ? ne(expenses.id, excludeId) : undefined))
     .limit(1);
   return d ?? null;
 }
@@ -81,7 +82,22 @@ async function store(businessId: string, f: Fields, extra: { source: "scan" | "p
     })
     .onConflictDoNothing({ target: expenses.salesPeppolId })
     .returning({ id: expenses.id, status: expenses.status });
+  if (row && f.date) await replaceBankExpense(businessId, row.id, { supplier: f.supplier, date: f.date, amount: sign * (f.lines.length ? t.amount : (f.total ?? 0)) });
   return row ?? null;
+}
+
+/**
+ * La pièce arrive après le paiement : la dépense créée depuis la banque (sans justificatif ni TVA) laisse sa place à la
+ * pièce, et le mouvement s'y relie. Sinon le même achat compterait deux fois.
+ */
+async function replaceBankExpense(businessId: string, pieceId: string, p: { supplier: string | null; date: string; amount: number }) {
+  const near = await db.select({ id: expenses.id, supplier: expenses.supplier }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.source, "bank"), isNull(expenses.proofRef), eq(expenses.amountCents, p.amount), between(expenses.date, addDays(p.date, -5), addDays(p.date, 45)))).limit(20);
+  const same = near.filter((e) => sameParty(e.supplier, p.supplier));
+  if (same.length !== 1) return;
+  await db.transaction(async (tx) => {
+    await tx.update(bankTransactions).set({ expenseId: pieceId, madeExpense: false, updatedAt: new Date() }).where(and(eq(bankTransactions.businessId, businessId), eq(bankTransactions.expenseId, same[0]!.id)));
+    await tx.delete(expenses).where(eq(expenses.id, same[0]!.id));
+  });
 }
 
 /** Photo ou PDF : deux lectures par l'IA, contrôles, puis validation automatique seulement si tout est sûr. */

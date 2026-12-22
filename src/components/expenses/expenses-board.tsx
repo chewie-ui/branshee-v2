@@ -20,10 +20,10 @@ const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", c
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 
 /** Dépenses de l'année : liste, totaux, répartition par catégorie, justificatifs manquants, export. */
-export function ExpensesBoard({ year, years, rows, canManage, franchise, today, regimeKnown = true }: { regimeKnown?: boolean; year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
+export function ExpensesBoard({ year, years, rows, canManage, franchise, today, regimeKnown = true, openId }: { regimeKnown?: boolean; openId?: string; year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
   const t = useT();
   const router = useRouter();
-  const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(null);
+  const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(() => (canManage && openId ? rows.find((r) => r.id === openId) ?? null : null));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const total = rows.reduce((a, r) => a + r.amountCents, 0);
   // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.

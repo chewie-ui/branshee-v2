@@ -23,6 +23,7 @@ import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { getSellerSettings } from "@/server/invoicing";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
+import { bankTodo } from "@/server/bank/ledger";
 
 export const generateMetadata = appMetadata("Comptabilité");
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
@@ -42,7 +43,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const answers = await comptaAnswers(ctx.business.id);
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
   const nextDue = guide ? nextDeadlines(guide, today, 1)[0] ?? null : null;
-  const [pending, peppol, control] = await Promise.all([returnPending(ctx.business.id), peppolConnection(ctx.business.id), controlFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz).then(controlCounts)]);
+  const [bank, pending, peppol, control] = await Promise.all([ctx.can("invoices.manage") && !ctx.impersonating ? bankTodo(ctx.business.id) : 0, returnPending(ctx.business.id), peppolConnection(ctx.business.id), controlFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz).then(controlCounts)]);
   const [a, rec, series, ytd] = await Promise.all([accountingFor(ctx.business.id, range.from, range.to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }), receivables(ctx.business.id, today), monthlySeries(ctx.business.id, today, regime, tz), accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz)]);
   // À mettre de côté : la TVA de la période en cours (assujetti) et les cotisations sociales estimées sur le bénéfice de l'année.
   const vatPeriod: Period = guide?.periodicity === "mensuelle" ? { kind: "month", year, index: Number(today.slice(5, 7)) } : { kind: "quarter", year, index: Math.ceil(Number(today.slice(5, 7)) / 3) };
@@ -62,7 +63,7 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
   const rcDue = a.reverseCharge.euVat + a.reverseCharge.nonEuVat;
   const result = a.salesHt - a.expenses.ht;
   const late = rec.rows.filter((r) => r.due && r.due < today);
-  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol, control, regimeUnknown: guide?.regime === "inconnu", sellerRegime: seller.saved ? regime : null });
+  const todos = comptaTodos({ today, sellerSaved: seller.saved, guideDone: !!guide, nextDue: nextDue ? { ...nextDue, kind: /^Listing/.test(nextDue.label) ? "listing" : "vat" } : null, pieces: pending.pieces, bank, drafts: pending.drafts, external: pending.external, overdue: { count: late.length, cents: rec.overdue }, peppolNeeded: !!guide?.obligations.some((o) => o.id === "peppol"), peppolLinked: !!peppol, control, regimeUnknown: guide?.regime === "inconnu", sellerRegime: seller.saved ? regime : null });
   const due = nextDue ? { ...nextDue, kind: (/^Listing/.test(nextDue.label) ? "listing" : "vat") as "listing" | "vat" } : null;
   const dueM = due ? dueMonths(due, guide?.periodicity ?? null) : [];
   const dueVat = due?.kind === "vat" && regime === "assujetti" && dueM.length ? (dueM[0] === vatRange.from.slice(0, 7) ? vatAside : await accountingFor(ctx.business.id, `${dueM[0]}-01`, periodRange({ kind: "month", year: Number(dueM[dueM.length - 1]!.slice(0, 4)), index: Number(dueM[dueM.length - 1]!.slice(5, 7)) }).to, regime, tz, { vatFrom: guide?.vatSince ? `${guide.vatSince}-01` : null }).then((v) => declarationGrids({ salesGross: v.salesGross, creditRows: v.creditRows, purchases: v.purchases, reverseCharge: v.reverseCharge, expensesVat: v.deductiblePurchases, special: v.special, purchaseCredits: v.purchaseCredits }).balance)) : null;

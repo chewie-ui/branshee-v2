@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { activityLogs, expenses } from "@/db/schema";
+import { activityLogs, bankTransactions, expenses } from "@/db/schema";
 import { isExpenseCategory } from "@/lib/expenses";
 import { isDay, todayIn } from "@/lib/planning";
 import { checkManualExpense } from "@/lib/expense-check";
@@ -123,6 +123,8 @@ export async function deleteExpense(id: string): Promise<Result> {
   if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { ok: false, error: "Dépense introuvable." };
+  // Venue de la banque : son mouvement redevient « à trier », sinon le paiement disparaîtrait des deux côtés.
+  await db.update(bankTransactions).set({ status: "todo", kind: null, category: null, expenseId: null, madeExpense: false, decidedById: null, updatedAt: new Date() }).where(and(eq(bankTransactions.expenseId, parsed.data), eq(bankTransactions.businessId, ctx.business.id)));
   const [gone] = await db.delete(expenses).where(and(eq(expenses.id, parsed.data), eq(expenses.businessId, ctx.business.id))).returning({ ref: expenses.proofRef });
   if (!gone) return { ok: false, error: "Dépense introuvable." };
   await deletePrivateFile(gone.ref);

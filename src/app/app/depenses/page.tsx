@@ -17,12 +17,13 @@ export const generateMetadata = appMetadata("Dépenses");
 
 const todayIn = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
-export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ annee?: string }> }) {
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<{ annee?: string; ouvrir?: string }> }) {
   const t = await appT();
   const ctx = await requireContext("invoices.view");
   const today = todayIn(ctx.business.timezone || "Europe/Brussels");
   const current = Number(today.slice(0, 4));
-  const q = Number((await searchParams).annee);
+  const sp = await searchParams;
+  const q = Number(sp.annee);
   const year = q >= 2000 && q <= 2100 ? q : current;
   const [toCheck, rows, [span], seller] = await Promise.all([
     piecesToCheck(ctx.business.id),
@@ -55,6 +56,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         pieces={toCheck.map((e) => ({ id: e.id, source: e.source, date: e.date, supplier: e.supplier ?? "", supplierVat: e.supplierVat ?? "", number: e.invoiceNumber ?? "", category: e.category, description: e.description ?? "", credit: e.amountCents < 0, lines: (e.vatLines ?? []).map((l) => ({ rate: l.rate, base: Math.abs(l.base), vat: Math.abs(l.vat) })), issues: e.issues ?? [], reverseCharge: e.reverseCharge, reverseRate: e.reverseRate, proofType: e.proofType, hasProof: !!e.proofRef }))}
       />
       <ExpensesBoard
+        key={sp.ouvrir ?? "liste"}
+        openId={sp.ouvrir}
         year={year}
         years={years}
         today={today}
