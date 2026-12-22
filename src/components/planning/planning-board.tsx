@@ -111,7 +111,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
           ))}
         </div>
         <span className="text-sm text-muted">{t("Total :")} <span className="font-medium text-text tabular-nums">{fmtHours(weekTotal)}</span></span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 sky:max-sm:w-full sky:max-sm:[&>*]:grow">
           {canManage ? <Button icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => openNew()}>{t("Ajouter des horaires")}</Button> : null}
           <div className="relative">
             <Button variant="secondary" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="menu" aria-label={t("Plus d'actions")} icon={<MoreHorizontal className="size-4" aria-hidden="true" />}>Plus</Button>

@@ -53,7 +53,7 @@ export function SalesBoard({ deals, team, me, canManage, canQuote, today, openId
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card className="p-4"><p className="text-sm text-muted">{t("En cours")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(open.reduce((a, d) => a + d.valueCents, 0))}</p><p className="text-xs text-muted">{open.length} piste{open.length > 1 ? "s" : ""} ouverte{open.length > 1 ? "s" : ""}</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">Prévision</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(weighted(open))}</p><p className="text-xs text-muted">{t("Montants × chance de chaque étape")}</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Gagné ce mois-ci")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(wonMonth.reduce((a, d) => a + d.valueCents, 0))}</p><p className="text-xs text-muted">{wonMonth.length} vente{wonMonth.length > 1 ? "s" : ""}</p></Card>

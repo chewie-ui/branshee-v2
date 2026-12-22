@@ -35,7 +35,7 @@ export default async function ReviewsPage() {
           {rights.settings ? <Link href="/app/avis/reglages" className="mt-3 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("Ajouter le lien")}</Link> : <p className="mt-2 text-sm text-muted">{t("Demandez au responsable de l'ajouter.")}</p>}
         </Card>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card className="p-4"><p className="text-sm text-muted">{t("Demandes envoyées")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{stats.sent}</p><p className="text-xs text-muted">{t("90 derniers jours")}</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Scans du QR code")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{stats.scans}</p><p className="text-xs text-muted">{t("Au comptoir")}</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Partis vers Google")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{stats.clicked}</p><p className="text-xs text-muted">{rate === null ? t("Clics sur « Donner mon avis »") : `${rate} % des demandes`}</p></Card>

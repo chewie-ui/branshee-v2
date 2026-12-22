@@ -80,7 +80,7 @@ export function DocExplorer({ folderId, path, q, subfolders, files, allFolders, 
           <label htmlFor="doc-q" className="sr-only">{t("Rechercher un fichier")}</label>
           <Input id="doc-q" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Rechercher un fichier")} className="pl-9" />
         </form>
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap gap-2 sky:max-sm:w-full sky:max-sm:[&>*]:grow">
           {!q ? <Button variant="secondary" icon={<FolderPlus className="size-4" aria-hidden="true" />} onClick={() => setNewFolder("")}>{t("Nouveau dossier")}</Button> : null}
           {!q ? <Button icon={<Upload className="size-4" aria-hidden="true" />} loading={!!progress} onClick={() => input.current?.click()}>{t("Ajouter des fichiers")}</Button> : null}
           <input ref={input} type="file" multiple className="sr-only" aria-label={t("Fichiers à ajouter")} onChange={(e) => e.target.files && upload(e.target.files)} />

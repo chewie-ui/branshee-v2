@@ -35,7 +35,7 @@ export function PayrollBoard({ month, rows, closedAt }: { month: string; rows: P
         <h2 className="min-w-40 text-center text-lg font-semibold first-letter:uppercase">{label}</h2>
         <Link href={`/app/paie?mois=${shiftMonth(month, 1)}`} className="flex size-10 items-center justify-center rounded-lg border border-border-strong hover:bg-surface-muted" aria-label={t("Mois suivant")}><ChevronRight className="size-4" aria-hidden="true" /></Link>
         {closedAt ? <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-3 py-1 text-sm font-medium text-success"><Lock className="size-3.5" aria-hidden="true" />{t("Validé")}</span> : null}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap gap-2 sky:max-sm:w-full sky:max-sm:[&>*]:grow">
           <a href={`/app/paie/export?mois=${month}`} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />{t("Export Excel")}</a>
           {closedAt ? <Button variant="ghost" loading={pending} icon={<Unlock className="size-4" aria-hidden="true" />} onClick={() => run(() => setPayrollClosed(month, false))}>Rouvrir</Button> : <Button loading={pending} icon={<Lock className="size-4" aria-hidden="true" />} onClick={() => run(() => setPayrollClosed(month, true))}>{t("Valider le mois")}</Button>}
         </div>

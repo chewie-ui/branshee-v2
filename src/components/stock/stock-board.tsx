@@ -61,7 +61,7 @@ export function StockBoard({ products, canManage }: { products: ProductView[]; c
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card className="p-4"><p className="text-sm text-muted">{t("Produits")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{active.length}</p>{sellable.length !== active.length ? <p className="text-xs text-muted">{sellable.length} références avec les tailles et couleurs</p> : null}</Card>
         <Card className={cn("p-4", low.length && "border-warning")}><p className="text-sm text-muted">{t("Stock bas")}</p><p className={cn("mt-1 text-xl font-semibold tabular-nums", low.length && "text-warning")}>{low.length}</p><p className="text-xs text-muted">{t("Sous le seuil d'alerte")}</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Valeur du stock")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{eur(value)}</p><p className="text-xs text-muted">{t("Au prix d'achat HTVA")}</p></Card>

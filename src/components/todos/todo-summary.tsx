@@ -26,7 +26,7 @@ export function TodoSummary({ dues, today, done, filter, onFilter }: { dues: (st
   const n = { late: 0, today: 0, week: 0, later: 0, none: 0, done };
   for (const d of dues) n[bucketOf(d, today)]++;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3" role="group" aria-label={t("Résumé")}>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3 sky:max-sm:grid-cols-3" role="group" aria-label={t("Résumé")}>
       {TILES.map(({ k, label, icon: Icon }) => {
         const on = filter === k, alert = k === "late" && n.late > 0;
         return (
@@ -35,9 +35,9 @@ export function TodoSummary({ dues, today, done, filter, onFilter }: { dues: (st
             type="button"
             aria-pressed={on}
             onClick={() => onFilter(on ? null : k)}
-            className={cn("rounded-xl border bg-surface p-3 text-left transition-colors last:col-span-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-4 sm:last:col-span-1", on ? "border-accent ring-1 ring-accent" : "border-border")}
+            className={cn("rounded-xl border bg-surface p-3 text-left transition-colors last:col-span-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-4 sm:last:col-span-1", (k === "none" || k === "done") && "sky:max-sm:hidden", on ? "border-accent ring-1 ring-accent" : "border-border")}
           >
-            <span className={cn("flex items-center gap-1.5 text-xs", alert ? "text-danger" : "text-muted")}><Icon className="size-4 shrink-0" aria-hidden="true" /><span className="truncate">{t(label)}</span></span>
+            <span className={cn("flex items-center gap-1.5 text-xs", alert ? "text-danger" : "text-muted")}><Icon className="size-4 shrink-0 sky:max-sm:hidden" aria-hidden="true" /><span className="truncate">{k === "week" ? <><span className="sky:max-sm:hidden">{t(label)}</span><span className="hidden sky:max-sm:inline">{t("7 jours")}</span></> : t(label)}</span></span>
             <span className={cn("mt-1 block text-2xl font-semibold tabular-nums", alert && "text-danger")}>{n[k]}</span>
           </button>
         );

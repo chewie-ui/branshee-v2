@@ -23,7 +23,7 @@ export async function DocList({ docs, today, quotes, filter, filters, names, can
   const base = quotes ? "/app/factures/devis" : "/app/factures/liste";
   return (
     <>
-      <nav className="mb-4 flex flex-wrap gap-2" aria-label="Filtrer">
+      <nav className="mb-4 flex flex-wrap gap-2 sky:max-sm:-mx-4 sky:max-sm:flex-nowrap sky:max-sm:overflow-x-auto sky:max-sm:px-4 sky:max-sm:py-1 sky:max-sm:[scrollbar-width:none] sky:max-sm:[&>*]:shrink-0" aria-label="Filtrer">
         {filters.map((f) => {
           const n = f.key === "all" ? docs.length : docs.filter((d) => docState(d, today) === f.key || (f.key === "open" && docState(d, today) === "overdue")).length;
           return (
@@ -44,13 +44,13 @@ export async function DocList({ docs, today, quotes, filter, filters, names, can
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[640px] text-sm sky:max-sm:min-w-0">
               <thead>
                 <tr className="border-b border-border text-left text-xs font-medium text-muted">
-                  <th className="px-5 py-3 font-medium">Numéro</th>
-                  <th className="px-3 py-3 font-medium">Client</th>
-                  <th className="px-3 py-3 font-medium">Date</th>
-                  <th className="px-3 py-3 font-medium">{quotes ? "Validité" : "Échéance"}</th>
+                  <th className="px-5 py-3 font-medium sky:max-sm:hidden">Numéro</th>
+                  <th className="px-3 py-3 font-medium sky:max-sm:pl-5">Client</th>
+                  <th className="px-3 py-3 font-medium sky:max-sm:hidden">Date</th>
+                  <th className="px-3 py-3 font-medium sky:max-sm:hidden">{quotes ? "Validité" : "Échéance"}</th>
                   <th className="px-3 py-3 text-right font-medium">{t("Montant")}</th>
                   <th className="px-5 py-3 text-right font-medium">Statut</th>
                 </tr>
@@ -58,13 +58,13 @@ export async function DocList({ docs, today, quotes, filter, filters, names, can
               <tbody className="divide-y divide-border">
                 {rows.map((d) => (
                   <tr key={d.id} className="transition-colors hover:bg-surface-muted">
-                    <td className="px-5 py-3 font-medium tabular-nums">
+                    <td className="px-5 py-3 font-medium tabular-nums sky:max-sm:hidden">
                       <Link href={`/app/factures/${d.id}`} className="hover:text-accent hover:underline">{d.number ?? t("Brouillon")}</Link>
                       {d.docType === "credit" ? <span className="ml-2 text-xs text-muted">{t("Note de crédit")}</span> : null}
                     </td>
-                    <td className="max-w-56 truncate px-3 py-3"><Link href={`/app/factures/${d.id}`} className="hover:text-accent">{clientName(d, names)}</Link></td>
-                    <td className="px-3 py-3 tabular-nums text-muted">{fdate(d.issueDate)}</td>
-                    <td className="px-3 py-3 tabular-nums text-muted">{fdate(quotes ? d.validUntil : d.dueDate)}</td>
+                    <td className="max-w-56 truncate px-3 py-3 sky:max-sm:max-w-32 sky:max-sm:pl-5"><Link href={`/app/factures/${d.id}`} className="hover:text-accent">{clientName(d, names)}<span className="hidden text-xs text-muted sky:max-sm:block">{d.number ?? t("Brouillon")}</span></Link></td>
+                    <td className="px-3 py-3 tabular-nums text-muted sky:max-sm:hidden">{fdate(d.issueDate)}</td>
+                    <td className="px-3 py-3 tabular-nums text-muted sky:max-sm:hidden">{fdate(quotes ? d.validUntil : d.dueDate)}</td>
                     <td className="px-3 py-3 text-right font-medium tabular-nums">{d.docType === "credit" ? "−" : ""}{moneyCents(d.ttcCents)}</td>
                     <td className="px-5 py-3 text-right"><StateBadge state={docState(d, today)} /></td>
                   </tr>

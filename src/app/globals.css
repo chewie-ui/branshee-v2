@@ -41,6 +41,9 @@
   --warning-soft: #fffbeb;
 }
 
+/* Classes « sky:… » : seulement dans le nouveau style Skydev (voir data-look, en bas du fichier). */
+@custom-variant sky (&:where([data-look="sky"] *));
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -264,4 +267,41 @@ input::-webkit-datetime-edit { padding: 0; }
   @media (display-mode: standalone) and (min-width: 700px) {
     :root { --top-edge: 28px; }
   }
+}
+
+/*
+ * Nouveau style Skydev. Tout passe par les variables du thème, posées sur l'espace concerné :
+ *   data-look="sky" : accueil, réglages et toutes les apps ; data-look="rdv" : RDV, où seuls les bords s'adoucissent
+ *   (ni taille, ni place : des pros s'en servent tous les jours). Branshee n'a pas l'attribut : rien n'y change.
+ */
+[data-look="rdv"], [data-look="sky"] { --radius-lg: 0.75rem; --radius-xl: 1.25rem; --radius-2xl: 1.375rem; }
+[data-look="sky"] {
+  --surface-muted: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --text-xs: 0.8125rem; --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem; --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem; --text-base--line-height: 1.5;
+}
+/* Cartes : la surface suffit à les détacher du fond, sans contour. */
+[data-look="sky"] main :is(section, article, div, li, form, details, a).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl) { border-color: transparent; }
+[data-look="sky"] main :is(button, a, input, select).h-10 { height: 2.75rem; }
+[data-look="sky"] main :is(button, a).h-8 { height: 2.25rem; }
+[data-look="sky"] main h1.text-2xl { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
+@media (max-width: 1023px) {
+  /* La barre du bas ne cache rien : ni la fin des pages, ni les barres « Enregistrer », ni l'assistance. */
+  :root:has([data-bottombar]) { --bottombar: calc(4rem + 1px + env(safe-area-inset-bottom)); }
+  [data-look="sky"]:has([data-bottombar]) { padding-bottom: var(--bottombar); }
+  :root:has([data-bottombar]) main :is(.fixed, .sticky).bottom-0:not([role="dialog"]) { bottom: var(--bottombar); }
+  :root:has([data-bottombar]) [data-ai-launcher="idle"] { display: none; }
+  :root:has([data-bottombar]) [data-ai-launcher="busy"] { bottom: calc(var(--bottombar) + 0.75rem); }
+}
+@media (max-width: 639px) {
+  [data-look="sky"] { --text-xs: 0.875rem; --text-sm: 1rem; }
+  [data-look="sky"] main :is(button, a, input, select).h-10 { height: 3rem; }
+  [data-look="sky"] main :is(button, a):is(.h-8, .h-9) { height: 2.75rem; }
+  [data-look="sky"] main h1.text-2xl { font-size: 1.875rem; }
+}
+/* Assistance sur ordinateur : un rond discret (le mot est dans « Menu »), il ne couvre plus les pages. */
+@media (min-width: 1024px) {
+  :root:has([data-look="sky"]) [data-ai-launcher] { width: 3rem; padding: 0; }
+  :root:has([data-look="sky"]) [data-ai-launcher] > span:first-of-type { display: none; }
 }

@@ -68,7 +68,7 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
       </div>
       {project.description ? <p className="max-w-prose whitespace-pre-line text-sm text-muted">{t(project.description)}</p> : null}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card className="p-4"><p className="text-sm text-muted">Avancement</p><p className="mt-1 text-xl font-semibold tabular-nums">{project.done}/{project.tasks} tâches</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Temps passé")}</p><p className={cn("mt-1 text-xl font-semibold tabular-nums", project.budgetMinutes && project.minutes > project.budgetMinutes && "text-danger")}>{fmtMinutes(project.minutes)}</p><p className="text-xs text-muted">{project.budgetMinutes ? `Budget : ${fmtMinutes(project.budgetMinutes)}${project.minutes > project.budgetMinutes ? " (dépassé)" : ` (reste ${fmtMinutes(project.budgetMinutes - project.minutes)})`}` : t("Pas de budget fixé")}</p></Card>
         <Card className="p-4">

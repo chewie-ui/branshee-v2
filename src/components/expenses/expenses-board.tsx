@@ -23,7 +23,7 @@ const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC",
 export function ExpensesBoard({ year, years, rows, canManage, franchise, today, regimeKnown = true, openId }: { regimeKnown?: boolean; openId?: string; year: number; years: number[]; rows: ExpenseRow[]; canManage: boolean; franchise: boolean; today: string }) {
   const t = useT();
   const router = useRouter();
-  const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(() => (canManage && openId ? rows.find((r) => r.id === openId) ?? null : null));
+  const [edit, setEdit] = useState<ExpenseRow | "new" | { copy: ExpenseRow } | null>(() => (canManage && openId === "nouvelle" ? "new" : canManage && openId ? rows.find((r) => r.id === openId) ?? null : null));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const total = rows.reduce((a, r) => a + r.amountCents, 0);
   // TVA récupérable : seulement la part déductible (restaurant 0 %, véhicule 50 %…) ; le reste est une charge.
@@ -42,7 +42,7 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today, 
             <Link key={y} href={`/app/depenses?annee=${y}`} aria-current={y === year ? "page" : undefined} className={cn("h-8 rounded-md px-3 text-sm leading-8 font-medium", y === year ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{y}</Link>
           ))}
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-2 sky:max-sm:w-full sky:max-sm:flex-wrap sky:max-sm:[&>*]:whitespace-nowrap sky:max-sm:[&>*]:grow">
           {/* Téléchargement : lien classique (pas de navigation de l'app vers la route d'export). */}
           <a href={`/app/depenses/export?annee=${year}`} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Download className="size-4" aria-hidden="true" />{t("Exporter (CSV)")}</a>
           {canManage ? <Button icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => { setMsg(null); setEdit("new"); }}>{t("Nouvelle dépense")}</Button> : null}

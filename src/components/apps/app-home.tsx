@@ -3,33 +3,25 @@
 import { useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Minus, Pin, Plus, ShieldCheck, SlidersHorizontal, Wand2 } from "lucide-react";
+import { Minus, Pin, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { VisibleApp } from "@/server/apps";
-import { AppIcon } from "@/components/apps/app-icon";
+import { AppTile } from "@/components/apps/app-tile";
 import { Button, ButtonLink } from "@/components/ui/button";
-import type { AppIcon as AppIconName } from "@/lib/apps";
 import { cn } from "@/lib/cn";
 import { setAppOrder, setAppPinned, setFavoriteApp } from "@/server/actions/apps";
 import { useT } from "@/components/app-locale";
 import type { T } from "@/lib/i18n/app";
 
-function tagOf(app: VisibleApp, activeAddons: string[], t: T) {
-  if (app.status === "soon") return { text: t("Bientôt"), cls: "bg-warning-soft text-warning" };
-  if (app.billing === "addon") return activeAddons.includes(app.id) ? { text: t("Actif"), cls: "bg-success-soft text-success" } : { text: t("Option"), cls: "bg-accent-soft text-accent-soft-foreground" };
-  if (app.billing === "quote") return { text: t("Sur devis"), cls: "bg-accent-soft text-accent-soft-foreground" };
-  return null;
-}
+const tagOf = (app: VisibleApp, t: T) => (app.status === "soon" ? t("Bientôt") : null);
 
 /**
  * Accueil Skydev : les apps de l'entreprise en grandes icônes (comme un écran de téléphone),
  * puis la tuile « App store » pour en ajouter d'autres. Le responsable peut ranger son accueil.
  */
-/** Tuile d'app : une vraie carte qui remplit sa colonne, pour que toute la page partage les mêmes bords. */
-const TILE = "group relative flex h-full flex-col items-center justify-center gap-2 rounded-2xl border bg-surface px-2 py-5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:py-6";
-/** Administration : autant de colonnes que de cartes, donc toujours toute la largeur. */
-const ADMIN_COLS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5" };
+/** Une app = une grande icône et son nom, comme sur un téléphone. */
+const TILE = "group flex w-full flex-col items-center gap-2.5 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
-export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = [], afterApps, footer, focus }: { focus?: string[]; apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; personal?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
+export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }: { badges?: Record<string, number>; focus?: string[]; apps: VisibleApp[]; canEdit: boolean; afterApps?: ReactNode; footer?: ReactNode }) {
   const router = useRouter();
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -145,31 +137,25 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
     });
   };
 
+  const tile = (app: VisibleApp) => {
+    const tag = tagOf(app, t), n = badges[app.id] ?? 0;
+    return (
+      <>
+        <span className="relative transition-transform duration-150 group-hover:scale-[1.04] motion-reduce:transform-none">
+          <AppTile id={app.id} icon={app.icon} size="lg" />
+          {n && !editing ? <span className="absolute -top-2 -right-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-base font-bold text-zinc-900 shadow-md ring-1 ring-black/5" aria-label={t("{n} en attente", { n })}>{n > 99 ? "99+" : n}</span> : null}
+        </span>
+        <span className="line-clamp-2 max-w-full text-base leading-tight font-semibold break-words text-text">{app.name}</span>
+        {tag ? <span className="-mt-1.5 text-sm text-muted">{tag}</span> : null}
+        {editing && canEdit && app.hiddenFor?.length ? <LockNote app={app} t={t} /> : null}
+      </>
+    );
+  };
+
   return (
     <div>
-      {!focused && (admin.length || personal.length) ? (
-        <section aria-labelledby="admin-h" className="mb-3">
-          {[{ id: "admin-h", title: t("Administration"), items: admin }, { id: "perso-h", title: t("Mon espace"), items: personal }].filter((g) => g.items.length).map((g, gi) => (
-          <div key={g.id} className={gi ? "mt-8" : ""}>
-          <h2 id={g.id} className="mb-3 text-center text-sm font-semibold tracking-wide text-muted uppercase">{g.title}</h2>
-          <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", ADMIN_COLS[g.items.length] ?? "md:grid-cols-5")}>
-            {g.items.map((a) => (
-              <li key={a.href} className="min-w-0 max-md:last:odd:col-span-2">
-                <Link href={a.href} className="flex h-full min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors duration-150 hover:border-accent md:flex-col md:items-stretch md:p-4">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><AppIcon icon={a.icon} className="size-5" /></span>
-                  <span className="min-w-0"><span className="block truncate text-sm font-medium">{t(a.label)}</span><span className="line-clamp-2 block text-xs text-muted">{t(a.hint)}</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          </div>
-          ))}
-          <h2 className="mt-10 text-center text-sm font-semibold tracking-wide text-muted uppercase">{t("Applications")}</h2>
-        </section>
-      ) : null}
-      <ul ref={gridRef} className="grid auto-rows-fr grid-cols-3 gap-3 sm:gap-4 md:grid-cols-5">
+      <ul ref={gridRef} className="grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-10">
         {shown.map((app) => {
-          const tag = tagOf(app, activeAddons, t);
           const removable = editing && app.id !== "reglages";
           return (
             <li
@@ -193,39 +179,19 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
                   }}
                   className={cn(TILE, "cursor-grab border-border", dragId === app.id && "cursor-grabbing")}
                 >
-                <AppIcon icon={app.icon} className="size-8 text-accent" />
-                {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
-                <span className="max-w-full text-sm font-medium break-words text-text">{app.name}</span>
-                {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
-                {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
+                {tile(app)}
                 </div>
               ) : (
-              <Link href={app.href} className={cn(TILE, "border-border hover:border-accent")}>
-                <AppIcon icon={app.icon} className="size-8 text-accent" />
-                {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
-                <span className="max-w-full text-sm font-medium break-words text-text">{app.name}</span>
-                {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
-                {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
-              </Link>
+              <Link href={app.href} className={TILE}>{tile(app)}</Link>
               )}
-              {!removable && app.id !== "reglages" ? (
-                <button
-                  type="button"
-                  onClick={() => favToggle(app.id, !app.fav)}
-                  disabled={busy === app.id}
-                  aria-pressed={app.fav}
-                  aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })}
-                  title={app.fav ? t("Épinglée : cliquez pour la désépingler") : t("Épingler en premier")}
-                  className={cn(
-                    "absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full border transition-opacity duration-150 disabled:opacity-50 sm:top-2 sm:right-2",
-                    app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted opacity-60 hover:text-accent focus-visible:opacity-100 sm:opacity-0 sm:group-hover/tile:opacity-100",
-                  )}
-                >
-                  <Pin className={cn("size-3.5", app.fav && "fill-current")} aria-hidden="true" />
+              {/* Épingler : l'app reste à portée de clic dans le menu de RDV (« Raccourcis »). */}
+              {removable ? (
+                <button type="button" onClick={() => favToggle(app.id, !app.fav)} disabled={busy === app.id} aria-pressed={app.fav} aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })} className={cn("absolute top-0 right-1/2 mr-8 flex size-9 items-center justify-center rounded-full border shadow-sm disabled:opacity-50 sm:mr-9", app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted")}>
+                  <Pin className={cn("size-4", app.fav && "fill-current")} aria-hidden="true" />
                 </button>
               ) : null}
               {removable ? (
-                <button type="button" onClick={() => toggle(app.id, false)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-danger hover:bg-danger-soft disabled:opacity-50 sm:top-2 sm:right-2">
+                <button type="button" onClick={() => toggle(app.id, false)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-0 left-1/2 ml-8 flex size-9 items-center justify-center rounded-full border border-border bg-surface text-danger shadow-sm hover:bg-danger-soft disabled:opacity-50 sm:ml-9">
                   <Minus className="size-4" aria-hidden="true" />
                 </button>
               ) : null}
@@ -233,10 +199,9 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
           );
         })}
         {canEdit ? <li>
-          <Link href="/app/apps" className={cn(TILE, "border-dashed border-accent/50 bg-accent-soft hover:border-accent")}>
-            <Plus className="size-8 text-accent" aria-hidden="true" />
-            <span className="text-sm font-medium text-text">{t("App store")}</span>
-            {others.length ? <span className="-mt-1.5 text-[11px] text-muted">{t("{n} à découvrir", { n: others.length })}</span> : null}
+          <Link href="/app/apps" className={TILE}>
+            <span className="flex size-[5.75rem] items-center justify-center rounded-[25px] border-2 border-dashed border-border-strong text-muted transition-transform duration-150 group-hover:scale-[1.04] motion-reduce:transform-none sm:size-24 sm:rounded-[26px] lg:size-[6.5rem] lg:rounded-[28px]"><Plus className="size-10" strokeWidth={1.75} aria-hidden="true" /></span>
+            <span className="text-base font-semibold text-muted">{t("Ajouter")}</span>
           </Link>
         </li> : null}
       </ul>
@@ -249,49 +214,24 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
           </button>
         </p>
       ) : null}
-      {canEdit && pinned.some((a) => a.hiddenFor?.length) ? (
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
-          <span className="flex size-5 items-center justify-center rounded-full bg-warning text-surface" aria-hidden="true"><ShieldCheck className="size-3" /></span>
-          {t("« Admin » : vous seul la voyez. « Accès limité » : certains grades ne la voient pas.")}{" "}
-          <Link href="/app/equipe/grades" className="font-medium text-accent hover:underline">{t("Gérer les grades")}</Link>
-        </p>
-      ) : null}
       {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
       {canEdit ? (
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
-          <Button variant="secondary" size="sm" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} onClick={() => { setEditing((v) => !v); setOrder(null); }} aria-pressed={editing}>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
+          <Button variant={editing ? "primary" : "ghost"} icon={editing ? undefined : <SlidersHorizontal className="size-4" aria-hidden="true" />} onClick={() => { setEditing((v) => !v); setOrder(null); }} aria-pressed={editing}>
             {editing ? t("Terminé") : t("Modifier l'accueil")}
           </Button>
-          <ButtonLink href="/app/demarrer" variant="ghost" size="sm">{t("Refaire le questionnaire")}</ButtonLink>
+          {editing ? <ButtonLink href="/app/demarrer" variant="ghost">{t("Refaire le questionnaire")}</ButtonLink> : null}
         </div>
       ) : null}
-
       {afterApps && !focused ? <div className="mt-12">{afterApps}</div> : null}
-
-
-      {/* Sur mesure : demander n'importe quelle modif d'une app, ou une app nouvelle. */}
-      <Link href="/app/sur-mesure" className="group mt-4 flex items-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface p-5 transition-colors duration-150 hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent group-hover:bg-surface" aria-hidden="true"><Wand2 className="size-5" /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{t("Il vous manque quelque chose ?")}</span>
-          <span className="block text-sm text-muted">{t("Une modif dans une app, ou une app créée de zéro pour votre métier : prix fixe, on la construit.")}</span>
-        </span>
-        <span className="hidden shrink-0 items-center gap-1 text-sm font-medium text-accent sm:inline-flex">{t("Sur mesure")}<ArrowRight className="size-4" aria-hidden="true" /></span>
-        <ArrowRight className="size-5 shrink-0 text-accent sm:hidden" aria-hidden="true" />
-      </Link>
       {focused ? null : footer}
 
     </div>
   );
 }
 
-/** Petit bouclier sur l'icône : app que tous les grades ne voient pas (visible par le responsable uniquement). */
-function LockBadge({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
+/** Pendant « Modifier l'accueil » : qui, dans l'équipe, ne voit pas cette app. */
+function LockNote({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
   const label = (app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") })) + (app.openTo?.length ? ` · ${t("ouverte à {names}", { names: app.openTo.join(", ") })}` : "");
-  return (
-    <span title={label} className="absolute top-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-warning text-surface sm:top-2 sm:left-2">
-      <ShieldCheck className="size-4" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
-    </span>
-  );
+  return <span className="-mt-1 flex items-center gap-1 text-sm text-warning"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" /><span className="line-clamp-2">{label}</span></span>;
 }

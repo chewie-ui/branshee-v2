@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plus, Repeat, Trash2, UserRound, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -41,6 +41,9 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
   const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
   const [, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  // « Créer › Une tâche » : le curseur est déjà dans le champ.
+  const asked = useSearchParams().get("nouvelle");
+  useEffect(() => { if (asked) input.current?.focus(); }, [asked]);
   const preview = useMemo(() => (text.trim() ? parseQuickAdd(text, today, lists, team) : null), [text, today, lists, team]);
   const listName = new Map(lists.map((l) => [l.id, l] as const));
   const who = new Map(team.map((p) => [p.id, p.name] as const));
@@ -112,7 +115,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
           <QuickInput inputRef={input} id="todo-add" value={text} onValue={setText} people={team} lists={lists} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
           <Button type="submit" size="sm" className="w-full sm:w-auto" disabled={!text.trim()}>{t("Ajouter")}</Button>
         </div>
-        {!text ? <p className="mt-1 pl-7 text-xs text-muted">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
+        {!text ? <p className="mt-1 pl-7 text-xs text-muted sky:max-sm:hidden">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs text-muted">
           <label htmlFor="todo-dest">{t("Pour")}</label>
           <select
@@ -155,7 +158,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
               const isDone = done(tp);
               return (
                 <li key={tp.id} className="group flex items-start gap-3 border-b border-border/60 py-2.5">
-                  <button type="button" onClick={() => toggle(tp)} aria-label={isDone ? `Rouvrir « ${tp.title} »` : `Terminer « ${tp.title} »`} aria-pressed={isDone} className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors", PRIO_RING[tp.priority] ?? PRIO_RING[4], isDone && cn(PRIO_FILL[tp.priority], "border-transparent text-white"))}>
+                  <button type="button" onClick={() => toggle(tp)} aria-label={isDone ? `Rouvrir « ${tp.title} »` : `Terminer « ${tp.title} »`} aria-pressed={isDone} className={cn("relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors after:absolute after:-inset-3 sky:max-sm:size-6", PRIO_RING[tp.priority] ?? PRIO_RING[4], isDone && cn(PRIO_FILL[tp.priority], "border-transparent text-white"))}>
                     <Check className={cn("size-3", isDone ? "opacity-100" : "opacity-0 group-hover:opacity-60")} aria-hidden="true" />
                   </button>
                   <button type="button" onClick={() => setOpen(tp.id)} className="min-w-0 flex-1 text-left">

@@ -81,7 +81,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         </Card>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         {[
           { icon: TrendingUp, label: `Chiffre d'affaires ${year}`, value: moneyCents(stats.revenueCents), sub: `${stats.invoiceCount} facture${stats.invoiceCount > 1 ? "s" : ""} émise${stats.invoiceCount > 1 ? "s" : ""}${withoutVat ? "" : " · hors TVA"}` },
           { icon: Wallet, label: `Encaissé ${year}`, value: moneyCents(stats.paidCents), sub: `${stats.paidCount} paiement${stats.paidCount > 1 ? "s" : ""} reçu${stats.paidCount > 1 ? "s" : ""}` },

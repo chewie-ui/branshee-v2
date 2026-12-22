@@ -6,6 +6,7 @@ import { customers, members } from "@/db/schema";
 import { CustomersTable } from "@/components/customers/customers-table";
 import { NewCustomerForm } from "@/components/customers/panels";
 import { ButtonLink } from "@/components/ui/button";
+import { MoreFilters } from "@/components/ui/more-filters";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
@@ -111,6 +112,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <Input name="q" defaultValue={q} placeholder={patient ? "Nom, NISS, date de naissance, adresse…" : t("Nom, email ou téléphone")} className="pl-9" aria-label={`Rechercher un ${term}`} />
         </div>
+        <MoreFilters active={[periode, statut, dossier, pathologie, sexe, age, praticien, prescripteur].filter(Boolean).length}>
         <Select name="periode" defaultValue={periode} className="w-auto" aria-label={t("Période")}>
           <option value="">{t("Toutes les dates")}</option>
           <option value="avenir">{t("RDV à venir")}</option>
@@ -161,10 +163,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
                 {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </Select>
             ) : null}
-            <Input name="prescripteur" defaultValue={prescripteur} placeholder="Prescripteur" className="w-44" aria-label="Prescripteur" />
+            <Input name="prescripteur" defaultValue={prescripteur} placeholder="Prescripteur" className="w-44 sky:max-sm:w-full" aria-label="Prescripteur" />
           </>
         ) : null}
         <button type="submit" className="h-10 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted">Filtrer</button>
+        </MoreFilters>
       </form>
 
       <Card className="overflow-hidden">

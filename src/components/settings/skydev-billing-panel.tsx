@@ -124,12 +124,12 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
           title={paid ? t("Votre tarif") : t("Un abonnement pour toutes les apps")}
           description={custom ? t("Vous payez par personne de l'équipe, à votre tarif personnalisé. Sans engagement, résiliable en un clic.") : t("Vous payez par personne de l'équipe, et chaque personne ajoutée coûte moins cher que la précédente. Sans engagement, résiliable en un clic.")}
         />
-        <div className="grid gap-6 p-5 lg:grid-cols-[1fr_minmax(0,320px)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5 lg:grid-cols-[1fr_minmax(0,320px)]">
           <div className="space-y-5">
             {!enabled ? <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">{t("Le paiement n'est pas encore configuré sur ce serveur (prix Stripe Skydev).")}</p> : null}
             <div className="inline-flex rounded-lg bg-surface-muted p-1" role="radiogroup" aria-label={t("Période")}>
               {(["month", "year"] as const).map((i) => (
-                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval_(i)} className={cn("h-9 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent", interval === i ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>
+                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval_(i)} className={cn("h-9 rounded-md px-4 text-sm font-medium sky:max-sm:px-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-accent", interval === i ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>
                   {i === "month" ? t("Mensuel") : t("Annuel · 2 mois offerts")}
                 </button>
               ))}

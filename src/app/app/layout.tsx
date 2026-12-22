@@ -19,6 +19,7 @@ import { featureStatus, hiddenNavHrefs } from "@/server/features";
 import { NAV_FOOTER, NAV_GROUPS, navGroupsFor } from "@/lib/navigation";
 import { currentBrand, publicPagePath } from "@/server/brand";
 import { publicState } from "@/server/live";
+import type { CreateItem } from "@/components/app/sky-nav";
 import { cookies } from "next/headers";
 import { visibleApps } from "@/server/apps";
 import { SkydevShell, type ShellApp } from "@/components/app/skydev-shell";
@@ -136,6 +137,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       // « Aide et support » : remplacé par le bouton Assistance (en bas à droite).
       footer: NAV_FOOTER.filter(visible).filter((i) => i.href !== "/app/aide").map((i) => ({ ...i, label: t(i.label) })),
     };
+    // « Créer » : seulement ce que cette personne a le droit de faire, dans les apps de l'entreprise.
+    const has = (id: string) => apps.some((a) => a.id === id && a.pinned !== false);
+    const create: CreateItem[] = [
+      ...(has("compta") && ctx.can("invoices.manage") ? [{ app: "compta", icon: "file" as const, label: t("Une facture"), href: "/app/factures/nouvelle" }, { app: "compta", icon: "signature" as const, label: t("Un devis"), href: "/app/factures/nouvelle?type=devis" }] : []),
+      ...(has("rdv") && ctx.can("appointments.manage") ? [{ app: "rdv", icon: "calendar" as const, label: t("Un rendez-vous"), href: "/app/agenda/nouveau" }] : []),
+      ...(has("clients") && ctx.can("customers.manage") ? [{ app: "clients", icon: "contacts" as const, label: clients === "Patients" ? t("Un patient") : t("Un client"), href: "/app/clients?nouveau=1" }] : []),
+      ...(has("taches") ? [{ app: "taches", icon: "checklist" as const, label: t("Une tâche"), href: "/app/taches?nouvelle=1" }] : []),
+      ...(has("compta") && ctx.can("invoices.manage") ? [{ app: "compta", icon: "receipt" as const, label: t("Une dépense"), href: "/app/depenses?ouvrir=nouvelle" }] : []),
+    ];
     return (
       <BrandNameProvider name={brand.name}>
         <AppLocaleProvider locale={locale}>
@@ -143,7 +153,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div lang={locale} className="contents">
         <SpaceUrlFix />
         {ctx.impersonating ? <ImpersonationBar name={ctx.user.name} /> : null}
-        <SkydevShell pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread }}>
+        <SkydevShell create={create} pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread }}>
           {banners}
           {children}
         </SkydevShell>

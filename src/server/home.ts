@@ -3,7 +3,8 @@ import { and, asc, count, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, customers, salesDocuments } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
-import { formatEuros } from "@/lib/format";
+import { eur } from "@/lib/orders";
+import { tr } from "@/lib/i18n/app";
 import { chatOverview } from "@/server/chat";
 import type { AppContext } from "@/server/context";
 import { tasksFor } from "@/server/todos";
@@ -11,13 +12,13 @@ import { tasksFor } from "@/server/todos";
 /** Une ligne de « À faire » : l'app concernée, ce qu'il faut faire, et la page où le faire. */
 export type HomeTodo = { app: string; title: string; sub: string; href: string };
 
-const many = (n: number, one: string, more: string) => (n > 1 ? more.replace("{n}", String(n)) : one);
-
 /**
  * Accueil : ce qui attend la personne (trois lignes au plus, le plus pressé d'abord) et la pastille de chaque app.
  * Rien d'inventé : une app sans rien à faire n'apparaît pas. Chaque lecture échoue seule, l'accueil s'affiche toujours.
  */
 export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeTodo[] = []): Promise<{ todo: HomeTodo[]; badges: Record<string, number> }> {
+  const t = (x: string, v?: Record<string, string | number>) => tr(x, ctx.user.locale ?? "fr", v);
+  const many = (n: number, one: string, more: string) => (n > 1 ? t(more, { n }) : t(one));
   const b = ctx.business.id, today = todayIn(ctx.business.timezone);
   const safe = <T,>(on: boolean, run: () => Promise<T>) => (on ? run().catch((e: unknown) => { console.error("[accueil]", e instanceof Error ? e.message : e); return null; }) : Promise.resolve(null));
   const [asks, late, tasks, chat] = await Promise.all([
@@ -28,22 +29,23 @@ export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeT
   ]);
   const todo: HomeTodo[] = [], badges: Record<string, number> = {};
   const nAsk = asks?.[0]?.n ?? 0, inv = late?.[0], nTask = tasks?.length ?? 0, nChat = chat ?? 0;
-  if (nAsk) { badges.rdv = nAsk; todo.push({ app: "rdv", title: many(nAsk, "1 demande de rendez-vous", "{n} demandes de rendez-vous"), sub: "À accepter ou à refuser", href: "/app/demandes" }); }
-  if (inv?.n) { badges.compta = inv.n; todo.push({ app: "compta", title: many(inv.n, "1 facture en retard", "{n} factures en retard"), sub: `${formatEuros(inv.cents)} à encaisser`, href: "/app/factures/liste" }); }
-  if (nTask) { badges.taches = nTask; todo.push({ app: "taches", title: nTask === 1 ? tasks![0]!.title : `${nTask} tâches aujourd'hui`, sub: nTask === 1 ? "Une tâche aujourd'hui" : tasks![0]!.title, href: "/app/taches" }); }
-  if (nChat) { badges.messagerie = nChat; todo.push({ app: "messagerie", title: many(nChat, "1 message non lu", "{n} messages non lus"), sub: "De votre équipe", href: "/app/messagerie" }); }
+  if (nAsk) { badges.rdv = nAsk; todo.push({ app: "rdv", title: many(nAsk, "1 demande de rendez-vous", "{n} demandes de rendez-vous"), sub: t("À accepter ou à refuser"), href: "/app/demandes" }); }
+  if (inv?.n) { badges.compta = inv.n; todo.push({ app: "compta", title: many(inv.n, "1 facture en retard", "{n} factures en retard"), sub: t("{x} à encaisser", { x: eur(inv.cents) }), href: "/app/factures/liste" }); }
+  if (nTask) { badges.taches = nTask; todo.push({ app: "taches", title: nTask === 1 ? tasks![0]!.title : t("{n} tâches aujourd'hui", { n: nTask }), sub: nTask === 1 ? t("À faire aujourd'hui") : tasks![0]!.title, href: "/app/taches" }); }
+  if (nChat) { badges.messagerie = nChat; todo.push({ app: "messagerie", title: many(nChat, "1 message non lu", "{n} messages non lus"), sub: t("De votre équipe"), href: "/app/messagerie" }); }
   return { todo: [...todo, ...start].slice(0, 3), badges };
 }
 
 /** Premiers pas d'une entreprise qui démarre : seulement ce qui n'a jamais été fait. */
 export async function firstSteps(ctx: AppContext, apps: Set<string>): Promise<HomeTodo[]> {
   const b = ctx.business.id, out: HomeTodo[] = [];
+  const t = (x: string) => tr(x, ctx.user.locale ?? "fr");
   const none = async (q: Promise<unknown[]>) => !(await q.catch(() => [1])).length;
   const [client, invoice] = await Promise.all([
     apps.has("clients") && ctx.can("customers.manage") ? none(db.select({ id: customers.id }).from(customers).where(eq(customers.businessId, b)).limit(1)) : false,
     apps.has("compta") && ctx.can("invoices.manage") ? none(db.select({ id: salesDocuments.id }).from(salesDocuments).where(and(eq(salesDocuments.businessId, b), eq(salesDocuments.docType, "invoice"), isNull(salesDocuments.cancelledAt))).orderBy(asc(salesDocuments.createdAt)).limit(1)) : false,
   ]);
-  if (client) out.push({ app: "clients", title: "Ajoutez votre premier client", sub: "Son nom suffit pour commencer", href: "/app/clients?nouveau=1" });
-  if (invoice) out.push({ app: "compta", title: "Créez votre première facture", sub: "On vous guide pas à pas", href: "/app/factures/nouvelle" });
+  if (client) out.push({ app: "clients", title: t("Ajoutez votre premier client"), sub: t("Son nom suffit pour commencer"), href: "/app/clients?nouveau=1" });
+  if (invoice) out.push({ app: "compta", title: t("Créez votre première facture"), sub: t("On vous guide pas à pas"), href: "/app/factures/nouvelle" });
   return out;
 }
