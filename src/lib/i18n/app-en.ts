@@ -4323,4 +4323,5 @@ export const EN: Record<string, string> = {
   "Un seul abonnement, avec toutes les apps et toutes les fonctions.": "One subscription, with every app and every feature.",
   "Voir l'abonnement": "See the subscription",
   "Compris dans l'abonnement Skydev : choisissez-le dans Réglages › Abonnement.": "Included in the Skydev subscription: choose it in Settings › Subscription.",
+  "Dernier": "Last",
 };

@@ -190,13 +190,12 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const days = Array.from({ length: 7 }, (_, i) => addDays(range.start, i));
   const nowMin = minutesOfDay(new Date(), tz);
-  /** Minutes → hauteur, selon la hauteur d'une heure à l'écran. */
+  /** Minutes → hauteur, selon la vue (confortable ou compacte). */
   const at = (min: number) => `calc(var(--h, 56px) * ${min / 60})`;
   const dayKey = (d: Date) => format(zoned(d, tz), "yyyy-MM-dd");
 
   return (
-    // Hauteur d'une heure : fixe, ou plus haute sur un grand écran pour que la semaine remplisse la page (vue confortable).
-    <Card className={cn("overflow-hidden", hourPx >= 56 && "lg:sky:[--h:max(56px,calc((100dvh_-_27rem)/var(--n)))]")} style={{ "--n": hours.length, ...(hourPx >= 56 ? {} : { "--h": `${hourPx}px` }) } as React.CSSProperties}>
+    <Card className="overflow-hidden" style={{ "--h": `${hourPx}px` } as React.CSSProperties}>
       <div className="overflow-x-auto">
         <div style={{ minWidth: 56 + 7 * 110 }}>
           <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border">

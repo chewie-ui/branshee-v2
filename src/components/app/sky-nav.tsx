@@ -75,10 +75,8 @@ const CreateButton = ({ className }: { className?: string }) => {
   );
 };
 
-/** Dans une app : toute la largeur de l'écran. La barre du haut suit toujours la page, leurs bords tombent l'un sous l'autre. */
-export const SKY_WIDTH = "w-full px-4 sm:px-6 lg:px-8 2xl:px-10";
-/** Accueil, menu, réglages : une largeur raisonnable, au centre (étirés, les apps et les textes se dispersent). */
-export const SKY_HOME_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
+/** Largeur commune à la barre du haut et à toutes les pages, au centre : leurs bords tombent toujours l'un sous l'autre. */
+export const SKY_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
 
 /**
  * Barre du haut, la même partout sur ordinateur : logo, entreprise, recherche, « Créer », compte.
@@ -88,7 +86,7 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
   const t = useT();
   return (
     <header className={cn("edge-top sticky top-0 z-30 bg-background print:hidden", inApp && "max-lg:hidden")}>
-      <div className={cn(inApp ? SKY_WIDTH : SKY_HOME_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
+      <div className={cn(SKY_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
         {back ? <Link href={back} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />{t("Retour")}</Link> : null}
         <div className="flex min-w-0 shrink-0 items-center gap-4 lg:min-w-60 lg:max-w-72">
           <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>

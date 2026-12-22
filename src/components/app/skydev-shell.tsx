@@ -3,7 +3,7 @@
 import { useSpacePath } from "@/lib/use-space-path";
 import { useState, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
-import { CreateSheet, SKY_HOME_WIDTH, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
+import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
 import { cn } from "@/lib/cn";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
@@ -57,7 +57,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
       <div data-look="sky" className="min-h-dvh">
         {top}
         <CreateSheet items={create} />
-        <main className={cn(SKY_HOME_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>{children}</main>
+        <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>{children}</main>
         {/* Questionnaires de départ : une seule chose à l'écran, pas de barre en bas. */}
         {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} />}
       </div>
