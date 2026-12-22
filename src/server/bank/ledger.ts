@@ -11,7 +11,7 @@ import { blindIndex, decrypt, encrypt } from "@/lib/field-crypto";
 import { assistantConfigured, recordAiCost } from "@/server/assistant";
 import { recordAppNotifications } from "@/server/app-notifications";
 import { getSellerSettings } from "@/server/invoicing";
-import { BankError, balance, bankConfigured, transactions, type BankRow } from "./provider";
+import { BankError, balance, bankConfigured, closeSession, transactions, type BankRow } from "./provider";
 
 export const ibanHash = (iban: string) => blindIndex(iban, "bank-iban");
 /** Même contrepartie, même sens : un remboursement ne se range pas comme un achat. */
@@ -190,6 +190,13 @@ export async function syncConnection(connectionId: string): Promise<number> {
   return added;
 }
 
+/** Accès ouvert sans aucun compte partagé : rendu à la banque, puis oublié. */
+export async function dropEmptyConnection(id: string) {
+  const [c] = await db.delete(bankConnections).where(and(eq(bankConnections.id, id), sql`not exists (select 1 from bank_accounts a where a.connection_id = bank_connections.id)`)).returning({ s: bankConnections.sessionEnc });
+  const session = c?.s ? decrypt(c.s) : null;
+  if (session) await closeSession(session).catch((e) => console.error("[banque] fermeture :", e instanceof Error ? e.message : e));
+}
+
 /** Une fois par jour : relève toutes les banques, et prévient 7 jours avant la fin de l'accès (180 jours au plus, imposé par la loi). */
 export async function syncAllBanks(): Promise<number> {
   await db.delete(bankConnections).where(and(eq(bankConnections.status, "pending"), lt(bankConnections.createdAt, new Date(Date.now() - 86400_000))));
@@ -197,6 +204,7 @@ export async function syncAllBanks(): Promise<number> {
   const list = await db.select({ c: bankConnections, ownerId: businesses.ownerId }).from(bankConnections).innerJoin(businesses, eq(businesses.id, bankConnections.businessId)).where(and(eq(bankConnections.status, "active"), isNull(businesses.deletedAt)));
   let added = 0, failed = 0;
   for (const { c, ownerId } of list) {
+    if (!(await db.$count(bankAccounts, eq(bankAccounts.connectionId, c.id)))) { await dropEmptyConnection(c.id); continue; }
     try { added += await syncConnection(c.id); } catch (e) { failed++; console.error("[banque] relève :", e instanceof Error ? e.message : e); }
     const left = c.validUntil ? Math.ceil((c.validUntil.getTime() - Date.now()) / 86400_000) : null;
     if (ownerId && left === 7) await recordAppNotifications([ownerId], { kind: "compta_deadline", title: `Banque : l'accès à ${c.bankName} se termine dans 7 jours`, body: "Renouvelez-le en une minute pour garder vos mouvements à jour.", url: "/app/banque", businessId: c.businessId });

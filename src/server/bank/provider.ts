@@ -33,7 +33,8 @@ export const bankConfigured = () => !!credentials();
  * Qui voit « Connecter ma banque » ? Tant que le contrat avec le prestataire n'est pas signé, seuls les comptes déclarés
  * chez lui répondent : le bouton reste réservé au super-admin. ENABLEBANKING_PUBLIC=1 l'ouvre à tout le monde.
  */
-export const bankOpenFor = (user: { isSuperadmin?: boolean }) => (process.env.ENABLEBANKING_PUBLIC === "1" || !!user.isSuperadmin) && bankConfigured();
+export const bankPublic = () => process.env.ENABLEBANKING_PUBLIC === "1";
+export const bankOpenFor = (user: { isSuperadmin?: boolean }) => (bankPublic() || !!user.isSuperadmin) && bankConfigured();
 export type BankApp = { appId: string; name: string; active: boolean };
 
 /** Vérifie la clé chez le prestataire, puis l'enregistre chiffrée. Elle n'est jamais renvoyée ni journalisée. */

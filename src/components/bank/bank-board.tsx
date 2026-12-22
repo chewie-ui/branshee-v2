@@ -35,6 +35,7 @@ const BACK: Record<string, { ok: boolean; text: string }> = {
   ok: { ok: true, text: "Banque connectée. Vos mouvements des 90 derniers jours sont là." },
   attente: { ok: true, text: "Banque connectée. Vos mouvements arrivent : actualisez dans quelques minutes." },
   vide: { ok: false, text: "Votre banque n'a partagé aucun compte. Recommencez et cochez le compte à partager." },
+  limite: { ok: false, text: "La connexion marche, mais ce compte n'est pas relié à votre application Enable Banking. Tant que le contrat n'est pas signé, seuls les comptes reliés là-bas s'affichent." },
   annule: { ok: false, text: "Connexion annulée. Rien n'a été partagé." },
   erreur: { ok: false, text: "La connexion à la banque n'a pas abouti. Recommencez depuis cette page." },
 };

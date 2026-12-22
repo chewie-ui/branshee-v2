@@ -4229,4 +4229,5 @@ export const EN: Record<string, string> = {
   "Il manque une réponse à cette étape.": "An answer is missing at this step.",
   "Oui": "Yes",
   "Non": "No",
+  "La connexion marche, mais ce compte n'est pas relié à votre application Enable Banking. Tant que le contrat n'est pas signé, seuls les comptes reliés là-bas s'affichent.": "The connection works, but this account is not linked to your Enable Banking application. Until the contract is signed, only accounts linked there show up.",
 };

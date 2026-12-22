@@ -4,8 +4,8 @@ import { db } from "@/db";
 import { activityLogs, bankAccounts, bankConnections } from "@/db/schema";
 import { encrypt } from "@/lib/field-crypto";
 import { requireContext } from "@/server/context";
-import { ibanHash, settleTransfers, syncConnection } from "@/server/bank/ledger";
-import { openSession } from "@/server/bank/provider";
+import { dropEmptyConnection, ibanHash, settleTransfers, syncConnection } from "@/server/bank/ledger";
+import { bankPublic, openSession } from "@/server/bank/provider";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +37,12 @@ export async function GET(req: Request) {
     // Anciennes connexions qui ne portent plus aucun compte.
     const olds = await db.select({ id: bankConnections.id }).from(bankConnections).leftJoin(bankAccounts, eq(bankAccounts.connectionId, bankConnections.id)).where(and(eq(bankConnections.businessId, ctx.business.id), isNull(bankAccounts.id), eq(bankConnections.status, "expired")));
     for (const o of olds) await db.delete(bankConnections).where(eq(bankConnections.id, o.id));
-    await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "bank.connect", description: `Banque connectée : ${c.bankName}` });
-    if (!s.accounts.length) result = "vide";
+    if (s.accounts.length) await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "bank.connect", description: `Banque connectée : ${c.bankName}` });
+    if (!s.accounts.length) {
+      // Avant le contrat, le prestataire ne renvoie que les comptes déclarés chez lui : la personne a bien coché le sien.
+      result = bankPublic() ? "vide" : "limite";
+      await dropEmptyConnection(c.id);
+    }
     else await syncConnection(c.id).catch((e) => { console.error("[banque] première relève :", e instanceof Error ? e.message : e); result = "attente"; });
     await settleTransfers(ctx.business.id);
   } catch (e) {
