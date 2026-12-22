@@ -51,7 +51,9 @@ export function AppSwitcher({ apps }: { apps: SwitchApp[] }) {
       { key: "abonnement", href: "/app/reglages/abonnement", label: t("Abonnement"), sub: t("Réglages"), icon: "card", fav: false },
       { key: "aide", href: "/app?assistance=1", label: t("Assistance"), sub: t("Aide, questions, équipe Skydev"), icon: "help", fav: false },
     ];
-    return [...appsE, ...pages, ...extra];
+    // Une adresse, une ligne : « Réglages » est à la fois une app et une page.
+    const seen = new Set<string>();
+    return [...appsE, ...pages, ...extra].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
   }, [apps, t]);
   const results = useMemo(() => {
     const k = norm(q.trim());

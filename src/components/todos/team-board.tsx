@@ -69,7 +69,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
       <TodoSummary dues={open.map((x) => x.dueDate)} today={today} done={done.length} filter={filter} onFilter={setFilter} />
       <LateBar count={late} />
       {err ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{t(err)}</p> : null}
-      <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {columns.map((col) => {
           const mine = open.filter((x) => (x.assignee ?? "") === col.id);
           const finished = done.filter((x) => (x.assignee ?? "") === col.id);

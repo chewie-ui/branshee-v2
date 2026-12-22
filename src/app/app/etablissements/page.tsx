@@ -18,7 +18,7 @@ export default async function BusinessesPage() {
   return (
     <>
       <PageHeader title={t("Mes établissements")} description={t("Ceux que vous gérez ou dont vous faites partie.")} action={<ButtonLink href="/bienvenue" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Créer un établissement")}</ButtonLink>} />
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-6">
         <MyBusinesses rows={rows} userId={ctx.user.id} />
         <InvitationsAndJoin rows={rows} brandName={(await currentBrand()).name} />
       </div>

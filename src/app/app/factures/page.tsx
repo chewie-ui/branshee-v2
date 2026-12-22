@@ -96,7 +96,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6 *:last:grow">
           <Card>
             <CardHeader title={`Chiffre d'affaires par mois${withoutVat ? "" : " (HTVA)"}`} />
             <div className="p-5">
@@ -122,7 +122,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </Card>
           ) : null}
         </div>
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6 *:last:grow">
           <Card>
             <CardHeader title={t("À relancer")} action={stats.overdue.length ? <span className="rounded-full bg-danger-soft px-2 text-sm font-semibold text-danger tabular-nums">{stats.overdue.length}</span> : undefined} />
             {stats.overdue.length ? (

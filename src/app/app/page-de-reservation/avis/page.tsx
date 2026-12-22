@@ -36,7 +36,7 @@ export default async function ReviewsPage() {
     <>
       <PageHeader title={t("Page de réservation")} description={t("Les avis laissés par vos clients sur votre page.")} action={<ViewPageLink />} />
       <PageTabs />
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-6">
         <Card className="flex flex-wrap items-center gap-6 p-5">
           <div>
             <p className="text-3xl font-semibold tabular-nums">{stats?.avg ? Number(stats.avg).toFixed(1).replace(".", ",") : "—"}</p>

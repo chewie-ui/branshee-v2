@@ -47,7 +47,7 @@ export default async function BlockPage({ searchParams }: { searchParams: Search
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title={initial.id ? t("Modifier le blocage") : t("Bloquer un créneau")} description={t("Pendant ce créneau, personne ne peut réserver en ligne.")} />
       <BlockForm initial={initial} members={team} />
     </div>

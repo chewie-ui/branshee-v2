@@ -33,7 +33,7 @@ export default async function SharePage() {
     <>
       <PageHeader title={t("Page de réservation")} description={t("Partagez votre lien, imprimez votre QR code ou ajoutez le calendrier à votre site.")} action={<ViewPageLink />} />
       <PageTabs />
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-6">
         {skydev && !subdomain ? (
           <div className="flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 sm:flex-row sm:items-center">
             <Globe2 className="size-5 shrink-0 text-accent" aria-hidden="true" />

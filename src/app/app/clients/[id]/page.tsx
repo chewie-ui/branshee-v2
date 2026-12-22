@@ -164,7 +164,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         </p>
       ) : null}
 
-      {patient && records.view && (tab === "apercu" || tab === "dossier") ? <Synthesis ctx={ctx} customerId={customer.id} archived={!!customer.archivedAt} narrow={tab === "dossier"} /> : null}
+      {patient && records.view && (tab === "apercu" || tab === "dossier") ? <Synthesis ctx={ctx} customerId={customer.id} archived={!!customer.archivedAt} /> : null}
 
       {activity && tab === "tout" ? <CustomerActivity a={activity} customerId={customer.id} /> : null}
 
@@ -268,7 +268,7 @@ async function DossierTab({ customerId, canManage, tz, term, voice }: { customer
     file: n.attachmentPath ? { name: n.attachmentName ?? "document.pdf", size: n.attachmentSize } : null,
   }));
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       {unreadable ? <p className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{t("Certaines notes sont illisibles : la clé de chiffrement (DATA_ENCRYPTION_KEY) est absente ou différente de celle utilisée à l'enregistrement.")}</p> : null}
       {voice ? <VoiceNote customerId={customerId} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} aiAvailable={voice.aiAvailable} health={voice.health} /> : null}
       <DossierNotes customerId={customerId} notes={notes} canManage={canManage} today={format(zoned(new Date(), tz), "yyyy-MM-dd")} term={term} />
@@ -349,21 +349,21 @@ async function EpisodesTab({ customer, businessId, canManage }: { customer: type
   const counts = await episodesSessionCounts(eps);
   const rows = eps.map((e) => ({ id: e.id, title: e.title, kind: e.pathologyKind, kindLabel: PATHOLOGY_KINDS.find((k) => k.key === e.pathologyKind)?.label ?? e.pathologyKind, prescriptionDate: e.prescriptionDate, prescriber: e.prescriberName, done: counts[e.id] ?? 0, prescribed: e.sessionsPrescribed, status: e.status, approvalEnd: e.approvalEnd }));
   return (
-    <div className="mx-auto mb-4 max-w-3xl">
+    <div className="mb-4">
       <EpisodesList customerId={customer.id} rows={rows} canManage={canManage} defaults={{ title: "", prescriberName: customer.prescriberName ?? "", prescriberInami: customer.prescriberInami ?? "", prescriptionDate: "", sessionsPrescribed: "", pathologyKind: "courante", nomenclature: "567011", inamiPlace: "I.a)", approvalStart: "", approvalEnd: "" }} />
     </div>
   );
 }
 
 /** Synthèse à l'ouverture du dossier : épisodes en cours, compteur de séances, accord / notification, dernière évaluation. */
-async function Synthesis({ ctx, customerId, archived, narrow }: { ctx: AppContext; customerId: string; archived: boolean; narrow: boolean }) {
+async function Synthesis({ ctx, customerId, archived }: { ctx: AppContext; customerId: string; archived: boolean }) {
   const eps = (await episodesOf(ctx.business.id, customerId)).filter((e) => e.status === "open");
   if (!eps.length && !archived) return null;
   const counts = await episodesSessionCounts(eps);
   const lastEval = Object.fromEntries(await Promise.all(eps.map(async (e) => [e.id, (await currentEntries(e.id, ctx.user.id)).filter((x) => x.section === "evaluation" && !x.passive).at(-1)?.content ?? null] as const)));
   const day = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
   return (
-    <Card className={cn("mb-6 divide-y divide-border", narrow && "mx-auto max-w-3xl")} aria-label="Synthèse du dossier">
+    <Card className={"mb-6 divide-y divide-border"} aria-label="Synthèse du dossier">
       {archived ? <p className="px-5 py-3 text-sm font-medium text-warning">Dossier archivé (inactif) : consultable, réactivable depuis l&apos;identité du patient.</p> : null}
       {eps.map((e) => {
         const done = counts[e.id] ?? 0;
@@ -401,7 +401,7 @@ async function DocumentsTab({ ctx, customerId, canManage, canExport }: { ctx: Ap
     })),
   );
   return (
-    <div className="mx-auto mb-4 max-w-3xl">
+    <div className="mb-4">
       <CareDocuments customerId={customerId} docs={views} episodes={eps.map((e) => ({ id: e.id, title: e.title }))} canManage={canManage} canExport={canExport} myInami={me?.inami ?? ""} />
     </div>
   );

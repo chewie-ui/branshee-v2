@@ -164,7 +164,7 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+        <div className="flex min-w-0 flex-col gap-6 *:last:grow lg:col-span-2">
           {pending.length > 0 ? (
             <Card>
               <CardHeader
@@ -250,7 +250,7 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
           ) : null}
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="flex min-w-0 flex-col gap-6 *:last:grow">
           <Card>
             <div id="lien" className="scroll-mt-6" />
             <CardHeader title={t("Votre lien de réservation")} description={t("À partager sur Google, Instagram, WhatsApp…")} />

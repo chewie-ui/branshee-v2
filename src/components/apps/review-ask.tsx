@@ -13,7 +13,7 @@ export function ReviewAsk({ href }: { href: string }) {
   if (hidden) return null;
   const answer = (a: "done" | "later") => { setHidden(true); start(() => answerReviewAsk(a)); };
   return (
-    <section aria-label={t("Votre avis sur Skydev")} className="relative mx-auto mb-8 flex max-w-3xl flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+    <section aria-label={t("Votre avis sur Skydev")} className="relative mb-4 flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning"><Star className="size-5" fill="currentColor" aria-hidden="true" /></span>
       <span className="min-w-0 flex-1 pr-8 sm:pr-0">
         <span className="block text-sm font-semibold sm:text-base">{t("Skydev vous aide au quotidien ?")}</span>

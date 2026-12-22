@@ -44,7 +44,7 @@ export default async function RequestsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader title={t("Demandes de rendez-vous")} description={t("Ces créneaux sont déjà réservés en votre nom le temps que vous décidiez : personne d'autre ne peut les prendre.")} />
       <div className="space-y-6">
         <Card>

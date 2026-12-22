@@ -50,7 +50,7 @@ export default async function NewAppointmentPage({ searchParams }: { searchParam
   const span = start && end ? toMin(end) - toMin(start) : 0;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title={t("Nouveau rendez-vous")} description={t("Pour un rendez-vous pris par téléphone ou sur place.")} />
       <NewAppointmentForm
         services={svc}

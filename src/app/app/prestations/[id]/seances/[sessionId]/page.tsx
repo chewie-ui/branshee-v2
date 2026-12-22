@@ -63,7 +63,7 @@ async function SessionView({ tz, service, g, memberName, participants, canManage
   const upcoming = g.startsAt > new Date();
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link href={back} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {backLabel}

@@ -26,7 +26,7 @@ export function StartCard({ services, hours, done, url, auto = false }: { servic
       { href: `mailto:?subject=${encodeURIComponent("Prenez rendez-vous en ligne")}&body=${text}`, label: "E-mail", icon: Mail },
     ];
     return (
-      <section aria-labelledby="start-h" className="relative mx-auto mb-8 max-w-3xl rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
+      <section aria-labelledby="start-h" className="relative mb-8 rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
         <Close card="share" label="Fermer" />
         <h2 id="start-h" className="pr-10 text-lg font-semibold">Partagez votre page pour recevoir vos rendez-vous</h2>
         <p className="mt-1 text-sm text-muted">Votre page est en ligne. Envoyez ce lien à vos clients, mettez-le sur Facebook, Instagram ou votre carte de visite : ils réservent seuls.</p>
@@ -52,7 +52,7 @@ export function StartCard({ services, hours, done, url, auto = false }: { servic
   const next = steps.find((s) => !s.ok)!;
   const started = services > 0 || hours;
   return (
-    <section aria-labelledby="start-h" className="relative mx-auto mb-8 max-w-3xl rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
+    <section aria-labelledby="start-h" className="relative mb-8 rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
       <Close card="guide" label="Fermer le guide" />
       <div className="flex items-start gap-4">
         <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground sm:flex" aria-hidden="true"><CalendarCheck className="size-5" /></span>

@@ -24,7 +24,7 @@ export default async function PointagePage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title={t("Pointage")} description={t("Arrivée, pauses et départ, en un clic.")} />
       <div className="min-w-0 space-y-6">
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2">
           <ClockCard open={mine.open} entries={mine.entries} shift={mine.shift} tz={tz} />
           {kiosk ? <KioskCard token={kiosk.token} origin={origin} people={kiosk.people} /> : null}
         </div>

@@ -44,7 +44,7 @@ export default async function BookingPageContent() {
         }
       />
       <PageTabs />
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-6">
         <ProfileEditor name={b!.name} photoUrl={b!.photoUrl} aboutHtml={sanitizeRichText(b!.aboutHtml ?? (b!.description ? b!.description.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!).replace(/\n/g, "<br>") : ""))} />
         <SectionsEditor visible={page?.sections ?? ["about", "location", "hours"]} />
         <LocationEditor

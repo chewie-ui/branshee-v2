@@ -17,7 +17,7 @@ export default async function NewGradePage() {
   // Seulement les apps installées dans l'entreprise.
   const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, on: false, needsAdmin: appNeedsAdmin(a.id) })) : undefined;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader title={t("Nouveau grade")} />
       <GradeForm id={null} name="" permissions={NO_PERMISSIONS} isBuiltIn={false} apps={apps} />
     </div>

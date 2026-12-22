@@ -42,7 +42,7 @@ export default async function ReviewsPage() {
         <Card className="p-4"><p className="text-sm text-muted">{t("Remarques privées")}</p><p className="mt-1 text-xl font-semibold tabular-nums">{stats.feedback}</p><Link href="/app/avis/remarques" className="text-xs font-medium text-accent hover:text-accent-hover">{t("Les lire")}</Link></Card>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4 *:last:grow">
           {rights.send ? <ReviewSender clients={clients.map((c) => ({ id: c.id, label: `${c.name} · ${c.email}` }))} disabled={!s.googleUrl} /> : null}
           <Card className="overflow-hidden">
             <h2 className="border-b border-border px-5 py-3 font-semibold">{t("Dernières demandes")}</h2>
@@ -59,7 +59,7 @@ export default async function ReviewsPage() {
             ) : <p className="px-5 py-6 text-sm text-muted">Aucune demande pour l&apos;instant.{s.autoSend ? " Elles partiront automatiquement après vos prochains rendez-vous." : ""}</p>}
           </Card>
         </div>
-        <Card className="h-fit p-5">
+        <Card className="p-5">
           <h2 className="font-semibold">{t("Envoi automatique")}</h2>
           <p className="mt-1 text-sm text-muted">{s.autoSend ? `Activé : une demande part ${s.delayHours} h après chaque rendez-vous terminé, au plus une fois tous les ${s.minDaysBetween} jours par client.` : t("Désactivé. Activez-le pour demander un avis après chaque rendez-vous, sans rien faire.")}</p>
           {rights.settings ? <Link href="/app/avis/reglages" className="mt-3 inline-flex h-9 items-center rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted">{t("Réglages")}</Link> : null}

@@ -28,7 +28,7 @@ export default async function ReferralPage() {
   ]);
   const base = (brand.id === "skydev" ? (process.env.SKYDEV_APP_URL ?? "https://skydev.be") : (process.env.APP_URL ?? "https://branshee.com")).replace(/\/$/, "");
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader title={t("Parrainage")} description={`Invitez des pros sur ${brand.name}, gagnez des mois gratuits.`} />
       <ReferralPanel
         brand={brand.name}

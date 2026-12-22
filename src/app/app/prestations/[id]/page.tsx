@@ -45,7 +45,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
   const rec = service.recurrence;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link href="/app/prestations" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("Prestations")}

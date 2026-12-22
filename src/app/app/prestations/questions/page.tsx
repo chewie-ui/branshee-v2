@@ -26,7 +26,7 @@ export default async function IntakePage() {
     <>
       <PageHeader title={t("Prestations")} />
       <ServiceTabs />
-      <div className="mx-auto max-w-3xl space-y-4">
+      <div className="space-y-4">
         {formQs ? <FormQuestionsEditor initial={formQs.map((q) => ({ label: q.label, type: q.type, isRequired: q.isRequired, options: q.options, serviceIds: q.serviceIds }))} services={svc} /> : null}
         <div className="pt-4">
           <h2 className="text-lg font-semibold">{t("Orienter le client vers les bonnes prestations")}</h2>

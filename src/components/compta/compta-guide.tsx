@@ -45,7 +45,7 @@ function Quiz({ answers, setAnswers, canManage, onDone }: { answers: Answers; se
     });
   };
   return (
-    <Card className="mx-auto max-w-2xl">
+    <Card>
       <div className="border-b border-border px-5 py-4">
         <p className="text-sm text-muted">Question {step + 1} sur {qs.length}</p>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true"><div className="h-full rounded-full bg-accent transition-all duration-200" style={{ width: `${((step + 1) / qs.length) * 100}%` }} /></div>

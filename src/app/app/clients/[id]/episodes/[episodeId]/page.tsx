@@ -59,7 +59,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
   const over = e.sessionsPrescribed != null && done > e.sessionsPrescribed;
   const approvalSoon = approvalEndsSoon(e.approvalEnd);
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <Link href={`/app/clients/${c.id}?onglet=dossier`} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{c.fullName}</Link>
       {/* Identité du patient visible sur chaque écran du dossier. */}
       <div>

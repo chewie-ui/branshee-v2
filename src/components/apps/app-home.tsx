@@ -24,6 +24,11 @@ function tagOf(app: VisibleApp, activeAddons: string[], t: T) {
  * Accueil Skydev : les apps de l'entreprise en grandes icônes (comme un écran de téléphone),
  * puis la tuile « App store » pour en ajouter d'autres. Le responsable peut ranger son accueil.
  */
+/** Tuile d'app : une vraie carte qui remplit sa colonne, pour que toute la page partage les mêmes bords. */
+const TILE = "group relative flex h-full flex-col items-center justify-center gap-2 rounded-2xl border bg-surface px-2 py-5 text-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:py-6";
+/** Administration : autant de colonnes que de cartes, donc toujours toute la largeur. */
+const ADMIN_COLS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 5: "md:grid-cols-5" };
+
 export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = [], afterApps, footer, focus }: { focus?: string[]; apps: VisibleApp[]; activeAddons: string[]; canEdit: boolean; admin?: { href: string; label: string; hint: string; icon: AppIconName }[]; personal?: { href: string; label: string; hint: string; icon: AppIconName }[]; afterApps?: ReactNode; footer?: ReactNode }) {
   const router = useRouter();
   const t = useT();
@@ -141,17 +146,16 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       {!focused && (admin.length || personal.length) ? (
-        <section aria-labelledby="admin-h" className="mb-10">
+        <section aria-labelledby="admin-h" className="mb-3">
           {[{ id: "admin-h", title: t("Administration"), items: admin }, { id: "perso-h", title: t("Mon espace"), items: personal }].filter((g) => g.items.length).map((g, gi) => (
           <div key={g.id} className={gi ? "mt-8" : ""}>
           <h2 id={g.id} className="mb-3 text-center text-sm font-semibold tracking-wide text-muted uppercase">{g.title}</h2>
-          {/* Cartes centrées : une rangée incomplète reste au milieu. */}
-          <ul className="flex flex-wrap justify-center gap-3">
+          <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4", ADMIN_COLS[g.items.length] ?? "md:grid-cols-5")}>
             {g.items.map((a) => (
-              <li key={a.href} className="w-[calc(50%-0.375rem)] min-w-0 sm:w-[calc(33.333%-0.5rem)] lg:w-[calc(16.666%-0.625rem)]">
-                <Link href={a.href} className="flex h-full min-w-0 items-center gap-3 rounded-xl border border-border bg-surface p-3 transition-colors duration-150 hover:border-accent lg:flex-col lg:items-stretch">
+              <li key={a.href} className="min-w-0 max-md:last:odd:col-span-2">
+                <Link href={a.href} className="flex h-full min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors duration-150 hover:border-accent md:flex-col md:items-stretch md:p-4">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent"><AppIcon icon={a.icon} className="size-5" /></span>
                   <span className="min-w-0"><span className="block truncate text-sm font-medium">{t(a.label)}</span><span className="line-clamp-2 block text-xs text-muted">{t(a.hint)}</span></span>
                 </Link>
@@ -163,7 +167,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
           <h2 className="mt-10 text-center text-sm font-semibold tracking-wide text-muted uppercase">{t("Applications")}</h2>
         </section>
       ) : null}
-      <ul ref={gridRef} className="grid grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-5">
+      <ul ref={gridRef} className="grid auto-rows-fr grid-cols-3 gap-3 sm:gap-4 md:grid-cols-5">
         {shown.map((app) => {
           const tag = tagOf(app, activeAddons, t);
           const removable = editing && app.id !== "reglages";
@@ -187,23 +191,19 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
                     if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); moveBy(app.id, -1); }
                     if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); moveBy(app.id, 1); }
                   }}
-                  className={cn("group flex cursor-grab flex-col items-center gap-2.5 rounded-2xl p-2 text-center outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent", dragId === app.id && "cursor-grabbing")}
+                  className={cn(TILE, "cursor-grab border-border", dragId === app.id && "cursor-grabbing")}
                 >
-                <span className="relative flex size-16 items-center justify-center rounded-2xl border border-border bg-surface text-accent shadow-sm transition-[transform,box-shadow,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-border-strong group-hover:shadow-md sm:size-20">
-                  <AppIcon icon={app.icon} className="size-7 sm:size-8" />
-                  {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
-                </span>
-                <span className="text-sm font-medium text-text">{app.name}</span>
+                <AppIcon icon={app.icon} className="size-8 text-accent" />
+                {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
+                <span className="max-w-full text-sm font-medium break-words text-text">{app.name}</span>
                 {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
                 {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
                 </div>
               ) : (
-              <Link href={app.href} className="group flex flex-col items-center gap-2.5 rounded-2xl p-2 text-center outline-offset-4">
-                <span className="relative flex size-16 items-center justify-center rounded-2xl border border-border bg-surface text-accent shadow-sm transition-[transform,box-shadow,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-border-strong group-hover:shadow-md sm:size-20">
-                  <AppIcon icon={app.icon} className="size-7 sm:size-8" />
-                  {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
-                </span>
-                <span className="text-sm font-medium text-text">{app.name}</span>
+              <Link href={app.href} className={cn(TILE, "border-border hover:border-accent")}>
+                <AppIcon icon={app.icon} className="size-8 text-accent" />
+                {canEdit && app.hiddenFor?.length ? <LockBadge app={app} t={t} /> : null}
+                <span className="max-w-full text-sm font-medium break-words text-text">{app.name}</span>
                 {tag ? <span className={`-mt-1.5 rounded px-1.5 text-[11px] font-semibold ${tag.cls}`}>{t(tag.text)}</span> : null}
                 {canEdit && app.hiddenFor?.length ? <span className="-mt-1.5 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{app.adminOnly ? t("Admin") : t("Accès limité")}</span> : null}
               </Link>
@@ -217,7 +217,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
                   aria-label={app.fav ? t("Désépingler {app}", { app: app.name }) : t("Épingler {app} en premier", { app: app.name })}
                   title={app.fav ? t("Épinglée : cliquez pour la désépingler") : t("Épingler en premier")}
                   className={cn(
-                    "absolute top-0 left-1/2 ml-6 flex size-7 items-center justify-center rounded-full border shadow-sm transition-opacity duration-150 disabled:opacity-50 sm:ml-8",
+                    "absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full border transition-opacity duration-150 disabled:opacity-50 sm:top-2 sm:right-2",
                     app.fav ? "border-accent bg-accent text-accent-foreground" : "border-border bg-surface text-muted opacity-60 hover:text-accent focus-visible:opacity-100 sm:opacity-0 sm:group-hover/tile:opacity-100",
                   )}
                 >
@@ -225,7 +225,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
                 </button>
               ) : null}
               {removable ? (
-                <button type="button" onClick={() => toggle(app.id, false)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-0 left-1/2 ml-6 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-danger shadow-sm hover:bg-danger-soft disabled:opacity-50 sm:ml-8">
+                <button type="button" onClick={() => toggle(app.id, false)} disabled={busy === app.id} aria-label={t("Retirer {app} de l'accueil", { app: app.name })} className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-danger hover:bg-danger-soft disabled:opacity-50 sm:top-2 sm:right-2">
                   <Minus className="size-4" aria-hidden="true" />
                 </button>
               ) : null}
@@ -233,10 +233,8 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
           );
         })}
         {canEdit ? <li>
-          <Link href="/app/apps" className="group flex flex-col items-center gap-2.5 rounded-2xl p-2 text-center outline-offset-4">
-            <span className="relative flex size-16 items-center justify-center rounded-2xl border border-dashed border-accent/50 bg-accent-soft text-accent transition-[transform,border-color] duration-150 group-hover:-translate-y-0.5 group-hover:border-accent sm:size-20">
-              <Plus className="size-7 sm:size-8" aria-hidden="true" />
-            </span>
+          <Link href="/app/apps" className={cn(TILE, "border-dashed border-accent/50 bg-accent-soft hover:border-accent")}>
+            <Plus className="size-8 text-accent" aria-hidden="true" />
             <span className="text-sm font-medium text-text">{t("App store")}</span>
             {others.length ? <span className="-mt-1.5 text-[11px] text-muted">{t("{n} à découvrir", { n: others.length })}</span> : null}
           </Link>
@@ -272,7 +270,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
 
 
       {/* Sur mesure : demander n'importe quelle modif d'une app, ou une app nouvelle. */}
-      <Link href="/app/sur-mesure" className="group mx-auto mt-12 flex max-w-3xl items-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface p-5 transition-colors duration-150 hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      <Link href="/app/sur-mesure" className="group mt-4 flex items-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface p-5 transition-colors duration-150 hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent group-hover:bg-surface" aria-hidden="true"><Wand2 className="size-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{t("Il vous manque quelque chose ?")}</span>
@@ -291,7 +289,7 @@ export function AppHome({ apps, activeAddons, canEdit, admin = [], personal = []
 function LockBadge({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
   const label = (app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") })) + (app.openTo?.length ? ` · ${t("ouverte à {names}", { names: app.openTo.join(", ") })}` : "");
   return (
-    <span title={label} className="absolute -top-2 -left-2 flex size-7 items-center justify-center rounded-full border-2 border-background bg-warning text-surface shadow-sm">
+    <span title={label} className="absolute top-1.5 left-1.5 flex size-7 items-center justify-center rounded-full bg-warning text-surface sm:top-2 sm:left-2">
       <ShieldCheck className="size-4" aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </span>

@@ -13,7 +13,7 @@ export function ListsIndex({ lists, team, me }: { lists: TodoList[]; team: { id:
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{t("Listes")}</h1>
         <Button className="ml-auto" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>{t("Nouvelle liste")}</Button>

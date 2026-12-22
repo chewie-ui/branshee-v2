@@ -34,7 +34,7 @@ export function TeamBookingCard({ team, choice, pageUrl }: { team: Person[]; cho
         className="space-y-6 p-5"
         onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveTeamBooking({ teamChoice: c, bookable: [...on] }); setMsg(r.ok ? { ok: true, text: r.message ?? t("Enregistré.") } : { ok: false, text: r.error }); }); }}
       >
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="text-sm font-semibold">{t("Qui prend des rendez-vous ?")}</legend>
           <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
             {team.map((p) => (
@@ -54,7 +54,7 @@ export function TeamBookingCard({ team, choice, pageUrl }: { team: Person[]; cho
         </fieldset>
 
         {team.length > 1 ? (
-          <fieldset>
+          <fieldset className="min-w-0">
             <legend className="text-sm font-semibold">{t("Sur la page commune, le client…")}</legend>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {(Object.keys(TEAM_CHOICES) as TeamChoice[]).map((k) => (

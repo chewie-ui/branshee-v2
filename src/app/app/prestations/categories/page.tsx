@@ -26,7 +26,7 @@ export default async function CategoriesPage() {
     <>
       <PageHeader title={t("Prestations")} />
       <ServiceTabs />
-      <div className="mx-auto max-w-3xl">
+      <div>
         <CategoriesEditor categories={cats} style={page?.style ?? "pills"} />
       </div>
     </>

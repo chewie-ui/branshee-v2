@@ -116,7 +116,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
   const chip = (active: boolean) => cn("inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors duration-150", active ? "border-accent bg-accent text-accent-foreground" : "border-border-strong bg-surface hover:bg-surface-muted");
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <div className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("App store")}</h1>
         <p className="mt-1 text-sm text-muted">{t("Prenez les apps dont vous avez besoin : elles arrivent sur votre accueil. Toutes sont incluses, sauf les options.")} {t("{n} installée(s).", { n: installed }).replace("(s)", installed > 1 ? "s" : "")}</p>

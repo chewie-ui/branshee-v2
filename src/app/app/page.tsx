@@ -139,7 +139,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
           myPage || score || askReview ? (
             <>
               {askReview ? <ReviewAsk href={SKYDEV_GOOGLE_REVIEW} /> : null}
-              <div className={cn("grid grid-cols-1 items-start gap-4", myPage && score && "lg:grid-cols-2")}>
+              <div className={cn("grid grid-cols-1 gap-4", myPage && score && "lg:grid-cols-2")}>
                 {myPage ? <MyPageCard url={myPage.url} items={myPage.items} locale={ctx.user.locale ?? "fr"} /> : null}
                 {score ? <PageScoreCard items={score.items} percent={score.percent} searchHref={searchHref} searchLabel={searchLabel} locale={ctx.user.locale ?? "fr"} /> : null}
               </div>
@@ -148,7 +148,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         }
         footer={
         ctx.can("billing.manage") ? (
-          <Link href="/app/parrainage" className="group mx-auto mt-6 flex max-w-3xl items-center gap-4 rounded-2xl border border-accent/20 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:p-5">
+          <Link href="/app/parrainage" className="group mt-4 flex items-center gap-4 rounded-2xl border border-accent/20 bg-accent-soft p-5 transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Gift className="size-5" aria-hidden="true" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-accent-soft-foreground sm:text-base">{t("Invitez un pro, gagnez 1 mois offert")}</span>
@@ -162,7 +162,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
       />
       {/* Essai ou abonnement absent : le bandeau du haut le dit déjà. */}
       {ctx.can("billing.manage") && (plan.source === "stripe" || plan.source === "account" || (plan.source === "granted" && !plan.isTrial)) ? (
-        <div className="mx-auto mt-12 max-w-3xl">
+        <div className="mt-4">
           <SubscriptionSummary plan={{ plan: plan.plan, source: plan.source, isTrial: plan.isTrial, grantedUntil: plan.grantedUntil?.toISOString() ?? null, cancelAtPeriodEnd: plan.cancelAtPeriodEnd, periodEnd: plan.periodEnd?.toISOString() ?? null }} addons={active.length} locale={ctx.user.locale ?? "fr"} />
         </div>
       ) : null}

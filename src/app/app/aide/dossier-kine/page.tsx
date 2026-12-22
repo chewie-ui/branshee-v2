@@ -95,7 +95,7 @@ export default async function PhysioHelpPage() {
   const ctx = await requireContext("records.view");
   if (!isPatientProfession(ctx.business.businessType)) notFound();
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link href="/app/aide" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />Aide et support</Link>
       <PageHeader title="Mode d'emploi du dossier kiné" description="Manuel d'utilisation : du premier rendez-vous au rapport de fin de traitement. Imprimable (Ctrl + P)." />
       <nav aria-label="Sommaire" className="mb-6 flex flex-wrap gap-2 text-sm">

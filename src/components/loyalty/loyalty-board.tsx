@@ -33,7 +33,7 @@ export function LoyaltyBoard({ settings, cards, clients, canManage }: { settings
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <div className="min-w-0 space-y-4">
+      <div className="flex min-w-0 flex-col gap-4 *:last:grow">
         {settings.qrEnabled ? (
           <Link href="/app/fidelite/qr" className="flex items-center gap-4 rounded-xl border border-accent/20 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><QrCode className="size-5" aria-hidden="true" /></span>
@@ -92,7 +92,7 @@ export function LoyaltyBoard({ settings, cards, clients, canManage }: { settings
           )}
         </Card>
       </div>
-      <Card className="h-fit p-5">
+      <Card className="p-5">
         <h2 className="font-semibold">{t("Votre programme")}</h2>
         <p className="mt-1 text-sm text-muted">{settings.goal} tampons = {settings.reward}</p>
         <ul className="mt-2 space-y-1 text-xs text-muted">

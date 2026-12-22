@@ -25,7 +25,7 @@ export function ReviewSettingsForm({ initial, defaultMessage }: { initial: S; de
       router.refresh();
     });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); run(() => saveReviewSettings(f)); }} className="max-w-2xl space-y-4" noValidate>
+    <form onSubmit={(e) => { e.preventDefault(); run(() => saveReviewSettings(f)); }} className="space-y-4" noValidate>
       <Card className="space-y-4 p-5">
         <Field label={t("Lien de votre fiche Google")} htmlFor="rs-url" hint={t("Sur Google Business Profile : « Demander des avis » → copiez le lien (g.page/r/…). L'identifiant de lieu (ChIJ…) marche aussi.")}>
           <Input id="rs-url" value={f.googleUrl} onChange={(e) => setF({ ...f, googleUrl: e.target.value })} placeholder="https://g.page/r/…/review" maxLength={500} />

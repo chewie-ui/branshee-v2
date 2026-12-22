@@ -40,7 +40,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     : null;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <Link href="/app/equipe" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("Équipe")}

@@ -16,7 +16,7 @@ export default async function NewVehiclePage() {
   const ctx = await requireContext(undefined, { app: "vehicules" });
   if (!vehicleRights(ctx).manage) redirect("/app/vehicules");
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Link href="/app/vehicules" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t("Véhicules")}</Link>
       <PageHeader title={t("Nouveau véhicule")} description="Remplissez l'essentiel ; vous ajouterez les photos juste après." />
       <VehicleForm id={null} initial={EMPTY_VEHICLE} />

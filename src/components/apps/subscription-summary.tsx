@@ -21,8 +21,8 @@ export function SubscriptionSummary({ plan, addons, locale = "fr" }: { plan: { p
         ? t("Abonnez-vous pour rouvrir vos apps")
         : t("Toutes les apps incluses");
   return (
-    <Link href="/app/reglages/abonnement" className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-border-strong">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted" aria-hidden="true"><CreditCard className="size-[18px]" strokeWidth={1.75} /></span>
+    <Link href="/app/reglages/abonnement" className="mb-4 flex items-center gap-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted" aria-hidden="true"><CreditCard className="size-5" strokeWidth={1.75} /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-text">{title}</span>
         <span className="block truncate text-sm text-muted">{detail}</span>

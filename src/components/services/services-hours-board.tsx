@@ -51,7 +51,7 @@ export function ServicesHoursBoard({ services, bounds }: { services: Svc[]; boun
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <Card className="h-fit">
+      <Card>
         <CardHeader title={t("1. Choisissez les prestations")} description={t("Cochez-en une ou plusieurs.")} />
         <label className="flex cursor-pointer items-center gap-3 border-b border-border px-5 py-3 text-sm font-medium hover:bg-surface-muted/60">
           <input type="checkbox" checked={all} onChange={() => setPicked(all ? new Set() : new Set(services.map((s) => s.id)))} className="size-4 accent-[var(--accent)]" />

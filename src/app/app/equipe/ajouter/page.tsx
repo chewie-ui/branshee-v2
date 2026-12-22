@@ -22,7 +22,7 @@ export default async function AddMemberPage() {
   const seats = await collaboratorUsage(ctx.business.id);
   const blocked = seats.trial && seats.used >= seats.max;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title={t("Ajouter un membre")} description={t("Un praticien, un associé, un employé…")} />
       <TeamPriceNotice businessId={ctx.business.id} />
       {blocked ? (

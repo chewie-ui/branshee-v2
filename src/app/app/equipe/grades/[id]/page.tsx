@@ -26,7 +26,7 @@ export default async function EditGradePage({ params }: { params: Promise<{ id: 
   // Seulement les apps installées dans l'entreprise, allumées si le grade les voit aujourd'hui.
   const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, on: gradeOpens(g.permissions, g.appAccess ?? null, a.id), needsAdmin: appNeedsAdmin(a.id) })) : undefined;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <Link href="/app/equipe/grades" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Grades

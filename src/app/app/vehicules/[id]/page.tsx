@@ -34,7 +34,7 @@ export default async function VehiclePage({ params, searchParams }: { params: Pr
   };
   const publicUrl = `/vehicules/${ctx.business.slug}/${v.slug}`;
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <div>
         <Link href="/app/vehicules" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t("Véhicules")}</Link>
         <PageHeader

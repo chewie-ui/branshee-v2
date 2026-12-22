@@ -33,7 +33,7 @@ export default async function AccountPage() {
   return (
     <>
       <PageHeader title={t("Mon compte")} description={t("Vos informations personnelles et la sécurité de votre compte.")} />
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-6">
         <Card>
           <CardHeader title={t("Votre accès")} description={`${ctx.business.name} · ${ctx.member.isOwner ? t("Responsable : accès à tout") : me?.grade ? t("Grade : {grade}", { grade: me.grade }) : t("Membre de l'équipe")}`} />
           <div className="p-5 text-sm">

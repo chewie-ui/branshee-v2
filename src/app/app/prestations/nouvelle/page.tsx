@@ -13,7 +13,7 @@ export default async function NewServicePage() {
   const ctx = await requireContext("services.manage");
   const data = await serviceFormData(ctx.business.id);
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title={t("Nouvelle prestation")} />
       <ServiceForm
         {...data}
