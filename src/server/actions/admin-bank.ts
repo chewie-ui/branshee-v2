@@ -22,7 +22,7 @@ export async function uploadBankKey(fd: FormData): Promise<{ ok: true; message: 
     const app = await saveBankKey({ appId, key });
     revalidatePath("/admin/banque");
     revalidatePath("/app/banque");
-    return { ok: true, message: app.active ? "Clé enregistrée. La connexion bancaire est ouverte." : "Clé enregistrée. Il reste à activer l'application chez Enable Banking." };
+    return { ok: true, message: app.active ? "Clé enregistrée. Vous pouvez connecter vos comptes dans Comptabilité › Banque." : "Clé enregistrée. Il reste à activer l'application chez Enable Banking." };
   } catch (e) {
     if (e instanceof BankError && (e.status === 401 || e.status === 403)) return { ok: false, error: "Enable Banking ne reconnaît pas cette clé. Vérifiez que l'application existe toujours." };
     console.error("[banque] dépôt de la clé :", e instanceof BankError ? e.message : "erreur");

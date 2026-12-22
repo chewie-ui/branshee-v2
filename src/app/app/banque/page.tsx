@@ -5,7 +5,7 @@ import { BankBoard } from "@/components/bank/bank-board";
 import { PageHeader } from "@/components/ui/page-header";
 import { appMetadata, appT } from "@/server/app-locale";
 import { aiPending, bankTodo, listLines } from "@/server/bank/ledger";
-import { bankConfigured } from "@/server/bank/provider";
+import { bankOpenFor } from "@/server/bank/provider";
 import { requireContext } from "@/server/context";
 
 export const generateMetadata = appMetadata("Banque");
@@ -35,7 +35,7 @@ export default async function BankPage({ searchParams }: { searchParams: Promise
         todo={todo}
         lines={lines}
         aiPending={ai}
-        canConnect={bankConfigured()}
+        canConnect={bankOpenFor(ctx.user)}
         back={sp.banque ?? null}
         accounts={accounts.map((a) => ({ id: a.id, name: a.name, last4: a.last4, currency: a.currency, balanceCents: a.balanceCents, synced: a.syncedAt ? new Intl.DateTimeFormat("fr-BE", { timeZone: ctx.business.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(a.syncedAt) : null, live: a.status === "active", expired: a.status === "expired", soon: !!a.validUntil && a.status === "active" && a.validUntil.getTime() - new Date().getTime() < 14 * 86400_000 }))}
       />

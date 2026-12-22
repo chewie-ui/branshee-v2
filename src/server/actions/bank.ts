@@ -13,7 +13,7 @@ import { decrypt } from "@/lib/field-crypto";
 import { takeQuota } from "@/server/assistant";
 import { requireContext } from "@/server/context";
 import { addRows, aiPending, askAi, ibanHash, listLines, settleTransfers, syncConnection, type Line } from "@/server/bank/ledger";
-import { bankConfigured, closeSession, listBanks, startAuth } from "@/server/bank/provider";
+import { bankOpenFor, closeSession, listBanks, startAuth } from "@/server/bank/provider";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -23,8 +23,8 @@ const refresh = () => { for (const p of ["/app/banque", "/app/depenses", "/app/c
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export async function bankChoices(psu: "business" | "personal"): Promise<{ ok: true; banks: { name: string }[] } | { ok: false; error: string }> {
-  await access();
-  if (!bankConfigured()) return { ok: false, error: "La connexion aux banques n'est pas encore ouverte. Importez un relevé en attendant." };
+  const ctx = await access();
+  if (!bankOpenFor(ctx.user)) return { ok: false, error: "La connexion aux banques n'est pas encore ouverte. Importez un relevé en attendant." };
   try {
     return { ok: true, banks: (await listBanks(psu === "personal" ? "personal" : "business")).map(({ name }) => ({ name })) };
   } catch (e) {
@@ -37,7 +37,7 @@ export async function bankChoices(psu: "business" | "personal"): Promise<{ ok: t
 export async function connectBank(input: { bank: string; psu: "business" | "personal" }): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const ctx = await access();
   if (ctx.impersonating) return SUPERVISION;
-  if (!bankConfigured()) return { ok: false, error: "La connexion aux banques n'est pas encore ouverte." };
+  if (!bankOpenFor(ctx.user)) return { ok: false, error: "La connexion aux banques n'est pas encore ouverte." };
   const psu = input.psu === "personal" ? "personal" : "business";
   try {
     const bank = (await listBanks(psu)).find((b) => b.name === input.bank);
