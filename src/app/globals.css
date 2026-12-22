@@ -146,6 +146,14 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/*
+ * Menus et onglets qui défilent : ils coupent tout ce qui dépasse, donc le cadre de sélection se dessine à
+ * l'intérieur du lien. Autour, il lui manquait les côtés.
+ */
+:is(nav, [role="group"], [role="tablist"]):is([class*="overflow-x-auto"], [class*="overflow-y-auto"]) :focus-visible,
+:is([class*="overflow-x-auto"], [class*="overflow-y-auto"]) nav :focus-visible {
+  outline-offset: -2px;
+}
 
 /* Texte riche « À propos » (page publique et éditeur). */
 .about-html p,
