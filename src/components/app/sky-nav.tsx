@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, House, Menu, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, House, Menu, Plus, Search, X, Settings } from "lucide-react";
 import { openSwitcher } from "@/components/app/app-switcher";
 import { SkySearch } from "@/components/app/sky-search";
 import { useT } from "@/components/app-locale";
@@ -95,7 +95,11 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
         {businesses.length > 1 ? <div className="hidden w-56 shrink-0 lg:block"><SkyBusinessMenu current={business} all={businesses} floating /></div> : null}
         {setup ? <span className="flex-1" /> : <SkySearch apps={apps} create={create} />}
         {create.length && !setup ? <CreateButton className="hidden lg:inline-flex" /> : null}
-        <Link href="/app/menu" className={cn("shrink-0 rounded-full max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")} title={t("Menu et réglages")}><Avatar name={user.name} src={user.avatarUrl} size="md" className="size-11 text-sm" /></Link>
+        {/* Menu et réglages : la roue dentée dit ce qu'il y a derrière ; au survol, le bouton s'allume et la roue tourne. */}
+        <Link href="/app/menu" className={cn("group flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-surface p-1 pr-3.5 text-muted transition-[color,box-shadow] duration-150 hover:text-accent hover:shadow-md hover:ring-2 hover:ring-accent active:ring-accent-hover max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")} title={t("Menu et réglages")}>
+          <Avatar name={user.name} src={user.avatarUrl} size="md" className="size-10 text-sm" />
+          <Settings className="size-5 transition-transform duration-300 group-hover:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
       </div>
     </header>
   );
