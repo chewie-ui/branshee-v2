@@ -106,8 +106,10 @@ export function DayClickLayer({ day, startHour, hours, lanes, canManage }: { day
   return (
     <div
       ref={ref}
-      className="absolute inset-0 cursor-cell touch-pan-y select-none"
+      className="absolute inset-0 cursor-cell select-none"
       onPointerDown={(e) => {
+        // Au doigt, on fait défiler : toucher la grille ne crée rien sur téléphone (voir onClick pour la tablette).
+        if (e.pointerType === "touch") return;
         if (e.target !== e.currentTarget || e.button !== 0) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const lane = Math.min(lanes.length - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * lanes.length)));
@@ -116,6 +118,14 @@ export function DayClickLayer({ day, startHour, hours, lanes, canManage }: { day
         setMenu(null);
         setSel({ from: anchor, to: anchor + STEP, lane });
         e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onClick={(e) => {
+        // Tablette : un toucher simple ouvre le menu à l'heure touchée, comme avant.
+        if ((e.nativeEvent as PointerEvent).pointerType !== "touch" || e.target !== e.currentTarget || window.innerWidth < 768) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const lane = Math.min(lanes.length - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * lanes.length)));
+        const from = minuteAt(e.clientY, "floor");
+        setMenu({ from, to: from, lane, x: e.clientX - rect.left });
       }}
       onPointerMove={(e) => {
         const d = drag.current;

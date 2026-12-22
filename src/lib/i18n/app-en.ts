@@ -4324,4 +4324,7 @@ export const EN: Record<string, string> = {
   "Voir l'abonnement": "See the subscription",
   "Compris dans l'abonnement Skydev : choisissez-le dans Réglages › Abonnement.": "Included in the Skydev subscription: choose it in Settings › Subscription.",
   "Dernier": "Last",
+  "Jour précédent": "Previous day",
+  "Jour suivant": "Next day",
+  "Jours de la semaine": "Days of the week",
 };

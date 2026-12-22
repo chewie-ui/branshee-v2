@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { Ban, ChevronLeft, ChevronRight, Plus, Users } from "lucide-react";
 import { addDays, addMonths, format } from "date-fns";
@@ -6,12 +7,13 @@ import { and, asc, eq, gte, lte, max, min } from "drizzle-orm";
 import { db } from "@/db";
 import { members, scheduleExceptions, weeklyHours } from "@/db/schema";
 import { DayClickLayer } from "@/components/agenda/grid-click";
+import { RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
 import { EventLink } from "@/components/agenda/event-hover";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
-import { formatDay, formatTime, minutesOfDay, monthGridBounds, parseIsoDay, weekBounds, zoned } from "@/lib/time";
+import { dayBounds, formatDay, formatTime, minutesOfDay, monthGridBounds, parseIsoDay, weekBounds, zoned } from "@/lib/time";
 import { listAppointments, type AgendaItem } from "@/server/appointments";
 import { requireContext } from "@/server/context";
 import { appMetadata } from "@/server/app-locale";
@@ -36,9 +38,12 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
   const ctx = await requireContext("appointments.view");
   const tz = ctx.business.timezone;
   const params = await searchParams;
-  const view = params.vue === "mois" ? "month" : "week";
+  // Téléphone : un jour à la fois au départ, puis la dernière vue choisie. Ordinateur et tablette : la semaine, comme toujours.
+  const phone = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test((await headers()).get("user-agent") ?? "");
+  const asked = params.vue ?? (phone ? ((await cookies()).get("agenda-vue")?.value ?? "jour") : "semaine");
+  const view = asked === "mois" ? "month" : asked === "jour" ? "day" : "week";
   const compact = params.densite === "compacte";
-  const HOUR_PX = compact ? 36 : 56;
+  const HOUR_PX = view === "day" ? 84 : compact ? 36 : 56;
   const ref = parseIsoDay(params.semaine) ?? new Date();
   const canManage = ctx.can("appointments.manage");
 
@@ -49,7 +54,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
     .orderBy(asc(members.createdAt));
   const memberFilter = team.some((m) => m.id === params.membre) ? params.membre : undefined;
 
-  const range: { start: Date; end: Date; monthStart?: Date } = view === "month" ? monthGridBounds(ref, tz) : weekBounds(ref, tz);
+  const range: { start: Date; end: Date; monthStart?: Date } = view === "month" ? monthGridBounds(ref, tz) : view === "day" ? dayBounds(ref, tz) : weekBounds(ref, tz);
   const monthStart = range.monthStart ?? ref;
   const items = await listAppointments(ctx.business.id, range.start, range.end, { memberId: memberFilter });
   // Grille de la semaine : au moins les heures d'ouverture (communes et de chaque membre), pour pouvoir y créer un RDV.
@@ -71,17 +76,19 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
     p.set("semaine", dayKey(patch.semaine ?? ref));
     const m = patch.membre === undefined ? memberFilter : patch.membre;
     if (m) p.set("membre", m);
-    const v = patch.vue ?? (view === "month" ? "mois" : "semaine");
-    if (v === "mois") p.set("vue", "mois");
+    const v = patch.vue ?? (view === "month" ? "mois" : view === "day" ? "jour" : "semaine");
+    p.set("vue", v);
     const d = patch.densite ?? (compact ? "compacte" : "");
     if (d) p.set("densite", d);
     return `/app/agenda?${p}`;
   };
 
-  const step = (n: number) => (view === "month" ? addMonths(ref, n) : addDays(ref, 7 * n));
+  const step = (n: number) => (view === "month" ? addMonths(ref, n) : addDays(ref, view === "day" ? n : 7 * n));
   const label =
     view === "month"
       ? formatDay(monthStart, tz, "MMMM yyyy", t.locale).replace(/^./, (c) => c.toUpperCase())
+      : view === "day"
+      ? formatDay(ref, tz, "EEEE d MMMM yyyy", t.locale).replace(/^./, (c) => c.toUpperCase())
       : `${formatDay(range.start, tz, "d MMM", t.locale)} – ${formatDay(addDays(range.start, 6), tz, "d MMM yyyy", t.locale)}`;
 
   const pill = (active: boolean) => cn("rounded-full border px-3 py-1.5 text-sm font-medium", active ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border bg-surface text-muted hover:text-text");
@@ -95,13 +102,13 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
         action={
           <>
             <div className="flex items-center rounded-lg border border-border-strong bg-surface">
-              <Link href={qs({ semaine: step(-1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois précédent") : t("Semaine précédente")}>
+              <Link href={qs({ semaine: step(-1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois précédent") : view === "day" ? t("Jour précédent") : t("Semaine précédente")}>
                 <ChevronLeft className="size-4" aria-hidden="true" />
               </Link>
               <Link href={qs({ semaine: new Date() })} className="border-x border-border px-3 text-sm leading-10 font-medium hover:bg-surface-muted">
                 {t("Aujourd'hui")}
               </Link>
-              <Link href={qs({ semaine: step(1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois suivant") : t("Semaine suivante")}>
+              <Link href={qs({ semaine: step(1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois suivant") : view === "day" ? t("Jour suivant") : t("Semaine suivante")}>
                 <ChevronRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
@@ -121,8 +128,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface" role="group" aria-label="Vue">
-          <Link href={qs({ vue: "semaine" })} className={seg(view === "week")} aria-current={view === "week" ? "page" : undefined}>{t("Semaine")}</Link>
-          <Link href={qs({ vue: "mois" })} className={cn(seg(view === "month"), "border-l border-border")} aria-current={view === "month" ? "page" : undefined}>Mois</Link>
+          <Link href={qs({ vue: "jour" })} className={seg(view === "day")} aria-current={view === "day" ? "page" : undefined}>{t("Jour")}</Link>
+          <Link href={qs({ vue: "semaine" })} className={cn(seg(view === "week"), "border-l border-border")} aria-current={view === "week" ? "page" : undefined}>{t("Semaine")}</Link>
+          <Link href={qs({ vue: "mois" })} className={cn(seg(view === "month"), "border-l border-border")} aria-current={view === "month" ? "page" : undefined}>{t("Mois")}</Link>
         </div>
         {view === "week" ? (
           <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface sky:max-sm:hidden" role="group" aria-label="Densité">
@@ -140,10 +148,30 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
         ) : null}
       </div>
 
-      {view === "month" ? <MonthView items={items} offs={offs} team={team} memberFilter={memberFilter} range={range} tz={tz} todayKey={todayKey} refMonth={dayKey(monthStart).slice(0, 7)} qs={qs} /> : <WeekView items={items} offs={offs} range={range} tz={tz} todayKey={todayKey} team={team} memberFilter={memberFilter} hourPx={HOUR_PX} canManage={canManage} openRange={openRange} />}
+      {phone && params.vue ? <RememberView view={asked} /> : null}
+      {view === "day" ? (
+        <nav aria-label={t("Jours de la semaine")} className="mb-4 grid grid-cols-7 gap-1 rounded-xl border border-border bg-surface p-1.5">
+          {Array.from({ length: 7 }, (_, i) => addDays(weekBounds(ref, tz).start, i)).map((d) => {
+            const on = dayKey(d) === dayKey(ref);
+            return (
+              <Link key={dayKey(d)} href={qs({ semaine: d })} scroll={false} aria-current={on ? "date" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center rounded-lg text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", on ? "bg-accent text-accent-foreground" : dayKey(d) === todayKey ? "text-accent hover:bg-surface-muted" : "text-text hover:bg-surface-muted")}>
+                <span className={cn("text-xs", !on && "text-muted")}>{formatDay(d, tz, "EEE", t.locale)}</span>
+                <span className="text-base font-semibold tabular-nums">{formatDay(d, tz, "d", t.locale)}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+      {view === "week" ? (
+        <WeekView items={items} offs={offs} range={range} tz={tz} todayKey={todayKey} team={team} memberFilter={memberFilter} hourPx={HOUR_PX} single={false} dayHref={(d) => qs({ semaine: d, vue: "jour" })} canManage={canManage} openRange={openRange} />
+      ) : (
+        <SwipePages key={`${view}-${dayKey(ref)}-${memberFilter ?? ""}`} prev={qs({ semaine: step(-1) })} next={qs({ semaine: step(1) })}>
+          {view === "month" ? <MonthView items={items} offs={offs} team={team} memberFilter={memberFilter} range={range} tz={tz} todayKey={todayKey} refMonth={dayKey(monthStart).slice(0, 7)} qs={qs} openAs={phone ? "jour" : "semaine"} /> : <WeekView items={items} offs={offs} range={range} tz={tz} todayKey={todayKey} team={team} memberFilter={memberFilter} hourPx={HOUR_PX} single={view === "day"} dayHref={(d) => qs({ semaine: d, vue: "jour" })} canManage={canManage} openRange={openRange} />}
+        </SwipePages>
+      )}
 
       <p className="mt-3 text-xs text-muted">
-        {view === "week" && canManage ? "Cliquez sur un espace libre pour créer un rendez-vous ou bloquer le créneau. " : ""}
+        {view !== "month" && canManage && !phone ? "Cliquez sur un espace libre pour créer un rendez-vous ou bloquer le créneau. " : ""}
         {t("Bordure en pointillés : demande en attente de confirmation. Zone hachurée : créneau bloqué, congé ou fermeture.")}
       </p>
     </>
@@ -171,7 +199,7 @@ function overlapLayout(list: { id: string; startsAt: Date; endsAt: Date }[]) {
   return out;
 }
 
-async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, hourPx, canManage, openRange }: { items: AgendaItem[]; offs: DayOff[]; range: { start: Date }; tz: string; todayKey: string; team: { id: string; name: string }[]; memberFilter?: string; hourPx: number; canManage: boolean; openRange: { start: number | null; end: number | null } }) {
+async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, hourPx, single, dayHref, canManage, openRange }: { items: AgendaItem[]; offs: DayOff[]; range: { start: Date }; tz: string; todayKey: string; team: { id: string; name: string }[]; memberFilter?: string; hourPx: number; single: boolean; dayHref: (d: Date) => string; canManage: boolean; openRange: { start: number | null; end: number | null } }) {
   const t = await appT();
   // Vue « toute l'équipe » : une colonne par membre dans chaque journée, pour que les RDV simultanés ne se superposent pas.
   const lanes: (string | null)[] = memberFilter ? [memberFilter] : team.length < 2 ? [team[0]?.id ?? null] : team.map((m) => m.id);
@@ -188,7 +216,10 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
   }
   endHour = Math.min(24, endHour);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(range.start, i));
+  const days = Array.from({ length: single ? 1 : 7 }, (_, i) => addDays(range.start, i));
+  const cols = single ? "grid grid-cols-[56px_1fr]" : "grid grid-cols-[56px_repeat(7,1fr)]";
+  // Petit écran : la semaine s'ouvre sur aujourd'hui.
+  const todayAt = Math.max(0, days.findIndex((d) => format(zoned(d, tz), "yyyy-MM-dd") === todayKey));
   const nowMin = minutesOfDay(new Date(), tz);
   /** Minutes → hauteur, selon la vue (confortable ou compacte). */
   const at = (min: number) => `calc(var(--h, 56px) * ${min / 60})`;
@@ -196,16 +227,20 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
 
   return (
     <Card className="overflow-hidden" style={{ "--h": `${hourPx}px` } as React.CSSProperties}>
-      <div className="overflow-x-auto">
-        <div style={{ minWidth: 56 + 7 * 110 }}>
-          <div className="grid grid-cols-[56px_repeat(7,1fr)] border-b border-border">
-            <div />
+      <WeekScroll index={todayAt}>
+        <div style={single ? undefined : { minWidth: 56 + 7 * 110 }}>
+          <div className={cn(cols, "border-b border-border", single && "border-b-0")}>
+            <div className="sticky left-0 z-20 bg-surface" />
             {days.map((d) => {
               const key = dayKey(d);
               return (
-                <div key={key} className="border-l border-border px-2 py-2 text-center">
-                  <p className="text-xs text-muted uppercase">{formatDay(d, tz, "EEE", t.locale)}</p>
-                  <p className={cn("mx-auto mt-0.5 flex size-8 items-center justify-center rounded-full text-sm font-semibold", key === todayKey && "bg-accent text-accent-foreground")}>{formatDay(d, tz, "d", t.locale)}</p>
+                <div key={key} className={cn("snap-start border-l border-border px-2 text-center", single ? "empty:border-0 not-empty:py-2" : "py-2")}>
+                  {single ? null : (
+                    <Link href={dayHref(d)} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-accent" aria-label={formatDay(d, tz, "EEEE d MMMM", t.locale)}>
+                      <p className="text-xs text-muted uppercase">{formatDay(d, tz, "EEE", t.locale)}</p>
+                      <p className={cn("mx-auto mt-0.5 flex size-8 items-center justify-center rounded-full text-sm font-semibold", key === todayKey && "bg-accent text-accent-foreground")}>{formatDay(d, tz, "d", t.locale)}</p>
+                    </Link>
+                  )}
                   {(() => {
                     // Journée entière fermée pour toute la colonne : l'établissement, ou le seul membre affiché.
                     const off = offs.find((o) => o.date === key && o.isClosed && (!o.memberId || lanes.length === 1));
@@ -217,8 +252,8 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
               );
             })}
           </div>
-          <div className="grid grid-cols-[56px_repeat(7,1fr)]">
-            <div>
+          <div className={cols}>
+            <div className="sticky left-0 z-20 bg-surface">
               {hours.map((h) => (
                 <div key={h} className="relative pr-2 pt-1 text-right text-xs leading-none text-muted tabular-nums" style={{ height: at(60) }}>
                   {String(h).padStart(2, "0")}:00
@@ -312,12 +347,12 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
             })}
           </div>
         </div>
-      </div>
+      </WeekScroll>
     </Card>
   );
 }
 
-async function MonthView({ items, offs, team, memberFilter, range, tz, todayKey, refMonth, qs }: { items: AgendaItem[]; offs: DayOff[]; team: { id: string; name: string }[]; memberFilter?: string; range: { start: Date; end: Date }; tz: string; todayKey: string; refMonth: string; qs: (p: { semaine?: Date; vue?: string }) => string }) {
+async function MonthView({ items, offs, team, memberFilter, range, tz, todayKey, refMonth, qs, openAs }: { openAs: string; items: AgendaItem[]; offs: DayOff[]; team: { id: string; name: string }[]; memberFilter?: string; range: { start: Date; end: Date }; tz: string; todayKey: string; refMonth: string; qs: (p: { semaine?: Date; vue?: string }) => string }) {
   const t = await appT();
   const days: Date[] = [];
   for (let d = range.start; d < range.end; d = addDays(d, 1)) days.push(d);
@@ -343,14 +378,14 @@ async function MonthView({ items, offs, team, memberFilter, range, tz, todayKey,
           const partial = whole ? [] : dayOffs.filter((o) => o.memberId && o.isClosed);
           return (
             <div key={key} className={cn("min-h-24 min-w-0 border-border p-1.5 sm:min-h-28", i % 7 !== 0 && "border-l", i >= 7 && "border-t", outside && "bg-surface-muted/60")} style={whole ? { backgroundImage: HATCH } : undefined}>
-              <Link href={qs({ semaine: d, vue: "semaine" })} className={cn("mb-1 inline-flex size-7 items-center justify-center rounded-full text-sm font-medium hover:bg-surface-muted", key === todayKey && "bg-accent text-accent-foreground hover:bg-accent", outside && "text-muted")} aria-label={`Voir la semaine du ${formatDay(d, tz, undefined, t.locale)}`}>
+              <Link href={qs({ semaine: d, vue: openAs })} className={cn("mb-1 inline-flex size-7 items-center justify-center rounded-full text-sm font-medium hover:bg-surface-muted", key === todayKey && "bg-accent text-accent-foreground hover:bg-accent", outside && "text-muted")} aria-label={`Voir la semaine du ${formatDay(d, tz, undefined, t.locale)}`}>
                 {formatDay(d, tz, "d", t.locale)}
               </Link>
               {blocked ? <span className="ml-1 inline-block size-2 rounded-full bg-border-strong align-middle" title={t("Créneau bloqué ce jour-là")} /> : null}
               {whole ? <p className="mb-0.5 truncate rounded bg-surface/80 px-1 text-[11px] font-medium text-muted" title={t(offLabel(whole))}>{t(offLabel(whole))}</p> : null}
               {partial.length ? <p className="mb-0.5 truncate px-1 text-[11px] text-muted" title={partial.map((o) => team.find((m) => m.id === o.memberId)?.name).join(", ")}>{t("Congé")} : {partial.map((o) => team.find((m) => m.id === o.memberId)?.name?.split(" ")[0]).join(", ")}</p> : null}
               {dayItems.length ? (
-                <Link href={qs({ semaine: d, vue: "semaine" })} className="block rounded bg-accent-soft px-1 py-0.5 text-center text-[11px] font-semibold text-accent-soft-foreground sm:hidden">
+                <Link href={qs({ semaine: d, vue: openAs })} className="block rounded bg-accent-soft px-1 py-0.5 text-center text-[11px] font-semibold text-accent-soft-foreground sm:hidden">
                   {dayItems.length}
                 </Link>
               ) : null}
@@ -364,7 +399,7 @@ async function MonthView({ items, offs, team, memberFilter, range, tz, todayKey,
                 ))}
               </ul>
               {dayItems.length > 3 ? (
-                <Link href={qs({ semaine: d, vue: "semaine" })} className="mt-0.5 hidden px-1 text-xs font-medium text-accent hover:text-accent-hover sm:block">
+                <Link href={qs({ semaine: d, vue: openAs })} className="mt-0.5 hidden px-1 text-xs font-medium text-accent hover:text-accent-hover sm:block">
                   +{dayItems.length - 3}
                 </Link>
               ) : null}
