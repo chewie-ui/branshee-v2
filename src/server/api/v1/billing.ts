@@ -4,10 +4,12 @@ import { db } from "@/db";
 import { activityLogs, businesses, members, notificationSettings, users } from "@/db/schema";
 import { saveSmsSettings } from "@/server/actions/sms";
 import { referralStatus } from "@/server/referral-status";
-import { businessHas, collaboratorUsage, effectivePlan, onlineBookingsThisMonth } from "@/server/plan";
+import { businessHas, collaboratorUsage, effectivePlan, onlineBookingsThisMonth, planRefusal } from "@/server/plan";
 import { SMS_PRICE_CENTS, WHATSAPP_PRICE_CENTS, usageThisMonth, whatsappConfigured } from "@/server/sms";
 import { ensureReferralCode } from "@/server/referral";
 import { LIMITS, limitOf, planLabel } from "@/lib/plans";
+import { businessBrand } from "@/server/brand";
+import { SKYDEV_NAME } from "@/lib/skydev-plans";
 import { bool, ensureOk, fail, has, type ApiRequest, type Route } from "@/server/api/http";
 import { APP_PLAN, needCtx, siteUrl } from "@/server/api/v1/shared";
 import type { AppContext } from "@/server/context";
@@ -24,7 +26,7 @@ async function overview() {
   return {
     company: { id: ctx.business.id, name: ctx.business.name, isOwner: ctx.member.isOwner },
     plan: APP_PLAN[p.plan],
-    planLabel: planLabel(p.plan),
+    planLabel: businessBrand(ctx.business) === "skydev" && p.plan !== "free" ? SKYDEV_NAME : planLabel(p.plan),
     status: p.status,
     isPaid: p.plan !== "free",
     // En v2 rien n'est bloqué au-delà : les réservations passent « à confirmer ».
@@ -102,7 +104,7 @@ const FAMILIES: Record<string, string> = {
 
 async function logs(r: ApiRequest) {
   const ctx = await needCtx("logs.view");
-  if (!(await businessHas(ctx.business.id, "activityLog"))) return fail(403, "plan_required", "Le journal d'activité est inclus dans le forfait Pro+.");
+  if (!(await businessHas(ctx.business.id, "activityLog"))) return fail(403, "plan_required", await planRefusal(ctx.business.id, "Le journal d'activité est inclus dans le forfait Pro+."));
   const page = Math.max(1, Number(r.query.get("page") ?? 1) || 1);
   const action = r.query.get("action") ?? "";
   const family = Object.keys(FAMILIES).includes(action) ? action : "";

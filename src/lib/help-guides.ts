@@ -35,7 +35,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     needs: { app: "rdv", perm: "settings.manage" },
     steps: [
       { label: "Le rappel par email est déjà automatique", hint: "Chaque client reçoit un email avant son rendez-vous. Réglez le délai (24 h, 48 h…) et le texte ici.", href: "/app/reglages/notifications", check: "emailReminders" },
-      { label: "Activez les rappels par WhatsApp", hint: "Le message arrive sur le téléphone du client : c'est le plus efficace. Inclus dans les forfaits payants.", href: "/app/reglages/sms", check: "whatsappReminders" },
+      { label: "Activez les rappels par WhatsApp", hint: "Le message arrive sur le téléphone du client : c'est le plus efficace. Compris dans l'abonnement.", href: "/app/reglages/sms", check: "whatsappReminders" },
       { label: "Rendez le téléphone obligatoire à la réservation", hint: "Sans numéro, pas de rappel WhatsApp. Réglage « Téléphone obligatoire » dans les règles de réservation.", href: "/app/reglages/reservation", check: "phoneRequired" },
     ],
   },

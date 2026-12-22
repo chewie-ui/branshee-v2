@@ -3,8 +3,9 @@ import { cache } from "react";
 import { and, count, eq, gte, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, businessPlans, businesses, members, subscriptions } from "@/db/schema";
+import { businessBrand } from "@/server/brand";
 import { MAX_USERS } from "@/lib/skydev-plans";
-import { canCreateBusiness, collaboratorLimit, hasFeature, limitOf, planLabel, type Feature, type Plan, LIMITS } from "@/lib/plans";
+import { canCreateBusiness, collaboratorLimit, hasFeature, limitOf, type Feature, type Plan, LIMITS } from "@/lib/plans";
 
 export type EffectivePlan = {
   plan: Plan;
@@ -70,14 +71,29 @@ export async function hasProSubdomain(businessId: string) {
   return p.customUrlAddon && p.source !== "free";
 }
 
-export async function businessHas(businessId: string, feature: Feature) {
-  const p = await effectivePlan(businessId);
-  return hasFeature(p.plan, feature, { customUrl: p.customUrlAddon });
+/** Entreprise Skydev (marque vide = celle du serveur) : un seul abonnement, pas de forfaits. */
+const onSkydev = cache(async (businessId: string) => {
+  const [b] = await db.select({ brand: businesses.brand }).from(businesses).where(eq(businesses.id, businessId));
+  return businessBrand(b ?? {}) === "skydev";
+});
+
+/**
+ * Forfait qui décide des fonctions ouvertes. Skydev n'a qu'un abonnement avec tout dedans : un accès « Pro » hérité
+ * de Branshee (essai ou accès offert) y ouvre les mêmes fonctions. Les places d'équipe, facturées, n'en dépendent pas.
+ */
+export async function rightsPlan(businessId: string): Promise<Plan> {
+  const { plan } = await effectivePlan(businessId);
+  return plan === "pro" && (await onSkydev(businessId)) ? "pro_plus" : plan;
 }
 
-/** Message d'invitation à passer au forfait supérieur. */
-export function upgradeMessage(feature: Feature | string, required: Plan) {
-  return `Disponible avec le forfait ${planLabel(required)}. Changez de forfait dans Réglages › Abonnement.`;
+export async function businessHas(businessId: string, feature: Feature) {
+  const p = await effectivePlan(businessId);
+  return hasFeature(await rightsPlan(businessId), feature, { customUrl: p.customUrlAddon });
+}
+
+/** Refus faute d'abonnement : sur Skydev on ne parle jamais de « Pro » ou « Pro+ », il n'y a qu'un abonnement. */
+export async function planRefusal(businessId: string, branshee: string) {
+  return (await onSkydev(businessId)) ? "Compris dans l'abonnement Skydev : choisissez-le dans Réglages › Abonnement." : branshee;
 }
 
 export async function serviceLimitReached(businessId: string, activeCount: number) {
