@@ -113,3 +113,28 @@ test("n° « EU… » : valable, réservé aux entreprises hors UE", async () =>
   assert.deepEqual(checkPiece(zero, "2026-12-22").map((i) => i.field), ["total"]);
   assert.deepEqual(checkPiece(zero, "2026-12-22", { zeroOk: true }), []);
 });
+
+test("montants : une case remplie calcule les autres", async () => {
+  const { fillLine, lineDraft, checkPiece } = await import("./expense-check");
+  const show = (l: ReturnType<typeof fillLine>) => [l.base, l.vat, l.ttc];
+  const vide = lineDraft({ rate: 21, base: 0, vat: 0 });
+  assert.deepEqual(show(fillLine(vide, "base", "100")), ["100", "21,00", "121,00"]);
+  assert.deepEqual(show(fillLine(vide, "ttc", "121")), ["100,00", "21,00", "121"]);
+  // La TVA tapée chiffre par chiffre : le hors TVA suit jusqu'au bout.
+  let l = vide;
+  for (const v of ["6", "6,", "6,8", "6,81"]) l = fillLine(l, "vat", v);
+  assert.deepEqual(show(l), ["32,43", "6,81", "39,24"]);
+  // Pièce lue avec une TVA mais sans hors TVA (0,00) : changer le taux suffit.
+  assert.deepEqual(show(fillLine(lineDraft({ rate: 6, base: 0, vat: 681 }), "rate", "21")), ["32,43", "6,81", "39,24"]);
+  // Changer de taux repart de la case tapée ; corriger la TVA d'un centime garde le montant connu.
+  assert.deepEqual(show(fillLine(fillLine(vide, "ttc", "106"), "rate", "6")), ["100,00", "6,00", "106"]);
+  assert.deepEqual(show(fillLine(fillLine(vide, "base", "10"), "rate", "0")), ["10", "0,00", "10,00"]);
+  assert.deepEqual(show(fillLine(fillLine(vide, "base", "10"), "vat", "2,11")), ["10", "2,11", "12,11"]);
+  assert.deepEqual(show(fillLine(fillLine(vide, "ttc", "50"), "ttc", "")), ["", "", ""]);
+  // Tout TVAC de 0,01 à 300 € donne une ligne que les contrôles acceptent.
+  for (const rate of [0, 6, 12, 21]) for (let c = 1; c <= 30000; c += 7) {
+    const d = fillLine({ ...vide, rate }, "ttc", (c / 100).toFixed(2)), n = (x: string) => Math.round(Number(x.replace(",", ".")) * 100);
+    assert.equal(n(d.base) + n(d.vat), c);
+    assert.deepEqual(checkPiece({ supplier: "x", supplierVat: null, number: "1", date: "2026-12-20", currency: "EUR", lines: [{ rate, base: n(d.base), vat: n(d.vat) }], total: c, uncertain: [], readable: true }, "2026-12-22"), []);
+  }
+});

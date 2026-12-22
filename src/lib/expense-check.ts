@@ -62,6 +62,34 @@ const fr = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
 /** TVA attendue d'une base à un taux (arrondi commercial au centime). */
 export const vatOf = (base: number, rate: number) => Math.round((base * rate) / 100);
 
+/** Ligne en cours de saisie : textes tels que tapés, et la case qui sert de départ au calcul des autres. */
+export type LineDraft = { rate: number; base: string; vat: string; ttc: string; from: "base" | "vat" | "ttc" };
+const txt = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+export const lineDraft = (l: VatLine): LineDraft => ({ rate: l.rate, base: txt(l.base), vat: txt(l.vat), ttc: txt(l.base + l.vat), from: l.base || !l.vat ? "base" : "vat" });
+
+/**
+ * On remplit une case, les autres se calculent. La case tapée n'est jamais réécrite.
+ * Exception : corriger la TVA quand le hors TVA ou le TVAC est déjà connu garde ce montant (arrondi imprimé sur la pièce).
+ */
+export function fillLine(l: LineDraft, field: "rate" | "base" | "vat" | "ttc", value: string): LineDraft {
+  const known = !!toCents(l[l.from]);
+  const n: LineDraft = field === "rate" ? { ...l, rate: Number(value) } : { ...l, [field]: value, from: field === "vat" && l.from !== "vat" && known ? l.from : field };
+  if (field === "vat" && n.from !== "vat") {
+    const vat = toCents(value), kept = toCents(n[n.from]);
+    if (vat == null || kept == null) return n;
+    return n.from === "base" ? { ...n, ttc: txt(kept + vat) } : { ...n, base: txt(kept - vat) };
+  }
+  const c = toCents(n[n.from]);
+  // Case vidée ou pas encore un nombre : on ne calcule rien, et on ne laisse pas d'anciens résultats à côté.
+  if (c == null) return n[n.from].trim() ? n : { ...n, base: n.from === "base" ? n.base : "", vat: n.from === "vat" ? n.vat : "", ttc: n.from === "ttc" ? n.ttc : "" };
+  if (n.from === "base") { const vat = vatOf(c, n.rate); return { ...n, vat: txt(vat), ttc: txt(c + vat) }; }
+  if (n.from === "ttc") { const base = Math.round((c * 100) / (100 + n.rate)); return { ...n, base: txt(base), vat: txt(c - base) }; }
+  // Départ de la TVA seule : à 0 %, impossible d'en déduire un montant.
+  if (!n.rate) return field === "rate" ? { ...n, vat: txt(0), ttc: n.base } : n;
+  const base = Math.round((c * 100) / n.rate);
+  return { ...n, base: txt(base), ttc: txt(base + c) };
+}
+
 /**
  * Tous les contrôles. `today` AAAA-MM-JJ. Tolérance d'arrondi : 1 centime par ligne de TVA et pour le total
  * (les caisses arrondissent ligne par ligne) ; au-delà, c'est une question.

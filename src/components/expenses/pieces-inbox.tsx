@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { BE_RATES, checkPiece, isOssVat, pieceTotals, toCents, vatNumberOk, type Issue } from "@/lib/expense-check";
+import { BE_RATES, checkPiece, fillLine, isOssVat, lineDraft, pieceTotals, toCents, vatNumberOk, type Issue } from "@/lib/expense-check";
 import { EXPENSE_CATEGORIES, vatShare } from "@/lib/expenses";
 import { deleteExpense } from "@/server/actions/expenses";
 import { addSaleByHand, deleteSaleAction, scanPiece, scanSale, validatePieceAction, validateSaleAction } from "@/server/actions/expense-pieces";
@@ -19,7 +19,6 @@ export type Piece = { id: string; source: string; date: string; supplier: string
 type Upload = { name: string; state: "reading" | "done" | "check" | "error"; text: string };
 
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
-const toEuroText = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 /**
  * Pièces d'achat automatiques : ajouter des photos ou PDF (lus deux fois, contrôlés), et vérifier celles qui posent
@@ -107,7 +106,8 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
   const k = KIND[kind];
   const sale = kind === "sale";
   const [f, setF] = useState({ supplier: piece.supplier, supplierVat: piece.supplierVat, number: piece.number, date: piece.date, category: piece.category === "Autre" && piece.issues.some((i) => i.field === "category") ? "" : piece.category, description: piece.description });
-  const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map((l) => ({ rate: l.rate, base: toEuroText(l.base), vat: toEuroText(l.vat) })));
+  const [lines, setLines] = useState(() => (piece.lines.length ? piece.lines : [{ rate: 21, base: 0, vat: 0 }]).map(lineDraft));
+  const fill = (i: number, field: "rate" | "base" | "vat" | "ttc", value: string) => setLines((all) => all.map((x, k) => (k === i ? fillLine(x, field, value) : x)));
   const [notDup, setNotDup] = useState(false);
   const [zeroOk, setZeroOk] = useState(false);
   const [rcPicked, setRc] = useState<string>(piece.reverseCharge ?? "");
@@ -181,19 +181,21 @@ function PieceCard({ piece, canManage, today, kind }: { piece: Piece; canManage:
           </>) : null}
         </div>
         <fieldset className={cn("rounded-lg border p-3", has("lines") || has("total") ? "border-warning" : "border-border")}>
-          <legend className="px-1 text-sm font-medium">Montants par taux de TVA (comme sur la pièce)</legend>
+          <legend className="px-1 text-sm font-medium">Montants par taux de TVA</legend>
+          <p className="mb-3 text-sm text-muted">Remplissez une case, les autres se calculent.</p>
           <div className="space-y-2">
             {lines.map((l, i) => (
-              <div key={i} className="grid grid-cols-[88px_1fr_1fr_40px] items-end gap-2">
-                <Field label={i ? "" : "Taux"} htmlFor={`r-${piece.id}-${i}`}><Select id={`r-${piece.id}-${i}`} value={l.rate} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, rate: Number(e.target.value) } : x)))} disabled={!canManage}>{BE_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}</Select></Field>
-                <Field label={i ? "" : "Hors TVA (€)"} htmlFor={`b-${piece.id}-${i}`}><Input id={`b-${piece.id}-${i}`} inputMode="decimal" value={l.base} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, base: e.target.value } : x)))} className="tabular-nums" disabled={!canManage} /></Field>
-                <Field label={i ? "" : "TVA (€)"} htmlFor={`t-${piece.id}-${i}`}><Input id={`t-${piece.id}-${i}`} inputMode="decimal" value={l.vat} onChange={(e) => setLines(lines.map((x, k) => (k === i ? { ...x, vat: e.target.value } : x)))} className="tabular-nums" disabled={!canManage} /></Field>
-                {canManage && lines.length > 1 ? <button type="button" onClick={() => setLines(lines.filter((_, k) => k !== i))} aria-label="Retirer cette ligne" className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger"><Trash2 className="size-4" aria-hidden="true" /></button> : <span />}
+              <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[88px_1fr_1fr_1fr_40px]">
+                <Field label={i ? "" : "Taux"} htmlFor={`r-${piece.id}-${i}`}><Select id={`r-${piece.id}-${i}`} value={l.rate} onChange={(e) => fill(i, "rate", e.target.value)} aria-label="Taux" disabled={!canManage}>{BE_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}</Select></Field>
+                <Field label={i ? "" : "Hors TVA (€)"} htmlFor={`b-${piece.id}-${i}`}><Input id={`b-${piece.id}-${i}`} inputMode="decimal" value={l.base} onChange={(e) => fill(i, "base", e.target.value)} onFocus={(e) => e.target.select()} aria-label="Hors TVA (€)" className="tabular-nums" disabled={!canManage} /></Field>
+                <Field label={i ? "" : "TVA (€)"} htmlFor={`t-${piece.id}-${i}`}><Input id={`t-${piece.id}-${i}`} inputMode="decimal" value={l.vat} onChange={(e) => fill(i, "vat", e.target.value)} onFocus={(e) => e.target.select()} aria-label="TVA (€)" className="tabular-nums" disabled={!canManage} /></Field>
+                <Field label={i ? "" : "TVAC (€)"} htmlFor={`g-${piece.id}-${i}`}><Input id={`g-${piece.id}-${i}`} inputMode="decimal" value={l.ttc} onChange={(e) => fill(i, "ttc", e.target.value)} onFocus={(e) => e.target.select()} aria-label="TVAC (€)" className="tabular-nums" disabled={!canManage} /></Field>
+                {canManage && lines.length > 1 ? <button type="button" onClick={() => setLines(lines.filter((_, k) => k !== i))} aria-label="Retirer cette ligne" className="inline-flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger"><Trash2 className="size-4" aria-hidden="true" /></button> : <span className="hidden sm:block" />}
               </div>
             ))}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-            {canManage && lines.length < 4 ? <Button variant="ghost" size="sm" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setLines([...lines, { rate: 6, base: "0,00", vat: "0,00" }])}>Ajouter un taux</Button> : <span />}
+            {canManage && lines.length < 4 ? <Button variant="ghost" size="sm" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setLines([...lines, lineDraft({ rate: 6, base: 0, vat: 0 })])}>Ajouter un taux</Button> : <span />}
             <span className="font-medium tabular-nums">Total TVA comprise : {t ? eur(t.amount) : "—"}{piece.credit ? " (à déduire)" : ""}</span>
           </div>
         </fieldset>
