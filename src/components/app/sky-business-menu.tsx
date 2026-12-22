@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Plus, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Settings2, UserPlus } from "lucide-react";
 import { useT } from "@/components/app-locale";
 import { cn } from "@/lib/cn";
 import { switchBusiness } from "@/server/actions/business";
@@ -46,7 +46,8 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
           </form>
         </li>
       ))}
-      <li><Link href="/bienvenue" className={row}><span className={lead}><span className="flex size-8 items-center justify-center rounded-[9px] border-2 border-dashed border-border-strong text-muted"><Plus className="size-4" aria-hidden="true" /></span></span>{t("Ajouter une entreprise")}</Link></li>
+      <li><Link href="/bienvenue?mode=creer" className={row}><span className={lead}><span className="flex size-8 items-center justify-center rounded-[9px] border-2 border-dashed border-border-strong text-muted"><Plus className="size-4" aria-hidden="true" /></span></span>{t("Ajouter une entreprise")}</Link></li>
+      <li><Link href="/bienvenue?mode=rejoindre" className={row}><span className={cn(lead, "text-muted")}><UserPlus className="size-6" strokeWidth={1.75} aria-hidden="true" /></span>{t("Rejoindre une entreprise")}</Link></li>
       <li><Link href="/app/etablissements" className={row}><span className={cn(lead, "text-muted")}><Settings2 className="size-6" strokeWidth={1.75} aria-hidden="true" /></span>{t("Gérer mes entreprises")}</Link></li>
     </ul>
   );

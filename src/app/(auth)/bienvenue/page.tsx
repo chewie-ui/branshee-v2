@@ -41,12 +41,14 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const kept = sky && !ownsOne && mode === "creer" ? await keptPage().catch(() => null) : null;
   const locale = user.locale ?? "fr";
   const t = makeT(locale);
+  // Déjà dans une entreprise (venu du menu) : titre clair et retour vers son espace, pas l'accueil d'un nouveau compte.
+  const inside = sky && rows.some((r) => r.status === "active");
   const step = mode === "creer" || mode === "rejoindre" ? mode : null;
 
   return (
     <AppLocaleProvider locale={locale}>
       <span data-auth-wide hidden />
-      <h1 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t("Bienvenue {name}", { name: user.name.split(" ")[0] ?? "" })}</h1>
+      <h1 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{inside && step ? (step === "creer" ? t("Ajouter une entreprise") : t("Rejoindre une entreprise")) : t("Bienvenue {name}", { name: user.name.split(" ")[0] ?? "" })}</h1>
       <p className="mx-auto mt-2 max-w-md text-center text-base text-muted">
         {step === "creer"
           ? t("Créons l'espace de votre entreprise. Tout se modifie ensuite.")
@@ -104,10 +106,18 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <p className="mt-6">
-            <Link href="/bienvenue" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {t("Revenir au choix")}
-            </Link>
+            {inside ? (
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro vit sur une autre adresse : navigation complète
+              <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t("Retour à mon espace")}
+              </a>
+            ) : (
+              <Link href="/bienvenue" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {t("Revenir au choix")}
+              </Link>
+            )}
           </p>
           {step === "creer" ? (
             <>
@@ -141,7 +151,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         </>
       )}
 
-      {sky && step !== "creer" ? (
+      {sky && !inside && step !== "creer" ? (
         <p className="mt-6 text-center text-sm text-muted">
           {t("Vous n'êtes pas une entreprise ?")}{" "}
           <Link href="/espace-client" className="font-medium text-accent hover:text-accent-hover">{t("Aller à mon espace client")}</Link>

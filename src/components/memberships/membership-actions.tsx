@@ -77,7 +77,7 @@ export function JoinSearch() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom de l'établissement ou ville")} className="pl-9" aria-label={t("Rechercher un établissement")} minLength={2} />
         </div>
-        <Button type="submit" variant="secondary" loading={searching}>Rechercher</Button>
+        <Button type="submit" variant="secondary" loading={searching}>{t("Rechercher")}</Button>
       </form>
       {results ? (
         results.length === 0 ? (
@@ -85,16 +85,16 @@ export function JoinSearch() {
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {results.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <Avatar name={b.name} src={b.photoUrl} />
-                <div className="min-w-0 flex-1 text-sm">
+                <div className="min-w-0 flex-[1_1_10rem] text-sm">
                   <p className="font-medium">{b.name}</p>
                   <p className="text-muted">{[b.businessType, b.city].filter(Boolean).join(" · ")}</p>
                 </div>
                 {sent[b.id] ? (
                   <span className="text-sm text-muted">{sent[b.id]}</span>
                 ) : (
-                  <Button size="sm" variant="secondary" loading={pending} onClick={() => start(async () => { const r = await requestJoin(b.id); setSent((s) => ({ ...s, [b.id]: r.ok ? t("Demande envoyée") : r.error })); })}>{t("Demander à rejoindre")}</Button>
+                  <Button size="sm" variant="secondary" className="max-sm:w-full" loading={pending} onClick={() => start(async () => { const r = await requestJoin(b.id); setSent((s) => ({ ...s, [b.id]: r.ok ? t("Demande envoyée") : r.error })); })}>{t("Demander à rejoindre")}</Button>
                 )}
               </li>
             ))}

@@ -95,6 +95,8 @@ export const EN: Record<string, string> = {
   "Actif": "Active",
   "Mes entreprises": "My businesses",
   "Mes établissements": "My locations",
+  "Rejoindre une entreprise": "Join a business",
+  "Retour à mon espace": "Back to my space",
   "Ajouter une entreprise": "Add a business",
   "Ajouter un établissement": "Add a location",
   "Aller à une app…": "Go to an app…",
