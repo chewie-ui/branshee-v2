@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
+import { cn } from "@/lib/cn";
+
+/** À poser dans un lien (`relative`) : il s'allume dès qu'on le touche, le temps que la page arrive. */
+export function LinkGlow() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 rounded-[inherit] bg-accent transition-opacity duration-150", pending ? "animate-pulse opacity-30" : "opacity-0")} />;
+}
 
 /** Vue choisie sur téléphone (jour, semaine, mois) : retenue sur l'appareil pour la prochaine ouverture de l'agenda. */
 export function RememberView({ view }: { view: string }) {

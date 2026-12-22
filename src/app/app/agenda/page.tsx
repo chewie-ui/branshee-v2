@@ -7,7 +7,7 @@ import { and, asc, eq, gte, lte, max, min } from "drizzle-orm";
 import { db } from "@/db";
 import { members, scheduleExceptions, weeklyHours } from "@/db/schema";
 import { DayClickLayer } from "@/components/agenda/grid-click";
-import { RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
+import { LinkGlow, RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
 import { EventLink } from "@/components/agenda/event-hover";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -91,8 +91,8 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
       ? formatDay(ref, tz, "EEEE d MMMM yyyy", t.locale).replace(/^./, (c) => c.toUpperCase())
       : `${formatDay(range.start, tz, "d MMM", t.locale)} – ${formatDay(addDays(range.start, 6), tz, "d MMM yyyy", t.locale)}`;
 
-  const pill = (active: boolean) => cn("rounded-full border px-3 py-1.5 text-sm font-medium", active ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border bg-surface text-muted hover:text-text");
-  const seg = (active: boolean) => cn("px-3 text-sm leading-9 font-medium", active ? "bg-surface-muted text-text" : "text-muted hover:text-text");
+  const pill = (active: boolean) => cn("relative rounded-full border px-3 py-1.5 text-sm font-medium", active ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border bg-surface text-muted hover:text-text");
+  const seg = (active: boolean) => cn("relative px-3 text-sm leading-9 font-medium", active ? "bg-surface-muted text-text" : "text-muted hover:text-text");
 
   return (
     <>
@@ -102,14 +102,14 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
         action={
           <>
             <div className="flex items-center rounded-lg border border-border-strong bg-surface">
-              <Link href={qs({ semaine: step(-1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois précédent") : view === "day" ? t("Jour précédent") : t("Semaine précédente")}>
-                <ChevronLeft className="size-4" aria-hidden="true" />
+              <Link href={qs({ semaine: step(-1) })} className="relative flex size-10 items-center justify-center rounded-lg text-muted hover:text-text" aria-label={view === "month" ? t("Mois précédent") : view === "day" ? t("Jour précédent") : t("Semaine précédente")}>
+                <LinkGlow /><ChevronLeft className="size-4" aria-hidden="true" />
               </Link>
-              <Link href={qs({ semaine: new Date() })} className="border-x border-border px-3 text-sm leading-10 font-medium hover:bg-surface-muted">
+              <Link href={qs({ semaine: new Date() })} className="relative border-x border-border px-3 text-sm leading-10 font-medium hover:bg-surface-muted"><LinkGlow />
                 {t("Aujourd'hui")}
               </Link>
-              <Link href={qs({ semaine: step(1) })} className="flex size-10 items-center justify-center text-muted hover:text-text" aria-label={view === "month" ? t("Mois suivant") : view === "day" ? t("Jour suivant") : t("Semaine suivante")}>
-                <ChevronRight className="size-4" aria-hidden="true" />
+              <Link href={qs({ semaine: step(1) })} className="relative flex size-10 items-center justify-center rounded-lg text-muted hover:text-text" aria-label={view === "month" ? t("Mois suivant") : view === "day" ? t("Jour suivant") : t("Semaine suivante")}>
+                <LinkGlow /><ChevronRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
             {canManage ? (
@@ -128,9 +128,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface" role="group" aria-label="Vue">
-          <Link href={qs({ vue: "jour" })} className={seg(view === "day")} aria-current={view === "day" ? "page" : undefined}>{t("Jour")}</Link>
-          <Link href={qs({ vue: "semaine" })} className={cn(seg(view === "week"), "border-l border-border")} aria-current={view === "week" ? "page" : undefined}>{t("Semaine")}</Link>
-          <Link href={qs({ vue: "mois" })} className={cn(seg(view === "month"), "border-l border-border")} aria-current={view === "month" ? "page" : undefined}>{t("Mois")}</Link>
+          <Link href={qs({ vue: "jour" })} className={seg(view === "day")} aria-current={view === "day" ? "page" : undefined}><LinkGlow />{t("Jour")}</Link>
+          <Link href={qs({ vue: "semaine" })} className={cn(seg(view === "week"), "border-l border-border")} aria-current={view === "week" ? "page" : undefined}><LinkGlow />{t("Semaine")}</Link>
+          <Link href={qs({ vue: "mois" })} className={cn(seg(view === "month"), "border-l border-border")} aria-current={view === "month" ? "page" : undefined}><LinkGlow />{t("Mois")}</Link>
         </div>
         {view === "week" ? (
           <div className="flex overflow-hidden rounded-lg border border-border-strong bg-surface sky:max-sm:hidden" role="group" aria-label="Densité">
@@ -140,9 +140,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
         ) : null}
         {team.length > 1 ? (
           <div className="flex flex-wrap gap-2 sm:ml-auto sky:max-sm:-mx-4 sky:max-sm:basis-[calc(100%+2rem)] sky:max-sm:flex-nowrap sky:max-sm:overflow-x-auto sky:max-sm:px-4 sky:max-sm:py-1 sky:max-sm:[scrollbar-width:none] sky:max-sm:[&>*]:shrink-0" role="group" aria-label={t("Filtrer par membre")}>
-            <Link href={qs({ membre: null })} className={pill(!memberFilter)}>{t("Toute l'équipe")}</Link>
+            <Link href={qs({ membre: null })} className={pill(!memberFilter)}><LinkGlow />{t("Toute l'équipe")}</Link>
             {team.map((m) => (
-              <Link key={m.id} href={qs({ membre: m.id })} className={pill(memberFilter === m.id)}>{m.name}</Link>
+              <Link key={m.id} href={qs({ membre: m.id })} className={pill(memberFilter === m.id)}><LinkGlow />{m.name}</Link>
             ))}
           </div>
         ) : null}
@@ -154,7 +154,8 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
           {Array.from({ length: 7 }, (_, i) => addDays(weekBounds(ref, tz).start, i)).map((d) => {
             const on = dayKey(d) === dayKey(ref);
             return (
-              <Link key={dayKey(d)} href={qs({ semaine: d })} scroll={false} aria-current={on ? "date" : undefined} className={cn("flex min-h-14 flex-col items-center justify-center rounded-lg text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", on ? "bg-accent text-accent-foreground" : dayKey(d) === todayKey ? "text-accent hover:bg-surface-muted" : "text-text hover:bg-surface-muted")}>
+              <Link key={dayKey(d)} href={qs({ semaine: d })} scroll={false} aria-current={on ? "date" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center rounded-lg text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", on ? "bg-accent text-accent-foreground" : dayKey(d) === todayKey ? "text-accent hover:bg-surface-muted" : "text-text hover:bg-surface-muted")}>
+                <LinkGlow />
                 <span className={cn("text-xs", !on && "text-muted")}>{formatDay(d, tz, "EEE", t.locale)}</span>
                 <span className="text-base font-semibold tabular-nums">{formatDay(d, tz, "d", t.locale)}</span>
               </Link>
