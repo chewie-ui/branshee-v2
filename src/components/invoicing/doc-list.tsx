@@ -66,7 +66,7 @@ export async function DocList({ docs, today, quotes, filter, filters, names, can
                     <td className="px-3 py-3 tabular-nums text-muted sky:max-sm:hidden">{fdate(d.issueDate)}</td>
                     <td className="px-3 py-3 tabular-nums text-muted sky:max-sm:hidden">{fdate(quotes ? d.validUntil : d.dueDate)}</td>
                     <td className="px-3 py-3 text-right font-medium tabular-nums">{d.docType === "credit" ? "−" : ""}{moneyCents(d.ttcCents)}</td>
-                    <td className="px-5 py-3 text-right"><StateBadge state={docState(d, today)} /></td>
+                    <td className="px-5 py-3 text-right sky:max-sm:pr-4 sky:max-sm:pl-1 sky:max-sm:whitespace-nowrap"><StateBadge state={docState(d, today)} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -229,7 +229,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                   <Select
                     aria-label={t("Ajouter depuis le catalogue")}
                     value=""
-                    className="h-9 w-56"
+                    className="h-9 w-56 sky:max-sm:ml-3 sky:max-sm:max-w-44"
                     onChange={(e) => {
                       const item = catalog.find((c) => `${c.source}:${c.id}` === e.target.value);
                       if (!item) return;
