@@ -13,3 +13,4 @@ select m.business_id,v.t,current_date+v.d,m.id,m.id,v.p from members m join user
 insert into invoice_settings(business_id,legal_name,trade_name,street,zip,city,bce,vat_number,email,iban,vat_regime)
 select id,'Claire Dumont','Cabinet Horizon','Rue de l''Exemple 1','1300','Wavre','0123456789','BE0123456789','contact@cabinet-horizon.example','BE68539007547034','assujetti' from businesses where slug='cabinet-horizon'
 on conflict (business_id) do nothing;
+update customers set street=coalesce(nullif(street,''),'Rue du Test 12'), postal_code=coalesce(nullif(postal_code,''),'1300'), city=coalesce(nullif(city,''),'Wavre') where business_id=(select id from businesses where slug='cabinet-horizon');
