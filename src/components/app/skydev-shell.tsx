@@ -9,6 +9,7 @@ import { useRecordNav } from "@/components/app/record-nav";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
 import { useT } from "@/components/app-locale";
+import { backFrom, nextTrail } from "@/lib/trail";
 
 export type ShellApp = { id: string; name: string; icon: AppIconName; href: string; nav: AppNavItem[]; match?: string[]; pinned?: boolean; fav?: boolean };
 type Biz = { id: string; name: string; businessType: string | null };
@@ -32,6 +33,10 @@ function byGroup(pages: (NavItem & { group?: string })[]): SkyNavGroup[] {
 export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
   const t = useT();
+  // « Retour » mène à l'écran d'avant, pas toujours au Menu.
+  const [trail, setTrail] = useState<string[]>(() => nextTrail([], pathname));
+  const walked = nextTrail(trail, pathname);
+  if (walked !== trail && walked.join() !== trail.join()) setTrail(walked);
   const found = pathname === "/app" ? null : appForPath(apps, pathname);
   // L'app RDV garde l'interface Branshee : ses liens (Patients, Équipe, Site web…) restent dans RDV
   // quand on les ouvre depuis RDV, au lieu de basculer vers l'app correspondante.
@@ -60,7 +65,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   const canCreate = create.length > 0;
   const setup = starts(pathname, "/app/demarrer");
   const home = pathname === "/app" || !app || adminPage;
-  const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={pathname === "/app" || pathname === "/app/menu" || setup ? null : "/app/menu"} />;
+  const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={pathname === "/app" || pathname === "/app/menu" || setup ? null : backFrom(walked, pathname)} />;
   if (home)
     return (
       <div data-look="sky" className="min-h-dvh">
