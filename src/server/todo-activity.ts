@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { members, todoActivity, todoTasks, users } from "@/db/schema";
 import { recordAppNotifications } from "@/server/app-notifications";
 import type { AppContext } from "@/server/context";
+import { pushTo } from "@/server/team-push";
 
 export type TodoEvent = {
   id: string;
@@ -88,6 +89,7 @@ export async function notifyTodoWatchers(ctx: AppContext, taskId: string, n: { t
   const ids = await watchers(ctx.business.id, taskId, ctx.member.id);
   if (!ids.length) return;
   await recordAppNotifications(ids, { kind: "todo", title: n.title, body: n.body, url: "/app/taches/equipe", businessId: ctx.business.id });
+  await pushTo(ctx.business.id, ids, { ...n, url: "/app/taches/equipe" });
 }
 
 /** Sonne la cloche d'une seule personne, par son membre (pour « on vous a confié une tâche »). */
@@ -99,4 +101,5 @@ export async function notifyTodoMember(ctx: AppContext, memberId: string | null,
     .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active")));
   if (!m?.userId) return;
   await recordAppNotifications([m.userId], { kind: "todo", title: n.title, body: n.body, url: "/app/taches/equipe", businessId: ctx.business.id });
+  await pushTo(ctx.business.id, [m.userId], { ...n, url: "/app/taches/equipe" });
 }

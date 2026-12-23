@@ -5,12 +5,10 @@ import { after } from "next/server";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { emailLogs, members, todoActivity, todoListMembers, todoLists, todoTasks, users } from "@/db/schema";
+import { members, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
 import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
-import { sendEmail } from "@/server/email/mailer";
-import { emails } from "@/server/email/templates";
 import { publishTodo } from "@/server/realtime";
 import { canSeeTask, teamOf, visibleLists } from "@/server/todos";
 import { logTodo, notifyTodoMember, notifyTodoWatchers, todoThread, type TodoEvent } from "@/server/todo-activity";
@@ -22,14 +20,13 @@ const isoDate = z.string().regex(/^(20\d{2})-\d{2}-\d{2}$/, "Date invalide.");
 /** La page de celui qui agit, puis celles des autres (en direct). */
 const refresh = (ctx: AppContext) => { revalidatePath("/app/taches", "layout"); void publishTodo(ctx.business.id); };
 
-/** Cloche puis e-mail, après la réponse : un serveur d'e-mail lent ne doit jamais faire attendre celui qui écrit. */
-function tellAssignee(ctx: AppContext, assigneeId: string | null, title: string, due: string | null) {
+/** Cloche et notification sur ses appareils, jamais d'e-mail ; après la réponse, pour ne pas faire attendre celui qui écrit. */
+function tellAssignee(ctx: AppContext, assigneeId: string | null, title: string) {
   if (!assigneeId || assigneeId === ctx.member.id) return;
   after(async () => {
     await notifyTodoMember(ctx, assigneeId, { title: "Une tâche vous est confiée", body: `${ctx.user.name} : « ${title.slice(0, 120)} »` });
     // La cloche est écrite : l'écran de la personne sonne maintenant, sans attendre sa prochaine relève.
     await publishTodo(ctx.business.id);
-    await notifyAssignee(ctx, assigneeId, title, due);
   });
 }
 const manager = (ctx: AppContext) => ctx.member.isOwner || ctx.can("settings.manage");
@@ -39,18 +36,6 @@ async function activeMember(businessId: string, id: string | null | undefined) {
   if (!z.uuid().safeParse(id).success) return undefined;
   const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.id, id), eq(members.businessId, businessId), eq(members.status, "active")));
   return m ? m.id : undefined;
-}
-
-/** Prévient la personne à qui l'on confie une tâche (pas soi-même). */
-async function notifyAssignee(ctx: AppContext, assigneeId: string | null, title: string, due: string | null) {
-  if (!assigneeId || assigneeId === ctx.member.id) return;
-  // Pas plus de 100 emails « tâche confiée » par entreprise et par jour (contre les abus).
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(emailLogs).where(and(eq(emailLogs.businessId, ctx.business.id), eq(emailLogs.template, "todo_assigned"), sql`${emailLogs.createdAt} > now() - interval '24 hours'`));
-  if (n >= 100) return;
-  const [u] = await db.select({ email: users.email }).from(members).innerJoin(users, eq(users.id, members.userId)).where(eq(members.id, assigneeId));
-  if (!u) return;
-  const url = `${(process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}/app/taches/equipe`;
-  await sendEmail({ to: u.email, ...emails.todoAssigned({ from: ctx.user.name, title, due, url, business: ctx.business.name }), template: "todo_assigned", businessId: ctx.business.id }).catch(() => {});
 }
 
 const addSchema = z.object({ /** Choisi par l'écran, qui affiche la tâche avant la réponse et la reconnaît ensuite. */ id: z.uuid().optional(), text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), assigneeId: z.string().max(40).nullable().optional() });
@@ -90,7 +75,7 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
   if (!t) return { ok: false, error: "Cette tâche est déjà ajoutée." };
   await logTodo(ctx, t.id, "created", { meta: { title: q.title.slice(0, 300) } });
   if (assigneeId) await logTodo(ctx, t.id, "assigned", { meta: { to: assigneeId } });
-  tellAssignee(ctx, assigneeId, q.title, q.dueDate ?? v.data.dueDate ?? null);
+  tellAssignee(ctx, assigneeId, q.title);
   refresh(ctx);
   return { ok: true, id: t.id };
 }
@@ -145,7 +130,7 @@ export async function updateTask(id: string, input: z.input<typeof updSchema>): 
   if (set.listId !== undefined && set.listId !== t.listId) await logTodo(ctx, t.id, "moved", { meta: { from: t.listId, to: set.listId ?? null } });
   if (set.assigneeMemberId !== undefined && set.assigneeMemberId !== t.assigneeMemberId) {
     await logTodo(ctx, t.id, "assigned", { meta: { from: t.assigneeMemberId, to: set.assigneeMemberId ?? null } });
-    tellAssignee(ctx, set.assigneeMemberId ?? null, set.title ?? t.title, set.dueDate !== undefined ? set.dueDate : t.dueDate);
+    tellAssignee(ctx, set.assigneeMemberId ?? null, set.title ?? t.title);
   }
   refresh(ctx);
   return { ok: true };

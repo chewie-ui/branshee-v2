@@ -50,7 +50,7 @@ export const users = pgTable(
     /** Intention déclarée à l'inscription (« client » = venu réserver : pas de relances pro). */
     signupIntent: text("signup_intent", { enum: ["pro", "client"] }),
     /** Relances déjà envoyées : palier « bien démarrer » (J+1 = 1, J+3 = 2) et « créez votre établissement ». */
-    nudges: jsonb("nudges").$type<{ onboardingStage?: number; createBusinessAt?: string }>().notNull().default({}),
+    nudges: jsonb("nudges").$type<{ onboardingStage?: number; createBusinessAt?: string; ui?: import("@/lib/ui-version").UiChoice }>().notNull().default({}),
     /** Personnalisation de l'espace pro (thème, curseur, notifications, sons) : voir src/lib/ui-prefs.ts. */
     uiPrefs: jsonb("ui_prefs").$type<Record<string, unknown>>().notNull().default({}),
 

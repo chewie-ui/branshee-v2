@@ -2,37 +2,24 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Bell, BellOff, BellRing } from "lucide-react";
+import { pushState, subscribeDevice, unsubscribeDevice, type PushState } from "@/lib/device-push";
 import { removeAdminPush, saveAdminPush } from "@/server/actions/web-push";
-
-const toKey = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 
 /** Bouton de l'admin : recevoir sur cet appareil une notification quand un client écrit à l'assistance. */
 export function AdminPush({ publicKey }: { publicKey: string }) {
-  const [state, setState] = useState<"loading" | "unsupported" | "ios-install" | "off" | "on" | "blocked">("loading");
+  const [state, setState] = useState<PushState>("loading");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  useEffect(() => {
-    (async () => {
-      const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState(ios && !standalone ? "ios-install" : "unsupported");
-      if (Notification.permission === "denied") return setState("blocked");
-      const reg = await navigator.serviceWorker.register("/sw.js").catch(() => null);
-      const sub = await reg?.pushManager.getSubscription().catch(() => null);
-      setState(sub && Notification.permission === "granted" ? "on" : "off");
-    })();
-  }, []);
+  useEffect(() => { void pushState().then(setState); }, []);
 
   const enable = () =>
     start(async () => {
       setMsg(null);
       try {
-        if ((await Notification.requestPermission()) !== "granted") return setState("blocked");
-        const reg = await navigator.serviceWorker.ready;
-        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
-        const j = sub.toJSON();
-        const r = await saveAdminPush({ endpoint: sub.endpoint, p256dh: j.keys?.p256dh ?? "", auth: j.keys?.auth ?? "" });
+        const keys = await subscribeDevice(publicKey);
+        if (!keys) return setState("blocked");
+        const r = await saveAdminPush(keys);
         if (r.ok) { setState("on"); setMsg("Activé : une notification d'essai vient de partir."); } else setMsg(r.error ?? "Erreur.");
       } catch {
         setMsg("Impossible d'activer les notifications sur cet appareil.");
@@ -40,9 +27,8 @@ export function AdminPush({ publicKey }: { publicKey: string }) {
     });
   const disable = () =>
     start(async () => {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) { await removeAdminPush(sub.endpoint); await sub.unsubscribe().catch(() => {}); }
+      const e = await unsubscribeDevice();
+      if (e) await removeAdminPush(e);
       setState("off"); setMsg(null);
     });
 

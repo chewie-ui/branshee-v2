@@ -1,5 +1,6 @@
 "use client";
 
+import { pushState } from "@/lib/device-push";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -76,12 +77,16 @@ export function PersonalizationProvider({ initial, children, notifications = tru
 
   useEffect(() => unlockAudioOnGesture(), []);
 
+  const pushedRef = useRef(false);
+  useEffect(() => { void pushState().then((s) => { pushedRef.current = s === "on"; }); }, []);
+
   const announce = useCallback(
     (n: AppNotification) => {
       const p = prefsRef.current;
       if (p.sound) playSound(isBooking(n.kind) ? p.soundBooking : p.soundNotif, p.volume);
       const away = document.hidden || !document.hasFocus();
-      if (p.notifDesktop && away && "Notification" in window && Notification.permission === "granted") {
+      // Tâches : l'appareil abonné reçoit déjà la sienne du serveur.
+      if (p.notifDesktop && away && !(n.kind === "todo" && pushedRef.current) && "Notification" in window && Notification.permission === "granted") {
         try {
           const desk = new Notification(n.title, { body: n.body, icon: "/skydev-icon-192.png", tag: n.id });
           desk.onclick = () => {

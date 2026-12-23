@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ChatApp } from "@/components/chat/chat-app";
+import { DevicePush } from "@/components/app/device-push";
+import { webPushPublicKey } from "@/server/web-push";
 import { requireContext } from "@/server/context";
 import { chatOverview, chatRights } from "@/server/chat";
 import { appMetadata } from "@/server/app-locale";
@@ -16,7 +18,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="sr-only">{t("Messagerie")}</h1>
-      <ChatApp initialChannels={channels} team={team} me={ctx.member.id} initial={initial} canManage={chatRights(ctx).manage} />
+      <ChatApp notice={<DevicePush card inset publicKey={webPushPublicKey()} />} initialChannels={channels} team={team} me={ctx.member.id} initial={initial} canManage={chatRights(ctx).manage} />
     </>
   );
 }

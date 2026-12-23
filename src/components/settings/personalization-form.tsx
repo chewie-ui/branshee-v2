@@ -1,5 +1,6 @@
 "use client";
 
+import { DevicePush } from "@/components/app/device-push";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Monitor, Moon, Play, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ function Switch({ id, checked, onChange, label, hint }: { id: string; checked: b
  * Réglages › Personnalisation : thème, couleur, curseur, notifications, sons et confort.
  * Chaque changement s'applique tout de suite et est enregistré pour l'utilisateur (tous ses appareils).
  */
-export function PersonalizationForm({ notifications = true }: { notifications?: boolean }) {
+export function PersonalizationForm({ notifications = true, pushKey = "" }: { notifications?: boolean; pushKey?: string }) {
   const ctx = usePersonalization();
   const t = useT();
   // Autorisation du navigateur, relue à chaque affichage (« default » côté serveur).
@@ -136,6 +137,7 @@ export function PersonalizationForm({ notifications = true }: { notifications?: 
       <Card>
         <CardHeader title={t("Notifications")} description={t("Nouveaux rendez-vous, demandes, annulations, commandes de la boutique et messages de votre site. Elles arrivent aussi dans la cloche, en haut de l'écran.")} />
         <div className="divide-y divide-border px-5">
+          <DevicePush publicKey={pushKey} />
           <Switch id="notif-site" checked={prefs.notifSite} onChange={(v) => set({ notifSite: v })} label={t("Bulle dans le site")} hint={t("Un petit message en bas de l'écran quand quelque chose arrive.")} />
           <Switch
             id="notif-desktop"

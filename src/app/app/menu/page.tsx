@@ -6,9 +6,11 @@ import { SkyBusinessMenu } from "@/components/app/sky-business-menu";
 import { OpenAssistance } from "@/components/app/open-assistance";
 import { Avatar } from "@/components/ui/avatar";
 import { makeT } from "@/lib/i18n/app";
-import { logout } from "@/server/actions/auth";
+import { LogoutForm } from "@/components/app/logout-form";
 import { requireContext } from "@/server/context";
 import { menuGroups } from "@/server/menu";
+import { ensureVersion } from "@/server/ui-version";
+import { BackToOld } from "@/components/version/back-to-old";
 
 export const metadata: Metadata = { title: "Menu" };
 
@@ -19,6 +21,7 @@ const LIST = "divide-y divide-border overflow-hidden rounded-[22px] bg-surface";
 export default async function MenuPage() {
   const ctx = await requireContext(undefined, { allowLocked: true });
   const t = makeT(ctx.user.locale ?? "fr");
+  const ui = await ensureVersion();
   const go = <ChevronRight className="ml-auto size-5 shrink-0 text-muted" aria-hidden="true" />;
   return (
     <div className="space-y-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 lg:space-y-0">
@@ -37,7 +40,8 @@ export default async function MenuPage() {
         <li><OpenAssistance className={ROW}><LifeBuoy className="size-6 text-muted" aria-hidden="true" />{t("Besoin d'aide ?")}{go}</OpenAssistance></li>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace client vit sur client.skydev.be : navigation complète */}
         <li><a href="/espace-client" className={ROW}><CalendarHeart className="size-6 text-muted" aria-hidden="true" />{t("Mes rendez-vous en tant que client")}{go}</a></li>
-        <li><form action={logout}><button type="submit" className={`${ROW} text-danger`}><LogOut className="size-6" aria-hidden="true" />{t("Se déconnecter")}</button></form></li>
+        {ui?.canChoose ? <li><BackToOld className={ROW} /></li> : null}
+        <li><LogoutForm><button type="submit" className={`${ROW} text-danger`}><LogOut className="size-6" aria-hidden="true" />{t("Se déconnecter")}</button></LogoutForm></li>
       </ul>
     </div>
   );

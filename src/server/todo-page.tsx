@@ -1,6 +1,8 @@
 import "server-only";
 import { TodoBoard, type TodoTask } from "@/components/todos/todo-board";
 import { todayIn } from "@/lib/planning";
+import { DevicePush } from "@/components/app/device-push";
+import { webPushPublicKey } from "@/server/web-push";
 import { requireContext } from "@/server/context";
 import { doneThisWeek, ensureTeamList, listMembersOf, tasksFor, teamOf, visibleLists, type TodoView } from "@/server/todos";
 
@@ -18,6 +20,8 @@ export async function TodoPage({ view, title, showDone, listId }: { view: TodoVi
   const mine = view === "mine" && !list;
   const [{ top, subs }, team, memberIds, given, doneWeek] = await Promise.all([tasksFor(ctx, list ? { kind: "list", id: list.id } : ({ kind: view } as TodoView), today, showDone), teamOf(ctx.business.id), list ? listMembersOf(list.id) : Promise.resolve([]), mine ? tasksFor(ctx, { kind: "delegated" }, today, false) : null, mine ? doneThisWeek(ctx) : null]);
   return (
+    <>
+    <DevicePush card publicKey={webPushPublicKey()} />
     <TodoBoard
       title={list?.name ?? title}
       view={view as "mine" | "list"}
@@ -33,5 +37,6 @@ export async function TodoPage({ view, title, showDone, listId }: { view: TodoVi
       canEditList={!!list && (ctx.member.isOwner || ctx.can("settings.manage") || list.createdBy === ctx.member.id)}
       showDone={showDone}
     />
+    </>
   );
 }

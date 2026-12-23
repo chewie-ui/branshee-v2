@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowLeft, Hash, Plus, Send, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -20,7 +20,7 @@ function Linkified({ text }: { text: string }) {
 }
 
 /** Messagerie d'équipe : salons, discussions privées, rafraîchissement toutes les 4 secondes. */
-export function ChatApp({ initialChannels, team, me, initial, canManage }: { initialChannels: Channel[]; team: Member[]; me: string; initial: string | null; canManage: boolean }) {
+export function ChatApp({ initialChannels, team, me, initial, canManage, notice }: { notice?: ReactNode; initialChannels: Channel[]; team: Member[]; me: string; initial: string | null; canManage: boolean }) {
   const t = useT();
   const [channels, setChannels] = useState(initialChannels);
   const [active, setActive] = useState<string | null>(initial);
@@ -163,6 +163,7 @@ export function ChatApp({ initialChannels, team, me, initial, canManage }: { ini
                 <button type="button" onClick={() => setDelCh(true)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger" aria-label={t("Supprimer le groupe")}><Trash2 className="size-4" aria-hidden="true" /></button>
               ) : null}
             </header>
+            {notice}
             <div ref={list} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
               {loading ? <p className="text-center text-sm text-muted">{t("Chargement…")}</p> : messages.length === 0 ? <p className="py-10 text-center text-sm text-muted">{t("Aucun message. Écrivez le premier !")}</p> : null}
               {messages.map((m, i) => {
