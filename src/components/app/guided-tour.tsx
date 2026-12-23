@@ -62,7 +62,9 @@ function findTarget(selectors: string): HTMLElement | null {
   for (const sel of selectors.split(",").map((s) => s.trim()).filter(Boolean)) {
     let el: HTMLElement | null = null;
     try {
-      el = document.querySelector<HTMLElement>(sel);
+      // Le même menu existe en version téléphone et ordinateur : on vise celui qui est affiché.
+      const all = [...document.querySelectorAll<HTMLElement>(sel)];
+      el = all.find((x) => x.getClientRects().length > 0) ?? all[0] ?? null;
     } catch {
       continue;
     }

@@ -87,7 +87,7 @@ export const TOURS: Tour[] = [
     steps: [
       { path: "^/app/clients$", go: "/app/clients", target: "main table a[href^='/app/clients/']", title: "Ouvrez la fiche d'un client", body: "Cliquez sur le nom d'un client.", advanceOnClick: true },
       { path: "^/app/clients/[^/]+$", target: "[data-tour=customer-tabs] a[href$='onglet=dossier']", title: "Onglet « Dossier »", body: "Le dossier de suivi est chiffré et visible uniquement par l'équipe autorisée.", advanceOnClick: true },
-      { path: "^/app/clients/[^/]+$", target: "[data-tour=new-note]", title: "Ajoutez une note de suivi", body: "Date, constat, ce qu'il faudra faire au prochain rendez-vous, et un PDF si besoin." },
+      { path: "^/app/clients/[^/]+$", target: "[data-tour=new-note], [data-tour=dossier-notes]", title: "Ajoutez une note de suivi", body: "Date, constat, ce qu'il faudra faire au prochain rendez-vous, et un PDF si besoin." },
     ],
   },
   {

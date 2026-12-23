@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, CalendarPlus, Download, Mail, MessageCircle, Phone, Search } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, Mail, MessageCircle, Phone, Search } from "lucide-react";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { format } from "date-fns";
 import { z } from "@/lib/zod";
@@ -38,14 +38,17 @@ import { navHref } from "@/server/space-url";
 import { normalizeMsisdn } from "@/server/sms";
 import { currentBrand } from "@/server/brand";
 import { CustomerBillingForm } from "@/components/invoicing/customer-billing-form";
-import { CustomerActivity, activityLabel } from "@/components/customers/customer-activity";
+import { MoreFilters } from "@/components/ui/more-filters";
+import { RecordNav } from "@/components/app/record-nav";
+import { TAB_PARAM, customerNav, type CustomerTab } from "@/server/customer-nav";
+import { CustomerActivity } from "@/components/customers/customer-activity";
 import { customerActivity } from "@/server/customer-activity";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
 
 export const generateMetadata = appMetadata("Fiche");
 
-type SearchParams = Promise<{ onglet?: string; q?: string; prestation?: string; membre?: string; annee?: string }>;
+type SearchParams = Promise<{ onglet?: string; vue?: string; q?: string; prestation?: string; membre?: string; annee?: string }>;
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const t = await appT();
@@ -54,7 +57,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   if (!id.success) notFound();
   const sp = await searchParams;
   const skydev = (await currentBrand()).id === "skydev";
-  const tab = sp.onglet === "rendez-vous" ? "rdv" : sp.onglet === "dossier" ? "dossier" : sp.onglet === "partage" ? "partage" : sp.onglet === "tout" && skydev ? "tout" : "apercu";
+  const asked = (Object.entries(TAB_PARAM) as [CustomerTab, string][]).find(([, p]) => p === sp.onglet)?.[0] ?? "apercu";
   const tz = ctx.business.timezone;
   const term = clientWord(ctx.business.businessType);
   const Terms = clientWord(ctx.business.businessType, { plural: true, capitalize: true });
@@ -69,6 +72,12 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   if (!row) notFound();
   const customer = row.c;
   const patient = isPatientProfession(ctx.business.businessType);
+  const activity = skydev ? await customerActivity(ctx, { id: customer.id, email: customer.email }) : null;
+  // Une rubrique que cette personne ne peut pas voir ramène à l'aperçu.
+  const menu = await customerNav(ctx, customer, asked, { skydev, activity });
+  const pages = menu.groups.flatMap((g) => g.items);
+  const tab = pages.some((p) => p.key === asked) ? asked : "apercu";
+  menu.active = tab;
   // Dossier patient : chaque ouverture est tracée (journal des accès).
   await logRecordAccess(ctx, customer.id, "view", tab === "apercu" ? "Fiche" : `Onglet ${tab}`);
 
@@ -88,6 +97,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const cancelled = history.filter((h) => h.a.status === "cancelled").length;
   const noShows = history.filter((h) => h.a.noShow).length;
   const paid = history.reduce((s, h) => s + (h.pay && ["paid", "partial"].includes(h.pay.status) ? h.pay.amountCents : 0) + (h.pay?.keptCents ?? 0), 0);
+  const visits = confirmed.filter((h) => h.a.endsAt <= now);
   const next = [...history].reverse().find((h) => h.a.startsAt > now && h.a.status !== "cancelled");
 
   const state = (a: (typeof history)[number]["a"]) => (a.noShow ? <Badge tone="warning">Absent{a.noShowReason === "justified" ? " (excusé)" : ""}</Badge> : a.status === "confirmed" && a.endsAt <= now ? <Badge>{t("Terminé")}</Badge> : <StatusBadge status={a.status} />);
@@ -97,66 +107,68 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         <p className="font-medium">{formatDay(h.a.startsAt, tz, "d MMM yyyy", t.locale)}</p>
         <p className="text-muted tabular-nums">{formatTime(h.a.startsAt, tz)}</p>
       </div>
-      <div className="min-w-0 flex-1 text-sm">
-        <Link href={`/app/agenda/rdv/${h.a.id}`} className="block truncate font-medium hover:underline">{h.a.serviceName ?? t("Rendez-vous")}</Link>
-        <p className="truncate text-muted">
+      <div className="min-w-0 flex-1 text-sm max-sm:basis-[calc(100%-8rem)]">
+        <Link href={`/app/agenda/rdv/${h.a.id}`} className="block break-words font-medium hover:underline">{h.a.serviceName ?? t("Rendez-vous")}</Link>
+        <p className="break-words text-muted">
           {h.memberName ? `avec ${h.memberName}` : "—"}
           {h.pay && h.pay.method !== "none" ? ` · ${formatPrice(h.pay.amountCents)}` : ""}
           {h.a.customerMessage ? ` · « ${h.a.customerMessage.slice(0, 60)} »` : ""}
         </p>
+      </div>
+      <div className="flex items-center gap-4 max-sm:w-full max-sm:justify-between max-sm:pl-32">
+        {state(h.a)}
         {reassign && canManage ? <ReassignButton appointmentId={h.a.id} customerId={customer.id} term={term} /> : null}
       </div>
-      {state(h.a)}
     </li>
   );
 
-  // Onglet des autres apps (factures, projets, ventes…) : nommé d'après ce qu'il contient.
-  const activity = skydev ? await customerActivity(ctx, { id: customer.id, email: customer.email }) : null;
-  const activityTab = activity ? activityLabel(activity) : null;
-  const base = await navHref(`/app/clients/${customer.id}`);
-  const tabs = [
-    { key: "apercu", label: t("Aperçu"), href: base },
-    { key: "rdv", label: `Rendez-vous (${history.length})`, href: `${base}?onglet=rendez-vous` },
-    { key: "dossier", label: "Dossier", href: `${base}?onglet=dossier` },
-    { key: "partage", label: patient ? t("Partagé avec le patient") : t("Partagé avec le client"), href: `${base}?onglet=partage` },
-    ...(skydev && activityTab ? [{ key: "tout", label: activityTab, href: `${base}?onglet=tout` }] : []),
-  ];
-
+  // Dossier de soins : une chose à la fois (traitements, notes, documents). Autres métiers : seulement les notes.
+  const views = patient && records.view ? [{ key: "traitements", label: t("Traitements") }, { key: "notes", label: t("Notes de suivi") }, { key: "documents", label: t("Documents") }] : [{ key: "notes", label: t("Notes de suivi") }];
+  const view = views.find((x) => x.key === sp.vue)?.key ?? views[0]!.key;
+  const contact = [
+    customer.phone ? { label: t("Téléphone"), value: customer.phone } : null,
+    customer.email ? { label: t("Email"), value: customer.email } : null,
+    customer.birthDate ? { label: t("Né(e) le"), value: `${customer.birthDate.split("-").reverse().join("/")} (${age(customer.birthDate, format(zoned(now, tz), "yyyy-MM-dd"))} ans)` } : null,
+    customer.street || customer.city ? { label: t("Adresse"), value: [customer.street, [customer.postalCode, customer.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") } : null,
+    customer.altName || customer.altEmail || customer.altPhone ? { label: t("Autres"), value: [customer.altName, customer.altEmail, customer.altPhone].filter(Boolean).join(" · ") } : null,
+  ].filter((x) => x !== null);
+  const round = "inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface text-text transition-colors sky:border-transparent hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const identity = { niss: safeDecrypt(customer.nissEnc).text, birthDate: customer.birthDate ?? "", sex: customer.sex ?? "", mutuality: customer.mutuality ?? "", mutualityNumber: customer.mutualityNumber ?? "", prescriberName: customer.prescriberName ?? "", prescriberInami: customer.prescriberInami ?? "", gpName: customer.gpName ?? "", gpInami: customer.gpInami ?? "", ct1: customer.ct1 ?? "", ct2: customer.ct2 ?? "", language: customer.language ?? "", archived: !!customer.archivedAt };
 
   return (
     <>
-      <Link href="/app/clients" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {Terms}
-      </Link>
+      {/* Skydev : les rubriques de la fiche vivent dans le menu, sous le nom. Ailleurs, en onglets ici. */}
+      {skydev ? <RecordNav data={menu} /> : (
+        <>
+          <Link href="/app/clients" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{Terms}</Link>
+          <nav className="-mx-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-1" aria-label={t("Onglets de la fiche")} data-tour="customer-tabs">
+            {pages.map((p) => <Link key={p.key} href={p.href} prefetch={false} scroll={false} aria-current={tab === p.key ? "page" : undefined} className={cn("-mb-px inline-flex h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap", tab === p.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>{p.label}</Link>)}
+          </nav>
+        </>
+      )}
 
-      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Avatar name={customer.fullName} size="lg" />
-        <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            {customer.fullName}
-            {customer.blockedAt ? <Badge tone="danger">Bloqué</Badge> : null}
-          </h1>
-          <p className="text-sm text-muted">
-            {t("{n} rendez-vous · fiche créée le {date}", { n: history.length, date: formatDay(customer.createdAt, tz, "d MMMM yyyy", t.locale) })}
-            {row.account ? ` · a un compte ${(await currentBrand()).name}` : ""}
-          </p>
+      {tab === "apercu" ? (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <Avatar name={customer.fullName} size="lg" className="sky:max-lg:hidden" />
+          <div className="min-w-0 flex-[1_1_12rem] sky:max-lg:sr-only">
+            <h1 className="text-2xl font-semibold tracking-tight">{customer.fullName}</h1>
+            {row.account ? <p className="text-sm text-muted">A un compte {(await currentBrand()).name}</p> : null}
+          </div>
+          {customer.blockedAt ? <Badge tone="danger">{t("Bloqué")}</Badge> : null}
+          <div className="flex flex-wrap items-center gap-2 sky:max-sm:w-full">
+            {customer.phone ? <a href={`tel:${customer.phone.replace(/[^+0-9]/g, "")}`} className={round} aria-label={t("Appeler")} title={t("Appeler")}><Phone className="size-5" aria-hidden="true" /></a> : null}
+            {customer.phone ? <a href={`https://wa.me/${normalizeMsisdn(customer.phone)}`} target="_blank" rel="noopener noreferrer" className={round} aria-label={t("Écrire sur WhatsApp")} title="WhatsApp"><MessageCircle className="size-5" aria-hidden="true" /></a> : null}
+            {customer.email ? <a href={`mailto:${customer.email}`} className={round} aria-label={t("Envoyer un email")} title={t("Envoyer un email")}><Mail className="size-5" aria-hidden="true" /></a> : null}
+            {ctx.can("appointments.manage") ? <ButtonLink href={`/app/agenda/nouveau?client=${customer.id}`} className="sky:max-sm:grow" icon={<CalendarPlus className="size-4" aria-hidden="true" />}><span className="sky:max-sm:hidden">{t("Nouveau rendez-vous")}</span><span className="hidden sky:max-sm:inline" aria-hidden="true">{t("Rendez-vous")}</span></ButtonLink> : null}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {customer.phone ? <ButtonLink href={`tel:${customer.phone.replace(/[^+0-9]/g, "")}`} variant="secondary" icon={<Phone className="size-4" aria-hidden="true" />}>Appeler</ButtonLink> : null}
-          {customer.phone ? <ButtonLink href={`https://wa.me/${normalizeMsisdn(customer.phone)}`} target="_blank" rel="noopener noreferrer" variant="secondary" icon={<MessageCircle className="size-4" aria-hidden="true" />} aria-label={t("Écrire sur WhatsApp")}>WhatsApp</ButtonLink> : null}
-          {customer.email ? <ButtonLink href={`mailto:${customer.email}`} variant="secondary" icon={<Mail className="size-4" aria-hidden="true" />}>Email</ButtonLink> : null}
-          {ctx.can("appointments.manage") ? <ButtonLink href={`/app/agenda/nouveau?client=${customer.id}`} icon={<CalendarPlus className="size-4" aria-hidden="true" />}>{t("Nouveau rendez-vous")}</ButtonLink> : null}
+      ) : (
+        <div className="mb-6">
+          {/* Le nom reste écrit sur chaque écran : on sait toujours dans la fiche de qui on est. */}
+          <p className="text-sm font-medium text-muted sky:max-lg:hidden">{customer.fullName}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{pages.find((p) => p.key === tab)!.label}</h1>
         </div>
-      </div>
-
-      <nav className="-mx-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-1" aria-label={t("Onglets de la fiche")} data-tour="customer-tabs">
-        {tabs.map((tb) => (
-          <Link key={tb.key} href={tb.href} prefetch={false} scroll={false} aria-current={tab === tb.key ? "page" : undefined} className={cn("-mb-px inline-flex h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap", tab === tb.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>
-            {t(tb.label)}
-          </Link>
-        ))}
-      </nav>
+      )}
 
       {!general.ok ? (
         <p className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
@@ -164,78 +176,80 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         </p>
       ) : null}
 
-      {patient && records.view && (tab === "apercu" || tab === "dossier") ? <Synthesis ctx={ctx} customerId={customer.id} archived={!!customer.archivedAt} /> : null}
+      {patient && records.view && tab === "apercu" ? <Synthesis ctx={ctx} customerId={customer.id} archived={!!customer.archivedAt} /> : null}
 
       {activity && tab === "tout" ? <CustomerActivity a={activity} customerId={customer.id} /> : null}
 
       {tab === "apercu" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="min-w-0 space-y-6 lg:col-span-2">
-            <Card className="grid grid-cols-2 divide-border sm:grid-cols-4 sm:divide-x">
-              {[["Terminés", done], ["Annulés", cancelled], ["Absences", noShows], ["Encaissé", formatPrice(paid)]].map(([l, v]) => (
-                <div key={l} className="p-4">
-                  <p className="text-sm text-muted">{t(String(l))}</p>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums">{v}</p>
-                </div>
-              ))}
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <Card className="flex flex-wrap items-center gap-4 p-5">
+              <CalendarDays className="size-6 shrink-0 text-accent" aria-hidden="true" />
+              {next ? (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-muted">{t("Prochain rendez-vous")}</p>
+                    <p className="font-semibold first-letter:uppercase">{formatDay(next.a.startsAt, tz, "EEEE d MMMM", t.locale)} à {formatTime(next.a.startsAt, tz)}</p>
+                    <p className="text-sm text-muted">{next.a.serviceName ?? t("Rendez-vous")}</p>
+                  </div>
+                  <Link href={`/app/agenda/rdv/${next.a.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-accent hover:text-accent-hover">{t("Ouvrir")}</Link>
+                </>
+              ) : <p className="text-muted">{t("Aucun rendez-vous prévu")}</p>}
             </Card>
-            {next ? (
-              <Card className="flex flex-wrap items-center gap-3 p-5">
-                <CalendarDays className="size-5 text-accent" aria-hidden="true" />
-                <p className="min-w-0 flex-1 text-sm">
-                  <span className="font-medium">{t("Prochain rendez-vous :")} </span>
-                  <span className="first-letter:uppercase">{formatDay(next.a.startsAt, tz, "EEEE d MMMM", t.locale)}</span> à {formatTime(next.a.startsAt, tz)} · {next.a.serviceName ?? t("Rendez-vous")}
-                </p>
-                <Link href={`/app/agenda/rdv/${next.a.id}`} className="text-sm font-medium text-accent hover:text-accent-hover">{t("Ouvrir")}</Link>
-              </Card>
-            ) : null}
-            {patient ? (
-              <PatientIdentityForm
-                customerId={customer.id}
-                canManage={canManage}
-                initial={{ niss: safeDecrypt(customer.nissEnc).text, birthDate: customer.birthDate ?? "", sex: customer.sex ?? "", mutuality: customer.mutuality ?? "", mutualityNumber: customer.mutualityNumber ?? "", prescriberName: customer.prescriberName ?? "", prescriberInami: customer.prescriberInami ?? "", gpName: customer.gpName ?? "", gpInami: customer.gpInami ?? "", ct1: customer.ct1 ?? "", ct2: customer.ct2 ?? "", language: customer.language ?? "", archived: !!customer.archivedAt }}
-              />
-            ) : null}
-            {patient ? <CareTeamCard ctx={ctx} customerId={customer.id} canManage={canManage} /> : null}
             <GeneralNotes customerId={customer.id} initial={t(general.text)} canManage={canManage} />
-            <Card>
-              <CardHeader title={t("Derniers rendez-vous")} action={history.length > 5 ? <Link href={`/app/clients/${customer.id}?onglet=rendez-vous`} className="text-sm font-medium text-accent hover:text-accent-hover">{t("Tout voir")}</Link> : null} />
-              {history.length ? <ul className="divide-y divide-border">{history.slice(0, 5).map((h) => <Row key={h.a.id} h={h} />)}</ul> : <EmptyState icon={<CalendarDays />} title={t("Aucun rendez-vous")} description={`Les rendez-vous de ce ${term} s'afficheront ici.`} />}
-            </Card>
           </div>
           <div className="min-w-0 space-y-6">
-            {canManage ? (
-              <>
-                <ContactForm customerId={customer.id} term={term} hasAccount={!!customer.userId} c={{ firstName: customer.firstName ?? (customer.lastName ? "" : customer.fullName), lastName: customer.lastName ?? "", email: customer.email ?? "", phone: customer.phone ?? "" }} />
-                <AltContactsForm customerId={customer.id} c={{ altName: customer.altName ?? "", altEmail: customer.altEmail ?? "", altPhone: customer.altPhone ?? "" }} />
-                {(await currentBrand()).id === "skydev" && ctx.can("invoices.manage") ? <CustomerBillingForm customerId={customer.id} initial={{ company: customer.companyName ?? "", vatNumber: customer.vatNumber ?? "", street: customer.street ?? "", postalCode: customer.postalCode ?? "", city: customer.city ?? "", country: customer.country ?? "" }} /> : null}
-                <CustomerActions customerId={customer.id} name={customer.fullName} blocked={!!customer.blockedAt} blockedReason={customer.blockedReason ?? ""} term={term} />
-                {records.export ? <ButtonLink href={`/app/clients/${customer.id}/export`} prefetch={false} variant="secondary" className="w-full" icon={<Download className="size-4" aria-hidden="true" />}>{t("Exporter le dossier complet (JSON)")}</ButtonLink> : null}
-              </>
-            ) : (
+            <Card>
+              <CardHeader title={t("Coordonnées")} action={canManage ? <Link prefetch={false} href={pages.find((p) => p.key === "coordonnees")!.href} className="text-sm font-medium text-accent hover:text-accent-hover">{t("Modifier")}</Link> : null} />
+              {contact.length ? <dl className="space-y-3 p-5">{contact.map((x) => <div key={x.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3"><dt className="text-sm text-muted">{x.label}</dt><dd className="break-words">{x.value}</dd></div>)}</dl> : <p className="p-5 text-sm text-muted">{t("Rien d'indiqué pour l'instant.")}</p>}
+            </Card>
+            {visits.length ? (
               <Card>
-                <CardHeader title={t("Coordonnées")} />
-                <ul className="space-y-2 p-5 text-sm">
-                  <li>{customer.email ?? t("Pas d'email")}</li>
-                  <li>{customer.phone ?? t("Pas de téléphone")}</li>
-                  {customer.altName || customer.altEmail || customer.altPhone ? <li className="text-muted">Autres : {[customer.altName, customer.altEmail, customer.altPhone].filter(Boolean).join(" · ")}</li> : null}
+                <CardHeader title={t("Dernières visites")} action={<Link prefetch={false} href={pages.find((p) => p.key === "rdv")!.href} className="text-sm font-medium text-accent hover:text-accent-hover">{t("Tout voir")}</Link>} />
+                <ul className="divide-y divide-border">
+                  {visits.slice(0, 3).map((h) => <li key={h.a.id}><Link href={`/app/agenda/rdv/${h.a.id}`} className="flex min-h-14 items-center gap-4 px-5 py-2.5 transition-colors hover:bg-surface-muted"><span className="w-28 shrink-0 text-sm text-muted">{formatDay(h.a.startsAt, tz, "d MMM yyyy", t.locale)}</span><span className="min-w-0 font-medium break-words">{h.a.serviceName ?? t("Rendez-vous")}</span></Link></li>)}
                 </ul>
               </Card>
-            )}
+            ) : null}
           </div>
         </div>
       ) : null}
 
-      {tab === "rdv" ? <AppointmentsTab history={history} sp={sp} customerId={customer.id} tz={tz} Row={Row} /> : null}
+      {tab === "coordonnees" ? (
+        <div className="max-w-2xl space-y-6">
+          <ContactForm customerId={customer.id} term={term} hasAccount={!!customer.userId} c={{ firstName: customer.firstName ?? (customer.lastName ? "" : customer.fullName), lastName: customer.lastName ?? "", email: customer.email ?? "", phone: customer.phone ?? "" }} />
+          <AltContactsForm customerId={customer.id} c={{ altName: customer.altName ?? "", altEmail: customer.altEmail ?? "", altPhone: customer.altPhone ?? "" }} />
+          {skydev && ctx.can("invoices.manage") ? <CustomerBillingForm customerId={customer.id} initial={{ company: customer.companyName ?? "", vatNumber: customer.vatNumber ?? "", street: customer.street ?? "", postalCode: customer.postalCode ?? "", city: customer.city ?? "", country: customer.country ?? "" }} /> : null}
+        </div>
+      ) : null}
+      {tab === "identite" ? <div className="max-w-2xl"><PatientIdentityForm part="identite" customerId={customer.id} canManage={canManage} initial={identity} /></div> : null}
+      {tab === "soignants" ? (
+        <div className="max-w-2xl space-y-6">
+          <PatientIdentityForm part="medecins" customerId={customer.id} canManage={canManage} initial={identity} />
+          <CareTeamCard ctx={ctx} customerId={customer.id} canManage={canManage} />
+        </div>
+      ) : null}
+      {tab === "gerer" ? <div className="max-w-2xl"><CustomerActions customerId={customer.id} name={customer.fullName} blocked={!!customer.blockedAt} blockedReason={customer.blockedReason ?? ""} term={term} archived={patient ? !!customer.archivedAt : undefined} exportHref={records.export ? await navHref(`/app/clients/${customer.id}/export`) : undefined} /></div> : null}
 
-      {tab === "dossier" && patient && records.view ? <EpisodesTab customer={customer} businessId={ctx.business.id} canManage={records.manage} /> : null}
-      {tab === "dossier" && patient && records.view ? <DocumentsTab ctx={ctx} customerId={customer.id} canManage={records.manage} canExport={records.export} /> : null}
+      {tab === "rdv" ? <AppointmentsTab summary={[[t("Terminés"), done], [t("Annulés"), cancelled], [t("Absences"), noShows], ...(paid ? [[t("Encaissé"), formatPrice(paid)] as [string, string]] : [])]} history={history} sp={sp} customerId={customer.id} tz={tz} Row={Row} /> : null}
 
-      {tab === "dossier" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (patient ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: patient } : null} /> : null}
+      {tab === "dossier" && views.length > 1 ? (
+        <nav aria-label={t("Dossier de soins")} className="-mx-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-1">
+          {views.map((x) => <Link key={x.key} href={`${pages.find((p) => p.key === "dossier")!.href}${x.key === "traitements" ? "" : `&vue=${x.key}`}`} prefetch={false} data-tour={x.key === "notes" ? "dossier-notes" : undefined} aria-current={view === x.key ? "page" : undefined} className={cn("-mb-px inline-flex h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap", view === x.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>{x.label}</Link>)}
+        </nav>
+      ) : null}
+      {tab === "dossier" && view === "traitements" ? <EpisodesTab customer={customer} businessId={ctx.business.id} canManage={records.manage} /> : null}
+      {tab === "dossier" && view === "documents" ? <DocumentsTab ctx={ctx} customerId={customer.id} canManage={records.manage} canExport={records.export} /> : null}
+      {tab === "dossier" && view === "notes" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (patient ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: patient } : null} /> : null}
 
-      {tab === "partage" ? <SharesTab customerId={customer.id} canManage={canManage} tz={tz} hasAccount={!!customer.userId} email={customer.email} /> : null}
+      {tab === "partage" ? <SharesTab patient={patient} customerId={customer.id} canManage={canManage} tz={tz} hasAccount={!!customer.userId} email={customer.email} /> : null}
     </>
   );
+}
+
+/** Âge en années pleines, au jour donné. */
+function age(birth: string, today: string) {
+  return Number(today.slice(0, 4)) - Number(birth.slice(0, 4)) - (today.slice(5) < birth.slice(5) ? 1 : 0);
 }
 
 /** Déchiffrement côté serveur ; si la clé manque, on l'indique au lieu de planter la page. */
@@ -278,8 +292,9 @@ async function DossierTab({ customerId, canManage, tz, term, voice }: { customer
 
 type HistoryRow = { a: typeof appointments.$inferSelect; memberName: string | null; pay: typeof appointmentPayments.$inferSelect | null };
 
-async function AppointmentsTab({ history, sp, customerId, tz, Row }: { history: HistoryRow[]; sp: { q?: string; prestation?: string; membre?: string; annee?: string }; customerId: string; tz: string; Row: (p: { h: HistoryRow; reassign?: boolean }) => React.ReactNode }) {
+async function AppointmentsTab({ summary, history, sp, customerId, tz, Row }: { summary: [string, string | number][]; history: HistoryRow[]; sp: { q?: string; prestation?: string; membre?: string; annee?: string }; customerId: string; tz: string; Row: (p: { h: HistoryRow; reassign?: boolean }) => React.ReactNode }) {
   const t = await appT();
+  const now = new Date();
   const q = (sp.q ?? "").trim().toLowerCase();
   const services = [...new Set(history.map((h) => h.a.serviceName).filter((s): s is string => !!s))].sort();
   const team = await db.selectDistinct({ id: members.id, name: members.displayName }).from(members).innerJoin(appointments, eq(appointments.memberId, members.id)).where(eq(appointments.customerId, customerId)).orderBy(asc(members.displayName));
@@ -292,13 +307,15 @@ async function AppointmentsTab({ history, sp, customerId, tz, Row }: { history: 
       (!sp.annee || formatDay(h.a.startsAt, tz, "yyyy", t.locale) === sp.annee),
   );
   return (
-    <div className="space-y-4">
-      <form className="flex flex-wrap gap-2" role="search">
+    <div className="space-y-6">
+      <dl className="flex flex-wrap gap-x-8 gap-y-2">{summary.map(([l, v]) => <div key={l} className="flex items-baseline gap-2"><dd className="text-xl font-semibold tabular-nums">{v}</dd><dt className="text-sm text-muted">{l}</dt></div>)}</dl>
+      {history.length ? <form className="flex flex-wrap gap-2" role="search">
         <input type="hidden" name="onglet" value="rendez-vous" />
         <div className="relative min-w-52 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <Input name="q" defaultValue={sp.q} placeholder={t("Rechercher un rendez-vous…")} className="pl-9" aria-label={t("Rechercher un rendez-vous")} />
         </div>
+        <MoreFilters active={[sp.annee, sp.prestation, sp.membre].filter(Boolean).length}>
         {years.length > 1 ? (
           <Select name="annee" defaultValue={sp.annee ?? ""} className="w-auto" aria-label="Année">
             <option value="">{t("Toutes les années")}</option>
@@ -317,17 +334,22 @@ async function AppointmentsTab({ history, sp, customerId, tz, Row }: { history: 
             {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </Select>
         ) : null}
-        <button type="submit" className="h-10 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted">Filtrer</button>
-      </form>
-      <Card>
-        {shown.length ? <ul className="divide-y divide-border">{shown.map((h) => <Row key={h.a.id} h={h} reassign />)}</ul> : <p className="p-6 text-center text-sm text-muted">{t("Aucun rendez-vous ne correspond.")}</p>}
-      </Card>
+        <button type="submit" className="h-10 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted">{t("Filtrer")}</button>
+        </MoreFilters>
+      </form> : null}
+      {!history.length ? <Card><EmptyState icon={<CalendarDays />} title={t("Aucun rendez-vous")} description={t("Ses rendez-vous s'afficheront ici.")} /></Card> : !shown.length ? <Card><p className="p-6 text-center text-sm text-muted">{t("Aucun rendez-vous ne correspond.")}</p></Card> : null}
+      {[{ label: t("À venir"), rows: shown.filter((h) => h.a.startsAt > now).reverse() }, { label: t("Passés"), rows: shown.filter((h) => h.a.startsAt <= now) }].map((g) => g.rows.length ? (
+        <Card key={g.label}>
+          <CardHeader title={g.label} />
+          <ul className="divide-y divide-border">{g.rows.map((h) => <Row key={h.a.id} h={h} reassign />)}</ul>
+        </Card>
+      ) : null)}
     </div>
   );
 }
 
 /** Notes et fichiers partagés avec le client (visibles dans son espace client). */
-async function SharesTab({ customerId, canManage, tz, hasAccount, email }: { customerId: string; canManage: boolean; tz: string; hasAccount: boolean; email: string | null }) {
+async function SharesTab({ patient, customerId, canManage, tz, hasAccount, email }: { patient: boolean; customerId: string; canManage: boolean; tz: string; hasAccount: boolean; email: string | null }) {
   const rows = await db.select().from(clientShares).where(eq(clientShares.customerId, customerId)).orderBy(desc(clientShares.createdAt));
   const items = rows.map((s) => ({
     id: s.id,
@@ -340,7 +362,7 @@ async function SharesTab({ customerId, canManage, tz, hasAccount, email }: { cus
     when: `${formatDay(s.createdAt, tz, "d MMM yyyy")} · ${format(zoned(s.createdAt, tz), "HH:mm")}`,
     seen: !!s.seenAt,
   }));
-  return <SharesPanel customerId={customerId} items={items} canManage={canManage} hasAccount={hasAccount} email={email} />;
+  return <SharesPanel patient={patient} customerId={customerId} items={items} canManage={canManage} hasAccount={hasAccount} email={email} />;
 }
 
 /** Épisodes de soins (prescriptions) du patient, avec compteur de séances. */
@@ -364,7 +386,7 @@ async function Synthesis({ ctx, customerId, archived }: { ctx: AppContext; custo
   const day = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
   return (
     <Card className={"mb-6 divide-y divide-border"} aria-label="Synthèse du dossier">
-      {archived ? <p className="px-5 py-3 text-sm font-medium text-warning">Dossier archivé (inactif) : consultable, réactivable depuis l&apos;identité du patient.</p> : null}
+      {archived ? <p className="px-5 py-3 text-sm font-medium text-warning">Dossier archivé (inactif) : consultable, réactivable dans « Gérer la fiche ».</p> : null}
       {eps.map((e) => {
         const done = counts[e.id] ?? 0;
         const over = e.sessionsPrescribed != null && done > e.sessionsPrescribed;

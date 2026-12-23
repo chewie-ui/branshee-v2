@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
 import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
 import { cn } from "@/lib/cn";
+import { useRecordNav } from "@/components/app/record-nav";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
 import { useT } from "@/components/app-locale";
@@ -16,6 +17,12 @@ type Biz = { id: string; name: string; businessType: string | null };
 export type RdvSidebar = { groups: { label: string | null; items: NavItem[] }[]; footer: NavItem[] };
 
 const starts = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
+
+/** Pages rangées par sous-catégorie, dans l'ordre du menu. Une sous-catégorie seule n'a pas besoin de titre. */
+function byGroup(pages: (NavItem & { group?: string })[]): SkyNavGroup[] {
+  const labels = [...new Set(pages.map((p) => p.group ?? null))];
+  return labels.map((label) => ({ label: labels.length > 1 ? label : null, items: pages.filter((p) => (p.group ?? null) === label) }));
+}
 
 /**
  * Espace pro Skydev. Accueil et réglages : une barre en haut. Dans une app : ses pages dans une colonne (ordinateur)
@@ -36,10 +43,12 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les apps épinglées.
   const isRdv = app?.id === "rdv";
   const pages: NavItem[] = app ? app.nav.map((n) => ({ ...n, label: n.soon ? `${n.label} · ${t("bientôt")}` : n.label })) : [];
-  const groups: SkyNavGroup[] = isRdv ? rdv.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.href !== "/app") })).filter((g) => g.items.length) : [{ label: null, items: pages }];
+  const groups: SkyNavGroup[] = isRdv ? rdv.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.href !== "/app") })).filter((g) => g.items.length) : byGroup(pages);
+  // Fiche ouverte : ses rubriques sous son nom. Le premier groupe de l'app reste au-dessus (Agenda, liste…), le reste laisse la place.
+  const record = useRecordNav();
   const items = groups.flatMap((g) => g.items);
   const shortcuts = isRdv ? apps.filter((a) => a.fav && a.id !== "rdv").map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
-  if (shortcuts.length) groups.push({ label: t("Raccourcis"), items: shortcuts });
+  if (shortcuts.length && !record) groups.push({ label: t("Raccourcis"), items: shortcuts });
   const activeHref = !app ? undefined : isRdv ? items.filter((i) => starts(pathname, i.href)).sort((x, y) => y.href.length - x.href.length)[0]?.href : (activeNavHref(app.nav, pathname) ?? undefined);
   const section = activeHref && !isRdv ? app?.nav.find((n) => n.href === activeHref) : undefined;
   const tabs = section?.tabs && section.tabs.length > 1 ? section.tabs : null;
@@ -64,7 +73,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
     );
   // Une app d'une seule page n'a pas besoin de menu : elle prend toute la largeur.
   const solo = items.length < 2;
-  const extra = isRdv
+  const extra = isRdv && !record
     ? [
         ...(pageHref ? [{ href: pageHref, label: t("Ma page en ligne"), icon: "globe" as const, external: true }] : []),
         { href: `/app/sur-mesure?app=${app.id}`, label: t("Une idée ?"), icon: "wand" as const },
@@ -73,10 +82,10 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   return (
     <div data-look="sky" className="min-h-dvh">
       {top}
-      <SkyPhoneNav app={app} items={items} activeHref={activeHref} badges={badges} />
+      <SkyPhoneNav app={app} items={items} activeHref={activeHref} badges={badges} record={record} />
       <CreateSheet items={create} />
       <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-0 lg:pb-16", !solo && "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8")}>
-        {solo ? null : <SkySidebar app={app} groups={groups} extra={extra} activeHref={activeHref} badges={badges} />}
+        {solo ? null : <SkySidebar app={app} groups={record ? groups.slice(0, 1) : groups} record={record} extra={extra} activeHref={activeHref} badges={badges} />}
         <main className="min-w-0 lg:pt-2">
           {tabs ? <SectionTabs tabs={tabs} pathname={pathname} label={section!.label} /> : null}
           {children}

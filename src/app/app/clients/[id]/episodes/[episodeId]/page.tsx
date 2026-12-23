@@ -1,3 +1,6 @@
+import { RecordNav } from "@/components/app/record-nav";
+import { currentBrand } from "@/server/brand";
+import { customerNav } from "@/server/customer-nav";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -55,12 +58,14 @@ export default async function EpisodePage({ params }: { params: Promise<{ id: st
   } catch {
     niss = "";
   }
+  const skydev = (await currentBrand()).id === "skydev";
   const kind = PATHOLOGY_KINDS.find((k) => k.key === e.pathologyKind)?.label ?? e.pathologyKind;
   const over = e.sessionsPrescribed != null && done > e.sessionsPrescribed;
   const approvalSoon = approvalEndsSoon(e.approvalEnd);
   return (
     <div className="space-y-6">
-      <Link href={`/app/clients/${c.id}?onglet=dossier`} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{c.fullName}</Link>
+      {skydev ? <RecordNav data={await customerNav(ctx, c, "dossier", { skydev })} /> : null}
+      <Link href={`/app/clients/${c.id}?onglet=dossier`} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{skydev ? "Traitements" : c.fullName}</Link>
       {/* Identité du patient visible sur chaque écran du dossier. */}
       <div>
         <p className="text-sm text-muted">{c.fullName}{niss ? ` · NISS ${niss}` : ""}{c.birthDate ? ` · né(e) le ${day(c.birthDate)}` : ""}{c.mutuality ? ` · ${c.mutuality}` : ""}</p>

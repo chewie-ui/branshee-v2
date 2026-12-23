@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Download, FileUp, Inbox, Search, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { Download, Ellipsis, FileUp, Inbox, Search, UserPlus } from "lucide-react";
 import { and, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, members } from "@/db/schema";
@@ -18,6 +19,8 @@ import { requireContext } from "@/server/context";
 import { currentBrand } from "@/server/brand";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
+
+const MORE = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent";
 
 export const generateMetadata = appMetadata("Clients");
 
@@ -47,6 +50,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   // Colonne qualifiée en clair : dans un select sur une seule table, Drizzle écrit « "id" », ambigu dans les sous-requêtes.
   const cid = sql.raw(`"customers"."id"`);
   const last = sql`(select a.starts_at from appointments a where a.customer_id = ${cid} and a.kind = 'appointment' order by a.starts_at desc limit 1)`;
+  // Dernière visite réelle (passée, non annulée) : c'est elle qu'on affiche et qui trie la liste.
+  const visit = sql`(select max(a.starts_at) from appointments a where a.customer_id = ${cid} and a.kind = 'appointment' and a.status <> 'cancelled' and a.starts_at <= now())`;
   const where: SQL[] = [eq(customers.businessId, ctx.business.id)];
   if (q) {
     const like = `%${q.replace(/[%_\\]/g, (c) => "\\" + c)}%`;
@@ -85,13 +90,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       phone: customers.phone,
       blockedAt: customers.blockedAt,
       count: sql<number>`(select count(*)::int from appointments a where a.customer_id = ${cid} and a.kind = 'appointment')`,
-      lastAt: sql<Date | null>`${last}`.mapWith((v) => (v ? new Date(v) : null)),
+      lastAt: sql<Date | null>`${visit}`.mapWith((v) => (v ? new Date(v) : null)),
       lastStatus: sql<string | null>`(select case when a.no_show then 'noshow' else a.status::text end from appointments a where a.customer_id = ${cid} and a.kind = 'appointment' order by a.starts_at desc limit 1)`,
       lastMember: sql<string | null>`(select m.display_name from appointments a join members m on m.id = a.member_id where a.customer_id = ${cid} and a.kind = 'appointment' order by a.starts_at desc limit 1)`,
     })
     .from(customers)
     .where(and(...where))
-    .orderBy(sql`${last} desc nulls last`, customers.fullName)
+    .orderBy(sql`coalesce(${visit}, ${customers.createdAt}) desc`, customers.fullName)
     .limit(300);
 
   const filtered = !!(q || periode || statut || sexe || age || dossier || pathologie || prescripteur || praticien);
@@ -103,7 +108,22 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       <PageHeader
         title={clientWord(ctx.business.businessType, { plural: true, capitalize: true })}
         description={filtered ? `${rows.length} résultat${rows.length > 1 ? "s" : ""}` : `${rows.length}${rows.length === 300 ? "+" : ""} ${rows.length > 1 ? terms : term}`}
-        action={ctx.can("customers.manage") || inboxCount != null ? <div className="flex flex-wrap gap-2">{inboxCount != null ? <ButtonLink href="/app/clients/reception" variant="ghost" icon={<Inbox className="size-4" aria-hidden="true" />}>Boîte de réception{inboxCount ? ` (${inboxCount})` : ""}</ButtonLink> : null}{canImport ? <ButtonLink href="/app/clients/importer" variant="ghost" icon={<FileUp className="size-4" aria-hidden="true" />}>Importer</ButtonLink> : null}{canImport ? <a href="/app/clients/export" download className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface-muted hover:text-text"><Download className="size-4" aria-hidden="true" />Exporter</a> : null}{ctx.can("customers.manage") ? <ButtonLink href="/app/clients?nouveau=1" variant="secondary" className="sky:border-transparent sky:bg-accent sky:text-accent-foreground sky:hover:bg-accent-hover" icon={<UserPlus className="size-4" aria-hidden="true" />}>Ajouter un {term}</ButtonLink> : null}</div> : null}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {inboxCount ? <ButtonLink href="/app/clients/reception" variant="secondary" icon={<Inbox className="size-4" aria-hidden="true" />}>Documents reçus ({inboxCount})</ButtonLink> : null}
+            {canImport || inboxCount === 0 ? (
+              <details className="group relative max-sm:order-last max-sm:grow-0!">
+                <summary aria-label={t("Plus d'actions")} title={t("Plus d'actions")} className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"><Ellipsis className="size-5" aria-hidden="true" /></summary>
+                <div className="absolute z-20 mt-2 w-64 rounded-2xl border border-border-strong bg-surface p-2 shadow-xl right-0">
+                  {inboxCount === 0 ? <Link href="/app/clients/reception" className={MORE}><Inbox className="size-4 text-muted" aria-hidden="true" />{t("Documents reçus")}</Link> : null}
+                  {canImport ? <Link href="/app/clients/importer" className={MORE}><FileUp className="size-4 text-muted" aria-hidden="true" />{t("Importer des fiches")}</Link> : null}
+                  {canImport ? <a href="/app/clients/export" download className={MORE}><Download className="size-4 text-muted" aria-hidden="true" />{t("Exporter la liste")}</a> : null}
+                </div>
+              </details>
+            ) : null}
+            {ctx.can("customers.manage") ? <ButtonLink href="/app/clients?nouveau=1" icon={<UserPlus className="size-4" aria-hidden="true" />}>Ajouter un {term}</ButtonLink> : null}
+          </div>
+        }
       />
       {sp.nouveau && ctx.can("customers.manage") ? <NewCustomerForm key="new" term={term} initialOpen /> : null}
 

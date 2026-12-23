@@ -22,12 +22,13 @@ export function CustomerBillingForm({ customerId, initial }: { customerId: strin
   );
   return (
     <Card>
-      <CardHeader title="Facturation" description={t("Société, TVA et adresse, reprises sur les factures et devis.")} />
+      <CardHeader title={t("Adresse et facturation")} description={t("Reprises sur ses factures et devis.")} />
       <div className="space-y-4 p-5">
-        {/* La carte vit dans une colonne étroite : une info par ligne, code postal et ville côte à côte. */}
         <div className="space-y-4">
-          {f("company", t("Société (facultatif)"), { autoComplete: "organization" })}
-          {f("vatNumber", t("TVA / N° d'entreprise"))}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {f("company", t("Société (facultatif)"), { autoComplete: "organization" })}
+            {f("vatNumber", t("TVA / N° d'entreprise"))}
+          </div>
           {f("street", t("Rue et numéro"), { autoComplete: "street-address" })}
           <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3">
             {f("postalCode", t("Code postal"), { autoComplete: "postal-code", inputMode: "numeric" })}
@@ -35,7 +36,7 @@ export function CustomerBillingForm({ customerId, initial }: { customerId: strin
           </div>
         </div>
         {msg ? <p className={msg.ok ? "text-sm text-success" : "text-sm text-danger"} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
-        <Button size="sm" loading={pending} onClick={() => start(async () => { const r = await saveCustomerBilling(customerId, v); setMsg(r.ok ? { ok: true, text: r.message ?? t("Enregistré.") } : { ok: false, text: r.error }); })}>{t("Enregistrer")}</Button>
+        <div className="flex justify-end"><Button loading={pending} onClick={() => start(async () => { const r = await saveCustomerBilling(customerId, v); setMsg(r.ok ? { ok: true, text: r.message ?? t("Enregistré.") } : { ok: false, text: r.error }); })}>{t("Enregistrer")}</Button></div>
       </div>
     </Card>
   );

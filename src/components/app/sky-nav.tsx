@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, House, Menu, Plus, Search, X, Settings } from "lucide-react";
 import { openSwitcher } from "@/components/app/app-switcher";
+import type { RecordNavData } from "@/components/app/record-nav";
 import { SkySearch } from "@/components/app/sky-search";
 import { useT } from "@/components/app-locale";
 import { NAV_ICONS } from "@/components/app/nav-icons";
@@ -109,7 +110,7 @@ export type SkyNavGroup = { label: string | null; items: NavItem[] };
 type OpenApp = { id: string; name: string; icon: AppIconName; href: string };
 
 /** Ordinateur : les pages de l'app ouverte, dans une carte comme celles de la page. */
-export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { app: OpenApp; groups: SkyNavGroup[]; extra?: { href: string; label: string; icon: NavItem["icon"]; external?: boolean }[]; activeHref?: string; badges: Record<string, number> }) {
+export function SkySidebar({ app, groups, extra = [], activeHref, badges, record = null }: { record?: RecordNavData | null; app: OpenApp; groups: SkyNavGroup[]; extra?: { href: string; label: string; icon: NavItem["icon"]; external?: boolean }[]; activeHref?: string; badges: Record<string, number> }) {
   const t = useT();
   const row = "flex min-h-10 items-center gap-3 rounded-xl px-3 text-base transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
   return (
@@ -122,7 +123,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
             {g.label ? <p className="mb-1 px-3 text-sm font-medium text-muted">{t(g.label)}</p> : null}
             <ul className="space-y-0.5">
               {g.items.map((n) => {
-                const on = n.href === activeHref, Icon = NAV_ICONS[n.icon], b = badges[n.href];
+                const on = n.href === activeHref && !record, Icon = NAV_ICONS[n.icon], b = badges[n.href];
                 return (
                   <li key={n.href}>
                     <Link href={n.href} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}>
@@ -135,6 +136,21 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
             </ul>
           </div>
         ))}
+        {record ? (
+          <div data-tour="customer-tabs" className="mt-3 border-t border-border pt-3">
+            {record.groups.map((g, k) => (
+              <div key={g.label ?? k} className="mt-3 first:mt-0">
+                {g.label ? <p className={cn("mb-1 px-3", k ? "text-sm font-medium text-muted" : "text-base font-semibold break-words")}>{g.label}</p> : null}
+                <ul className="space-y-0.5">
+                  {g.items.map((n) => {
+                    const on = n.key === record.active, Icon = NAV_ICONS[n.icon];
+                    return <li key={n.key}><Link href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}><Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{n.label}</span></Link></li>;
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </nav>
       {extra.length ? (
         <ul className="mt-3 space-y-0.5 border-t border-border pt-3">
@@ -146,18 +162,23 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges }: { ap
 }
 
 /** Téléphone, dans une app : son nom, puis ses pages à faire glisser. */
-export function SkyPhoneNav({ app, items, activeHref, badges }: { app: OpenApp; items: NavItem[]; activeHref?: string; badges: Record<string, number> }) {
+export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: { record?: RecordNavData | null; app: OpenApp; items: NavItem[]; activeHref?: string; badges: Record<string, number> }) {
   const t = useT();
   const row = useRef<HTMLElement>(null);
   // La page ouverte est toujours visible dans la rangée.
-  useEffect(() => { const el = row.current, a = el?.querySelector<HTMLElement>("[aria-current=page]"); if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }, [activeHref]);
+  useEffect(() => { const el = row.current, a = el?.querySelector<HTMLElement>("[aria-current=page]"); if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }, [activeHref, record?.active]);
   return (
     <div data-app-nav className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
       <div className="flex h-16 items-center gap-3 px-3">
-        <Link href="/app" className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
-        <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 text-lg leading-tight font-semibold tracking-tight">{app.name}</span></Link>
+        <Link href={record?.back.href ?? "/app"} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={record?.back.label ?? t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
+        {record ? <p className="flex min-w-0 items-center gap-3 text-lg leading-tight font-semibold tracking-tight"><Avatar name={record.name} size="md" /><span className="min-w-0 break-words">{record.name}</span></p> : <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 text-lg leading-tight font-semibold tracking-tight">{app.name}</span></Link>}
       </div>
-      {items.length > 1 ? (
+      {/* Fiche ouverte : ses rubriques remplacent les pages de l'app ; la flèche ramène à la liste. */}
+      {record ? (
+        <nav ref={row} data-tour="customer-tabs" aria-label={record.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {record.groups.flatMap((g) => g.items).map((n) => { const on = n.key === record.active; return <Link key={n.key} href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{n.label}</Link>; })}
+        </nav>
+      ) : items.length > 1 ? (
         <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((n) => {
             const on = n.href === activeHref, b = badges[n.href];

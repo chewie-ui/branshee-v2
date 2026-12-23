@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { IdleLock } from "@/components/app/idle-lock";
 import { db } from "@/db";
-import { businesses } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { businesses, careInbox } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { SpaceUrlFix } from "@/components/space-url-fix";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -25,7 +25,7 @@ import { visibleApps } from "@/server/apps";
 import { SkydevShell, type ShellApp } from "@/components/app/skydev-shell";
 import { listPendingRequests } from "@/server/appointments";
 import { requireContext } from "@/server/context";
-import { clientWord } from "@/lib/terminology";
+import { clientWord, isPatientProfession } from "@/lib/terminology";
 import { PlanBanner } from "@/components/app/plan-banner";
 import { BrandNameProvider } from "@/components/brand-context";
 import { effectivePlan, hadOwnPlan } from "@/server/plan";
@@ -102,6 +102,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (brand.id === "skydev") {
     // Une app = ses menus uniquement (filtrés par permissions) ; une app sans menu accessible n'apparaît pas.
     const [apps, aiAllowed]: [ShellApp[], boolean] = await Promise.all([visibleApps(ctx, { pending }), assistantAllowed(ctx)]);
+    const received = isPatientProfession(ctx.business.businessType) && ctx.can("records.view") ? await db.$count(careInbox, and(eq(careInbox.businessId, ctx.business.id), eq(careInbox.status, "pending"))) : 0;
     const aiOn = aiAllowed ? await assistantEnabled(ctx.business.id) : false;
     // Le responsable voit toujours le bouton : s'il n'est pas activé, il l'active en un clic depuis le panneau.
     const canSetupAi = aiAllowed && !aiOn && (ctx.member.isOwner || ctx.can("settings.manage")) && !ctx.impersonating;
@@ -153,7 +154,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div lang={locale} className="contents">
         <SpaceUrlFix />
         {ctx.impersonating ? <ImpersonationBar name={ctx.user.name} /> : null}
-        <SkydevShell create={create} pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread }}>
+        <SkydevShell create={create} pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread, "/app/clients/reception": received }}>
           {banners}
           {children}
         </SkydevShell>

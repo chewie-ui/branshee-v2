@@ -17,7 +17,7 @@ const kb = (n: number | null) => (n ? (n > 1024 * 1024 ? `${(n / 1024 / 1024).to
  * Fiche client : ce que le pro partage avec son client (note ou fichier), visible dans l'espace client.
  * `hasAccount` : le client a déjà un compte (sinon il le verra dès qu'il en crée un avec son email).
  */
-export function SharesPanel({ customerId, items, canManage, hasAccount, email }: { customerId: string; items: ShareView[]; canManage: boolean; hasAccount: boolean; email: string | null }) {
+export function SharesPanel({ patient = false, customerId, items, canManage, hasAccount, email }: { patient?: boolean; customerId: string; items: ShareView[]; canManage: boolean; hasAccount: boolean; email: string | null }) {
   const t = useT();
   const [mode, setMode] = useState<"note" | "file">("note");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -27,7 +27,7 @@ export function SharesPanel({ customerId, items, canManage, hasAccount, email }:
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title={t("Partager avec le client")} description={hasAccount ? t("Ce que vous partagez ici apparaît dans son espace client : exercices, consignes, document à ramener…") : email ? t("Pas encore de compte client : il verra ces partages dès qu'il créera son compte avec") + ` ${email}.` : t("Ajoutez son email sur la fiche pour qu'il puisse voir ces partages dans son espace client.")} />
+        <CardHeader title={t(patient ? "Partager avec le patient" : "Partager avec le client")} description={hasAccount ? t("Ce que vous partagez ici apparaît dans son espace client : exercices, consignes, document à ramener…") : email ? t(patient ? "Pas encore de compte : il verra ces partages dès qu'il créera son compte avec" : "Pas encore de compte client : il verra ces partages dès qu'il créera son compte avec") + ` ${email}.` : t("Ajoutez son email sur la fiche pour qu'il puisse voir ces partages dans son espace client.")} />
         {canManage ? (
           <form
             ref={formRef}
@@ -55,7 +55,7 @@ export function SharesPanel({ customerId, items, canManage, hasAccount, email }:
               <Input id="share-title" name="title" maxLength={120} placeholder={mode === "note" ? t("Ex. À ramener la prochaine fois") : t("Ex. Exercices pour le genou")} />
             </Field>
             {mode === "note" ? (
-              <Field label={t("Note pour le client")} htmlFor="share-body">
+              <Field label={t(patient ? "Note pour le patient" : "Note pour le client")} htmlFor="share-body">
                 <Textarea id="share-body" name="body" rows={4} maxLength={5000} required placeholder={t("Ex. Pensez à ramener votre prescription et une serviette. Exercices : 3 séries de 10, matin et soir.")} />
               </Field>
             ) : (
@@ -65,7 +65,7 @@ export function SharesPanel({ customerId, items, canManage, hasAccount, email }:
             )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="notify" defaultChecked={!!email} disabled={!email} className="size-4 accent-[var(--accent)]" />
-              {t("Prévenir le client par email (sans le contenu)")}
+              {t(patient ? "Prévenir le patient par email (sans le contenu)" : "Prévenir le client par email (sans le contenu)")}
             </label>
             {msg ? <p className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
             <Button type="submit" loading={pending} icon={<Send className="size-4" aria-hidden="true" />}>{t("Partager")}</Button>
@@ -85,7 +85,7 @@ export function SharesPanel({ customerId, items, canManage, hasAccount, email }:
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-medium">{s.title || (s.kind === "note" ? t("Note") : s.fileName)}</p>
                   {s.kind === "note" ? <p className="mt-0.5 whitespace-pre-line text-muted">{s.body}</p> : <p className="mt-0.5 text-muted">{s.fileName} · {kb(s.size)}</p>}
-                  <p className="mt-1 text-xs text-muted">{s.when} · {s.author}{s.seen ? ` · ${t("vu par le client")}` : ""}</p>
+                  <p className="mt-1 text-xs text-muted">{s.when} · {s.author}{s.seen ? ` · ${t(patient ? "vu par le patient" : "vu par le client")}` : ""}</p>
                 </div>
                 {s.kind === "file" ? (
                   <a href={`/app/clients/${customerId}/partages/${s.id}`} className="inline-flex size-9 items-center justify-center rounded-lg hover:bg-surface-muted" aria-label={`${t("Télécharger")} ${s.fileName ?? ""}`}><Download className="size-4" aria-hidden="true" /></a>

@@ -18,7 +18,7 @@ export function EpisodeActions({ customerId, episodeId, closed, form, canManage,
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {canExport ? <ButtonLink href={`/app/clients/${customerId}/episodes/${episodeId}/rapport`} prefetch={false} variant="secondary" icon={<FileText className="size-4" aria-hidden="true" />}>Rapport rapide (PDF)</ButtonLink> : null}
-        <ButtonLink href={`/app/clients/${customerId}?onglet=dossier#documents`} variant="ghost" icon={<FilePlus2 className="size-4" aria-hidden="true" />}>Documents INAMI</ButtonLink>
+        <ButtonLink href={`/app/clients/${customerId}?onglet=dossier&vue=documents`} variant="ghost" icon={<FilePlus2 className="size-4" aria-hidden="true" />}>Documents INAMI</ButtonLink>
         <a href="/app/aide/dossier-kine" target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface-muted hover:text-text"><CircleHelp className="size-4" aria-hidden="true" />Aide</a>
         {canManage ? (
           <>

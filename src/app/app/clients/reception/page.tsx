@@ -15,7 +15,7 @@ import { isPatientProfession } from "@/lib/terminology";
 import { inboxMatch } from "@/server/care-inbox";
 import { appMetadata } from "@/server/app-locale";
 
-export const generateMetadata = appMetadata("Boîte de réception");
+export const generateMetadata = appMetadata("Documents reçus");
 
 const safe = (v: string | null) => {
   try {
@@ -51,7 +51,7 @@ export default async function InboxPage() {
   return (
     <div>
       <Link href="/app/clients" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />Patients</Link>
-      <PageHeader title="Boîte de réception" description="Rapports et messages reçus d'autres soignants (PDF ou Kmehr). Vérifiez le patient, puis intégrez le document à son dossier." />
+      <PageHeader title="Documents reçus" description="Rapports d'autres soignants. Vérifiez le patient, puis ajoutez le document à son dossier." />
       <InboxList items={rows} canManage={ctx.can("records.manage")} handled={handled.map(({ i, name }) => ({ id: i.id, title: i.title, status: i.status, patient: name, by: i.handledByName ?? "", at: i.handledAt ? stamp(i.handledAt) : "" }))} />
     </div>
   );

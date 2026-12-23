@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { activityLogs, sites, businessModules, businesses, documents, grades, interventions, members, vehicles } from "@/db/schema";
 import { can, type Permissions } from "@/lib/permissions";
 import { APPS, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
-import { clientWord } from "@/lib/terminology";
+import { clientWord, isPatientProfession } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
 import { hiddenNavHrefs, soonApps } from "@/server/features";
 import { appAvailableIn, appText } from "@/lib/apps-i18n";
@@ -69,6 +69,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
     nav: a.nav
       .filter((i) => !i.permission || ctx.can(i.permission))
       .filter((i) => !hidden.has(i.href))
+      .filter((i) => i.href !== "/app/clients/reception" || isPatientProfession(ctx.business.businessType))
       .filter((i) => i.href !== "/app/demandes" || (opts.pending ?? 0) > 0)
       // Raccourci vers une autre app (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
       // Boutique › Produits et stock reste toujours là : la boutique ne marche pas sans le Stock, même rangé hors de l'accueil.

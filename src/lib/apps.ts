@@ -32,7 +32,7 @@ export const CATEGORY_LABEL: Record<AppCategory, string> = {
 
 /** Onglet affiché en haut de la page, sous une entrée du menu (une entrée = une section, ses pages = des onglets). */
 export type NavTab = { href: string; label: string; permission?: NavItem["permission"] };
-export type AppNavItem = NavItem & { soon?: boolean; tabs?: NavTab[]; also?: string[] };
+export type AppNavItem = NavItem & { soon?: boolean; /** Sous-catégorie du menu (« Quotidien », « Organisation »…). */ group?: string; tabs?: NavTab[]; also?: string[] };
 
 export type SkyApp = {
   id: AppId;
@@ -403,8 +403,11 @@ export const APPS: SkyApp[] = [
     billing: "included",
     features: ["Fiches clients et historique", "Notes et documents", "Import et export", "Partagé entre Rendez-vous, Factures et Boutique"],
     nav: [
-      { href: "/app/clients", label: "Clients", icon: "users", permission: "customers.view" },
-      { href: "/app/clients/messages", label: "Messages du site", icon: "inbox", permission: "customers.view" },
+      { href: "/app/clients", label: "Clients", icon: "users", permission: "customers.view", group: "Quotidien" },
+      { href: "/app/clients/messages", label: "Messages du site", icon: "inbox", permission: "customers.view", group: "Quotidien" },
+      // Métiers de santé seulement (server/apps).
+      { href: "/app/clients/reception", label: "Documents reçus", icon: "folder", permission: "records.view", group: "Quotidien" },
+      { href: "/app/clients/importer", label: "Importer des fiches", icon: "file", permission: "customers.manage", group: "Organisation" },
     ],
   },
   {
