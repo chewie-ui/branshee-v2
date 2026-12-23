@@ -22,7 +22,7 @@ export function useLongPress(onLongPress: (id: string) => void) {
       touch.current = e.pointerType !== "mouse";
       if (!touch.current || !e.isPrimary) return;
       from.current = { x: e.clientX, y: e.clientY };
-      timer.current = setTimeout(() => { timer.current = null; fired.current = true; navigator.vibrate?.(10); onLongPress(id); }, DELAY);
+      timer.current = setTimeout(() => { timer.current = null; fired.current = true; window.getSelection()?.removeAllRanges(); navigator.vibrate?.(10); onLongPress(id); }, DELAY);
     },
     onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > SLOP) cancel(); },
     onPointerUp: cancel,

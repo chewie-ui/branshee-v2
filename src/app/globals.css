@@ -340,3 +340,17 @@ input::-webkit-datetime-edit { padding: 0; }
   :root:has([data-look="sky"]) [data-ai-launcher] { width: 3rem; padding: 0; }
   :root:has([data-look="sky"]) [data-ai-launcher] > span:first-of-type { display: none; }
 }
+
+/* Accueil au doigt : comme un écran de téléphone, l'appui long ne sélectionne pas de texte.
+   Toute la page est concernée : sur iPhone, un bloc non sélectionnable fait sélectionner ce qui l'entoure. */
+@media (any-pointer: coarse) {
+  body:has([data-app-grid]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body:has([data-app-grid]) :is(input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
