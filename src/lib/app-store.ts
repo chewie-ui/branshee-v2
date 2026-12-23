@@ -297,7 +297,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   fidelite: "fidelite carte tampon point recompense cadeau bon cadeau",
   signature: "signature signer electronique devis contrat accord",
   documents: "document fichier dossier partage pdf stockage cloud drive",
-  taches: "tache todo to-do liste rappel oubli checklist",
+  taches: "tache todo to-do liste rappel oubli checklist routine quotidien menage nettoyage ouverture fermeture tablette poubelle",
   formation: "formation former apprendre recette fiche technique grammage video tuto tutoriel procedure mode emploi employe nouveau etudiant pancarte cuisine",
   messagerie: "message messagerie chat discussion whatsapp equipe",
 };

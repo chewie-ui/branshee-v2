@@ -14,7 +14,7 @@ export type GuideCard = { id: string; title: string; category: string | null; su
 const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Toutes les fiches. L'employé voit d'abord ce qu'il lui reste à apprendre. */
-export function GuideList({ guides, manager }: { guides: GuideCard[]; manager: boolean }) {
+export function GuideList({ guides, manager, base = "/app/formation", access }: { guides: GuideCard[]; manager: boolean; base?: string; access?: string }) {
   const t = useT();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
@@ -47,11 +47,11 @@ export function GuideList({ guides, manager }: { guides: GuideCard[]; manager: b
             <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {g.rows.map((x) => (
                 <li key={x.id}>
-                  <Link href={`/app/formation/${x.id}`} className="group block h-full overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <Link href={`${base}/${x.id}`} className="group block h-full overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                     <span className="relative flex aspect-video items-center justify-center overflow-hidden bg-surface-muted">
                       {/* Image privée de l'entreprise : next/image ne peut pas la lire. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {x.posterId ? <img src={fileUrl(x.posterId)} alt="" loading="lazy" className="size-full object-cover" /> : <GraduationCap className="size-10 text-muted" strokeWidth={1.5} aria-hidden="true" />}
+                      {x.posterId ? <img src={fileUrl(x.posterId, access)} alt="" loading="lazy" className="size-full object-cover" /> : <GraduationCap className="size-10 text-muted" strokeWidth={1.5} aria-hidden="true" />}
                       {x.videoId ? <span className="absolute inset-0 m-auto flex size-14 items-center justify-center rounded-full bg-black/60 text-white transition-transform group-hover:scale-105 motion-reduce:transform-none"><Play className="ml-1 size-6 fill-current" aria-hidden="true" /></span> : null}
                       {x.videoId && x.videoSeconds ? <span className="absolute right-2 bottom-2 rounded-md bg-black/75 px-1.5 py-0.5 text-sm font-medium text-white tabular-nums">{clock(x.videoSeconds)}</span> : null}
                     </span>

@@ -4,6 +4,7 @@ import { trainingFiles } from "@/db/schema";
 import { CHUNK, parseRange } from "@/lib/training";
 import { currentContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
+import { boardOf } from "@/server/routines";
 import { trainingManager } from "@/server/training";
 import { dropFiles, inspectFile, streamFile, writeChunk } from "@/server/training-files";
 
@@ -14,10 +15,14 @@ const UUID = /^[0-9a-f-]{36}$/;
 
 /** Lecture d'une vidéo ou d'une photo : réservée à l'équipe. L'iPhone exige les réponses partielles (206). */
 export async function GET(req: Request, { params }: Params) {
-  const ctx = await currentContext();
-  if (!ctx || !ctx.canApp("formation")) return new Response(null, { status: 401 });
+  // Une personne de l'équipe, ou la tablette du lieu de travail (lien secret).
+  const access = new URL(req.url).searchParams.get("acces");
+  const board = access ? await boardOf(access) : null;
+  const ctx = access ? null : await currentContext();
+  const businessId = access ? (board?.guides ? board.id : null) : ctx?.canApp("formation") ? ctx.business.id : null;
+  if (!businessId) return new Response(null, { status: 401 });
   const { id } = await params;
-  const [f] = UUID.test(id) ? await db.select().from(trainingFiles).where(and(eq(trainingFiles.id, id), eq(trainingFiles.businessId, ctx.business.id), eq(trainingFiles.ready, true))) : [];
+  const [f] = UUID.test(id) ? await db.select().from(trainingFiles).where(and(eq(trainingFiles.id, id), eq(trainingFiles.businessId, businessId), eq(trainingFiles.ready, true))) : [];
   if (!f?.mime) return new Response(null, { status: 404 });
   const range = parseRange(req.headers.get("range"), f.size);
   if (range === null) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${f.size}` } });

@@ -41,7 +41,7 @@ export function Quantities({ qty, unit, items }: { qty: number | null; unit: str
   );
 }
 
-export function StepList({ steps }: { steps: GuideStep[] }) {
+export function StepList({ steps, access }: { steps: GuideStep[]; access?: string }) {
   const t = useT();
   return (
     <section>
@@ -53,7 +53,7 @@ export function StepList({ steps }: { steps: GuideStep[] }) {
             <div className="min-w-0 flex-1 space-y-3 pt-1">
               {s.text ? <p className="text-lg leading-relaxed break-words whitespace-pre-line">{s.text}</p> : null}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {s.photo ? <img src={fileUrl(s.photo)} alt={t("Photo de l'étape {n}", { n: i + 1 })} loading="lazy" className="max-h-[28rem] w-full rounded-2xl bg-surface-muted object-contain" /> : null}
+              {s.photo ? <img src={fileUrl(s.photo, access)} alt={t("Photo de l'étape {n}", { n: i + 1 })} loading="lazy" className="max-h-[28rem] w-full rounded-2xl bg-surface-muted object-contain" /> : null}
             </div>
           </li>
         ))}

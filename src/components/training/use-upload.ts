@@ -57,4 +57,5 @@ export async function readVideo(file: File): Promise<{ poster: Blob | null; seco
   } catch { return { poster: null, seconds: null }; } finally { v.removeAttribute("src"); URL.revokeObjectURL(url); }
 }
 
-export const fileUrl = (id: string) => `/api/formation/fichier/${id}`;
+/** `access` : lien de la tablette, qui n'a pas de compte. */
+export const fileUrl = (id: string, access?: string) => `/api/formation/fichier/${id}${access ? `?acces=${access}` : ""}`;

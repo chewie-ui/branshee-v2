@@ -35,3 +35,4 @@ export * from "./prospect-pages";
 export * from "./demo-visits";
 export * from "./bank";
 export * from "./training";
+export * from "./routines";
