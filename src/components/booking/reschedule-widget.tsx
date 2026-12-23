@@ -42,12 +42,12 @@ export function RescheduleWidget({ token, today, defaultOpen = false }: { token:
     });
   }, [open, week, token]);
 
-  if (done) return <p className="rounded-lg bg-success-soft p-3 text-sm text-success" role="status">{tx("manage.moved")}</p>;
-  if (!open) return <Button variant="secondary" className="w-full" onClick={() => setOpen(true)}>{tx("manage.move")}</Button>;
+  if (done) return <p className="basis-full! rounded-2xl bg-success-soft p-4 text-base text-success" role="status">{tx("manage.moved")}</p>;
+  if (!open) return <Button variant="ghost" className="h-12 w-full rounded-full text-base" onClick={() => setOpen(true)}>{tx("manage.move")}</Button>;
   const times = days?.find((d) => d.date === day)?.times ?? [];
 
   return (
-    <div id="deplacer" className="space-y-4 rounded-lg border border-border p-4">
+    <div id="deplacer" className="basis-full! space-y-4 rounded-2xl border border-border p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">{tx("manage.moveTitle")}</p>
         <div className="flex gap-1">

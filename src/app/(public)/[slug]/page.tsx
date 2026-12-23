@@ -40,6 +40,7 @@ import type { Locale } from "@/i18n/config";
 import { I18nProvider } from "@/i18n/client";
 import { resolvePublicLocale } from "@/i18n/server";
 import { LanguageSwitcher } from "@/components/public/language-switcher";
+import { NewTabLink } from "@/components/public/new-tab-link";
 import { poweredByFor } from "@/server/referral";
 import { shopIsOnline } from "@/server/shop";
 import { PageTabs } from "@/components/public/page-tabs";
@@ -251,7 +252,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       {!embedded && !data.features.noBranding ? (
         <footer className="pb-8 text-center text-xs text-muted">
           {t("common.poweredBy")}{" "}
-          {poweredBy ? <a href={poweredBy.url} className="font-medium text-text hover:underline">{poweredBy.name}</a> : <span className="font-medium text-text">Branshee</span>}
+          {poweredBy ? <a href={poweredBy.url} className="font-medium text-text hover:underline">{poweredBy.name}</a> : <span className="font-medium text-text">Skydev</span>}
         </footer>
       ) : null}
       <EmbedResize />
@@ -466,7 +467,7 @@ function SectionBlock({ kind, data, review, t, locale }: { kind: string; data: P
             {review.state === "can" ? <ReviewForm slug={review.slug} /> : null}
             {review.state === "anon" ? (
               <p className="text-sm text-muted">
-                <Link href={`/connexion?suite=${encodeURIComponent(`${appPagePath(review.slug)}#avis`)}`} className="font-medium text-accent hover:text-accent-hover">{t("page.login")}</Link>{t("page.loginToReview", { link: "" })}
+                <NewTabLink href={`/connexion?suite=${encodeURIComponent(`${appPagePath(review.slug)}#avis`)}`} className="font-medium text-accent hover:text-accent-hover">{t("page.login")}</NewTabLink>{t("page.loginToReview", { link: "" })}
               </p>
             ) : null}
             {review.state === "unverified" ? (

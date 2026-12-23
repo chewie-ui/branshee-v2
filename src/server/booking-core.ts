@@ -1,4 +1,5 @@
 import "server-only";
+import { rememberPhone } from "@/server/client-phone";
 import { questionApplies } from "@/lib/booking/questions";
 import { after } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
@@ -181,6 +182,7 @@ export async function bookPublic(input: BookingInput, opts: { ip: string; source
       return appt!;
     });
     after(() => notifyBookingCreated(created.id, "online"));
+    if (opts.source === "web") await rememberPhone(v.email, v.phone);
     return { ok: true, token: created.token };
   } catch (error) {
     await refundIfPaid();
