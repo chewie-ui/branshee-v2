@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Minus, Pin, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Minus, Pin, PinOff, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { VisibleApp } from "@/server/apps";
 import { AppTile } from "@/components/apps/app-tile";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
+import { useLongPress } from "@/components/apps/use-long-press";
 import { useTileDrag } from "@/components/apps/use-tile-drag";
 import { APP_NEEDS } from "@/lib/apps";
 import { cn } from "@/lib/cn";
@@ -91,6 +92,11 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     else remove([app]);
   };
 
+  // Au doigt, un appui long sur une app propose de l'épingler (pas de survol sur téléphone).
+  const [held, setHeld] = useState<string | null>(null);
+  const press = useLongPress(setHeld);
+  const heldApp = held ? pinned.find((a) => a.id === held) : undefined;
+
   const tile = (app: VisibleApp) => {
     const tag = tagOf(app, t), n = badges[app.id] ?? 0;
     return (
@@ -115,9 +121,8 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
             <li
               key={app.id}
               data-app-id={app.id}
-              className={cn("group/tile relative", editing && "touch-pan-y select-none [-webkit-touch-callout:none]", dragId === app.id && "z-10")}
-              onPointerDown={(e) => onPointerDown(e, app.id)}
-              onContextMenu={editing ? (e) => e.preventDefault() : undefined}
+              className={cn("group/tile relative select-none [-webkit-touch-callout:none]", editing && "touch-pan-y", dragId === app.id && "z-10")}
+              {...(editing ? { onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => onPointerDown(e, app.id), onContextMenu: (e: React.MouseEvent) => e.preventDefault() } : app.id !== "reglages" ? press(app.id) : {})}
             >
               {editing ? (
                 <div
@@ -134,7 +139,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
                 {tile(app)}
                 </div>
               ) : (
-              <Link href={app.href} className={TILE}>{tile(app)}</Link>
+              <Link href={app.href} draggable={false} className={TILE}>{tile(app)}</Link>
               )}
               {/* Épingler : l'app passe en tête de l'accueil et reste dans les « Raccourcis » de Rendez-vous.
                   À la souris, l'épingle apparaît au survol ; elle reste visible sur une app déjà épinglée. */}
@@ -171,6 +176,16 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
         </li> : null}
       </ul>
 
+      {heldApp ? (
+        <AppSheet
+          app={heldApp}
+          fav={favs[heldApp.id] ?? heldApp.fav}
+          onPin={(fav) => { setHeld(null); favToggle(heldApp.id, fav); }}
+          onEdit={canEdit ? () => { setHeld(null); setOrder(null); setEditing(true); } : undefined}
+          onClose={() => setHeld(null)}
+        />
+      ) : null}
+
       {focus && !editing ? (
         <p className="mt-8 text-center text-sm text-muted">
           {focused ? "On commence simple. Vos autres apps et les réglages sont rangés ici : " : ""}
@@ -203,6 +218,40 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       {afterApps && !focused ? <div className="mt-12">{afterApps}</div> : null}
       {focused ? null : footer}
 
+    </div>
+  );
+}
+
+const ROW = "flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
+
+/** Appui long sur une app : ses choix s'ouvrent en bas de l'écran, sous le pouce. */
+function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: boolean; onPin: (fav: boolean) => void; onEdit?: () => void; onClose: () => void }) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  // Le doigt qui vient d'ouvrir se relâche au-dessus : ce clic-là ne compte pas, il faut un nouvel appui.
+  const armed = useRef(false);
+  useEffect(() => { close.current = onClose; });
+  useEffect(() => {
+    box.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  return (
+    <div onPointerDownCapture={() => { armed.current = true; }} onClickCapture={(e) => { if (!armed.current && e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }}>
+      <div className="fixed inset-0 z-50 touch-none bg-black/40" onClick={onClose} aria-hidden="true" />
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={app.name} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface p-2 text-text shadow-xl outline-none select-none">
+        <div className="flex items-center gap-3 px-3 pt-2 pb-3">
+          <AppTile id={app.id} icon={app.icon} size="sm" />
+          <p className="min-w-0 text-lg leading-tight font-semibold break-words">{app.name}</p>
+        </div>
+        <button type="button" className={ROW} onClick={() => onPin(!fav)}>
+          {fav ? <PinOff className="size-5 text-muted" aria-hidden="true" /> : <Pin className="size-5 text-muted" aria-hidden="true" />}
+          {fav ? t("Désépingler") : t("Épingler en premier")}
+        </button>
+        {onEdit ? <button type="button" className={ROW} onClick={onEdit}><SlidersHorizontal className="size-5 text-muted" aria-hidden="true" />{t("Modifier l'accueil")}</button> : null}
+      </div>
     </div>
   );
 }
