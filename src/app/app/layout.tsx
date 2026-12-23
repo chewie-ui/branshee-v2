@@ -1,3 +1,5 @@
+import { ensureVersion } from "@/server/ui-version";
+import { NewVersion } from "@/components/version/new-version";
 import Link from "next/link";
 import { IdleLock } from "@/components/app/idle-lock";
 import { db } from "@/db";
@@ -45,6 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
+  // Ancienne ou nouvelle version : chacun est ramené sur la sienne.
+  const ui = await ensureVersion();
   const ctx = await requireContext();
   // Espace pro en maintenance : le super-admin passe quand même (pour vérifier avant de rouvrir).
   const gate = await featureStatus("admin_panel");
@@ -94,6 +98,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {!ctx.impersonating ? <SupervisionPrompt /> : null}
       {lockMinutes && !ctx.impersonating ? <IdleLock minutes={lockMinutes} /> : null}
       <AdminMessages messages={adminMessages} />
+      {ui?.canChoose && ui.version === "v1" ? <NewVersion asked={!!ui.choice.asked} /> : null}
       <PlanBanner brand={brand.id} plan={plan} canManage={ctx.can("billing.manage")} timezone={ctx.business.timezone} locale={ctx.user.locale ?? "fr"} businessName={ctx.business.name} noTrial={plan.source === "free" && brand.id === "skydev" && !(await hadOwnPlan(ctx.business.id))} />
     </>
   );

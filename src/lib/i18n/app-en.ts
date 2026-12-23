@@ -4254,4 +4254,13 @@ export const EN: Record<string, string> = {
   "Un seul abonnement, avec toutes les apps et toutes les fonctions.": "One subscription, with every app and every feature.",
   "Voir l'abonnement": "See the subscription",
   "Compris dans l'abonnement Skydev : choisissez-le dans Réglages › Abonnement.": "Included in the Skydev subscription: choose it in Settings › Subscription.",
+  "Essayer la nouvelle version": "Try the new version",
+  "Skydev devient plus simple": "Skydev gets simpler",
+  "Bonjour,": "Hello,",
+  "J'ai eu des remarques comme quoi Skydev était trop compliqué, donc j'ai essayé de le rendre plus simple : j'ai tout refait en plus clair et plus épuré.": "I was told Skydev was too complicated, so I tried to make it simpler: I redid everything to be clearer and cleaner.",
+  "Je sais que ça a déjà changé il n'y a pas longtemps. Alors cette fois, c'est vous qui choisissez quand passer à la nouvelle version.": "I know it already changed not long ago. So this time, you choose when to move to the new version.",
+  "Vos rendez-vous, vos clients et vos réglages restent les mêmes, et vous pouvez revenir en arrière quand vous voulez jusqu'au 31 janvier.": "Your appointments, clients and settings stay the same, and you can go back whenever you like until 31 January.",
+  "Une question, ou quelque chose qui vous gêne ? Écrivez-moi avec le bouton « Assistance ».": "A question, or something bothering you? Write to me with the “Assistance” button.",
+  "L'ancienne version n'est plus disponible.": "The old version is no longer available.",
+  "Pas de connexion. Réessayez.": "No connection. Try again.",
 };
