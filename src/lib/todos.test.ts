@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bucketOf, dueLabel, dueText, mentionAt, nextDue, parseQuickAdd } from "./todos";
+import { bucketOf, dueLabel, dueText, mentionAt, nextDue, parseQuickAdd, withoutMention } from "./todos";
 
 const T = "2026-10-28"; // mercredi
 const lists = [{ id: "L1", name: "Chantier Dupont" }, { id: "L2", name: "Admin" }];
@@ -67,4 +67,12 @@ test("échéances : rangement et texte sans ambiguïté", () => {
   assert.equal(dueText("2026-10-27", T), "Prévue hier");
   assert.equal(dueText("2026-10-20", T), "Prévue le 20 oct.");
   assert.equal(dueText("2026-10-29", T), "Demain");
+});
+
+test("choisir avec le bouton remplace la mention écrite", () => {
+  const people = [{ name: "Thomas" }, { name: "Thomas Leroy" }], lists = [{ name: "Équipe" }];
+  assert.equal(withoutMention("Appeler Marc @Thomas Leroy demain", "@", people), "Appeler Marc demain");
+  assert.equal(withoutMention("Appeler @tho demain", "@", people), "Appeler demain");
+  assert.equal(withoutMention("#Équipe Ranger", "#", lists), "Ranger");
+  assert.equal(withoutMention("Ranger la salle", "#", lists), "Ranger la salle");
 });

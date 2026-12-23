@@ -54,6 +54,16 @@ export function mentionAt(text: string, caret: number, lists: { id: string; name
   return items.length ? { sign, start: caret - m[2]!.length - 1, items } : null;
 }
 
+/** Retire « @personne » ou « #liste » du texte : choisir avec le bouton remplace ce qui était écrit. */
+export function withoutMention(text: string, sign: "@" | "#", items: { name: string }[]) {
+  const s = text.normalize("NFC");
+  for (const x of [...items].sort((a, b) => b.name.length - a.name.length)) {
+    const at = ` ${norm(s)} `.indexOf(` ${sign}${norm(x.name)} `);
+    if (at >= 0) return `${s.slice(0, at)}${s.slice(at + x.name.length + 2)}`.trimStart();
+  }
+  return s.replace(new RegExp(`(^|\\s)${sign}[\\p{L}\\p{N}_-]+ ?`, "u"), "$1");
+}
+
 export function parseQuickAdd(input: string, today: string, lists: { id: string; name: string }[] = [], people: { id: string; name: string }[] = []): QuickAdd {
   let s = ` ${input.replace(/\s+/g, " ").trim()} `;
   const out: QuickAdd = { title: "", dueDate: null, dueTime: null, priority: 4, listId: null, assigneeId: null, recurrence: null };

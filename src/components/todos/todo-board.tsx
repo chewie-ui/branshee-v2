@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plus, Repeat, Trash2, UserRound, Users, X } from "lucide-react";
+import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plus, Repeat, Trash2, UserPlus, UserRound, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
+import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, dueText, addDays, parseQuickAdd, withoutMention, type Recurrence } from "@/lib/todos";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
 import { QuickInput } from "@/components/todos/quick-input";
+import { PickMenu, type PickOption } from "@/components/todos/pick-menu";
 import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
 import { useTasks } from "@/components/todos/use-tasks";
 import { TaskThread } from "@/components/todos/task-thread";
@@ -25,6 +26,8 @@ const PRIO_RING: Record<number, string> = { 1: "border-red-600 text-red-600", 2:
 const PRIO_FILL: Record<number, string> = { 1: "bg-red-600", 2: "bg-orange-500", 3: "bg-blue-600", 4: "bg-muted" };
 export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 
+const Face = ({ name, me }: { name: string; me: boolean }) => <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text ring-1 ring-border-strong")}>{initials(name)}</span>;
+
 /** Vue de tâches (Mes tâches, une liste) avec ajout rapide et détail. */
 export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, subs, lists, team, today, me, list, canEditList, showDone }: { title: string; view: "mine" | "list"; tasks: TodoTask[]; /** Tâches que j'ai confiées à d'autres (« Mes tâches »). */ given?: TodoTask[]; doneWeek?: number | null; subs: TodoTask[]; lists: TodoList[]; team: Person[]; today: string; me: string; list?: TodoList; canEditList?: boolean; showDone: boolean }) {
   const t = useT();
@@ -35,6 +38,10 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
   // Destination de la nouvelle tâche. « Pour moi » (chaîne vide) n'est visible que par soi ;
   // une liste d'équipe l'est par tout le monde. Le choix est devant les yeux au lieu d'être deviné.
   const [dest, setDest] = useState<string>(list?.id ?? "");
+  // À qui : moi par défaut dans « Mes tâches », personne dans une liste partagée. Vide = à attribuer.
+  const [person, setPerson] = useState<string>(list ? "" : me);
+  const [due, setDue] = useState<string | null>(null);
+  const [newList, setNewList] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [editList, setEditList] = useState(false);
@@ -64,15 +71,40 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
     setMsg(null);
     setText("");
     const id = crypto.randomUUID(), value = text, q = parseQuickAdd(text, today, lists, team);
-    const here = list ? (q.listId ?? (dest || null)) === list.id : !q.assigneeId || q.assigneeId === me;
+    const listId = q.listId ?? (dest || null);
+    // Sans liste, « pour moi » reste une tâche privée, sans mention de personne.
+    const assignee = q.assigneeId ?? (person === me && !listId ? null : person || null);
+    const dueDate = q.dueDate ?? due;
+    const here = list ? listId === list.id : !assignee || assignee === me;
+    setPerson(list ? "" : me);
+    setDue(null);
     start(async () => {
       // Affichée tout de suite ; si l'envoi échoue, elle disparaît et le texte revient dans le champ.
-      if (here) apply({ add: { id, title: q.title, notes: null, dueDate: q.dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId: q.listId ?? (dest || null), parentId: null, assignee: q.assigneeId, createdBy: me, completedAt: null } });
-      const r: Res = await addTask({ id, text: value, listId: dest || null }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      if (here) apply({ add: { id, title: q.title, notes: null, dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId, parentId: null, assignee, createdBy: me, completedAt: null } });
+      const r: Res = await addTask({ id, text: value, listId: dest || null, assigneeId: assignee, dueDate: due }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
       if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("Action impossible.") }); setText((now) => now || value); }
+      else if (assignee && assignee !== me && who.get(assignee)) setMsg({ ok: true, text: t("Tâche confiée à {name}.", { name: who.get(assignee)! }) });
     });
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !editList && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, editList]);
+
+  // Ce qui est écrit dans le texte passe en premier, comme à l'enregistrement ; les boutons le montrent.
+  const chosen = { list: preview?.listId ?? dest, person: preview?.assigneeId ?? person, due: preview?.dueDate ?? due };
+  const people: PickOption[] = [...team].sort((a, b) => Number(b.id === me) - Number(a.id === me)).map((p) => ({ id: p.id, label: p.id === me ? t("Moi") : p.name, lead: <Face name={p.name} me={p.id === me} /> }));
+  const nobody: PickOption = { id: "", label: t("À attribuer"), hint: t("Quelqu'un la prendra plus tard"), lead: <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-muted"><UserRound className="size-4 text-muted" aria-hidden="true" /></span> };
+  const listOptions: PickOption[] = [{ id: "", label: t("Aucune liste"), lead: <span className="size-3 shrink-0 rounded-full border-2 border-border-strong" aria-hidden="true" /> }, ...lists.map((l) => ({ id: l.id, label: l.name, lead: <span className={cn("size-3 shrink-0 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" /> }))];
+  const change = (tp: TodoTask, set: { assignee?: string | null; listId?: string | null }) => {
+    setMsg(null);
+    start(async () => {
+      apply({ id: tp.id, set });
+      const r: Res = await updateTask(tp.id, { ...(set.assignee !== undefined ? { assigneeId: set.assignee } : {}), ...(set.listId !== undefined ? { listId: set.listId } : {}) }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      if (!r.ok) setMsg({ ok: false, text: r.error ?? t("Action impossible.") });
+      else if (set.assignee && set.assignee !== me) setMsg({ ok: true, text: t("Tâche confiée à {name}.", { name: who.get(set.assignee) ?? "" }) });
+    });
+  };
+  const colleague = (close: () => void) => team.length > 1 ? null : <Link href="/app/equipe" onClick={close} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-accent hover:bg-surface-muted"><Plus className="size-4" aria-hidden="true" />{t("Ajouter un collègue")}</Link>;
+  const chosenList = chosen.list ? listName.get(chosen.list) : undefined;
+  const pill = (on: boolean) => cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-left text-sm font-medium transition-colors", on ? "border-transparent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
 
   const done = (tp: TodoTask) => optimistic[tp.id] ?? !!tp.completedAt;
   const groups: { key: string; label: string; items: TodoTask[] }[] = [];
@@ -109,35 +141,46 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
 
       <form onSubmit={add} className="rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-accent">
         <label htmlFor="todo-add" className="sr-only">{t("Ajouter une tâche")}</label>
-        {/* Sur téléphone, le bouton passe sous le champ : côte à côte, il mangeait la moitié du texte. */}
+        {/* Sur téléphone, « Ajouter » vient en dernier : on écrit, on choisit, on ajoute. */}
         <div className="flex flex-wrap items-center gap-2">
           <Plus className="size-5 shrink-0 text-accent" aria-hidden="true" />
           <QuickInput inputRef={input} id="todo-add" value={text} onValue={setText} people={team} lists={lists} maxLength={500} autoComplete="off" placeholder={t("Ajouter une tâche…")} className="h-10 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
-          <Button type="submit" size="sm" className="w-full sm:w-auto" disabled={!text.trim()}>{t("Ajouter")}</Button>
+          <Button type="submit" size="sm" className="max-sm:hidden" disabled={!text.trim()}>{t("Ajouter")}</Button>
         </div>
-        {!text ? <p className="mt-1 pl-7 text-xs text-muted sky:max-sm:hidden">{t("Astuce : « Appeler Marc demain 14h p1 #liste @prénom » remplit tout d'un coup.")}</p> : null}
-        <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-xs text-muted">
-          <label htmlFor="todo-dest">{t("Pour")}</label>
-          <select
-            id="todo-dest"
-            value={dest}
-            onChange={(e) => setDest(e.target.value)}
-            className="rounded border border-border bg-surface px-1.5 py-1 text-xs text-text"
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <PickMenu label={`${t("Pour qui ?")} ${chosen.person === me ? t("Moi") : who.get(chosen.person) ?? t("À attribuer")}`} title={t("Pour qui ?")} value={chosen.person} options={chosen.list ? [...people, nobody] : people} footer={team.length > 1 ? undefined : colleague} className={pill(!!chosen.person && chosen.person !== me)} onPick={(id) => { setText((x) => (preview?.assigneeId ? withoutMention(x, "@", team) : x)); setPerson(id); }}>
+            <UserRound className="size-4 shrink-0" aria-hidden="true" />{chosen.person === me ? t("Pour moi") : who.get(chosen.person) ?? t("À attribuer")}
+          </PickMenu>
+          <PickMenu
+            label={`${t("Dans quelle liste ?")} ${chosenList?.name ?? t("Aucune liste")}`}
+            title={t("Dans quelle liste ?")}
+            value={chosen.list}
+            options={listOptions}
+            className={pill(!!chosenList)}
+            onPick={(id) => { setText((x) => (preview?.listId ? withoutMention(x, "#", lists) : x)); setDest(id); if (!id && !person) setPerson(me); }}
+            footer={(close) => <button type="button" onClick={() => { close(); setNewList(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-accent hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"><Plus className="size-4" aria-hidden="true" />{t("Nouvelle liste")}</button>}
           >
-            <option value="">{t("Moi seul")}</option>
-            {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <span>{preview?.listId || dest ? t("toute l'équipe de cette liste la voit") : preview?.assigneeId && preview.assigneeId !== me ? t("vous et la personne choisie la voyez") : t("personne d'autre ne la voit")}</span>
+            {chosenList ? <span className={cn("size-3 shrink-0 rounded-full", DOT[chosenList.color] ?? DOT.slate)} aria-hidden="true" /> : <Hash className="size-4 shrink-0" aria-hidden="true" />}{chosenList?.name ?? t("Liste")}
+          </PickMenu>
+          <PickMenu
+            label={`${t("Pour quand ?")} ${chosen.due ? dueLabel(chosen.due, today).text : t("Sans date")}`}
+            title={t("Pour quand ?")}
+            value={chosen.due ?? ""}
+            options={preview?.dueDate ? [{ id: preview.dueDate, label: dueLabel(preview.dueDate, today).text, hint: t("Écrit dans la tâche") }] : [{ id: today, label: t("Aujourd'hui") }, { id: addDays(today, 1), label: t("Demain") }, { id: addDays(today, 7), label: t("Dans une semaine") }, { id: "", label: t("Sans date") }]}
+            className={pill(!!chosen.due)}
+            onPick={(id) => { if (!preview?.dueDate) setDue(id || null); }}
+            footer={preview?.dueDate ? undefined : (close) => <label className="block px-3 py-2 text-sm font-medium">{t("Autre date")}<input type="date" min={today} value={due ?? ""} onChange={(e) => { setDue(e.target.value || null); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); close(); } }} className="mt-1.5 h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-base sm:text-sm" /></label>}
+          >
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />{chosen.due ? `${dueLabel(chosen.due, today).text}${preview?.dueTime ? ` ${preview.dueTime}` : ""}` : t("Date")}
+          </PickMenu>
+          {preview?.recurrence ? <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted"><Repeat className="size-4" aria-hidden="true" />{RECURRENCE_LABEL[preview.recurrence]}</span> : null}
+          {preview && preview.priority < 4 ? <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted"><Flag className="size-4" aria-hidden="true" />{PRIORITY_LABEL[preview.priority]}</span> : null}
         </div>
-        {preview && (preview.dueDate || preview.listId || preview.assigneeId || preview.priority < 4 || preview.recurrence) ? (
-          <p className="mt-2 flex flex-wrap gap-2 pl-7 text-xs" aria-live="polite">
-            {preview.dueDate ? <span className="inline-flex items-center gap-1 rounded bg-accent-soft px-1.5 py-0.5 text-accent"><CalendarDays className="size-3.5" aria-hidden="true" />{dueLabel(preview.dueDate, today).text}{preview.dueTime ? ` ${preview.dueTime}` : ""}</span> : null}
-            {preview.recurrence ? <span className="inline-flex items-center gap-1 rounded bg-surface-muted px-1.5 py-0.5"><Repeat className="size-3.5" aria-hidden="true" />{RECURRENCE_LABEL[preview.recurrence]}</span> : null}
-            {preview.priority < 4 ? <span className="inline-flex items-center gap-1 rounded bg-surface-muted px-1.5 py-0.5"><Flag className="size-3.5" aria-hidden="true" />{PRIORITY_LABEL[preview.priority]}</span> : null}
-            {preview.listId ? <span className="inline-flex items-center gap-1 rounded bg-surface-muted px-1.5 py-0.5"><Hash className="size-3.5" aria-hidden="true" />{listName.get(preview.listId)?.name}</span> : null}
-            {preview.assigneeId ? <span className="inline-flex items-center gap-1 rounded bg-surface-muted px-1.5 py-0.5"><UserRound className="size-3.5" aria-hidden="true" />{who.get(preview.assigneeId)}</span> : null}
-          </p>
-        ) : null}
+        <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
+          {chosenList && chosenList.visibility !== "private" ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
+          <span>{chosenList?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenList?.visibility === "members" ? t("Les personnes de cette liste la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Vous seul la voyez.")}<span className="max-sm:hidden"> {t("Vous pouvez aussi tout écrire : « Appeler Marc demain 14h #liste @prénom ».")}</span></span>
+        </p>
+        <Button type="submit" className="mt-3 w-full sm:hidden" disabled={!text.trim()}>{t("Ajouter")}</Button>
       </form>
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
 
@@ -168,11 +211,21 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
                       {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(dueText(tp.dueDate!, today))}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
                       {tp.recurrence ? <Repeat className="size-3.5" aria-label={RECURRENCE_LABEL[tp.recurrence as Recurrence]} /> : null}
                       {sub.length ? <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" aria-hidden="true" />{sub.filter((s) => s.completedAt).length}/{sub.length}</span> : null}
-                      {l && view !== "list" ? <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
+                      {l && view !== "list" ? <span className="inline-flex items-center gap-1 sm:hidden"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
                     </span>
                   </button>
                   {tp.createdBy && tp.createdBy !== me && tp.assignee === me && who.get(tp.createdBy) ? <span className="hidden shrink-0 pt-1 text-xs text-muted sm:inline">{t("par")} {who.get(tp.createdBy)}</span> : null}
-                  {tp.assignee ? <span title={who.get(tp.assignee)} className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", tp.assignee === me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text")} aria-label={`Confiée à ${who.get(tp.assignee) ?? "un membre"}`}>{initials(who.get(tp.assignee) ?? "?")}</span> : null}
+                  {/* Ranger et confier sans ouvrir la tâche. Une liste que je ne vois pas ne se change pas d'ici. */}
+                  {view !== "list" && (!tp.listId || l) ? (
+                    <div className="max-sm:hidden">
+                      <PickMenu align="right" label={`${t("Dans quelle liste ?")} ${l?.name ?? t("Aucune liste")}`} title={t("Dans quelle liste ?")} value={tp.listId ?? ""} options={listOptions} onPick={(id) => { if (id !== (tp.listId ?? "")) change(tp, { listId: id || null }); }} className={cn("flex h-9 max-w-48 items-center gap-2 rounded-full px-3 text-sm transition-colors hover:bg-surface-muted", !l && "text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100")}>
+                        {l ? <span className={cn("size-2.5 shrink-0 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" /> : <Hash className="size-4 shrink-0" aria-hidden="true" />}<span className="min-w-0 truncate">{l?.name ?? t("Liste")}</span>
+                      </PickMenu>
+                    </div>
+                  ) : null}
+                  <PickMenu align="right" label={tp.assignee ? `${t("Confiée à")} ${who.get(tp.assignee) ?? t("un membre")}` : t("Confier à quelqu'un")} title={t("Pour qui ?")} value={tp.assignee ?? ""} options={[...people, { ...nobody, label: view === "mine" && !tp.listId ? t("Personne") : t("À attribuer"), hint: undefined }]} footer={team.length > 1 ? undefined : colleague} onPick={(id) => { if (id !== (tp.assignee ?? "")) change(tp, { assignee: id || null }); }} className="relative flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-muted after:absolute after:-inset-1">
+                    {tp.assignee ? <Face name={who.get(tp.assignee) ?? "?"} me={tp.assignee === me} /> : <UserPlus className="size-5 text-muted" aria-hidden="true" />}
+                  </PickMenu>
                 </li>
               );
             })}
@@ -181,6 +234,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
       ) : null)}
 
       {openTask ? <TaskDetail key={openTask.id} task={openTask} subs={subsOf(openTask.id)} lists={lists} team={team} today={today} onClose={() => setOpen(null)} onOpen={setOpen} /> : null}
+      {newList ? <ListDialog team={team} me={me} onCreated={(id) => { setDest(id); router.refresh(); }} onClose={() => setNewList(false)} /> : null}
       {editList && list ? <ListDialog team={team} me={me} initial={list} onClose={() => setEditList(false)} /> : null}
     </div>
   );
@@ -247,7 +301,7 @@ export function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: 
 }
 
 /** Créer ou modifier une liste : nom, couleur, qui la voit. */
-export function ListDialog({ team, me, initial, onClose }: { team: Person[]; me: string; initial?: TodoList; onClose: () => void }) {
+export function ListDialog({ team, me, initial, onCreated, onClose }: { team: Person[]; me: string; initial?: TodoList; /** Créée depuis une tâche : on reste sur la page. */ onCreated?: (id: string) => void; onClose: () => void }) {
   const t = useT();
   const router = useRouter();
   const [f, setF] = useState({ name: initial?.name ?? "", color: initial?.color ?? "blue", visibility: initial?.visibility ?? "team", memberIds: initial?.memberIds ?? [] });
@@ -261,7 +315,8 @@ export function ListDialog({ team, me, initial, onClose }: { team: Person[]; me:
       const r: Res = await saveList({ id: initial?.id, ...f, color: f.color as (typeof LIST_COLORS)[number], visibility: f.visibility as "team" | "private" | "members" }).catch(() => ({ ok: false, error: t("Enregistrement impossible.") }));
       if (!r.ok) return setErr(r.error ?? t("Enregistrement impossible."));
       onClose();
-      if (!initial && r.id) router.push(`/app/taches/listes/${r.id}`); else router.refresh();
+      if (!initial && r.id && onCreated) onCreated(r.id);
+      else if (!initial && r.id) router.push(`/app/taches/listes/${r.id}`); else router.refresh();
     });
   };
   return (
