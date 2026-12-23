@@ -24,7 +24,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
           <header className="px-5 pt-6 sm:px-8 lg:px-10 lg:pt-8">
             <a href={locale === "en" ? "/en" : "/"} className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" aria-label={locale === "en" ? "Skydev, home" : "Skydev, accueil"}><Brand brand="skydev" /></a>
           </header>
-          <main className="mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center px-5 pt-8 pb-12 has-[[data-auth-wide]]:max-w-2xl sm:pb-20">{children}</main>
+          <main className="mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center px-5 pt-8 pb-12 has-[[data-auth-wide]]:max-w-2xl sm:pb-20"><EmbedEscape en={locale === "en"}>{children}</EmbedEscape></main>
         </div>
       </AppLocaleProvider>
     );
