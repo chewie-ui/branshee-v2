@@ -145,6 +145,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       ...(has("rdv") && ctx.can("appointments.manage") ? [{ app: "rdv", icon: "calendar" as const, label: t("Un rendez-vous"), href: "/app/agenda/nouveau" }] : []),
       ...(has("clients") && ctx.can("customers.manage") ? [{ app: "clients", icon: "contacts" as const, label: clients === "Patients" ? t("Un patient") : t("Un client"), href: "/app/clients?nouveau=1" }] : []),
       ...(has("taches") ? [{ app: "taches", icon: "checklist" as const, label: t("Une tâche"), href: "/app/taches?nouvelle=1" }] : []),
+      ...(has("formation") && ctx.can("team.manage") ? [{ app: "formation", icon: "training" as const, label: t("Une fiche de formation"), href: "/app/formation/nouvelle" }] : []),
       ...(has("compta") && ctx.can("invoices.manage") ? [{ app: "compta", icon: "receipt" as const, label: t("Une dépense"), href: "/app/depenses?ouvrir=nouvelle" }] : []),
     ];
     return (

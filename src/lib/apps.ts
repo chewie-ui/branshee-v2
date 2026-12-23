@@ -14,7 +14,7 @@ export type AppId =
   | "rdv" | "clients" | "site" | "factures" | "employes" | "boutique" | "tel-ia" | "sur-mesure" | "reglages"
   // Apps à venir (page « bientôt » commune : /app/bientot/<id>)
   | "horaires" | "conges" | "commandes" | "paie" | "ventes" | "projets" | "interventions" | "stock" | "caisse" | "depenses" | "compta"
-  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "vehicules";
+  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "formation" | "vehicules";
 
 export type AppIcon = NavItem["icon"];
 
@@ -352,6 +352,21 @@ const UPCOMING: SkyApp[] = [
       { href: "/app/taches", label: "Mes tâches", icon: "today" },
       { href: "/app/taches/equipe", label: "Qui fait quoi", icon: "team" },
       { href: "/app/taches/listes", label: "Listes", icon: "checklist" },
+    ],
+  },
+  {
+    id: "formation",
+    category: "equipe",
+    name: "Formation",
+    tagline: "Vos recettes et vos techniques en vidéo, pour former l'équipe.",
+    icon: "training",
+    href: "/app/formation",
+    status: "active",
+    billing: "included",
+    features: ["Une fiche par recette ou technique : vidéo, quantités, étapes", "Quantités recalculées selon le nombre à préparer", "QR code à coller au poste de travail, à la place des pancartes", "Suivi : qui a appris quoi dans l'équipe"],
+    nav: [
+      { href: "/app/formation", label: "Fiches", icon: "training" },
+      { href: "/app/formation/equipe", label: "Suivi de l'équipe", icon: "team", permission: "team.manage" },
     ],
   },
   {

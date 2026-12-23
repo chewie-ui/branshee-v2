@@ -708,6 +708,13 @@
       "when": 1797290000000,
       "tag": "0100_admin_security",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0101_training",
+      "breakpoints": true
     }
   ]
 }

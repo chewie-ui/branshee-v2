@@ -53,6 +53,7 @@ const TAGS: Record<AppId, string[]> = {
   signature: ["Artisan", "Entrepreneur", "Consultant", "Agence", "Courtier"],
   documents: ["Architecte", "Entrepreneur", "Comptable", "Agence", "Cabinet"],
   taches: ["Tous les métiers", "PME", "Agence", "Artisan"],
+  formation: ["Restaurant", "Boulangerie", "Snack", "Commerce avec équipe", "Salon de coiffure", "Garage", "PME"],
   messagerie: ["PME", "Commerce avec équipe", "Restaurant", "Équipe terrain"],
   reglages: [],
 };
@@ -83,6 +84,7 @@ const STORE_BASE: Omit<StoreApp, "tags">[] = [
   { id: "signature", slug: "signature-electronique", titre: "Signature électronique", description: "Faites signer vos devis en ligne, sur téléphone et sans compte, avec une preuve complète. Devis signé, prêt à facturer.", intro: "Envoyez le devis, le client le signe sur son téléphone. Vous savez s'il l'a ouvert, signé ou refusé, et la facture se fait en un clic.", usages: ["Faire signer un devis de travaux le soir même", "Garder une preuve de l'accord", "Arrêter d'imprimer et scanner"], avec: ["factures", "ventes"] },
   { id: "documents", slug: "documents", titre: "Documents partagés", description: "Tous vos fichiers en dossiers, chiffrés sur nos serveurs, partage par lien avec date d'expiration et recherche.", intro: "Les fichiers de votre entreprise rangés au même endroit, accessibles par l'équipe, et partageables avec un client par un simple lien.", usages: ["Partager des plans avec un client", "Ranger les contrats et attestations", "Retrouver un fichier en tapant son nom"], avec: ["projets", "clients"] },
   { id: "taches", slug: "taches", titre: "Tâches et to-do d'équipe", description: "Vos tâches et celles de l'équipe : ajout rapide, listes communes, tâches confiées à un collègue, récurrences.", intro: "Notez une tâche en une ligne, confiez-la à un collègue qui est prévenu, et retrouvez chaque matin ce qu'il y a à faire.", usages: ["« Appeler Marc demain 14h »", "Une check-list d'ouverture du magasin chaque lundi", "Partager les tâches d'un chantier"], avec: ["projets", "messagerie"] },
+  { id: "formation", slug: "formation-equipe", titre: "Formation de l'équipe en vidéo", description: "Formez vos employés avec des fiches vidéo : gestes, grammages et étapes, quantités recalculées, QR code au poste de travail et suivi de qui a appris quoi.", intro: "Vous filmez le geste une fois, toute l'équipe l'a dans sa poche : la vidéo, les grammages et les étapes. Fini les pancartes et les classeurs que personne ne lit.", usages: ["Un restaurant qui montre comment monter chaque plat, au gramme près", "Une boulangerie qui forme un étudiant avant son premier jour", "Coller un QR code au poste de travail"], avec: ["horaires", "taches", "employes"] },
   { id: "messagerie", slug: "messagerie", titre: "Messagerie d'équipe", description: "Discutez avec votre équipe sans WhatsApp : salons, messages privés, séparé de vos messages personnels.", intro: "Les messages de travail restent au travail : des salons par sujet, des messages privés, et rien qui se mélange avec la vie perso.", usages: ["Un salon par chantier ou par magasin", "Prévenir l'équipe d'un changement", "Garder l'historique quand quelqu'un part"], avec: ["taches", "employes"] },
   { id: "sur-mesure", slug: "sur-mesure", titre: "Fonctions et apps sur mesure", description: "Il vous manque une fonction ? On l'ajoute à votre espace Skydev, ou on construit votre site, votre app ou votre logiciel métier.", intro: "Vous avez une façon de travailler bien à vous ? Décrivez ce qui vous manque : on l'ajoute à votre espace, relié à vos clients et à vos données. Prix fixe annoncé avant de commencer.", usages: ["Un suivi des réparations pour un garage", "Un formulaire d'inscription pour un club", "Un outil interne qui remplace un tableur"], avec: ["clients", "site"] },
 ];
@@ -169,9 +171,10 @@ const ALL_METIERS: Metier[] = [
       { id: "caisse", pourquoi: "Encaissement, tickets et clôture du soir." },
       { id: "stock", pourquoi: "Boissons et ingrédients suivis." },
       { id: "horaires", pourquoi: "Planning de l'équipe de salle et de cuisine." },
+      { id: "formation", pourquoi: "Recettes en vidéo, au gramme près, pour former l'équipe." },
       { id: "fidelite", pourquoi: "Carte de fidélité et bons cadeaux." },
     ],
-    surMesure: ["Réservation de tables avec plan de salle", "Commandes à emporter avec créneau de retrait", "Fiches techniques et coût des plats"],
+    surMesure: ["Réservation de tables avec plan de salle", "Commandes à emporter avec créneau de retrait", "Coût des plats"],
   },
   {
     slug: "commerce", nom: "Commerce", un: "un commerce", titre: "Logiciel pour commerce et magasin",
@@ -295,6 +298,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   signature: "signature signer electronique devis contrat accord",
   documents: "document fichier dossier partage pdf stockage cloud drive",
   taches: "tache todo to-do liste rappel oubli checklist",
+  formation: "formation former apprendre recette fiche technique grammage video tuto tutoriel procedure mode emploi employe nouveau etudiant pancarte cuisine",
   messagerie: "message messagerie chat discussion whatsapp equipe",
 };
 

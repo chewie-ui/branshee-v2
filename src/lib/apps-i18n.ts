@@ -12,7 +12,7 @@ export const APP_REACH: Record<AppId, AppReach> = {
   rdv: "world", clients: "world", site: "world", factures: "be", employes: "world", boutique: "eu", vehicules: "world",
   "tel-ia": "be", "sur-mesure": "world", horaires: "world", conges: "world", commandes: "world", paie: "be", ventes: "world",
   projets: "world", interventions: "world", stock: "world", caisse: "world", depenses: "be", compta: "be", marketing: "world",
-  avis: "world", fidelite: "world", signature: "world", documents: "world", taches: "world", messagerie: "world", reglages: "world",
+  avis: "world", fidelite: "world", signature: "world", documents: "world", taches: "world", formation: "world", messagerie: "world", reglages: "world",
 };
 
 /** Libellé court de la zone (badge du catalogue). */
@@ -64,6 +64,7 @@ const EN: Record<AppId, { name: string; tagline: string; features: string[] }> =
   signature: { name: "E-signature", tagline: "Get your quotes signed online.", features: ["Clients sign on their phone, no account needed", "Proof: name, signature, date, IP and document fingerprint", "Signed quote = accepted, ready to invoice", "Tracking: sent, opened, signed or declined"] },
   documents: { name: "Documents", tagline: "All your files, shared with the team.", features: ["Folders and subfolders, drag and drop", "Files encrypted on our servers (2 GB)", "Share by link, with an expiry date", "Search across every folder"] },
   taches: { name: "Tasks", tagline: "Your to-dos and your team's, in one place.", features: ["Quick add: “Call Mark tomorrow 2pm #Site @Luke”", "Shared or private lists, subtasks, priorities", "Tasks assigned to a colleague, notified by email", "Recurring: every Monday, every month…"] },
+  formation: { name: "Training", tagline: "Your recipes and techniques on video, to train the team.", features: ["One guide per recipe or technique: video, quantities, steps", "Quantities recalculated for the number you need to make", "QR code to stick at the workstation, instead of posters", "Tracking: who has learned what in the team"] },
   messagerie: { name: "Chat", tagline: "Talk with your team, without WhatsApp.", features: ["Team channels and private messages", "Unread messages highlighted", "Separate from your personal messages", "On phone and computer"] },
   reglages: { name: "Settings", tagline: "Business, subscription, account and help.", features: [] },
 };
