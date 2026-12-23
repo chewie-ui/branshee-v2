@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { activityLogs, bankTransactions, expenses } from "@/db/schema";
 import { isExpenseCategory } from "@/lib/expenses";
 import { isDay, todayIn } from "@/lib/planning";
-import { checkManualExpense } from "@/lib/expense-check";
+import { checkManualExpense, isOssVat, normVat, vatNumberOk } from "@/lib/expense-check";
 import { isFxCurrency, parseAmount } from "@/lib/fx";
 import { fxToEuro } from "@/server/fx";
 import { quotaError } from "@/lib/assistant";
@@ -28,11 +28,17 @@ const schema = z.object({
   category: z.string().refine(isExpenseCategory, "Catégorie invalide."),
   description: z.string().trim().max(300),
   currency: z.string().trim().toUpperCase().default("EUR").refine(isFxCurrency, "Devise inconnue."),
+  // Absents (ancienne app, API) : on ne touche pas à ce qui est enregistré.
+  supplierVat: z.string().trim().max(30).optional(),
+  invoiceNumber: z.string().trim().max(60).optional(),
+  reverseCharge: z.enum(["", "none", "eu", "eu_goods", "non_eu"]).optional(),
+  reverseRate: z.coerce.number().refine((n) => [6, 12, 21].includes(n)).optional(),
   removeProof: z.literal("1").optional(),
   confirmed: z.literal("1").optional(),
   copyOf: z.uuid().optional().or(z.literal("").transform(() => undefined)),
 });
 const MAX = 10 * 1024 * 1024;
+const isEuForeignOrOther = (v: string) => isOssVat(v) || /^(?!BE)[A-Z]{2}/.test(normVat(v) ?? "");
 
 /** Ajouter ou modifier une dépense, avec son justificatif (photo ou PDF, 10 Mo max, chiffré sur le serveur). */
 export async function saveExpense(fd: FormData): Promise<Result | { ok: false; confirm: { field: string; message: string }[] }> {
@@ -41,6 +47,10 @@ export async function saveExpense(fd: FormData): Promise<Result | { ok: false; c
   const v = schema.safeParse(Object.fromEntries([...fd.entries()].filter(([, val]) => typeof val === "string")));
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez les champs." };
   const d = v.data;
+  if (d.supplierVat && !vatNumberOk(d.supplierVat)) return { ok: false, error: "Le n° de TVA du fournisseur n'est pas valable. Corrigez-le, ou laissez la case vide." };
+  // Facture étrangère sans TVA : la TVA belge se déclare par l'acheteur (autoliquidation, art. 51, § 2, du Code de la TVA).
+  const rc = d.reverseCharge && d.reverseCharge !== "none" ? d.reverseCharge : null;
+  if (rc && d.vat > 0) return { ok: false, error: "Fournisseur étranger sans TVA : la TVA de cette dépense doit être de 0 €." };
   if (d.vat > d.amount) return { ok: false, error: "La TVA ne peut pas dépasser le montant payé." };
 
   // Pièce en devise : la compta se tient en euros, donc on convertit ici, au taux BCE du jour de la pièce.
@@ -98,10 +108,15 @@ export async function saveExpense(fd: FormData): Promise<Result | { ok: false; c
         d.supplier ? sql`lower(coalesce(${expenses.supplier}, '')) = ${d.supplier.toLowerCase()}` : isNull(expenses.supplier),
       ))
       .limit(1);
+    if (d.supplierVat && isEuForeignOrOther(d.supplierVat) && d.vat === 0 && !d.reverseCharge) issues.push({ field: "reverseCharge", message: "Fournisseur étranger sans TVA : indiquez s'il s'agit d'un service ou de biens, la TVA belge est à déclarer." });
     if (twin.length) issues.push({ field: "amount", message: `Une dépense identique existe déjà : ${d.supplier || "sans fournisseur"}, même montant, même date. Est-ce un doublon ?` });
     if (issues.length) return { ok: false, confirm: issues };
   }
-  const values = { date: d.date, ...money, supplier: d.supplier || null, category: d.category, description: d.description || null, updatedAt: new Date() };
+  const values = { date: d.date, ...money, supplier: d.supplier || null, category: d.category, description: d.description || null, updatedAt: new Date(),
+    ...(d.supplierVat !== undefined ? { supplierVat: normVat(d.supplierVat) } : {}),
+    ...(d.invoiceNumber !== undefined ? { invoiceNumber: d.invoiceNumber || null } : {}),
+    ...(d.reverseCharge !== undefined ? { reverseCharge: rc, reverseRate: rc ? (d.reverseRate ?? 21) : null } : {}),
+  };
   if (d.id) {
     const [old] = await db.select({ ref: expenses.proofRef }).from(expenses).where(and(eq(expenses.id, d.id), eq(expenses.businessId, ctx.business.id)));
     if (!old) return { ok: false, error: "Dépense introuvable." };
@@ -111,7 +126,7 @@ export async function saveExpense(fd: FormData): Promise<Result | { ok: false; c
   } else {
     // Copie : garde l'autoliquidation et le n° de TVA du fournisseur de l'originale.
     const [orig] = d.copyOf ? await db.select({ rc: expenses.reverseCharge, rate: expenses.reverseRate, vat: expenses.supplierVat }).from(expenses).where(and(eq(expenses.id, d.copyOf), eq(expenses.businessId, ctx.business.id))) : [];
-    await db.insert(expenses).values({ ...values, ...(proof ?? {}), ...(orig ? { reverseCharge: orig.rc, reverseRate: orig.rate, supplierVat: orig.vat } : {}), businessId: ctx.business.id, createdById: ctx.user.id });
+    await db.insert(expenses).values({ ...values, ...(proof ?? {}), ...(orig && d.reverseCharge === undefined ? { reverseCharge: orig.rc, reverseRate: orig.rate, supplierVat: orig.vat } : {}), businessId: ctx.business.id, createdById: ctx.user.id });
     await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "expense.add", description: `Dépense ajoutée : ${d.supplier || d.category}` });
   }
   revalidatePath("/app/depenses");
@@ -163,7 +178,7 @@ export async function quoteEuro(amount: string, currency: string, date: string):
  * Une seule lecture ici (la boîte à pièces en fait deux) : la pièce est sous les yeux, la correction est immédiate.
  */
 export async function readExpenseDraft(fd: FormData): Promise<
-  | { ok: true; supplier: string | null; date: string | null; amount: string | null; vat: string | null; currency: string | null; category: string | null }
+  | { ok: true; supplier: string | null; date: string | null; amount: string | null; vat: string | null; currency: string | null; category: string | null; supplierVat: string | null; number: string | null }
   | { ok: false; error: string }
 > {
   const ctx = await requireContext("invoices.manage", { app: "depenses" });
@@ -186,6 +201,8 @@ export async function readExpenseDraft(fd: FormData): Promise<
     return {
       ok: true,
       supplier: r.supplier,
+      supplierVat: r.supplierVat && vatNumberOk(r.supplierVat) ? r.supplierVat : null,
+      number: r.number,
       date: r.date && isDay(r.date) ? r.date : null,
       amount: money(r.total),
       vat: r.lines.length ? money(vat) : null,

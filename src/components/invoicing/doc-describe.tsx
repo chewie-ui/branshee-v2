@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileText, Mic, ScanLine, Sparkles, Square, Trash2 } from "lucide-react";
+import { FileText, Mic, ScanLine, Sparkles, Square, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/field";
@@ -14,7 +14,7 @@ import { draftDocFromFiles, draftDocFromText, transcribeDocDictation } from "@/s
  * « Décrivez, on remplit » : la personne dicte ou tape ce qu'elle veut facturer, l'IA propose les lignes, et l'éditeur
  * se remplit comme si elle les avait tapées. Rien n'est enregistré : elle relit, corrige, puis enregistre comme d'habitude.
  */
-export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: boolean; voice: boolean; scan?: boolean; onDraft: (d: { lines: DraftLine[]; notes: string; customerId: string | null; date?: string | null; validUntil?: string | null }) => void }) {
+export function DocDescribe({ quote, voice, scan = false, onDraft, onClose }: { quote: boolean; voice: boolean; scan?: boolean; onClose: () => void; onDraft: (d: { lines: DraftLine[]; notes: string; customerId: string | null; date?: string | null; validUntil?: string | null }, summary: string) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"transcribe" | "draft" | "scan" | null>(null);
   const [pages, setPages] = useState<File[]>([]);
@@ -44,9 +44,9 @@ export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: bo
     const r = await draftDocFromText(text, quote).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
     setBusy(null);
     if (!r.ok) return setMsg({ ok: false, text: r.error });
-    onDraft(r);
     const zero = r.lines.filter((l) => !l.price).length;
-    setMsg({ ok: true, text: `${r.lines.length} ligne${r.lines.length > 1 ? "s" : ""} ajoutée${r.lines.length > 1 ? "s" : ""} ci-dessous${zero ? ` (${zero} sans prix : à compléter)` : ""}. Relisez les prix avant d'enregistrer.` });
+    setText("");
+    onDraft(r, `${r.lines.length} ligne${r.lines.length > 1 ? "s" : ""} ajoutée${r.lines.length > 1 ? "s" : ""}${zero ? ` (${zero} sans prix : à compléter)` : ""}. Relisez les prix.`);
   };
 
   const readPages = async () => {
@@ -58,18 +58,17 @@ export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: bo
     const r = await draftDocFromFiles(fd, quote).catch(() => ({ ok: false as const, error: "Envoi impossible : fichiers trop lourds ou connexion coupée." }));
     setBusy(null);
     if (!r.ok) return setScanMsg({ ok: false, text: r.error });
-    onDraft(r);
     setPages([]);
     const n = r.lines.length;
     const zero = r.lines.filter((l) => !l.price).length;
-    const who = r.clientName ? (r.customerId ? ` Client reconnu : ${r.clientName}.` : ` Client lu : « ${r.clientName} », pas encore dans votre liste : choisissez-le ou créez-le plus bas.`) : "";
+    const who = r.clientName ? (r.customerId ? ` Client reconnu : ${r.clientName}.` : ` Client lu : « ${r.clientName} », pas encore dans votre liste : choisissez-le ou créez-le.`) : "";
     const ref = r.number || r.date ? ` Document d'origine : ${[r.number ? `n° ${r.number}` : "", r.date ? `du ${r.date.split("-").reverse().join("/")}` : ""].filter(Boolean).join(" ")}.` : "";
-    setScanMsg({ ok: true, text: `${n} ligne${n > 1 ? "s" : ""} recopiée${n > 1 ? "s" : ""} ci-dessous${zero ? ` (${zero} sans prix lisible : à compléter)` : ""}.${r.inclVat ? " Les prix étaient TVA comprise : ils ont été ramenés hors TVA." : ""}${who}${ref} Relisez tout avant d'enregistrer.` });
+    onDraft(r, `${n} ligne${n > 1 ? "s" : ""} recopiée${n > 1 ? "s" : ""}${zero ? ` (${zero} sans prix lisible : à compléter)` : ""}.${r.inclVat ? " Les prix étaient TVA comprise : ils ont été ramenés hors TVA." : ""}${who}${ref} Relisez tout avant d'enregistrer.`);
   };
 
   return (
     <Card>
-      <CardHeader title={`Décrivez votre ${word}, on le remplit`} description="Dites ou écrivez ce que vous voulez facturer, comme vous le diriez à quelqu'un. Les lignes se remplissent, vous corrigez ensuite ce que vous voulez." />
+      <CardHeader title={scan ? "Importer ou dicter" : "Dicter ou décrire"} action={<Button variant="ghost" className="-mr-3 px-3" aria-label="Fermer" onClick={onClose}><X className="size-5" aria-hidden="true" /></Button>} />
       <div className="space-y-3 p-5">
         <Textarea aria-label={`Description du ${word}`} value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={6000} placeholder="Ex. : création d'un site vitrine 5 pages à 1 200 euros, un an de maintenance à 25 euros par mois, et le logo offert, il vaut 150 euros." />
         <div className="flex flex-wrap items-center gap-3">
@@ -85,11 +84,11 @@ export function DocDescribe({ quote, voice, scan = false, onDraft }: { quote: bo
           {busy === "transcribe" ? <span className="text-sm text-muted" role="status">Transcription sur le serveur…</span> : null}
         </div>
         {msg ? <p className={msg.ok ? "text-sm text-success" : "text-sm text-danger"} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
-        <p className="text-xs text-muted">Un prix n&apos;est jamais inventé : il vient de ce que vous dites ou de votre catalogue, sinon la ligne reste à 0 €. Le nom d&apos;un client déjà enregistré est retiré avant l&apos;envoi à l&apos;IA ; choisissez un nouveau client dans la liste plutôt que de le dicter.</p>
+        <p className="text-sm text-muted">Un prix n&apos;est jamais inventé. Le nom d&apos;un client enregistré est retiré avant l&apos;envoi à l&apos;IA ; ne dictez pas celui d&apos;un nouveau client.</p>
         {scan ? (
           <div ref={scanBox} id="scanner" className="scroll-mt-24 border-t border-border pt-4">
-            <h3 className="font-medium">Ou scannez un {word} déjà fait</h3>
-            <p className="mt-1 max-w-prose text-sm text-muted">Sur papier ou dans un autre logiciel : ajoutez une photo par page, ou le PDF. Les lignes sont recopiées ci-dessous, et vous les modifiez comme si vous les aviez tapées.</p>
+            <h3 className="font-medium">Ou reprenez un {word} déjà fait</h3>
+            <p className="mt-1 text-sm text-muted">Une photo par page, ou le PDF. Les lignes sont recopiées, vous les corrigez ensuite.</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border-strong px-3 text-sm font-medium hover:bg-surface-muted focus-within:outline-2 focus-within:outline-accent">
                 <FileText className="size-4 text-muted" aria-hidden="true" />{pages.length ? "Ajouter une page" : "Choisir les photos ou le PDF"}

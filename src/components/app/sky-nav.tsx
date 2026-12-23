@@ -152,7 +152,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges }: { app: OpenApp; 
   // La page ouverte est toujours visible dans la rangée.
   useEffect(() => { const el = row.current, a = el?.querySelector<HTMLElement>("[aria-current=page]"); if (el && a) el.scrollLeft = a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2; }, [activeHref]);
   return (
-    <div className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
+    <div data-app-nav className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
       <div className="flex h-16 items-center gap-3 px-3">
         <Link href="/app" className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
         <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 text-lg leading-tight font-semibold tracking-tight">{app.name}</span></Link>

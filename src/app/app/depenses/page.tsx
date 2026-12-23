@@ -44,13 +44,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       <ExpensesBoard
         key={sp.ouvrir ?? "liste"}
         openId={sp.ouvrir}
+        scan={assistantConfigured()}
         year={year}
         years={years}
         today={today}
         franchise={seller.vatRegime !== "assujetti"}
         regimeKnown={seller.saved}
         canManage={ctx.can("invoices.manage")}
-        rows={rows.map((r) => ({ id: r.id, date: r.date, supplier: r.supplier, category: r.category, description: r.description, amountCents: r.amountCents, vatCents: r.vatCents, proofName: r.proofName, proofType: r.proofType, hasProof: !!r.proofRef, currency: r.currency, originalAmountCents: r.originalAmountCents, originalVatCents: r.originalVatCents }))}
+        rows={rows.map((r) => ({ id: r.id, date: r.date, supplier: r.supplier, category: r.category, description: r.description, amountCents: r.amountCents, vatCents: r.vatCents, proofName: r.proofName, proofType: r.proofType, hasProof: !!r.proofRef, currency: r.currency, originalAmountCents: r.originalAmountCents, originalVatCents: r.originalVatCents, supplierVat: r.supplierVat, invoiceNumber: r.invoiceNumber, reverseCharge: r.reverseCharge, reverseRate: r.reverseRate }))}
       />
     </>
   );

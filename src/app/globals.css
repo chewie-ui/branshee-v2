@@ -296,7 +296,8 @@ input::-webkit-datetime-edit { padding: 0; }
 /* Tableaux : pas de bandeau gris, des lignes plus hautes, un survol doux. */
 [data-look="sky"] main :is(thead, .bg-surface > .border-b.bg-surface-muted) { background: transparent; }
 [data-look="sky"] main :is(.bg-surface, .bg-surface *) > table > tbody > tr > td { padding-top: 0.875rem; padding-bottom: 0.875rem; }
-[data-look="sky"] main tbody tr:hover { background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
+/* La feuille d'une facture (data-paper) est aussi un tableau : elle reste blanche. */
+[data-look="sky"] main tbody tr:hover:not([data-paper] *) { background: color-mix(in srgb, var(--text) 3%, var(--surface)); }
 /* Cases à cocher : les nôtres, pas celles du navigateur. */
 [data-look="sky"] main input[type="checkbox"]:not(.sr-only, .peer, [role="switch"]) {
   appearance: none; width: 1.25rem; height: 1.25rem; flex-shrink: 0; border: 1.5px solid var(--border-strong); border-radius: 0.4rem; background: var(--surface) center / 0.9rem no-repeat; cursor: pointer; vertical-align: middle; transition: background-color 0.15s, border-color 0.15s;
@@ -316,6 +317,13 @@ input::-webkit-datetime-edit { padding: 0; }
   :root:has([data-bottombar]) main :is(.fixed, .sticky).bottom-0:not([role="dialog"]) { bottom: var(--bottombar); }
   :root:has([data-bottombar]) [data-ai-launcher="idle"] { display: none; }
   :root:has([data-bottombar]) [data-ai-launcher="busy"] { bottom: calc(var(--bottombar) + 0.75rem); }
+}
+/* Parcours en étapes (facture, devis) : une seule chose à l'écran. Les menus reviennent en quittant. */
+[data-look="sky"]:has([data-focus-flow]) [data-section-tabs] { display: none; }
+@media (max-width: 1023px) {
+  [data-look="sky"]:has([data-focus-flow]) :is([data-app-nav], [data-bottombar]) { display: none; }
+  :root:has([data-focus-flow]) { --bottombar: 0px; }
+  :root:has([data-focus-flow]) [data-ai-launcher] { display: none; }
 }
 @media (max-width: 639px) {
   [data-look="sky"] { --text-xs: 0.875rem; --text-sm: 1rem; }

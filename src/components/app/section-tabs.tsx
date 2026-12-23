@@ -9,7 +9,7 @@ const starts = (path: string, prefix: string) => path === prefix || path.startsW
 export function SectionTabs({ tabs, pathname, label }: { tabs: { href: string; label: string }[]; pathname: string; label: string }) {
   const current = tabs.filter((t) => starts(pathname, t.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
-    <nav aria-label={label} className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav data-section-tabs aria-label={label} className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <div className="inline-flex min-w-max gap-1 rounded-xl bg-surface-muted p-1">
         {tabs.map((t) => (
           <Link

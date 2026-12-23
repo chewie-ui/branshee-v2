@@ -52,7 +52,7 @@ export function InvoiceDocument({ doc, seller, client, qr, signature }: { doc: D
   const longNotes = !!doc.notes && (doc.notes.split("\n").length > 4 || doc.notes.length > 220);
 
   return (
-    <div className="relative w-[794px] overflow-x-clip bg-white text-[13px] leading-[1.45] text-[#18181b]" style={{ fontFamily: "var(--font-sans)" }}>
+    <div data-paper className="relative w-[794px] overflow-x-clip bg-white text-[13px] leading-[1.45] text-[#18181b]" style={{ fontFamily: "var(--font-sans)" }}>
       <div className="absolute inset-x-0 top-0 h-2" style={{ background: color }} />
       {draft ? <div className="pointer-events-none absolute top-[420px] left-1/2 -translate-x-1/2 -rotate-[24deg] text-[110px] font-bold tracking-widest text-[#18181b]/[0.05]">BROUILLON</div> : null}
       {/* Document long : il continue sur la page suivante au lieu d'être coupé. Ce tableau sert de marges :

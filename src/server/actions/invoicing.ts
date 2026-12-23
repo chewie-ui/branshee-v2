@@ -172,6 +172,8 @@ export async function issueDocument(id: string): Promise<Result> {
   const lines = cleanLines(d.lines);
   if (!lines.some((l) => l.desc.trim())) return { ok: false, error: "Ajoutez au moins une prestation avec une description." };
   if (lines.some((l) => l.desc.trim() && num(l.qty) <= 0)) return { ok: false, error: "Chaque ligne doit avoir une quantité supérieure à 0." };
+  // La date d'émission est celle du jour où la facture est faite : jamais postdatée (la numérotation suivrait).
+  if (d.issueDate > todayIso(ctx.business.timezone)) return { ok: false, error: "La date d'émission ne peut pas être dans le futur." };
   if (d.docType === "invoice" && d.dueDate && d.dueDate < d.issueDate) return { ok: false, error: "L'échéance ne peut pas être avant la date d'émission." };
   const override = seller.vatRegime === "assujetti" && isVatOverride(d.vatOverride) ? d.vatOverride : null;
   if (override && !customer.vatNumber?.trim()) return { ok: false, error: `Autoliquidation : ajoutez le n° de TVA de ${customer.fullName} (fiche client, Facturation).` };

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, CircleCheck, FileText, Loader2, Plus, ScanLine, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, FileText, Loader2, Plus, ScanLine, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -37,6 +37,7 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
   const manualInput = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const busy = uploads.some((u) => u.state === "reading");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const add = async (files: FileList | null, manual = false) => {
     const list = [...(files ?? [])].slice(0, 20);
@@ -57,8 +58,26 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
   };
 
   return (
-    <div className="mb-6 space-y-4">
-      {canManage && (scan || kind === "sale") ? (
+    <div className={cn("space-y-4", (kind === "sale" || uploads.length > 0 || pieces.length > 0) && "mb-6")}>
+      {canManage && scan && kind === "purchase" ? (
+        <>
+          {/* Ouvert depuis « Nouvelle dépense › Plusieurs tickets d'un coup ». */}
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file" tabIndex={-1} aria-hidden="true" onChange={(e) => void add(e.target.files)} disabled={busy} />
+          {uploads.length ? <Card className="px-5 pt-1 pb-5">
+          {uploads.length ? (
+            <ul className="mt-4 space-y-1.5 text-sm" aria-live="polite">
+              {uploads.map((u, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  {u.state === "reading" ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted" aria-hidden="true" /> : u.state === "done" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" /> : <CircleAlert className={cn("mt-0.5 size-4 shrink-0", u.state === "error" ? "text-danger" : "text-warning")} aria-hidden="true" />}
+                  <span><span className="font-medium">{u.name}</span> — <span className={u.state === "error" ? "text-danger" : "text-muted"}>{u.text}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          </Card> : null}
+        </>
+      ) : null}
+      {canManage && kind === "sale" ? (
         <Card className="p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="flex-1">
@@ -93,10 +112,25 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
         <Card>
           <CardHeader title={`À vérifier (${pieces.length})`} description={k.checkTitle} />
           <div className="divide-y divide-border">
-            {pieces.map((p) => <PieceCard key={p.id} piece={p} canManage={canManage} today={today} kind={kind} />)}
+            {pieces.map((p) => <PieceRow key={p.id} piece={p} open={(openId ?? pieces[0]!.id) === p.id} onToggle={(on) => setOpenId(on ? p.id : "")} canManage={canManage} today={today} kind={kind} />)}
           </div>
         </Card>
       ) : null}
+    </div>
+  );
+}
+
+/** Une pièce à la fois : les autres restent sur une ligne, avec ce qu'il reste à vérifier. */
+function PieceRow({ piece, open, onToggle, ...rest }: { piece: Piece; open: boolean; onToggle: (on: boolean) => void; canManage: boolean; today: string; kind: Kind }) {
+  const total = piece.lines.reduce((n, l) => n + l.base + l.vat, 0);
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => onToggle(!open)} className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+        <span className="min-w-0 flex-1"><span className="block font-medium break-words">{piece.supplier || "Pièce sans nom"}</span><span className="block text-sm text-muted">{piece.date.split("-").reverse().join("/")} · {piece.issues.length ? `${piece.issues.length} point${piece.issues.length > 1 ? "s" : ""} à vérifier` : "prête à valider"}</span></span>
+        <span className="shrink-0 font-medium tabular-nums">{eur(total)}</span>
+        <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open ? <PieceCard piece={piece} {...rest} /> : null}
     </div>
   );
 }
