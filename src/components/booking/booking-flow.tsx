@@ -18,6 +18,7 @@ import type { PublicSession } from "@/server/group-sessions";
 import type { PublicBusiness } from "@/server/public";
 import { questionMatters, serviceMatches } from "@/lib/intake";
 import { useI18n } from "@/i18n/client";
+import { rememberBooker, useBooker } from "@/lib/use-booker";
 import { useEmbedded } from "@/lib/use-embedded";
 import { intlLocale } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -55,6 +56,9 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
   // Reprise après connexion : seulement si la prestation existe toujours.
   const resumeSvc = resumeProp ? data.services.find((s) => s.id === resumeProp.serviceId) : null;
   const resume = resumeSvc ? resumeProp : null;
+  // Coordonnées reprises : le compte d'abord, sinon ce qui vient d'être tapé dans cet onglet.
+  const booker = useBooker();
+  const known = viewer ? { ...viewer, phone: viewer.phone || (booker?.email.toLowerCase() === viewer.email.toLowerCase() ? booker.phone : "") } : booker;
   const resumeAt = resume && resumeSvc?.kind !== "group" && resume.day && resume.time && resume.day >= today;
   const router = useRouter();
   const { locale, t, tr } = useI18n();
@@ -246,6 +250,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
       intake: intakeAnswers,
       website: String(formData.get("website") ?? ""),
     };
+    rememberBooker(contact);
     if (service.kind === "group") {
       if (!sessionId) return;
       startSubmit(async () => {
@@ -752,16 +757,16 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="absolute -left-[9999px] h-px w-px opacity-0" aria-hidden="true" />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label={t("booking.firstName")} htmlFor="firstName" error={fieldErrors.firstName}>
-              <Input id="firstName" name="firstName" autoComplete="given-name" defaultValue={viewer?.firstName} required aria-invalid={!!fieldErrors.firstName || undefined} />
+              <Input key={known?.firstName ?? ""} id="firstName" name="firstName" autoComplete="given-name" defaultValue={known?.firstName} required aria-invalid={!!fieldErrors.firstName || undefined} />
             </Field>
             <Field label={t("booking.lastName")} htmlFor="lastName" error={fieldErrors.lastName}>
-              <Input id="lastName" name="lastName" autoComplete="family-name" defaultValue={viewer?.lastName} required aria-invalid={!!fieldErrors.lastName || undefined} />
+              <Input key={known?.lastName ?? ""} id="lastName" name="lastName" autoComplete="family-name" defaultValue={known?.lastName} required aria-invalid={!!fieldErrors.lastName || undefined} />
             </Field>
             <Field label={t("booking.email")} htmlFor="email" error={fieldErrors.email}>
-              <Input id="email" name="email" type="email" autoComplete="email" defaultValue={viewer?.email} required aria-invalid={!!fieldErrors.email || undefined} />
+              <Input key={known?.email ?? ""} id="email" name="email" type="email" autoComplete="email" defaultValue={known?.email} required aria-invalid={!!fieldErrors.email || undefined} />
             </Field>
             <Field label={settings?.phoneRequired ? t("booking.phone") : t("common.optional", { label: t("booking.phone") })} htmlFor="phone" error={fieldErrors.phone}>
-              <Input id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={viewer?.phone} required={settings?.phoneRequired} aria-invalid={!!fieldErrors.phone || undefined} />
+              <Input key={known?.phone ?? ""} id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={known?.phone} required={settings?.phoneRequired} aria-invalid={!!fieldErrors.phone || undefined} />
             </Field>
           </div>
           {shownQuestions.map((q) => {

@@ -13,22 +13,22 @@ export function CancelButton({ token }: { token: string }) {
 
   if (!confirming) {
     return (
-      <Button variant="secondary" className="w-full" onClick={() => setConfirming(true)}>
+      <Button variant="ghost" className="h-12 w-full rounded-full text-base hover:text-danger" onClick={() => setConfirming(true)}>
         {t("manage.cancelAppointment")}
       </Button>
     );
   }
   return (
-    <div className="space-y-3 rounded-lg border border-danger/30 bg-danger-soft p-4">
-      <p className="text-sm font-medium text-danger">{t("manage.cancelConfirm")}</p>
+    <div className="basis-full! space-y-3 rounded-2xl bg-danger-soft p-5">
+      <p className="text-base font-medium text-danger">{t("manage.cancelConfirm")}</p>
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={pending} className="flex-1">
+        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={pending} className="h-12 flex-1 rounded-full text-base">
           {t("manage.keep")}
         </Button>
         <Button
           variant="danger"
           loading={pending}
-          className="flex-1"
+          className="h-12 flex-1 rounded-full text-base"
           onClick={() =>
             start(async () => {
               const res = await cancelByToken(token);

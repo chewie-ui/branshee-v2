@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { EmbedEscape } from "@/components/auth/embed-escape";
 import { currentBrand } from "@/server/brand";
 import { siteLocale } from "@/server/site-locale";
 import { AppLocaleProvider } from "@/components/app-locale";
@@ -31,7 +32,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
     <AppLocaleProvider locale={locale}>
     <div lang={locale} className="flex min-h-dvh flex-col items-center px-4 py-10 sm:py-16">
       <Brand brand={(await currentBrand()).id} />
-      <main className="mt-8 w-full max-w-sm">{children}</main>
+      <main className="mt-8 w-full max-w-sm"><EmbedEscape en={locale === "en"}>{children}</EmbedEscape></main>
     </div>
     </AppLocaleProvider>
   );

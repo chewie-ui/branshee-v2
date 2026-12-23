@@ -14,6 +14,7 @@ import { generateSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { destroyAllSessions, destroySession, getSessionUser } from "@/server/auth/session";
+import { adoptPhone } from "@/server/client-phone";
 import { linkCustomerRecords } from "@/server/client-account";
 import { consumeCode, issueCode } from "@/server/codes";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
@@ -48,6 +49,7 @@ export async function verifyEmail(_prev: Result | undefined, fd: FormData): Prom
   if (!res.ok) return res;
   await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, u.id));
   await linkCustomerRecords(u.id, u.email);
+  await adoptPhone(u.id, u.email);
   await linkInvitations(u.id, u.email);
   redirect(await spaceHref(internal(String(fd.get("next") ?? "")) ?? "/espace-client"));
 }

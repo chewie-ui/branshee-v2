@@ -1,5 +1,6 @@
 "use server";
 
+import { rememberPhone } from "@/server/client-phone";
 import { questionApplies } from "@/lib/booking/questions";
 import { LOCALES } from "@/i18n/config";
 
@@ -290,6 +291,7 @@ export async function bookGroupSession(input: z.input<typeof bookingSchema>): Pr
       return appt!;
     });
     after(() => notifyBookingCreated(created.id, "online"));
+    await rememberPhone(v.email, v.phone);
     return { ok: true, token: created.token };
   } catch (error) {
     if (error instanceof BookingError) return { ok: false, error: error.message, full: error.full };
