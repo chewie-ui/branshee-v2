@@ -1,13 +1,13 @@
 import { METIERS, storeApps } from "@/lib/app-store";
 import { appPagePath } from "@/lib/brand";
 import type { MetadataRoute } from "next";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, users } from "@/db/schema";
 import { allSeoPages } from "@/lib/seo-landing";
 import { knownMetiers, metierFromSlug } from "@/lib/directory";
 import { slugify } from "@/lib/slug";
-import { declaredTypesAndCities, listArticles, siteUrl } from "@/server/site";
+import { declaredTypesAndCities, hasBooking, listArticles, siteUrl } from "@/server/site";
 import { CUSTOM_SERVICES, SERVICE_CITIES } from "@/lib/custom-services";
 import { currentBrand } from "@/server/brand";
 import { customServicesL } from "@/lib/custom-services-i18n";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
   const [biz, blog, declared] = await Promise.all([
-    db.select({ slug: businesses.slug, updatedAt: businesses.updatedAt }).from(businesses).innerJoin(users, eq(users.id, businesses.ownerId)).where(and(isNull(businesses.deletedAt), isNull(businesses.pausedAt), isNull(users.disabledAt), eq(businesses.isDemo, false), sql`true`)),
+    db.select({ slug: businesses.slug, updatedAt: businesses.updatedAt }).from(businesses).innerJoin(users, eq(users.id, businesses.ownerId)).where(and(isNull(businesses.deletedAt), isNull(businesses.pausedAt), isNull(users.disabledAt), eq(businesses.isDemo, false), or(hasBooking, sql`exists (select 1 from sites si where si.business_id = ${businesses.id} and si.published_at is not null)`))),
     listArticles({ per: 1000 }),
     declaredTypesAndCities(),
   ]);

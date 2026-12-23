@@ -24,8 +24,8 @@ import { appT } from "@/server/app-locale";
 export const generateMetadata = appMetadata("Abonnement · Réglages");
 
 const NOTICES: Record<string, { ok: boolean; text: string }> = {
-  ok: { ok: true, text: "Merci ! Votre forfait est actif." },
-  "non-verifie": { ok: false, text: "Le paiement n'a pas pu être vérifié. Si vous avez été débité, contactez le support : votre forfait sera activé." },
+  ok: { ok: true, text: "Merci ! Votre abonnement est actif." },
+  "non-verifie": { ok: false, text: "Le paiement n'a pas pu être vérifié. Si vous avez été débité, contactez le support : votre abonnement sera activé." },
 };
 
 const referralCode = ensureReferralCode;

@@ -174,7 +174,7 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
             {dirty ? <Button variant="ghost" size="sm" onClick={() => setHist({ list: [saved], i: 0 })}>{t("Annuler")}</Button> : null}
             {locked ? (
               // Forfait gratuit : tout s'essaie dans l'aperçu ; l'enregistrement mène à l'abonnement.
-              <Link href="/app/reglages/abonnement" className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("Passer au forfait Pro")}</Link>
+              <Link href="/app/reglages/abonnement" className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("S'abonner")}</Link>
             ) : (
             <Button
               size="sm"

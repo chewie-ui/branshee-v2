@@ -80,7 +80,7 @@ export const DEFAULT_HELP: { title: string; videos: { id: string; title: string;
     faqs: [
       { id: "share", question: "Comment partager ma page de réservation ?", answer: "Ouvrez <strong>Page de réservation → Partager</strong> : copiez votre lien, téléchargez le QR code ou intégrez un bouton sur votre site." },
       { id: "team", question: "Comment ajouter un collaborateur ?", answer: "Allez dans <strong>Équipe</strong> et cliquez sur « Ajouter un membre ». Avec son email, il reçoit une invitation et rejoint l'équipe avec son propre compte." },
-      { id: "plan", question: "Comment passer au forfait Pro ?", answer: "Allez dans <strong>Réglages → Abonnement</strong> et choisissez votre forfait. Le changement est immédiat, au prorata." },
+      { id: "plan", question: "Comment s'abonner ?", answer: "Allez dans <strong>Réglages → Abonnement</strong> et choisissez votre abonnement. Il est actif tout de suite, et vous pouvez l'arrêter en un clic." },
       { id: "confirm", question: "Mes clients reçoivent-ils une confirmation ?", answer: "Oui : un email de confirmation part à chaque réservation, puis un rappel avant le rendez-vous (réglable dans <strong>Réglages → Notifications</strong>)." },
       { id: "dayoff", question: "Comment bloquer un jour de congé ?", answer: "Dans <strong>Horaires</strong>, section « Congés et fermetures » : choisissez les dates, plus aucune réservation n'est possible sur cette période." },
       { id: "cancel", question: "Un client peut-il annuler ou déplacer son rendez-vous ?", answer: "Oui, depuis le lien reçu par email, dans les délais que vous fixez dans <strong>Réglages → Réservation</strong>." },
@@ -99,7 +99,7 @@ export const DEFAULT_HELP_SKYDEV: typeof DEFAULT_HELP = [
       { id: "team", question: "Comment ajouter un collaborateur ?", answer: "Allez dans <strong>Équipe</strong>, « Ajouter un membre ». Avec son e-mail, il reçoit une invitation et crée son compte. Son grade décide des apps qu'il voit." },
       { id: "plan", question: "Combien coûte Skydev et comment m'abonner ?", answer: "Toutes les apps sont incluses : 29 € par mois pour la première personne, puis moins cher par personne en plus. Allez dans <strong>Réglages → Abonnement</strong>." },
       { id: "custom", question: "Il me manque une fonction, que faire ?", answer: "Ouvrez <strong>Sur mesure</strong> (ou le lien « Une idée pour… » dans chaque app) et décrivez ce que vous voulez. Vous recevez un prix fixe avant tout travail." },
-      { id: "find", question: "Comment les clients me trouvent-ils ?", answer: "Votre page publique apparaît dans l'annuaire de Skydev, par métier et par ville. Complétez-la (photo, présentation, adresse, prestations, horaires) : la carte « Faites-vous trouver » de l'accueil vous dit ce qu'il manque." },
+      { id: "find", question: "Comment les clients me trouvent-ils ?", answer: "Dès que vous prenez des rendez-vous en ligne ou que vous ouvrez une boutique, votre page apparaît dans l'annuaire de Skydev, par métier et par ville. Sans ça, rien n'est public. Complétez-la (photo, présentation, adresse, prestations, horaires) : la carte « Faites-vous trouver » de l'accueil vous dit ce qu'il manque." },
     ],
   },
 ];

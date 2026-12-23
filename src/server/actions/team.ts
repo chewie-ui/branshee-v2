@@ -10,7 +10,7 @@ import { activityLogs, grades, members, users } from "@/db/schema";
 import { NO_PERMISSIONS, PERMISSIONS, type Permissions } from "@/lib/permissions";
 import { requireContext, type AppContext } from "@/server/context";
 import { sendEmail } from "@/server/email/mailer";
-import { businessHas, collaboratorUsage } from "@/server/plan";
+import { businessHas, collaboratorUsage, planRefusal } from "@/server/plan";
 import { brandOrigin, syncSkydevUsers } from "@/server/billing";
 import { businessBrand } from "@/server/brand";
 import { emails } from "@/server/email/templates";
@@ -60,7 +60,7 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
   const seats = await collaboratorUsage(ctx.business.id);
   if (seats.used >= seats.max) {
     if (seats.trial) return { error: "Pendant l'essai gratuit, on ne peut pas ajouter de membre. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
-    return { error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : choisissez le forfait Pro (Réglages › Abonnement)." : `Votre forfait inclut ${seats.max} collaborateur${seats.max > 1 ? "s" : ""}. Ajoutez un siège ou passez au forfait supérieur (Réglages › Abonnement).` };
+    return { error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous (Réglages › Abonnement)." : `Votre abonnement comprend ${seats.max} collaborateur${seats.max > 1 ? "s" : ""}. Ajoutez une place dans Réglages › Abonnement.` };
   }
 
   let userId: string | null = null;
@@ -180,7 +180,7 @@ export async function saveGrade(gradeId: string | null, _prev: TeamState, fd: Fo
   {
     const c = await requireContext("grades.manage", { write: true, app: "employes" });
     if (c.impersonating) return { error: "Action réservée au titulaire du compte (session de supervision)." };
-    if (!(await businessHas(c.business.id, "grades"))) return { error: "Les grades sur mesure sont inclus dans le forfait Pro+." };
+    if (!(await businessHas(c.business.id, "grades"))) return { error: await planRefusal(c.business.id, "Les grades sur mesure sont inclus dans le forfait Pro+.") };
   }
   const ctx = await requireContext("grades.manage", { write: true, app: "employes" });
   const name = str(fd, "name");

@@ -25,16 +25,26 @@ export async function allowedProfession(name: string, opts: { allActivities?: bo
   return (await professionList(opts)).find((p) => professionKey(p) === k) ?? null;
 }
 
-/** Établissements visibles publiquement : ni supprimés, ni en pause, propriétaire actif. */
-/** Dans l'annuaire : fiches actives, pas de test, avec un vrai nom et au moins une prestation (sinon on ne peut pas réserver). */
+/* Colonnes écrites en toutes lettres ("businesses"."id") : sans jointure, Drizzle retire le nom de la table et « id » désignerait celui de la prestation. */
+/** L'app est sur l'accueil de l'entreprise (ajoutée, pas retirée). */
+const appOn = (id: "rdv" | "boutique") => sql`not (coalesce("businesses"."onboarding"->'hiddenApps', '[]'::jsonb) @> ${JSON.stringify([id])}::jsonb)`;
+/** Prend des rendez-vous en ligne : app RDV ajoutée et au moins une prestation (sinon il n'y a rien à réserver). */
+export const hasBooking = sql<boolean>`(${appOn("rdv")} and exists (select 1 from services s where s.business_id = "businesses"."id" and s.is_active))`;
+/** Vend en ligne : app Boutique ajoutée, boutique ouverte et au moins un produit en ligne. */
+export const hasShop = sql<boolean>`(${appOn("boutique")} and exists (select 1 from shop_settings ss where ss.business_id = "businesses"."id" and ss.enabled) and exists (select 1 from products p where p.business_id = "businesses"."id" and p.active and p.online_enabled))`;
+
+/**
+ * Dans l'annuaire : seulement ceux chez qui un client peut faire quelque chose (réserver ou acheter en ligne).
+ * Créer un compte Skydev pour sa comptabilité ne met personne dans l'annuaire. Fiches de test et masquées exclues.
+ */
 export const visible = and(
-  isNull(businesses.deletedAt), isNull(businesses.pausedAt), isNull(users.disabledAt), eq(businesses.isDemo, false), eq(businesses.hiddenFromDirectory, false),
+  isNull(businesses.deletedAt), isNull(users.disabledAt), eq(businesses.isDemo, false), eq(businesses.hiddenFromDirectory, false),
   sql`trim(${businesses.name}) <> 'Mon établissement'`,
-  sql`exists (select 1 from services s where s.business_id = ${businesses.id} and s.is_active)`,
+  sql`((${businesses.pausedAt} is null and ${hasBooking}) or ${hasShop})`,
 );
 const like = (s: string) => `%${s.replace(/[%_\\]/g, (c) => `\\${c}`).replace(/[\s'-]+/g, "%")}%`;
 
-export type DirectoryEntry = { id: string; name: string; slug: string; type: string | null; city: string | null; photoUrl: string | null; rating: number | null; reviews: number };
+export type DirectoryEntry = { id: string; name: string; slug: string; type: string | null; city: string | null; photoUrl: string | null; rating: number | null; reviews: number; /** Réserve en ligne ; sinon, il a seulement une boutique. */ books: boolean };
 
 const entryCols = {
   id: businesses.id,
@@ -43,6 +53,7 @@ const entryCols = {
   type: businesses.businessType,
   city: businesses.city,
   photoUrl: businesses.photoUrl,
+  books: sql<boolean>`(${businesses.pausedAt} is null and ${hasBooking})`,
   rating: sql<number | null>`(select round(avg(r.rating)::numeric, 1)::float from reviews r where r.business_id = ${businesses.id})`,
   reviews: sql<number>`(select count(*)::int from reviews r where r.business_id = ${businesses.id})`,
 };

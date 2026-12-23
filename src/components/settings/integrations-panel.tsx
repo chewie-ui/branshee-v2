@@ -23,7 +23,7 @@ export function GoogleCalendarCard({ configured, allowed, connectedEmail }: { co
         ) : connectedEmail ? (
           <div className="flex flex-wrap items-center gap-3">
             <CheckCircle2 className="size-5 text-success" aria-hidden="true" />
-            <p className="flex-1 text-sm">{t("Connecté à")} <span className="font-medium">{connectedEmail}</span>{allowed ? "" : " — synchronisation en pause (forfait Pro requis)"}.</p>
+            <p className="flex-1 text-sm">{t("Connecté à")} <span className="font-medium">{connectedEmail}</span>{allowed ? "" : " — synchronisation en pause (abonnement requis)"}.</p>
             <Button variant="ghost" size="sm" loading={pending} onClick={() => start(async () => { await disconnectGoogleCalendar(); })}>{t("Déconnecter")}</Button>
           </div>
         ) : (

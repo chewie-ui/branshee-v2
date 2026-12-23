@@ -178,7 +178,7 @@ export async function cancelPlan(): Promise<Result> {
   await syncSubscription(updated);
   await log(ctx, "billing.cancel", "Abonnement résilié (fin à l'échéance)");
   revalidatePath("/app/reglages/abonnement");
-  return { ok: true, message: "Résiliation enregistrée : vous gardez votre forfait jusqu'à l'échéance." };
+  return { ok: true, message: "Résiliation enregistrée : vous gardez votre abonnement jusqu'à l'échéance." };
 }
 
 export async function resumePlan(): Promise<Result> {

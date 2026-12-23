@@ -127,7 +127,7 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
   if (v.isActive && !wasActive) {
     const [{ n }] = await db.select({ n: count() }).from(services).where(and(eq(services.businessId, bid), eq(services.isActive, true)));
     const lim = await serviceLimitReached(bid, n);
-    if (lim.reached) return { error: `Votre forfait permet ${lim.max} prestations actives. Masquez-en une ou passez au forfait Pro (Réglages › Abonnement).` };
+    if (lim.reached) return { error: `Sans abonnement, ${lim.max} prestations actives au maximum. Masquez-en une ou abonnez-vous (Réglages › Abonnement).` };
   }
 
   // Les membres choisis doivent appartenir à l'établissement.
@@ -210,7 +210,7 @@ export async function setServicesActive(rawIds: string[], active: boolean): Prom
     const rows = await db.select({ id: services.id, isActive: services.isActive }).from(services).where(eq(services.businessId, ctx.business.id));
     const willBe = rows.filter((r) => r.isActive || ids.includes(r.id)).length;
     const lim = await serviceLimitReached(ctx.business.id, willBe - 1);
-    if (lim.reached) return { ok: false, error: `Votre forfait permet ${lim.max} prestations actives. Passez au forfait Pro pour en proposer plus.` };
+    if (lim.reached) return { ok: false, error: `Sans abonnement, ${lim.max} prestations actives au maximum. Abonnez-vous pour en proposer plus.` };
   }
   const updated = await db.update(services).set({ isActive: active }).where(and(eq(services.businessId, ctx.business.id), inArray(services.id, ids))).returning({ name: services.name });
   if (updated.length) await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: active ? "service.activate" : "service.deactivate", description: updated.length === 1 ? `Prestation ${active ? "activée" : "masquée"} : ${updated[0]!.name}` : `${updated.length} prestations ${active ? "activées" : "masquées"}` });

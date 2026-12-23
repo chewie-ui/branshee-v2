@@ -55,7 +55,7 @@ export async function importServices(raw: unknown): Promise<{ ok: true; message:
   const bid = ctx.business.id;
   const [{ n }] = await db.select({ n: count() }).from(services).where(and(eq(services.businessId, bid), eq(services.isActive, true)));
   const lim = await serviceLimitReached(bid, n + parsed.data.length - 1);
-  if (lim.reached) return { ok: false, error: `Votre forfait permet ${lim.max} prestations en ligne. Retirez-en quelques-unes ou passez à un forfait supérieur.` };
+  if (lim.reached) return { ok: false, error: `Sans abonnement, ${lim.max} prestations en ligne au maximum. Retirez-en quelques-unes ou abonnez-vous.` };
   await db.transaction(async (tx) => {
     const cats = await tx.select({ id: serviceCategories.id, name: serviceCategories.name }).from(serviceCategories).where(eq(serviceCategories.businessId, bid));
     const byName = new Map(cats.map((c) => [c.name.toLowerCase(), c.id]));
