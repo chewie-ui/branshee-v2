@@ -4872,4 +4872,12 @@ export const EN: Record<string, string> = {
   "Prix en euros": "Price in euros",
   "Prix pas affiché": "Price not shown",
   "Indiquez un prix, ou choisissez « Gratuit » ou « Ne rien afficher ».": "Enter a price, or choose \u201cFree\u201d or \u201cShow nothing\u201d.",
+  "Ajoutez une app, elle arrive sur votre accueil.": "Add an app and it lands on your home screen.",
+  "Voir {app}": "See {app}",
+  "Indisponible": "Unavailable",
+  "Chercher une app": "Search for an app",
+  "On adapte une app à votre façon de travailler, ou on en crée une pour vous.": "We adapt an app to the way you work, or build one for you.",
+  "Demander une app": "Request an app",
+  "Pour : {metiers}": "For: {metiers}",
+  "Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie.": "This app is being built. It will be included in your subscription as soon as it is out.",
 };

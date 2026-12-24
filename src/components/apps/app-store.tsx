@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronRight, Hammer, Plus, Search, Sparkles, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { AppTile } from "@/components/apps/app-tile";
-import { Button, ButtonLink } from "@/components/ui/button";
 import { CATEGORY_LABEL, type AppCategory, type AppIcon as AppIconName, type AppId, type SkyApp } from "@/lib/apps";
 import { fold, searchApps } from "@/lib/app-store";
 import { cn } from "@/lib/cn";
@@ -17,7 +16,11 @@ type Item = { id: string; name: string; tagline: string; icon: AppIconName; href
 
 const ORDER: AppCategory[] = ["clients", "finance", "operations", "equipe", "marketing", "services"];
 
-/** App store de l'espace pro : recherche, filtre par métier, ajout / retrait, demandes sur mesure. */
+const PILL = "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60";
+const ADD = "bg-accent text-accent-foreground hover:bg-accent-hover";
+const OPEN = "bg-surface-muted text-text group-hover:bg-border hover:bg-border-strong";
+
+/** App store de l'espace pro, dans le style de l'accueil : une ligne par app (icône, nom, bouton), le détail s'ouvre au clic. */
 export function AppStore({ items, canEdit, activeAddons, metiers, mine, country }: { items: Item[]; canEdit: boolean; activeAddons: string[]; metiers: { slug: string; nom: string }[]; mine: { slug: string; nom: string } | null; country: { name: string; canChange: boolean } }) {
   const router = useRouter();
   const t = useT();
@@ -34,7 +37,14 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
     return query ? searchApps(pool as (Item & { id: AppId })[], query) : pool;
   }, [items, query, metier]);
   const filtering = !!query || !!metier;
-  const installed = items.filter((a) => a.installed).length;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = items.find((a) => a.id === openId);
+  // Le message de réussite s'efface seul ; une erreur reste jusqu'à l'action suivante.
+  useEffect(() => {
+    if (!msg?.ok) return;
+    const id = setTimeout(() => setMsg(null), 5000);
+    return () => clearTimeout(id);
+  }, [msg]);
 
   const toggle = (a: Item, add: boolean) => {
     setBusy(a.id);
@@ -47,132 +57,130 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
     });
   };
 
-  const card = (a: Item) => {
-    const addon = a.billing === "addon";
+  const action = (a: Item, wide = false) => {
+    if (!a.available || a.soon) return wide ? null : <span className="shrink-0 text-base text-muted">{a.available ? t("Bientôt") : t("Indisponible")}</span>;
+    if (a.installed || !canEdit) return <Link href={a.href} className={cn(PILL, wide ? cn("w-full", ADD) : cn("relative z-10 max-sm:px-4", OPEN))} aria-label={t("Ouvrir {app}", { app: a.name })}>{t("Ouvrir")}</Link>;
     return (
-      <li key={a.id} className={cn("flex flex-col rounded-2xl border border-border bg-surface p-4", (!a.available || a.soon) && "bg-surface-muted")}>
-        <div className="flex items-start gap-3">
-          <Link href={a.href} className="shrink-0 rounded-[14px]" aria-label={t("Ouvrir {app}", { app: a.name })}><AppTile id={a.id} icon={a.icon} size="md" /></Link>
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 font-semibold">
-              {a.name}
-              {addon ? <span className={cn("rounded px-1.5 text-[11px] font-semibold", activeAddons.includes(a.id) ? "bg-success-soft text-success" : "bg-accent-soft text-accent-soft-foreground")}>{activeAddons.includes(a.id) ? t("Option active") : t("Option")}</span> : null}
-            </p>
-            <p className="text-sm text-muted">{a.tagline}</p>
-          </div>
-        </div>
-        {a.tags.length ? (
-          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t("Métiers concernés")}>
-            {a.tags.slice(0, 4).map((tag) => <li key={tag} className="rounded-md bg-surface-muted px-2 py-0.5 text-xs text-muted">{tag}</li>)}
-          </ul>
-        ) : null}
-        {a.features.length ? (
-          <details className="group mt-3 text-sm">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-muted hover:text-text [&::-webkit-details-marker]:hidden">
-              {t("Ce qu'elle fait")}<ChevronDown className="size-4 transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <ul className="mt-2 space-y-1.5">
-              {a.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />{f}</li>)}
-            </ul>
-          </details>
-        ) : null}
-        {a.available && a.soon ? (
-          <div className="mt-auto pt-4 text-sm">
-            <p className="inline-flex items-center gap-1.5 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-soft-foreground"><Hammer className="size-3.5" aria-hidden="true" />Bientôt disponible</p>
-            <p className="mt-2 text-muted">{a.soonNote || "Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie."}</p>
-          </div>
-        ) : !a.available ? (
-          <div className="mt-auto pt-4 text-sm">
-            <p className="inline-flex rounded-md bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{t("Pas disponible dans votre pays")}</p>
-            <p className="mt-2 text-muted">{a.reach === "be" ? t("Cette app suit des règles propres à la Belgique (TVA, mentions légales, organismes belges). Une version pour votre pays peut être créée sur mesure.") : t("Cette app fonctionne avec des paiements en euros (zone euro). Une version pour votre pays peut être créée sur mesure.")}</p>
-            <Link href={`/app/sur-mesure?app=${a.id}`} className="mt-2 inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover">{t("La demander pour mon pays")}<ChevronRight className="size-4" aria-hidden="true" /></Link>
-          </div>
-        ) : (
-        <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-          {a.installed ? (
-            <>
-              <ButtonLink href={a.href} size="sm">{t("Ouvrir")}</ButtonLink>
-              {canEdit ? <Button size="sm" variant="ghost" loading={busy === a.id} onClick={() => toggle(a, false)} aria-label={t("Retirer {app} de l'accueil", { app: a.name })}>{t("Retirer")}</Button> : null}
-            </>
-          ) : canEdit ? (
-            <Button size="sm" loading={busy === a.id} onClick={() => toggle(a, true)} icon={<Plus className="size-4" aria-hidden="true" />} aria-label={t("Ajouter {app}", { app: a.name })}>{t("Ajouter")}</Button>
-          ) : (
-            <ButtonLink href={a.href} size="sm" variant="secondary">{t("Voir")}</ButtonLink>
-          )}
-          {a.installed ? <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check className="size-3.5" aria-hidden="true" />{t("Installée")}</span> : null}
-        </div>
-        )}
-        {a.available && !a.soon && a.billing === "included" ? (
-          <Link href={`/app/sur-mesure?app=${a.id}`} className="group/p -mx-4 -mb-4 mt-4 flex items-center gap-2 rounded-b-2xl border-t border-border px-4 py-3 text-sm font-medium text-accent transition-colors duration-150 hover:bg-accent-soft">
-            <Wand2 className="size-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1">{t("Personnaliser {app} à votre façon", { app: a.name })}</span>
-            <ChevronRight className="size-4 shrink-0 transition-transform duration-150 group-hover/p:translate-x-0.5" aria-hidden="true" />
-          </Link>
-        ) : null}
-      </li>
+      <button type="button" className={cn(PILL, ADD, wide ? "w-full" : "relative z-10 max-sm:px-4")} disabled={busy === a.id} aria-busy={busy === a.id || undefined} onClick={() => toggle(a, true)} aria-label={t("Ajouter {app}", { app: a.name })}>
+        {busy === a.id ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}{t("Ajouter")}
+      </button>
     );
   };
 
-  const chip = (active: boolean) => cn("inline-flex min-h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors duration-150", active ? "border-accent bg-accent text-accent-foreground" : "border-border-strong bg-surface hover:bg-surface-muted");
+  const option = (a: Item) => a.billing === "addon" ? <span className="rounded-full bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent-soft-foreground">{activeAddons.includes(a.id) ? t("Option active") : t("Option")}</span> : null;
+
+  // Toute la ligne ouvre le détail ; le bouton, posé au-dessus, agit directement.
+  const card = (a: Item) => (
+    <li key={a.id} className="group relative flex items-center gap-3 rounded-[20px] bg-surface p-3.5 sm:gap-4 sm:p-4 transition-colors duration-150 hover:bg-surface-muted">
+      <button type="button" onClick={() => { setMsg(null); setOpenId(a.id); }} className="absolute inset-0 cursor-pointer rounded-[20px] focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Voir {app}", { app: a.name })} aria-haspopup="dialog" />
+      <AppTile id={a.id} icon={a.icon} size="md" className="sm:size-14 sm:rounded-2xl" />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 text-lg leading-snug font-semibold">{a.name}{option(a)}</p>
+        <p className="text-[15px] leading-snug text-muted sm:text-base">{a.tagline}</p>
+      </div>
+      {action(a)}
+    </li>
+  );
+  const grid = "grid gap-3 lg:grid-cols-2";
+  const heading = "mb-3 text-lg font-semibold";
 
   return (
     <div>
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("App store")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("Prenez les apps dont vous avez besoin : elles arrivent sur votre accueil. Toutes sont incluses, sauf les options.")} {t("{n} installée(s).", { n: installed }).replace("(s)", installed > 1 ? "s" : "")}</p>
-        <p className="mt-1 text-xs text-muted">{t("Pays de l'entreprise : {country}.", { country: country.name })}{country.canChange ? <> <Link href="/app/reglages/etablissement#pays" className="font-medium text-accent hover:text-accent-hover">{t("Changer")}</Link></> : null}</p>
-      </div>
+      <h1 className="text-[34px] leading-tight font-bold tracking-[-0.03em] lg:text-[48px]">{t("App store")}</h1>
+      <p className="mt-1 text-[17px] text-muted lg:text-xl">{t("Ajoutez une app, elle arrive sur votre accueil.")}</p>
 
-      <div className="mx-auto mt-6 max-w-xl">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
           <label htmlFor="as-q" className="sr-only">{t("Rechercher une app ou un métier")}</label>
-          <input id="as-q" type="text" inputMode="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher : garagiste, caisse, devis, congés…")} autoComplete="off" className="h-12 w-full rounded-xl border border-border-strong bg-surface pr-11 pl-10 text-base focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30" />
-          {q ? <button type="button" onClick={() => setQ("")} className="absolute top-1/2 right-2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text" aria-label={t("Effacer la recherche")}><X className="size-4" aria-hidden="true" /></button> : null}
+          <input id="as-q" type="text" inputMode="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher une app")} autoComplete="off" className="h-13 w-full rounded-full border border-transparent bg-surface pr-14 pl-13 text-[17px] placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30" />
+          {q ? <button type="button" onClick={() => setQ("")} className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:text-text" aria-label={t("Effacer la recherche")}><X className="size-5" aria-hidden="true" /></button> : null}
         </div>
-      </div>
-      <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label={t("Filtrer par métier")}>
-        <button type="button" className={chip(!metier)} aria-pressed={!metier} onClick={() => setMetier(null)}>{t("Tous les métiers")}</button>
-        {metiers.map((m) => (
-          <button key={m.slug} type="button" className={chip(metier === m.slug)} aria-pressed={metier === m.slug} onClick={() => setMetier(metier === m.slug ? null : m.slug)}>
-            {m.nom}{mine?.slug === m.slug ? <Sparkles className="ml-1.5 size-3.5" aria-label={t("(votre métier)")} /> : null}
-          </button>
-        ))}
-      </div>
-
-      {msg ? <p className={cn("mx-auto mt-5 max-w-xl rounded-lg px-3 py-2 text-center text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
-      {!canEdit ? <p className="mx-auto mt-5 max-w-xl rounded-lg bg-surface-muted px-3 py-2 text-center text-sm text-muted">{t("Seul le responsable de l'entreprise peut ajouter ou retirer des apps.")}</p> : null}
-
-      {/* Sur mesure : modifier une app ou en créer une de zéro. */}
-      <div className="mt-8 grid gap-3 sm:grid-cols-2">
-        <Link href="/app/sur-mesure" className="group flex items-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface p-4 transition-colors duration-150 hover:border-accent hover:bg-accent-soft">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Hammer className="size-5" aria-hidden="true" /></span>
-          <span><span className="block font-semibold">{t("Créer une app de zéro")}</span><span className="block text-sm text-muted">{t("Décrivez-la, on vous donne un prix fixe et on la construit.")}</span></span>
-        </Link>
-        <Link href="/app/sur-mesure" className="group flex items-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface p-4 transition-colors duration-150 hover:border-accent hover:bg-accent-soft">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent group-hover:bg-surface"><Wand2 className="size-5" aria-hidden="true" /></span>
-          <span><span className="block font-semibold">{t("Personnaliser une app")}</span><span className="block text-sm text-muted">{t("On l'adapte à votre façon de travailler, rien que pour vous.")}</span></span>
-        </Link>
+        <div className="relative sm:w-72">
+          <label htmlFor="as-m" className="sr-only">{t("Filtrer par métier")}</label>
+          <select id="as-m" value={metier ?? ""} onChange={(e) => setMetier(e.target.value || null)} className="h-13 w-full cursor-pointer appearance-none rounded-full border border-transparent bg-surface pr-12 pl-5 text-[17px] font-medium focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30">
+            <option value="">{t("Tous les métiers")}</option>
+            {[...metiers].sort((x, y) => Number(y.slug === mine?.slug) - Number(x.slug === mine?.slug)).map((m) => <option key={m.slug} value={m.slug}>{m.nom}</option>)}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-5 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+        </div>
       </div>
 
       {filtering ? (
-        <section className="mt-10" aria-live="polite" aria-labelledby="as-res">
-          <h2 id="as-res" className="text-lg font-semibold tracking-tight">{shown.length ? t("{n} app(s)", { n: shown.length }).replace("(s)", shown.length > 1 ? "s" : "") : t("Aucune app trouvée")}</h2>
-          {!shown.length ? <p className="mt-1 text-sm text-muted">{t("Elle n'existe pas encore ?")} <Link href="/app/sur-mesure" className="font-medium text-accent hover:text-accent-hover">{t("Demandez-la, on la crée pour vous.")}</Link></p> : null}
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map(card)}</ul>
+        <section className="mt-9" aria-live="polite" aria-labelledby="as-res">
+          <h2 id="as-res" className={heading}>{shown.length ? t("{n} app(s)", { n: shown.length }).replace("(s)", shown.length > 1 ? "s" : "") : t("Aucune app trouvée")}</h2>
+          <ul className={grid}>{shown.map(card)}</ul>
         </section>
       ) : (
         ORDER.map((cat) => {
           const list = items.filter((a) => a.category === cat);
           if (!list.length) return null;
           return (
-            <section key={cat} className="mt-10" aria-labelledby={`as-${cat}`}>
-              <h2 id={`as-${cat}`} className="text-xs font-semibold tracking-wider text-muted uppercase">{(locale === "en" ? CATEGORY_LABEL_EN : CATEGORY_LABEL)[cat]}</h2>
-              <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(card)}</ul>
+            <section key={cat} className="mt-9" aria-labelledby={`as-${cat}`}>
+              <h2 id={`as-${cat}`} className={heading}>{(locale === "en" ? CATEGORY_LABEL_EN : CATEGORY_LABEL)[cat]}</h2>
+              <ul className={grid}>{list.map(card)}</ul>
             </section>
           );
         })
       )}
+
+      <section className="mt-9 flex flex-col gap-4 rounded-[20px] bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h2 className="text-lg font-semibold">{t("Il vous manque quelque chose ?")}</h2>
+          <p className="text-base text-muted">{t("On adapte une app à votre façon de travailler, ou on en crée une pour vous.")}</p>
+        </div>
+        <Link href="/app/sur-mesure" className={cn(PILL, OPEN)}>{t("Demander une app")}</Link>
+      </section>
+      <p className="mt-6 text-center text-base text-muted">{t("Pays de l'entreprise : {country}.", { country: country.name })}{country.canChange ? <> <Link href="/app/reglages/etablissement#pays" className="inline-flex min-h-11 items-center font-medium text-accent hover:text-accent-hover">{t("Changer")}</Link></> : null}</p>
+
+      {opened ? (
+        <Detail app={opened} badge={option(opened)} onClose={() => setOpenId(null)}>
+          {msg ? <p className={cn("mt-5 rounded-2xl px-4 py-3 text-base", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
+          {opened.available && !opened.soon ? (
+            <div className="mt-6 space-y-1">
+              {action(opened, true)}
+              <div className="flex flex-wrap justify-center gap-x-2">
+                {opened.billing === "included" ? <Link href={`/app/sur-mesure?app=${opened.id}`} className={LINK}>{t("Personnaliser")}</Link> : null}
+                {opened.installed && canEdit ? <button type="button" className={LINK} disabled={busy === opened.id} onClick={() => toggle(opened, false)} aria-label={t("Retirer {app} de l'accueil", { app: opened.name })}>{t("Retirer")}</button> : null}
+              </div>
+            </div>
+          ) : opened.available ? (
+            <p className="mt-6 rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Bientôt")}</strong>{opened.soonNote || t("Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie.")}</p>
+          ) : (
+            <div className="mt-6">
+              <p className="rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Pas disponible dans votre pays")}</strong>{opened.reach === "be" ? t("Cette app suit des règles propres à la Belgique (TVA, mentions légales, organismes belges). Une version pour votre pays peut être créée sur mesure.") : t("Cette app fonctionne avec des paiements en euros (zone euro). Une version pour votre pays peut être créée sur mesure.")}</p>
+              <Link href={`/app/sur-mesure?app=${opened.id}`} className={cn(PILL, ADD, "mt-3 w-full")}>{t("La demander pour mon pays")}</Link>
+            </div>
+          )}
+        </Detail>
+      ) : msg ? (
+        <p role={msg.ok ? "status" : "alert"} className="fixed inset-x-4 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+6rem))] z-50 mx-auto w-fit max-w-lg rounded-2xl bg-text px-5 py-3.5 text-center text-base font-medium text-background shadow-xl lg:bottom-8">{msg.text}</p>
+      ) : null}
     </div>
+  );
+}
+
+const LINK = "inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-base font-medium text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+
+/** Le détail d'une app : ce qu'elle fait, pour qui, et les choix. Au centre sur ordinateur, en bas de l'écran sur téléphone. */
+function Detail({ app, badge, onClose, children }: { app: Item; badge: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-labelledby="as-detail" className="m-auto max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[28px] bg-surface text-text shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none">
+      <div className="relative p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <button type="button" onClick={() => ref.current?.close()} className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer")}><X className="size-5" aria-hidden="true" /></button>
+        <AppTile id={app.id} icon={app.icon} size="lg" className="size-20! rounded-[22px]!" />
+        <h2 id="as-detail" className="mt-4 flex flex-wrap items-center gap-x-2 text-2xl font-bold tracking-tight">{app.name}{badge}</h2>
+        <p className="mt-1 text-[17px] text-muted">{app.tagline}</p>
+        {app.features.length ? <ul className="mt-5 space-y-3">{app.features.map((f) => <li key={f} className="flex gap-3 text-base leading-snug"><Check className="size-5 shrink-0 text-accent" aria-hidden="true" />{f}</li>)}</ul> : null}
+        {app.tags.length ? <p className="mt-5 text-base text-muted">{t("Pour : {metiers}", { metiers: app.tags.slice(0, 4).join(", ") })}</p> : null}
+        {children}
+      </div>
+    </dialog>
   );
 }
