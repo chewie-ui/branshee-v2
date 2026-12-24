@@ -136,7 +136,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 /* La place de la barre de défilement est toujours gardée : une page longue et une page courte ont exactement la même largeur. */
-html:has([data-look="sky"]) { scrollbar-gutter: stable; }
+@media (pointer: fine) { html:has([data-look="sky"]) { scrollbar-gutter: stable; } }
 
 body {
   background: var(--background);
@@ -221,6 +221,22 @@ body {
 #bp-root .hover\:bg-accent-hover:hover {
   color: var(--accent-hover-foreground, var(--accent-foreground));
 }
+
+/*
+ * Écran plein (Messagerie, `data-fill`) : la page fait pile la hauteur de l'écran et ne défile pas. Ce qui est au-dessus
+ * (bandeaux) prend sa place, la discussion prend le reste. Écran très bas (téléphone couché) : la page défile normalement.
+ */
+@media (min-height: 30rem) {
+  [data-look="sky"]:has([data-fill]) { display: flex; flex-direction: column; height: calc(100dvh - var(--top-edge)); min-height: 0; overflow: hidden; }
+  [data-look="sky"]:has([data-fill]) > * { flex-shrink: 0; }
+  [data-look="sky"] > div:has([data-fill]) { padding-bottom: 0; }
+  [data-look="sky"] :is(div, main):has([data-fill]) { display: flex; flex: 1 1 0%; flex-direction: column; min-height: 0; }
+  [data-look="sky"] [data-fill] { flex: 1 1 0%; height: auto; min-height: 0; }
+  @media (min-width: 40rem) and (max-width: 63.99rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1rem; } }
+  @media (min-width: 64rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1.5rem; } }
+}
+/* Le bouton d'assistance recouvrirait « Envoyer » : l'aide reste dans le Menu. */
+@media (max-width: 97rem) { body:has([data-fill]) [data-ai-launcher] { display: none; } }
 
 /* Fenêtre ou menu ouvert par-dessus la page (tiroir mobile, modale) : la page derrière ne défile plus. */
 html:has([aria-modal="true"]) { overflow: hidden; }

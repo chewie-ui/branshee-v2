@@ -112,7 +112,7 @@ export function ChatApp({ initialChannels, team, me, initial, canManage, notice 
   const directs = channels.filter((c) => c.kind === "direct");
 
   return (
-    <div className="-mx-4 grid h-[72dvh] min-h-[420px] sky:max-sm:-mt-4 sky:max-sm:-mb-10 sky:max-sm:h-[calc(100dvh-8rem-1px-env(safe-area-inset-bottom))] grid-cols-1 overflow-hidden border-border bg-surface sm:mx-0 sm:my-0 sm:h-[calc(100dvh-11rem)] sm:rounded-xl sm:border md:grid-cols-[260px_1fr]">
+    <div data-fill className="-mx-4 grid h-[72dvh] min-h-[420px] grid-cols-1 grid-rows-[minmax(0,1fr)] sky:max-sm:-mt-4 overflow-hidden border-border bg-surface sm:mx-0 sm:my-0 sm:h-[calc(100dvh-11rem)] sm:rounded-xl sm:border md:grid-cols-[260px_1fr]">
       <aside className={cn("min-h-0 flex-col overflow-y-auto border-r border-border bg-surface-muted/40 p-3", mobileList ? "flex" : "hidden md:flex")} aria-label="Discussions">
         <div className="flex items-center justify-between px-2 pt-1">
           <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">{t("Groupes")}</h2>
