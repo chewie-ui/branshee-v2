@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Columns3, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns3, Pencil, Search, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { MoreFilters } from "@/components/ui/more-filters";
 import { Button } from "@/components/ui/button";
@@ -115,6 +115,22 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
     ? [...categories.map((c) => ({ key: c.id, name: `${c.icon ? `${c.icon} ` : ""}${c.name}`, items: filtered.filter((r) => r.categoryId === c.id) })), { key: "none", name: categories.length ? t("Sans catégorie") : t("Toutes les prestations"), items: filtered.filter((r) => !r.categoryId || !categories.some((c) => c.id === r.categoryId)) }].filter((g) => g.items.length)
     : [{ key: "all", name: t("Résultats"), items: filtered }];
 
+  const info = (s: ServiceRow) => (
+    <>
+      <span className="flex flex-wrap items-center gap-2 font-medium">
+        {s.name}
+        {show("type") && s.kind === "group" ? <Badge tone="accent">Cours collectif{s.capacity ? ` · ${s.capacity} places` : ""}</Badge> : null}
+        {s.limitedHours ? <Badge>{t("Jours et heures limités")}</Badge> : null}
+        {s.byAnswers ? <Badge>{t("Selon les réponses")}</Badge> : null}
+      </span>
+      <span className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
+        {show("who") ? <span>{s.who}</span> : null}
+        {show("duration") ? <span className="tabular-nums">{formatDuration(s.durationMin, s.durationMaxMin)}</span> : null}
+        {show("price") ? <span className="font-medium text-text tabular-nums">{formatPrice(s.priceCents)}</span> : null}
+      </span>
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -179,27 +195,21 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
             <h2 className="border-b border-border bg-surface-muted px-5 py-2.5 text-sm font-semibold">{g.name}</h2>
             <ul className="divide-y divide-border">
               {g.items.map((s, i) => (
-                <li key={s.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                  {canManage ? <input type="checkbox" checked={selected.includes(s.id)} onChange={() => setSelected((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} className="size-4 shrink-0 accent-[var(--accent)]" aria-label={`Sélectionner ${s.name}`} /> : null}
+                <li key={s.id} className={cn("relative flex items-center gap-3 px-4 py-3 sm:px-5", canManage && "group transition-colors duration-150 hover:bg-surface-muted")}>
+                  {canManage ? <input type="checkbox" checked={selected.includes(s.id)} onChange={() => setSelected((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} className="relative z-10 size-4 shrink-0 accent-[var(--accent)]" aria-label={`Sélectionner ${s.name}`} /> : null}
                   {s.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={s.imageUrl} alt="" className="hidden size-10 shrink-0 rounded-md object-cover sm:block" />
                   ) : (
                     <span className="hidden size-3 shrink-0 rounded-full sm:block" style={{ background: s.color ?? "var(--accent)" }} aria-hidden="true" />
                   )}
-                  <Link href={canManage ? `/app/prestations/${s.id}` : "#"} className={cn("min-w-0 flex-1", !canManage && "pointer-events-none")}>
-                    <p className="flex flex-wrap items-center gap-2 font-medium">
-                      {s.name}
-                      {show("type") && s.kind === "group" ? <Badge tone="accent">Cours collectif{s.capacity ? ` · ${s.capacity} places` : ""}</Badge> : null}
-                      {s.limitedHours ? <Badge>{t("Jours et heures limités")}</Badge> : null}
-                      {s.byAnswers ? <Badge>{t("Selon les réponses")}</Badge> : null}
-                    </p>
-                    <p className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
-                      {show("who") ? <span>{s.who}</span> : null}
-                      {show("duration") ? <span className="tabular-nums">{formatDuration(s.durationMin, s.durationMaxMin)}</span> : null}
-                      {show("price") ? <span className="font-medium text-text tabular-nums">{formatPrice(s.priceCents)}</span> : null}
-                    </p>
-                  </Link>
+                  {/* Toute la ligne ouvre la prestation ; « Modifier » le dit clairement. L'interrupteur et l'ordre restent par-dessus. */}
+                  {canManage ? (
+                    <Link href={`/app/prestations/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">
+                      <span className="min-w-0 flex-1">{info(s)}</span>
+                      <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border-strong px-3 text-sm font-medium transition-colors duration-150 group-hover:border-accent group-hover:text-accent sm:min-h-10 sm:px-4"><Pencil className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">{t("Modifier")}</span></span>
+                    </Link>
+                  ) : <div className="min-w-0 flex-1">{info(s)}</div>}
                   {show("status") && canManage ? (
                     <button
                       type="button"
@@ -209,15 +219,15 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
                       title={s.isActive ? t("Réservable en ligne") : t("Masquée de votre page")}
                       disabled={pending}
                       onClick={() => activate([s.id], !s.isActive)}
-                      className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", s.isActive ? "bg-accent" : "bg-border-strong")}
+                      className={cn("relative z-10 h-6 w-10 shrink-0 cursor-pointer rounded-full transition-colors", s.isActive ? "bg-accent" : "bg-border-strong")}
                     >
                       <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform", s.isActive && "translate-x-4")} />
                     </button>
                   ) : show("status") && !s.isActive ? <Badge>Masquée</Badge> : null}
                   {manualOrder ? (
-                    <div className="hidden shrink-0 flex-col sm:flex">
-                      <button type="button" disabled={i === 0 || pending} onClick={() => start(async () => void (await moveService(s.id, "up")))} className="flex size-6 items-center justify-center rounded text-muted hover:text-text disabled:opacity-25" aria-label={`Monter ${s.name}`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
-                      <button type="button" disabled={i === g.items.length - 1 || pending} onClick={() => start(async () => void (await moveService(s.id, "down")))} className="flex size-6 items-center justify-center rounded text-muted hover:text-text disabled:opacity-25" aria-label={`Descendre ${s.name}`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
+                    <div className="relative z-10 hidden shrink-0 flex-col sm:flex">
+                      <button type="button" disabled={i === 0 || pending} onClick={() => start(async () => void (await moveService(s.id, "up")))} className="flex size-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-text disabled:opacity-25" aria-label={`Monter ${s.name}`}><ArrowUp className="size-3.5" aria-hidden="true" /></button>
+                      <button type="button" disabled={i === g.items.length - 1 || pending} onClick={() => start(async () => void (await moveService(s.id, "down")))} className="flex size-7 items-center justify-center rounded text-muted hover:bg-surface hover:text-text disabled:opacity-25" aria-label={`Descendre ${s.name}`}><ArrowDown className="size-3.5" aria-hidden="true" /></button>
                     </div>
                   ) : null}
                 </li>
