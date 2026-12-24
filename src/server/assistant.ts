@@ -124,7 +124,8 @@ type Tool = {
   confirm?: (ctx: AppContext, input: Record<string, unknown>) => Promise<{ summary: string } | { erreur: string }>;
 };
 
-const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+// L'IA écrit parfois le mot « null » quand elle n'a pas l'information : c'est vide.
+const str = (v: unknown, max = 200) => (typeof v === "string" && !/^\s*(null|undefined)\s*$/i.test(v) ? v.trim().slice(0, max) : "");
 const euros = (c: number) => Math.round(c) / 100;
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 

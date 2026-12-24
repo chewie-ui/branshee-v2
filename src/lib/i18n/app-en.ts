@@ -4918,4 +4918,10 @@ export const EN: Record<string, string> = {
   "Écrites sous chaque prestation, ou cachées derrière un petit « i » que vos clients ouvrent s'ils veulent.": "Written under each service, or hidden behind a small \u201ci\u201d your clients open if they want.",
   "Sous le nom": "Under the name",
   "Petit « i » à cliquer": "Small \u201ci\u201d to click",
+  "Dernière visite : {date}": "Last visit: {date}",
+  "Rendez-vous le {date}": "Appointment on {date}",
+  "Sélectionner {name}": "Select {name}",
+  "Appeler {name}": "Call {name}",
+  "Nom ou NISS": "Name or NISS",
+  "Nom ou téléphone": "Name or phone",
 };

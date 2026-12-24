@@ -8,7 +8,6 @@ import { CustomersTable } from "@/components/customers/customers-table";
 import { NewCustomerForm } from "@/components/customers/panels";
 import { ButtonLink } from "@/components/ui/button";
 import { MoreFilters } from "@/components/ui/more-filters";
-import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { clientWord, isPatientProfession } from "@/lib/terminology";
@@ -91,7 +90,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       blockedAt: customers.blockedAt,
       count: sql<number>`(select count(*)::int from appointments a where a.customer_id = ${cid} and a.kind = 'appointment')`,
       lastAt: sql<Date | null>`${visit}`.mapWith((v) => (v ? new Date(v) : null)),
-      lastStatus: sql<string | null>`(select case when a.no_show then 'noshow' else a.status::text end from appointments a where a.customer_id = ${cid} and a.kind = 'appointment' order by a.starts_at desc limit 1)`,
+      nextAt: sql<Date | null>`(select min(a.starts_at) from appointments a where a.customer_id = ${cid} and a.kind = 'appointment' and a.status <> 'cancelled' and a.starts_at > now())`.mapWith((v) => (v ? new Date(v) : null)),
       lastMember: sql<string | null>`(select m.display_name from appointments a join members m on m.id = a.member_id where a.customer_id = ${cid} and a.kind = 'appointment' order by a.starts_at desc limit 1)`,
     })
     .from(customers)
@@ -128,11 +127,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       {sp.nouveau && ctx.can("customers.manage") ? <NewCustomerForm key="new" term={term} initialOpen /> : null}
 
       <form className="mb-4 flex flex-wrap gap-2" role="search">
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <Input name="q" defaultValue={q} placeholder={patient ? "Nom, NISS, date de naissance, adresse…" : t("Nom, email ou téléphone")} className="pl-9" aria-label={`Rechercher un ${term}`} />
+        <div className="relative min-w-44 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <Input name="q" defaultValue={q} placeholder={patient ? t("Nom ou NISS") : t("Nom ou téléphone")} className="h-13! rounded-full! border-transparent! bg-surface! pl-13! text-[17px]!" aria-label={`Rechercher un ${term}`} />
         </div>
-        <MoreFilters active={[periode, statut, dossier, pathologie, sexe, age, praticien, prescripteur].filter(Boolean).length}>
+        <MoreFilters big active={[periode, statut, dossier, pathologie, sexe, age, praticien, prescripteur].filter(Boolean).length}>
         <Select name="periode" defaultValue={periode} className="w-auto" aria-label={t("Période")}>
           <option value="">{t("Toutes les dates")}</option>
           <option value="avenir">{t("Rendez-vous à venir")}</option>
@@ -190,14 +189,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         </MoreFilters>
       </form>
 
-      <Card className="overflow-hidden">
         <CustomersTable
           term={term}
           filtered={filtered}
+          showMember={new Set(rows.map((r) => r.lastMember).filter(Boolean)).size > 1}
           canDelete={ctx.can("customers.manage")}
-          rows={rows.map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, blocked: !!r.blockedAt, count: r.count, last: r.lastAt ? formatDay(r.lastAt, tz, "d MMM yyyy", t.locale) : null, lastStatus: r.lastStatus, member: r.lastMember }))}
+          rows={rows.map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone && /\d/.test(r.phone) ? r.phone : null, blocked: !!r.blockedAt, count: r.count, last: r.lastAt ? formatDay(r.lastAt, tz, r.lastAt.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yyyy", t.locale) : null, next: r.nextAt ? formatDay(r.nextAt, tz, "d MMM", t.locale) : null, member: r.lastMember }))}
         />
-      </Card>
     </>
   );
 }

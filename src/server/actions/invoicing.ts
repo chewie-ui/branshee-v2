@@ -442,14 +442,14 @@ export async function saveBillingClient(id: string | null, input: z.input<typeof
     if (id) {
       const c = await ownCustomer(ctx.business.id, id);
       if (!c) return { ok: false, error: "Client introuvable." };
-      await db.update(customers).set({ fullName: v.name, email: v.email.toLowerCase() || null, phone: v.phone || null, ...billing, updatedAt: new Date() }).where(eq(customers.id, c.id));
+      await db.update(customers).set({ fullName: v.name, email: v.email.toLowerCase() || null, phone: /\d/.test(v.phone) ? v.phone : null, ...billing, updatedAt: new Date() }).where(eq(customers.id, c.id));
       refresh();
       return { ok: true, id: c.id, message: "Client mis à jour." };
     }
     const [first, ...rest] = v.name.split(" ");
     const [c] = await db
       .insert(customers)
-      .values({ businessId: ctx.business.id, fullName: v.name, firstName: first || null, lastName: rest.join(" ") || null, email: v.email.toLowerCase() || null, phone: v.phone || null, createdManually: true, ...billing })
+      .values({ businessId: ctx.business.id, fullName: v.name, firstName: first || null, lastName: rest.join(" ") || null, email: v.email.toLowerCase() || null, phone: /\d/.test(v.phone) ? v.phone : null, createdManually: true, ...billing })
       .returning({ id: customers.id });
     await log(ctx, "customer.create", `Fiche créée depuis Factures : ${v.name}`);
     refresh();
