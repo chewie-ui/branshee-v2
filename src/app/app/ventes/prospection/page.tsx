@@ -11,6 +11,8 @@ import { PROSPECT_STATUS } from "@/lib/prospects";
 import { requireContext } from "@/server/context";
 import { callQueueOf, listProspects, prospectCounts, prospectStats, upcomingCallbacks } from "@/server/prospects";
 import { salesRights } from "@/server/sales";
+import { CallGoals } from "@/components/prospects/call-goals";
+import { myCallGoals } from "@/server/call-goals";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
@@ -33,6 +35,7 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
   startOfDay.setHours(0, 0, 0, 0);
   const week = new Date(startOfDay);
   week.setDate(week.getDate() - 6);
+  const goals = rights.manage ? await myCallGoals(ctx.member.id) : null;
   const [rows, counts, queue, today, last7, callbacks] = await Promise.all([
     listProspects(ctx.business.id, { status, q }),
     prospectCounts(ctx.business.id),
@@ -68,6 +71,8 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
           ) : null
         }
       />
+
+      {goals ? <CallGoals data={goals} /> : null}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card className="p-4"><p className="text-sm text-muted">{t("Appels aujourd'hui")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{today.total}</p><p className="text-xs text-muted">{today.answered} joint{today.answered > 1 ? "s" : ""}, {today.interested} intéressé{today.interested > 1 ? "s" : ""}</p></Card>

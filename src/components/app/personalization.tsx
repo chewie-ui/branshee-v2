@@ -86,7 +86,7 @@ export function PersonalizationProvider({ initial, children, notifications = tru
       if (p.sound) playSound(isBooking(n.kind) ? p.soundBooking : p.soundNotif, p.volume);
       const away = document.hidden || !document.hasFocus();
       // Tâches : l'appareil abonné reçoit déjà la sienne du serveur.
-      if (p.notifDesktop && away && !(n.kind === "todo" && pushedRef.current) && "Notification" in window && Notification.permission === "granted") {
+      if (p.notifDesktop && away && !(["todo", "exercise"].includes(n.kind) && pushedRef.current) && "Notification" in window && Notification.permission === "granted") {
         try {
           const desk = new Notification(n.title, { body: n.body, icon: "/skydev-icon-192.png", tag: n.id });
           desk.onclick = () => {

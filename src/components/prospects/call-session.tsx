@@ -27,7 +27,7 @@ function tomorrowAt10() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`;
 }
 
-export function CallSession({ current, remaining, skipped, script, today, history, timezone }: { current: ProspectView | null; remaining: number; skipped: string[]; script: string; today: { calls: number; answered: number; interested: number }; history: Hist[]; timezone: string }) {
+export function CallSession({ goal, current, remaining, skipped, script, today, history, timezone }: { goal: { name: string; callsLeft: number } | null; current: ProspectView | null; remaining: number; skipped: string[]; script: string; today: { calls: number; answered: number; interested: number }; history: Hist[]; timezone: string }) {
   const t = useT();
   const router = useRouter();
   const [note, setNote] = useState("");
@@ -65,6 +65,8 @@ export function CallSession({ current, remaining, skipped, script, today, histor
           {t("Aujourd'hui :")} <span className="font-medium text-text tabular-nums">{today.calls}</span> appel{today.calls > 1 ? "s" : ""} · <span className="font-medium text-text tabular-nums">{today.answered}</span> joint{today.answered > 1 ? "s" : ""} · <span className="font-medium text-success tabular-nums">{today.interested}</span> intéressé{today.interested > 1 ? "s" : ""}
         </p>
       </div>
+
+      {goal ? <p className="rounded-2xl bg-accent-soft px-5 py-3 text-lg font-semibold text-accent-soft-foreground" aria-live="polite">{t("Encore {n} appels et {nom} est payé.", { n: goal.callsLeft, nom: goal.name })}</p> : null}
 
       {msg ? (
         <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>

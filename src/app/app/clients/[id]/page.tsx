@@ -42,6 +42,10 @@ import { MoreFilters } from "@/components/ui/more-filters";
 import { RecordNav } from "@/components/app/record-nav";
 import { TAB_PARAM, customerNav, type CustomerTab } from "@/server/customer-nav";
 import { CustomerActivity } from "@/components/customers/customer-activity";
+import QRCode from "qrcode";
+import { PlansPanel } from "@/components/exercises/plans-panel";
+import { planUrl, plansOf, templatesOf } from "@/server/exercises";
+import { todayIn } from "@/lib/planning";
 import { customerActivity } from "@/server/customer-activity";
 import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
@@ -242,9 +246,17 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       {tab === "dossier" && view === "documents" ? <DocumentsTab ctx={ctx} customerId={customer.id} canManage={records.manage} canExport={records.export} /> : null}
       {tab === "dossier" && view === "notes" ? <DossierTab customerId={customer.id} canManage={canManage} tz={tz} term={term} voice={canManage && !ctx.impersonating && whisperReady() ? { aiAvailable: assistantConfigured() && (patient ? await careAiEnabled(ctx.business.id) : await assistantEnabled(ctx.business.id)), health: patient } : null} /> : null}
 
+      {tab === "exercices" ? <ExercisesTab ctx={ctx} customer={customer} canManage={records.manage && !ctx.impersonating} /> : null}
+
       {tab === "partage" ? <SharesTab patient={patient} customerId={customer.id} canManage={canManage} tz={tz} hasAccount={!!customer.userId} email={customer.email} /> : null}
     </>
   );
+}
+
+async function ExercisesTab({ ctx, customer, canManage }: { ctx: AppContext; customer: typeof customers.$inferSelect; canManage: boolean }) {
+  const [plans, templates] = await Promise.all([plansOf(ctx.business.id, customer.id, ctx.business.timezone), canManage ? templatesOf(ctx.business.id) : []]);
+  const withLinks = await Promise.all(plans.map(async (p) => ({ ...p, url: planUrl(p.token), qr: p.status === "active" ? await QRCode.toDataURL(planUrl(p.token), { margin: 1, width: 264 }) : "" })));
+  return <PlansPanel customer={{ id: customer.id, first: customer.firstName || customer.fullName, phone: customer.phone ? normalizeMsisdn(customer.phone) : null, email: customer.email }} plans={withLinks} templates={templates} today={todayIn(ctx.business.timezone)} canManage={canManage} />;
 }
 
 /** Âge en années pleines, au jour donné. */

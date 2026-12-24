@@ -36,3 +36,5 @@ export * from "./demo-visits";
 export * from "./bank";
 export * from "./training";
 export * from "./routines";
+export * from "./exercises";
+export * from "./call-goals";

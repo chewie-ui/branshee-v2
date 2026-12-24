@@ -722,6 +722,13 @@
       "when": 1797310000000,
       "tag": "0102_routines",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797320000000,
+      "tag": "0103_exercises_goals",
+      "breakpoints": true
     }
   ]
 }

@@ -424,6 +424,8 @@ export const APPS: SkyApp[] = [
     features: ["Fiches clients et historique", "Notes et documents", "Import et export", "Partagé entre Rendez-vous, Factures et Boutique"],
     nav: [
       { href: "/app/clients", label: "Clients", icon: "users", permission: "customers.view", group: "Quotidien" },
+      // Métiers qui donnent des exercices (server/apps).
+      { href: "/app/clients/exercices", label: "Exercices", icon: "checklist", permission: "records.view", group: "Quotidien" },
       { href: "/app/clients/messages", label: "Messages du site", icon: "inbox", permission: "customers.view", group: "Quotidien" },
       // Métiers de santé seulement (server/apps).
       { href: "/app/clients/reception", label: "Documents reçus", icon: "folder", permission: "records.view", group: "Quotidien" },

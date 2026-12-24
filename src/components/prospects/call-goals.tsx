@@ -1,0 +1,106 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Phone, Plus, Settings2, Trash2, UserPlus } from "lucide-react";
+import { useT } from "@/components/app-locale";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/field";
+import { cn } from "@/lib/cn";
+import { addGoal, countCall, countClient, removeGoal, saveGoalSettings } from "@/server/actions/call-goals";
+import type { CallGoalsData } from "@/server/call-goals";
+
+const euros = (c: number, l: string) => new Intl.NumberFormat(l === "en" ? "en-GB" : "fr-BE", { style: "currency", currency: "EUR", maximumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
+
+/** « Encore 89 appels et Basic-Fit est payé » : le compteur baisse à chaque appel noté, un objectif après l'autre. */
+export function CallGoals({ data }: { data: CallGoalsData }) {
+  const t = useT();
+  const router = useRouter();
+  const { goals, settings } = data;
+  const [edit, setEdit] = useState(!goals.length);
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [net, setNet] = useState(String(settings.netCents / 100));
+  const [per, setPer] = useState(String(settings.callsPerClient));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, then?: () => void) => start(async () => {
+    setError(null);
+    const r = await fn().catch(() => ({ ok: false, error: "Pas de connexion. Réessayez." }));
+    if (!r.ok) return setError(r.error ?? "Action impossible.");
+    then?.(); router.refresh();
+  });
+  const num = (v: string) => Number(v.replace(",", "."));
+  const now = goals.find((g) => g.state === "now");
+  const missing = now ? now.clients - now.clientsDone : 0;
+
+  return (
+    <Card className="mb-6">
+      <div className="flex items-center justify-between gap-3 px-5 pt-5">
+        <h2 className="text-lg font-semibold">{t("Mes objectifs")}</h2>
+        {goals.length ? <Button variant="ghost" icon={<Settings2 className="size-5" aria-hidden="true" />} aria-expanded={edit} onClick={() => setEdit(!edit)}>{t(edit ? "Terminé" : "Modifier")}</Button> : null}
+      </div>
+
+      {now ? (
+        <div className="px-5 pt-3">
+          <p className="text-base text-muted">{t("En ce moment : {nom}, {prix} par mois", { nom: now.name, prix: euros(now.amountCents, t.locale) })}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-3" aria-live="polite">
+            <span className="text-5xl font-bold tracking-tight tabular-nums">{now.callsLeft}</span>
+            <span className="text-lg font-semibold">{t(now.callsLeft === 1 ? "appel à passer" : "appels à passer")}</span>
+          </p>
+          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-label={now.name} aria-valuemin={0} aria-valuemax={now.calls} aria-valuenow={now.calls - now.callsLeft}><div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${Math.max(2, ((now.calls - now.callsLeft) / now.calls) * 100)}%` }} /></div>
+          <p className="mt-2 text-base text-muted">
+            {now.callsLeft ? t("{n} sur {total} clients trouvés", { n: now.clientsDone, total: now.clients }) : t(missing === 1 ? "Les appels prévus sont faits. Il manque encore 1 client : continuez !" : "Les appels prévus sont faits. Il manque encore {n} clients : continuez !", { n: missing })}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button disabled={pending} className="h-12 px-5 text-base max-sm:grow" icon={<Phone className="size-5" aria-hidden="true" />} onClick={() => run(() => countCall(1))}>{t("J'ai passé un appel")}</Button>
+            <Button disabled={pending} variant="secondary" className="h-12 px-5 text-base max-sm:grow" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => run(() => countClient(1))}>{t("Un client a dit oui")}</Button>
+          </div>
+          <p className="mt-3 text-sm text-muted">{t("Les appels lancés depuis votre liste comptent tout seuls.")}</p>
+          {data.extraCalls || data.clients ? (
+            <div className="mt-1 flex flex-wrap gap-x-6">
+              {data.extraCalls ? <button type="button" disabled={pending} onClick={() => run(() => countCall(-1))} className="inline-flex min-h-11 items-center text-base font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent">{t("Retirer un appel")}</button> : null}
+              {data.clients ? <button type="button" disabled={pending} onClick={() => run(() => countClient(-1))} className="inline-flex min-h-11 items-center text-base font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent">{t("Retirer un client")}</button> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : goals.length ? <p className="px-5 pt-3 text-base font-semibold text-success">{t("Tous vos objectifs sont payés. Ajoutez le prochain !")}</p> : <p className="px-5 pt-2 text-base text-muted">{t("Qu'est-ce que vos prochains clients vont payer ? Ajoutez une dépense par mois : on calcule combien d'appels il faut.")}</p>}
+
+      {error ? <p role="alert" className="px-5 pt-3 text-base text-danger">{t(error)}</p> : null}
+
+      {goals.length ? (
+        <ul className="mt-5 divide-y divide-border border-t border-border">
+          {goals.map((g) => (
+            <li key={g.id} className="flex min-h-16 items-center gap-4 px-5 py-3">
+              <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border-2", g.state === "done" ? "border-success bg-success text-surface" : g.state === "now" ? "border-accent" : "border-border-strong")}>{g.state === "done" ? <Check className="size-4" aria-hidden="true" /> : null}</span>
+              <span className="min-w-0 flex-1">
+                <span className={cn("block text-base font-semibold break-words", g.state === "done" && "text-muted line-through")}>{g.name}</span>
+                <span className="block text-sm text-muted">{t("{prix} par mois", { prix: euros(g.amountCents, t.locale) })}</span>
+                <span className="block text-sm text-muted">{t(g.clients === 1 ? "1 client" : "{n} clients", { n: g.clients })}</span>
+              </span>
+              {edit ? <button type="button" disabled={pending} aria-label={t("Supprimer {nom}", { nom: g.name })} onClick={() => run(() => removeGoal(g.id))} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-accent"><Trash2 className="size-5" aria-hidden="true" /></button>
+                : <span className="shrink-0 text-right text-base font-semibold tabular-nums">{g.state === "done" ? t("Payé") : t("{n} appels", { n: g.callsLeft })}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {edit ? (
+        <div className="space-y-6 border-t border-border p-5 first:border-0">
+          <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]" onSubmit={(e) => { e.preventDefault(); run(() => addGoal({ name, euros: num(amount) || 0 }), () => { setName(""); setAmount(""); }); }}>
+            <Field label={t("Objectif")} htmlFor="goal-name"><Input id="goal-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={t("Ex. : salle de sport")} /></Field>
+            <Field label={t("Prix par mois (€)")} htmlFor="goal-amount"><Input id="goal-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="35" /></Field>
+            <Button type="submit" loading={pending} icon={<Plus className="size-4" aria-hidden="true" />}>{t("Ajouter")}</Button>
+          </form>
+          <form className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={(e) => { e.preventDefault(); run(() => saveGoalSettings({ net: num(net) || 0, perClient: Math.round(num(per)) || 0 })); }}>
+            <Field label={t("Il me reste par client et par mois (€)")} htmlFor="goal-net"><Input id="goal-net" inputMode="decimal" value={net} onChange={(e) => setNet(e.target.value)} /></Field>
+            <Field label={t("Appels pour trouver 1 client")} htmlFor="goal-per"><Input id="goal-per" inputMode="numeric" value={per} onChange={(e) => setPer(e.target.value)} /></Field>
+            <Button type="submit" variant="secondary" loading={pending}>{t("Recalculer")}</Button>
+          </form>
+          <p className="text-sm text-muted">{t("Comptez ce qui vous reste après TVA, cotisations et impôts. Ces objectifs sont personnels : votre équipe ne les voit pas.")}</p>
+        </div>
+      ) : null}
+    </Card>
+  );
+}

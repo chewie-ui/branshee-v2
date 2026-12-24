@@ -1,4 +1,5 @@
 import "server-only";
+import { givesExercises } from "@/lib/exercises";
 import { cache } from "react";
 import { and, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -69,6 +70,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
     nav: a.nav
       .filter((i) => !i.permission || ctx.can(i.permission))
       .filter((i) => !hidden.has(i.href))
+      .filter((i) => i.href !== "/app/clients/exercices" || givesExercises(ctx.business.businessType))
       .filter((i) => i.href !== "/app/clients/reception" || isPatientProfession(ctx.business.businessType))
       .filter((i) => i.href !== "/app/demandes" || (opts.pending ?? 0) > 0)
       // Raccourci vers une autre app (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.

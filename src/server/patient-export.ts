@@ -1,4 +1,5 @@
 import "server-only";
+import { plansOf } from "@/server/exercises";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { appointments, careDocuments, careEntries, careMeasures, careEpisodes, careTeamMembers, clientShares, customerNotes, customers, salesDocuments } from "@/db/schema";
@@ -34,6 +35,7 @@ export async function patientExport(ctx: AppContext, c: typeof customers.$inferS
   const hidden = new Set(all.filter((x) => x.confidential && owner.get(x.entryKey) !== ctx.user.id).map((x) => x.entryKey));
   const entries = all.filter((x) => !hidden.has(x.entryKey));
   const measures = episodes.length ? await db.select().from(careMeasures).where(inArray(careMeasures.episodeId, episodes.map((e) => e.id))).orderBy(asc(careMeasures.measuredOn)) : [];
+  const exercises = await plansOf(ctx.business.id, c.id, ctx.business.timezone);
   return {
     format: "skydev-patient-export",
     version: 2,
@@ -59,6 +61,7 @@ export async function patientExport(ctx: AppContext, c: typeof customers.$inferS
     careTeam: team.map((m) => ({ role: m.role, name: m.name, profession: m.profession, inami: m.inami, enterpriseNumber: m.enterpriseNumber, address: m.address, phone: m.phone, email: m.email, iban: m.iban })),
     careDocuments: careDocs.map((d) => ({ key: d.docKey, version: d.version, kind: d.kind, title: d.title, episodeId: d.episodeId, recipient: { name: d.recipientName, inami: d.recipientInami }, status: d.status, validatedAt: d.validatedAt, author: d.authorName, content: safe(d.contentEnc), at: d.createdAt })),
     invoices: docs.filter((d) => d.number).map((d) => ({ type: d.docType, number: d.number, status: d.status, issueDate: d.issueDate, totalCents: d.ttcCents })),
+    exercisePlans: exercises.map((p) => ({ status: p.status, startsOn: p.startsOn, endsOn: p.endsOn, stage: p.stage + 1, content: p.content, days: p.logs })),
     sharedWithPatient: shares.map((s) => ({ kind: s.kind, title: s.title, content: s.kind === "note" ? safe(s.bodyEnc) : null, file: s.fileName, at: s.createdAt })),
   };
 }
