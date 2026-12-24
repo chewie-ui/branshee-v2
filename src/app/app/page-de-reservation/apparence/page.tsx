@@ -24,7 +24,7 @@ export default async function AppearancePage() {
   const [page] = await db.select({ theme: bookingPageSettings.theme }).from(bookingPageSettings).where(eq(bookingPageSettings.businessId, ctx.business.id));
   return (
     <>
-      <PageHeader title={t("Page de réservation")} description="Quatre étapes simples : un style, votre couleur, votre police, les formes. L'aperçu change en direct." action={<ViewPageLink />} />
+      <PageHeader title={t("Page de réservation")} description="Cinq étapes simples : un style, votre couleur, votre police, les formes, les descriptions. L'aperçu change en direct." action={<ViewPageLink />} />
       <PageTabs />
       {locked ? <div className="mb-4"><UpgradeNotice feature={t("Personnalisation de la page")} required="pro">{t("Essayez librement : l'aperçu montre le résultat. L'enregistrement est disponible à partir du forfait Pro.")}</UpgradeNotice></div> : null}
       <ThemeEditor initial={resolveTheme(page?.theme)} previewUrl={`${appPagePath(ctx.business.slug)}?apercu=1`} locked={locked} pageUrl={await publicPagePath(ctx.business.slug)} />

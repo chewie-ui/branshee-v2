@@ -126,7 +126,7 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
             </span>
           </label>
         ) : null}
-        <Field label={t("Description (facultatif)")} htmlFor="description" hint={t("Affichée aux clients sous le nom de la prestation.")}>
+        <Field label={t("Description (facultatif)")} htmlFor="description" hint={t("Affichée aux clients sous le nom, ou derrière un petit « i » : à choisir dans Personnaliser, onglet Apparence.")}>
           <Textarea id="description" name="description" defaultValue={initial.description} rows={5} maxLength={2000} className="resize-y" />
         </Field>
         <div>

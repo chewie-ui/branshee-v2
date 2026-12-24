@@ -220,6 +220,8 @@ export type BookingTheme = {
   borderStyle?: "none" | "subtle" | "medium" | "strong";
   shadowStyle?: "none" | "subtle" | "medium" | "strong";
   layout: "classic" | "split";
+  /** Descriptions des prestations : écrites sous le nom, ou derrière un petit « i ». */
+  descriptions?: "shown" | "info";
   /** Textes personnalisés du parcours de réservation. */
   texts?: { calendarHelp?: string; slotHeading?: string; timezone?: string };
 };

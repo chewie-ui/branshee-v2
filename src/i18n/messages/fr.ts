@@ -63,6 +63,7 @@ const fr = {
     days: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
   },
   booking: {
+    info: "Voir la description : {name}",
     waBoth: "Laissez votre numéro : confirmation et rappel arrivent aussi par WhatsApp.",
     waConfirm: "Laissez votre numéro : la confirmation arrive aussi par WhatsApp.",
     waReminder: "Laissez votre numéro : le rappel arrive par WhatsApp.",

@@ -58,6 +58,7 @@ const CHOICES = {
   radius: [{ v: "none", l: "Carré" }, { v: "sm", l: "Léger" }, { v: "md", l: "Normal" }, { v: "lg", l: "Arrondi" }],
   borderStyle: [{ v: "none", l: "Aucune" }, { v: "subtle", l: "Discrète" }, { v: "medium", l: "Moyenne" }, { v: "strong", l: "Marquée" }],
   shadowStyle: [{ v: "none", l: "Aucune" }, { v: "subtle", l: "Discrète" }, { v: "medium", l: "Moyenne" }, { v: "strong", l: "Marquée" }],
+  descriptions: [{ v: "shown", l: "Sous le nom" }, { v: "info", l: "Petit « i » à cliquer" }],
   layout: [{ v: "classic", l: "Calendrier à gauche" }, { v: "split", l: "Calendrier à droite" }],
 } as const;
 
@@ -135,7 +136,7 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
 
   // Aperçu en direct : la page publique (ouverte avec ?apercu=1) applique le thème reçu.
   const send = useCallback(() => {
-    frame.current?.contentWindow?.postMessage({ type: "branshee-theme", vars: themeVars(th), font: fontStylesheet(th), texts: th.texts, bgImage: th.pageBgImage ?? "", layout: th.layout }, location.origin);
+    frame.current?.contentWindow?.postMessage({ type: "branshee-theme", vars: themeVars(th), font: fontStylesheet(th), texts: th.texts, bgImage: th.pageBgImage ?? "", layout: th.layout, descriptions: th.descriptions }, location.origin);
   }, [th]);
   useEffect(send, [send]);
 
@@ -271,6 +272,15 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
         <Card className="p-4">
           <Step n={4} title="Les formes" hint="Des coins carrés font plus sérieux, des coins ronds plus doux." />
           <Segmented label={t("Arrondi des coins")} value={th.radius} options={CHOICES.radius} onChange={(v) => patch({ radius: v })} />
+        </Card>
+
+        <Card className="p-4">
+          <Step n={5} title={t("Les descriptions")} hint={t("Écrites sous chaque prestation, ou cachées derrière un petit « i » que vos clients ouvrent s'ils veulent.")} />
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("Les descriptions")}>
+            {CHOICES.descriptions.map((o) => (
+              <button key={o.v} type="button" role="radio" aria-checked={th.descriptions === o.v} onClick={() => patch({ descriptions: o.v })} className={cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", th.descriptions === o.v ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted")}>{t(o.l)}</button>
+            ))}
+          </div>
         </Card>
 
         <details className="group rounded-xl border border-border bg-surface">

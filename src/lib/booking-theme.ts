@@ -28,6 +28,7 @@ export const DEFAULT_THEME: FullTheme = {
   borderStyle: "subtle",
   shadowStyle: "none",
   layout: "classic",
+  descriptions: "shown",
   texts: { calendarHelp: "", slotHeading: "", timezone: "" },
 };
 
@@ -72,6 +73,7 @@ export const themeSchema = z.object({
   borderStyle: z.enum(["none", "subtle", "medium", "strong"]),
   shadowStyle: z.enum(["none", "subtle", "medium", "strong"]),
   layout: z.enum(["classic", "split"]),
+  descriptions: z.enum(["shown", "info"]).default("shown"),
   pageBgImage: z
     .string()
     .max(500)

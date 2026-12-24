@@ -60,6 +60,7 @@ const nl: Messages = {
     days: ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"],
   },
   booking: {
+    info: "Beschrijving bekijken: {name}",
     waBoth: "Laat uw nummer achter: bevestiging en herinnering komen ook via WhatsApp.",
     waConfirm: "Laat uw nummer achter: de bevestiging komt ook via WhatsApp.",
     waReminder: "Laat uw nummer achter: de herinnering komt via WhatsApp.",

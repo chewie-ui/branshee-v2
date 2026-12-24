@@ -60,6 +60,7 @@ const it: Messages = {
     days: ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
   },
   booking: {
+    info: "Vedi la descrizione: {name}",
     waBoth: "Lasci il suo numero: conferma e promemoria arrivano anche su WhatsApp.",
     waConfirm: "Lasci il suo numero: la conferma arriva anche su WhatsApp.",
     waReminder: "Lasci il suo numero: il promemoria arriva su WhatsApp.",

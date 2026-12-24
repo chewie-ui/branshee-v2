@@ -4913,4 +4913,9 @@ export const EN: Record<string, string> = {
   "désactivés": "off",
   "En plus de l'email. Activer, désactiver et voir les messages restants.": "In addition to email. Turn on, off, and see remaining messages.",
   "Votre adresse, à compléter dans Entreprise": "Your address, to fill in under Business",
+  "Affichée aux clients sous le nom, ou derrière un petit « i » : à choisir dans Personnaliser, onglet Apparence.": "Shown to clients under the name, or behind a small \u201ci\u201d: choose in Customise, Appearance tab.",
+  "Les descriptions": "Descriptions",
+  "Écrites sous chaque prestation, ou cachées derrière un petit « i » que vos clients ouvrent s'ils veulent.": "Written under each service, or hidden behind a small \u201ci\u201d your clients open if they want.",
+  "Sous le nom": "Under the name",
+  "Petit « i » à cliquer": "Small \u201ci\u201d to click",
 };

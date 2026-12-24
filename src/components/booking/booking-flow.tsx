@@ -3,7 +3,7 @@
 import { questionApplies } from "@/lib/booking/questions";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing, Check, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Star, Trash2, UserRound, Users, Video } from "lucide-react";
+import { ArrowLeft, BellRing, Check, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Star, Trash2, UserRound, Users, Video, Info } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -96,6 +96,17 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
   const [sessionId, setSessionId] = useState<string | null>(null);
   const tz = data.business.timezone;
   const style = data.categoryStyle;
+  // Descriptions sous le nom, ou derrière un « i ». L'éditeur d'apparence envoie son choix en direct à l'aperçu.
+  const [descriptions, setDescriptions] = useState(data.theme.descriptions);
+  const [openInfo, setOpenInfo] = useState<string | null>(null);
+  useEffect(() => {
+    if (window.self === window.top) return;
+    const on = (e: MessageEvent) => {
+      if (e.origin === location.origin && e.data?.type === "branshee-theme" && (e.data.descriptions === "shown" || e.data.descriptions === "info")) setDescriptions(e.data.descriptions);
+    };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
   const waitlistOn = !!settings?.waitlistEnabled;
   const horizonDays = settings?.horizonDays ?? null;
   const [catFilter, setCatFilter] = useState("all");
@@ -483,15 +494,23 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
             const list = (
               <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
                 {g.items.map((s) => (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => pickService(s.id)} className="flex w-full items-center gap-4 bg-surface px-4 py-4 text-left transition-colors hover:bg-surface-muted">
+                  <li key={s.id} className="relative flex items-center gap-4 bg-surface px-4 py-4 transition-colors focus-within:bg-surface-muted hover:bg-surface-muted">
+                      {/* Toute la ligne choisit la prestation ; le « i », posé au-dessus, ouvre seulement la description. */}
+                      <button type="button" onClick={() => pickService(s.id)} aria-labelledby={`svc-${s.id}`} className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
                       {s.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={s.imageUrl} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium">{s.name}</p>
-                        {s.description ? <p className="mt-0.5 text-sm whitespace-pre-line text-muted">{s.description}</p> : null}
+                        <p className="font-medium">
+                          <span id={`svc-${s.id}`}>{s.name}</span>
+                          {s.description && descriptions === "info" ? (
+                            <button type="button" onClick={() => setOpenInfo((o) => (o === s.id ? null : s.id))} aria-expanded={openInfo === s.id} aria-label={t("booking.info", { name: s.name })} className="relative z-10 -my-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full align-middle text-muted transition-colors hover:text-accent focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent aria-expanded:text-accent">
+                              <Info className="size-5" aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </p>
+                        {s.description && (descriptions === "shown" || openInfo === s.id) ? <p className="mt-0.5 text-sm whitespace-pre-line text-muted">{s.description}</p> : null}
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                           <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden="true" />{formatDuration(s.durationMin, s.durationMaxMin)}</span>
                           {s.kind === "group" ? (
@@ -505,7 +524,6 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
                       </div>
                       {servicePrice(s) ? <span className="shrink-0 font-semibold tabular-nums">{servicePrice(s, t("booking.free"))}</span> : null}
                       <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                    </button>
                   </li>
                 ))}
               </ul>
