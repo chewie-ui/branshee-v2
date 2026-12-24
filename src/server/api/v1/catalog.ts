@@ -89,6 +89,8 @@ async function save(r: ApiRequest, id: string | null) {
     blocksIndividual: cur?.blocksIndividual ?? true,
     capacity: has(b, "capacity") ? (b.capacity == null || b.capacity === "" ? "" : Number(b.capacity)) : (cur?.capacity ?? ""),
     location: cur?.location ?? "",
+    place: cur?.online ? "online" : "",
+    meetingUrl: cur?.meetingUrl ?? "",
     feeEnabled: !!cur?.cancellationFeeType,
     feeType: cur?.cancellationFeeType ?? "percent",
     feeValue: cur?.cancellationFeeValue == null ? "" : cur.cancellationFeeType === "amount" ? String(cur.cancellationFeeValue / 100).replace(".", ",") : String(cur.cancellationFeeValue),

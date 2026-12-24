@@ -1,9 +1,10 @@
+import { mapsLink, placeOf } from "@/lib/place";
 import { appPagePath, brandSiteUrl } from "@/lib/brand";
 import { EmbedResize } from "@/components/public/frame-bridge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarPlus2, Check, Hourglass, MapPin, Sparkles, Star, UserRound, Wallet, X } from "lucide-react";
+import { CalendarPlus2, Check, Hourglass, MapPin, Sparkles, Star, UserRound, Wallet, X, Video } from "lucide-react";
 import { format } from "date-fns";
 import { AddToCalendar } from "@/components/booking/add-to-calendar";
 import { CancelButton } from "@/components/booking/cancel-button";
@@ -47,7 +48,10 @@ export default async function ManageAppointmentPage({ params, searchParams }: { 
   const session = await getSessionUser();
   const tz = b.timezone;
   const past = a.startsAt <= new Date();
-  const address = b.locationMode === "online" ? t("common.online") : [b.address, [b.postalCode, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const place = placeOf(b, row.svc);
+  const address = place.online ? t("common.online") : place.address;
+  // Lien de la réunion : rendez-vous confirmé, jusqu'à une heure après la fin prévue.
+  const join = a.status === "confirmed" && a.endsAt.getTime() + 3_600_000 > new Date().getTime() ? place.meetingUrl : null;
   const today = format(zoned(new Date(), tz), "yyyy-MM-dd");
   const [[pay], [ps], quote] = await Promise.all([
     db.select().from(appointmentPayments).where(eq(appointmentPayments.appointmentId, a.id)),
@@ -92,6 +96,13 @@ export default async function ManageAppointmentPage({ params, searchParams }: { 
             <p className={`mt-1 text-4xl font-bold tabular-nums ${a.status === "cancelled" ? "line-through" : ""}`}>{formatTime(a.startsAt, tz)}</p>
           </div>
 
+          {join ? (
+            <div className="mt-4">
+              <a href={join} target="_blank" rel="noopener noreferrer" className={MAIN}><Video className="size-5" aria-hidden="true" />{t("manage.join")}</a>
+              <p className="mt-2 text-center text-sm text-muted">{t("manage.joinNote")}</p>
+            </div>
+          ) : null}
+
           <dl className="mt-2 divide-y divide-border text-base">
             <div className="flex items-start gap-4 py-4">
               <dt><Sparkles className="mt-0.5 size-5 text-muted" aria-label={t("manage.service")} /></dt>
@@ -107,7 +118,7 @@ export default async function ManageAppointmentPage({ params, searchParams }: { 
               <div className="flex items-start gap-4 py-4">
                 <dt><MapPin className="mt-0.5 size-5 text-muted" aria-label={t("manage.address")} /></dt>
                 <dd className="min-w-0 flex-1 break-words">{address}</dd>
-                {b.locationMode !== "online" ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="-my-2.5 inline-flex min-h-11 shrink-0 items-center font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent">{t("manage.route")}</a> : null}
+                {!place.online ? <a href={mapsLink(address)} target="_blank" rel="noopener noreferrer" className="-my-2.5 inline-flex min-h-11 shrink-0 items-center font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent">{t("manage.route")}</a> : null}
               </div>
             ) : null}
             {pay && a.status !== "cancelled" && pay.status === "none" && pay.method === "on_site" ? (
@@ -152,7 +163,7 @@ export default async function ManageAppointmentPage({ params, searchParams }: { 
 
           {a.status !== "cancelled" && !past ? (
             <div className="mt-6 space-y-3">
-              <AddToCalendar token={token} title={`${a.serviceName ?? t("manage.appointment")} — ${b.name}`} start={a.startsAt} end={a.endsAt} location={address || null} details={memberName ? t("common.with", { name: memberName }) : null} labels={{ add: t("manage.addToCalendar"), google: t("manage.googleCalendar"), apple: t("manage.appleCalendar"), other: t("manage.otherCalendar") }} />
+              <AddToCalendar token={token} title={`${a.serviceName ?? t("manage.appointment")} — ${b.name}`} start={a.startsAt} end={a.endsAt} location={join ?? address ?? null} details={memberName ? t("common.with", { name: memberName }) : null} labels={{ add: t("manage.addToCalendar"), google: t("manage.googleCalendar"), apple: t("manage.appleCalendar"), other: t("manage.otherCalendar") }} />
               <BookAgain href={appPagePath(b.slug)} className={AGAIN}><CalendarPlus2 className="size-5" aria-hidden="true" />{t("manage.bookAgain")}</BookAgain>
               {locked ? (
                 <p className="rounded-2xl bg-warning-soft p-4 text-base text-warning" role="status">

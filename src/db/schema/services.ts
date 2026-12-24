@@ -32,6 +32,9 @@ export const services = pgTable(
     color: text("color"),
     imageUrl: text("image_url"),
     location: text("location"),
+    /** Rendez-vous en ligne (visio) ; `meetingUrl` : lien envoyé au client avec sa confirmation, jamais public. */
+    online: boolean("online").notNull().default(false),
+    meetingUrl: text("meeting_url"),
     position: integer("position").notNull().default(0),
     isActive: boolean("is_active").notNull().default(true),
     /** Qui voit cette prestation selon la réponse à « première visite ? ». */

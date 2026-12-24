@@ -3,7 +3,7 @@
 import { questionApplies } from "@/lib/booking/questions";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing, Check, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Star, Trash2, UserRound, Users } from "lucide-react";
+import { ArrowLeft, BellRing, Check, ChevronLeft, ChevronRight, Clock, MapPin, Plus, Star, Trash2, UserRound, Users, Video } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -500,7 +500,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
                               {t("booking.groupClass")}
                             </span>
                           ) : null}
-                          {s.location ? <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" />{s.location}</span> : null}
+                          {s.online ? <span className="inline-flex items-center gap-1"><Video className="size-3.5" aria-hidden="true" />{t("common.online")}</span> : s.location ? <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" />{s.location}</span> : null}
                         </p>
                       </div>
                       {servicePrice(s) ? <span className="shrink-0 font-semibold tabular-nums">{servicePrice(s, t("booking.free"))}</span> : null}
@@ -765,7 +765,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
             <Field label={t("booking.email")} htmlFor="email" error={fieldErrors.email}>
               <Input key={known?.email ?? ""} id="email" name="email" type="email" autoComplete="email" defaultValue={known?.email} required aria-invalid={!!fieldErrors.email || undefined} />
             </Field>
-            <Field label={settings?.phoneRequired ? t("booking.phone") : t("common.optional", { label: t("booking.phone") })} htmlFor="phone" error={fieldErrors.phone}>
+            <Field label={settings?.phoneRequired ? t("booking.phone") : t("common.optional", { label: t("booking.phone") })} htmlFor="phone" error={fieldErrors.phone} hint={data.notice.wa ? t(({ both: "booking.waBoth", confirm: "booking.waConfirm", reminder: "booking.waReminder" } as const)[data.notice.wa]) : undefined}>
               <Input key={known?.phone ?? ""} id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={known?.phone} required={settings?.phoneRequired} aria-invalid={!!fieldErrors.phone || undefined} />
             </Field>
           </div>
@@ -804,6 +804,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
               {fieldErrors.acceptPolicy ? <p id="acceptPolicy-error" className="text-danger" role="alert">{fieldErrors.acceptPolicy}</p> : null}
             </fieldset>
           ) : null}
+          <p className="text-sm text-muted">{data.notice.reminderHours ? t("booking.mailAndReminder", { hours: data.notice.reminderHours }) : t("booking.mailOnly")}</p>
           <Button type="submit" loading={submitting} className="w-full" icon={<Check className="size-4" aria-hidden="true" />}>
             {service.kind === "group" ? t("booking.confirmGroup") : cart.length ? t("booking.confirmAll", { n: cart.length + 1 }) : settings?.autoConfirm ? t("booking.confirm") : t("booking.request")}
           </Button>

@@ -60,6 +60,11 @@ const nl: Messages = {
     days: ["Zondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag"],
   },
   booking: {
+    waBoth: "Laat uw nummer achter: bevestiging en herinnering komen ook via WhatsApp.",
+    waConfirm: "Laat uw nummer achter: de bevestiging komt ook via WhatsApp.",
+    waReminder: "Laat uw nummer achter: de herinnering komt via WhatsApp.",
+    mailAndReminder: "U krijgt een bevestiging per e-mail en {hours} u voor de afspraak een herinnering.",
+    mailOnly: "U krijgt een bevestiging per e-mail.",
     noServices: "Er zijn momenteel geen diensten online te reserveren.",
     noMatch: "Geen enkele dienst past bij uw antwoorden voor online reserveren. Neem rechtstreeks contact op met de zaak.",
     chooseService: "Kies een dienst",
@@ -144,6 +149,8 @@ const nl: Messages = {
     notValidated: "De betaling is nog niet bevestigd. Probeer opnieuw.",
   },
   manage: {
+    join: "Deelnemen aan de vergadering",
+    joinNote: "De link naar de vergadering staat ook in uw bevestigingsmail.",
     title: "Uw afspraak",
     cancelled: "Afspraak geannuleerd",
     cancelledText: "Deze afspraak werd geannuleerd.",
@@ -218,6 +225,8 @@ const nl: Messages = {
     reasons: { insulting: "Beledigende of haatdragende inhoud", false: "Valse review / nooit geweest", spam: "Reclame, off-topic", personal: "Persoonsgegevens vrijgegeven", other: "Andere" },
   },
   email: {
+    where: "Waar",
+    join: "Deelnemen aan de vergadering",
     service: "Dienst",
     date: "Datum",
     with: "Met",

@@ -63,6 +63,11 @@ const fr = {
     days: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
   },
   booking: {
+    waBoth: "Laissez votre numéro : confirmation et rappel arrivent aussi par WhatsApp.",
+    waConfirm: "Laissez votre numéro : la confirmation arrive aussi par WhatsApp.",
+    waReminder: "Laissez votre numéro : le rappel arrive par WhatsApp.",
+    mailAndReminder: "Vous recevrez la confirmation par email, puis un rappel {hours} h avant le rendez-vous.",
+    mailOnly: "Vous recevrez la confirmation par email.",
     noServices: "Aucune prestation n'est réservable en ligne pour le moment.",
     noMatch: "Aucune prestation ne correspond à vos réponses pour la réservation en ligne. Contactez directement l'établissement.",
     chooseService: "Choisissez une prestation",
@@ -147,6 +152,8 @@ const fr = {
     notValidated: "Le paiement n'est pas encore validé. Réessayez.",
   },
   manage: {
+    join: "Rejoindre la réunion",
+    joinNote: "Le lien de la réunion se trouve aussi dans votre email de confirmation.",
     title: "Votre rendez-vous",
     cancelled: "Rendez-vous annulé",
     cancelledText: "Ce rendez-vous a été annulé.",
@@ -221,6 +228,8 @@ const fr = {
     reasons: { insulting: "Propos insultants ou haineux", false: "Faux avis / jamais venu", spam: "Publicité, hors sujet", personal: "Données personnelles divulguées", other: "Autre" },
   },
   email: {
+    where: "Lieu",
+    join: "Rejoindre la réunion",
     service: "Prestation",
     date: "Date",
     with: "Avec",

@@ -34,7 +34,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const id = z.uuid().safeParse((await params).id);
   if (!id.success) notFound();
   const [row] = await db
-    .select({ a: appointments, memberName: members.displayName, pay: appointmentPayments, account: { email: users.email, name: users.fullName }, priceCents: services.priceCents })
+    .select({ a: appointments, memberName: members.displayName, pay: appointmentPayments, account: { email: users.email, name: users.fullName }, priceCents: services.priceCents, meetingUrl: services.meetingUrl })
     .from(appointments)
     .leftJoin(members, eq(members.id, appointments.memberId))
     .leftJoin(appointmentPayments, eq(appointmentPayments.appointmentId, appointments.id))
@@ -43,7 +43,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     .leftJoin(users, eq(users.id, customers.userId))
     .where(and(eq(appointments.id, id.data), eq(appointments.businessId, ctx.business.id)));
   if (!row) notFound();
-  const { a, memberName, pay, account, priceCents } = row;
+  const { a, memberName, pay, account, priceCents, meetingUrl } = row;
   const euros = (c: number) => (c / 100).toFixed(2).replace(".", ",");
   if (a.kind === "block") redirect(`/app/agenda/bloquer?id=${a.id}`);
 
@@ -123,6 +123,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           <CardHeader title="Détails" />
           <dl className="space-y-3 p-5 text-sm">
             <div className="flex gap-3"><dt className="w-28 shrink-0 text-muted">Prestation</dt><dd className="font-medium">{a.serviceName ?? t("Aucune prestation")}</dd></div>
+            {meetingUrl && a.status !== "cancelled" ? <div className="flex gap-3"><dt className="w-28 shrink-0 text-muted">{t("En ligne")}</dt><dd><a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:text-accent-hover">{t("Rejoindre la réunion")}</a></dd></div> : null}
             <div className="flex gap-3"><dt className="w-28 shrink-0 text-muted">Avec</dt><dd>{memberName ?? t("Non assigné")}</dd></div>
             <div className="flex gap-3">
               <dt className="w-28 shrink-0 text-muted first-letter:uppercase">{term}</dt>

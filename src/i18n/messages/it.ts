@@ -60,6 +60,11 @@ const it: Messages = {
     days: ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
   },
   booking: {
+    waBoth: "Lasci il suo numero: conferma e promemoria arrivano anche su WhatsApp.",
+    waConfirm: "Lasci il suo numero: la conferma arriva anche su WhatsApp.",
+    waReminder: "Lasci il suo numero: il promemoria arriva su WhatsApp.",
+    mailAndReminder: "Riceverà la conferma via email, poi un promemoria {hours} h prima dell'appuntamento.",
+    mailOnly: "Riceverà la conferma via email.",
     noServices: "Al momento nessun servizio è prenotabile online.",
     noMatch: "Nessun servizio corrisponde alle sue risposte per la prenotazione online. Contatti direttamente l'attività.",
     chooseService: "Scelga un servizio",
@@ -144,6 +149,8 @@ const it: Messages = {
     notValidated: "Il pagamento non è ancora confermato. Riprovi.",
   },
   manage: {
+    join: "Partecipa alla riunione",
+    joinNote: "Il link della riunione è anche nell'email di conferma.",
     title: "Il suo appuntamento",
     cancelled: "Appuntamento annullato",
     cancelledText: "Questo appuntamento è stato annullato.",
@@ -218,6 +225,8 @@ const it: Messages = {
     reasons: { insulting: "Contenuti offensivi o d'odio", false: "Recensione falsa / mai venuto", spam: "Pubblicità, fuori tema", personal: "Dati personali divulgati", other: "Altro" },
   },
   email: {
+    where: "Luogo",
+    join: "Partecipa alla riunione",
     service: "Servizio",
     date: "Data",
     with: "Con",

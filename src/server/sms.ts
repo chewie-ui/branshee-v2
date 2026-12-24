@@ -110,16 +110,23 @@ export async function sendSms(to: string, body: string): Promise<string | null> 
   return data ? String((data.messageId as string | number) ?? "sent") : null;
 }
 
-/** WhatsApp : uniquement via des modèles validés par Meta (rappel et confirmation de RDV). */
-export async function sendWhatsapp(to: string, kind: "reminder" | "confirmation", params: string[]): Promise<string | null> {
+const waTemplate = (kind: "reminder" | "confirmation") => (kind === "reminder" ? process.env.WHATSAPP_REMINDER_TEMPLATE || "rdv_rappel" : process.env.WHATSAPP_CONFIRMATION_TEMPLATE || "rdv_confirmation");
+/** Modèle complet validé par Meta et activé (voir deploy/whatsapp-modeles.md) ? */
+export const fullWhatsapp = (kind: "reminder" | "confirmation") => waTemplate(kind).endsWith("_complet");
+
+/** WhatsApp : uniquement via des modèles validés par Meta (rappel et confirmation de RDV). `token` : bouton « Voir mon rendez-vous » des modèles complets. */
+export async function sendWhatsapp(to: string, kind: "reminder" | "confirmation", params: string[], token?: string): Promise<string | null> {
   const recipient = normalizeMsisdn(to);
   if (!recipient || !whatsappConfigured()) return null;
-  const template = kind === "reminder" ? process.env.WHATSAPP_REMINDER_TEMPLATE || "rdv_rappel" : process.env.WHATSAPP_CONFIRMATION_TEMPLATE || "rdv_confirmation";
+  const template = waTemplate(kind);
   const lang = process.env.WHATSAPP_TEMPLATE_LANG || "fr";
   const data = await post(
     `${process.env.WHATSAPP_API_BASE || "https://graph.facebook.com"}/${process.env.WHATSAPP_API_VERSION || "v22.0"}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
     { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
-    { messaging_product: "whatsapp", to: recipient, type: "template", template: { name: template, language: { code: lang }, components: params.length ? [{ type: "body", parameters: params.map((p) => ({ type: "text", text: p.replace(/\s+/g, " ").trim() })) }] : [] } },
+    { messaging_product: "whatsapp", to: recipient, type: "template", template: { name: template, language: { code: lang }, components: [
+      ...(params.length ? [{ type: "body", parameters: params.map((p) => ({ type: "text", text: p.replace(/\s+/g, " ").trim().slice(0, 600) })) }] : []),
+      ...(token && fullWhatsapp(kind) ? [{ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: token }] }] : []),
+    ] } },
   );
   const messages = data?.messages as { id?: string }[] | undefined;
   return data ? (messages?.[0]?.id ?? "sent") : null;

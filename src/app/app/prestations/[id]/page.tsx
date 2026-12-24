@@ -71,6 +71,8 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
           hours,
           durationMaxMin: service.durationMaxMin,
           location: service.location ?? "",
+          online: service.online,
+          meetingUrl: service.meetingUrl ?? "",
           imageUrl: service.imageUrl,
           fee: service.cancellationFeeType && service.cancellationFeeValue != null ? { type: service.cancellationFeeType, value: service.cancellationFeeType === "amount" ? (service.cancellationFeeValue / 100).toString().replace(".", ",") : String(service.cancellationFeeValue) } : null,
         }}

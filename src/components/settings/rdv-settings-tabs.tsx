@@ -9,7 +9,7 @@ import { useT } from "@/components/app-locale";
 const TABS = [
   { href: "/app/rdv/parametres", label: "Règles de réservation" },
   { href: "/app/rdv/parametres/paiements", label: "Paiements" },
-  { href: "/app/rdv/parametres/notifications", label: "Emails aux clients" },
+  { href: "/app/rdv/parametres/notifications", label: "Messages aux clients" },
   { href: "/app/rdv/parametres/whatsapp", label: "WhatsApp" },
   { href: "/app/rdv/parametres/integrations", label: "Google Agenda" },
 ];

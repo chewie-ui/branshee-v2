@@ -1,3 +1,4 @@
+import { placeOf } from "@/lib/place";
 import { getAppointmentByToken } from "@/server/manage";
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -8,7 +9,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const row = await getAppointmentByToken((await params).token);
   if (!row || row.a.status === "cancelled") return new Response("Introuvable", { status: 404 });
   const { a, business: b, memberName } = row;
-  const address = [b.address, [b.postalCode, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const place = placeOf(b, row.svc);
+  const address = place.online ? ((a.status === "confirmed" && place.meetingUrl) || "En ligne") : place.address;
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

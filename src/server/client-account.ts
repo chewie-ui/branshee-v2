@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appointments, businesses, clientShares, customers, members, reviews, salesDocuments, shopOrders, users } from "@/db/schema";
+import { appointments, businesses, clientShares, customers, members, reviews, salesDocuments, shopOrders, users, services } from "@/db/schema";
 import { getSessionUser } from "@/server/auth/session";
 
 /**
@@ -66,11 +66,13 @@ export async function listClientAppointments(userId: string) {
       serviceName: appointments.serviceName,
       serviceId: appointments.serviceId,
       memberName: members.displayName,
+      svc: { online: services.online, location: services.location, meetingUrl: services.meetingUrl },
       business: { id: businesses.id, name: businesses.name, slug: businesses.slug, photoUrl: businesses.photoUrl, timezone: businesses.timezone, address: businesses.address, postalCode: businesses.postalCode, city: businesses.city, phone: businesses.phone, locationMode: businesses.locationMode, pausedAt: businesses.pausedAt },
     })
     .from(appointments)
     .innerJoin(businesses, eq(businesses.id, appointments.businessId))
     .leftJoin(members, eq(members.id, appointments.memberId))
+    .leftJoin(services, eq(services.id, appointments.serviceId))
     .where(and(inArray(appointments.customerId, mine.map((c) => c.id)), eq(appointments.kind, "appointment"), isNull(businesses.deletedAt)))
     .orderBy(desc(appointments.startsAt))
     .limit(300);

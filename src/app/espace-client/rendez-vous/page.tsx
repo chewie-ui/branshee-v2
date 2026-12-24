@@ -1,12 +1,13 @@
 import { appPagePath } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, Clock, MapPin, Navigation, RotateCcw, Star, UserRound } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Navigation, RotateCcw, Star, UserRound, Video } from "lucide-react";
 import { AddToCalendar } from "@/components/booking/add-to-calendar";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { placeOf } from "@/lib/place";
 import { formatDay, formatTime } from "@/lib/time";
 import { listClientAppointments, listMyReviews, requireClient } from "@/server/client-account";
 
@@ -14,7 +15,6 @@ export const metadata: Metadata = { title: "Mes rendez-vous" };
 
 type Appt = Awaited<ReturnType<typeof listClientAppointments>>[number];
 
-const addr = (b: Appt["business"]) => (b.locationMode === "online" ? null : [b.address, [b.postalCode, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default async function MyAppointments() {
@@ -61,7 +61,8 @@ export default async function MyAppointments() {
           </Card>
         ) : (
           upcoming.map((a) => {
-            const address = addr(a.business);
+            const place = placeOf(a.business, a.svc), address = place.address;
+            const join = a.status === "confirmed" ? place.meetingUrl : null;
             const tz = a.business.timezone;
             return (
               <Card key={a.id} className="p-5">
@@ -76,11 +77,12 @@ export default async function MyAppointments() {
                       <p className="font-medium">{a.business.name}</p>
                       <p className="flex items-center gap-2 text-muted"><Clock className="size-4" aria-hidden="true" />{cap(formatDay(a.startsAt, tz, "EEEE d MMMM"))} à {formatTime(a.startsAt, tz)}</p>
                       {a.memberName ? <p className="flex items-center gap-2 text-muted"><UserRound className="size-4" aria-hidden="true" />Avec {a.memberName}</p> : null}
-                      <p className="flex items-center gap-2 text-muted"><MapPin className="size-4" aria-hidden="true" />{address ?? "En ligne"}</p>
+                      <p className="flex items-center gap-2 text-muted"><MapPin className="size-4" aria-hidden="true" />{address ?? (place.online ? "En ligne" : "Adresse à demander")}</p>
                     </div>
                   </div>
                   <div className="flex w-full flex-col gap-2 sm:w-52">
-                    <AddToCalendar compact token={a.token} title={`${a.serviceName ?? "Rendez-vous"} — ${a.business.name}`} start={a.startsAt} end={a.endsAt} location={address} details={a.memberName ? `Avec ${a.memberName}` : null} />
+                    {join ? <ButtonLink href={join} target="_blank" rel="noopener noreferrer" icon={<Video className="size-4" aria-hidden="true" />}>Rejoindre la réunion</ButtonLink> : null}
+                    <AddToCalendar compact token={a.token} title={`${a.serviceName ?? "Rendez-vous"} — ${a.business.name}`} start={a.startsAt} end={a.endsAt} location={join ?? address} details={a.memberName ? `Avec ${a.memberName}` : null} />
                     <ButtonLink href={`/r/${a.token}?deplacer=1`} variant="secondary" size="sm">Déplacer</ButtonLink>
                     <ButtonLink href={`/r/${a.token}`} variant="ghost" size="sm">Annuler ou voir le détail</ButtonLink>
                     {address ? (

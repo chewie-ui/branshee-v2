@@ -1,11 +1,12 @@
 import "server-only";
 import { createT, getMessages, type T } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { mapsLink } from "@/lib/place";
 
 /** Échappement HTML : tout ce qui vient d'un utilisateur passe par ici. */
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-type Detail = { label: string; value: string };
+type Detail = { label: string; value: string; /** Lien sous la valeur (itinéraire). */ link?: { label: string; url: string } };
 type Layout = {
   lang?: string;
   preheader: string;
@@ -17,6 +18,8 @@ type Layout = {
   quote?: string;
   details?: Detail[];
   cta?: { label: string; url: string };
+  /** Bouton principal, au-dessus de `cta` (rejoindre la réunion). */
+  join?: { label: string; url: string } | null;
   note?: string;
   footer: string;
 };
@@ -26,15 +29,14 @@ function render(l: Layout): { html: string; text: string } {
   const details = l.details?.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;border-radius:10px;margin:24px 0">
         <tr><td style="padding:16px 20px">
-          ${l.details.map((d) => `<p style="margin:0 0 8px;font-size:14px;line-height:20px;color:#52525b">${esc(d.label)}<br><strong style="color:#18181b;font-size:15px">${esc(d.value)}</strong></p>`).join("")}
+          ${l.details.map((d) => `<p style="margin:0 0 8px;font-size:14px;line-height:20px;color:#52525b">${esc(d.label)}<br><strong style="color:#18181b;font-size:15px">${esc(d.value)}</strong>${d.link ? `<br><a href="${esc(d.link.url)}" style="color:#4f46e5;font-weight:600">${esc(d.link.label)}</a>` : ""}</p>`).join("")}
         </td></tr>
       </table>`
     : "";
-  const cta = l.cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td style="border-radius:8px;background:#4f46e5">
-        <a href="${esc(l.cta.url)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${esc(l.cta.label)}</a>
-      </td></tr></table>`
-    : "";
+  const button = (b: { label: string; url: string }, main: boolean, last: boolean) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 ${last ? 24 : 0}px"><tr><td style="border-radius:8px;${main ? "background:#4f46e5" : "background:#ffffff;border:1px solid #d4d4d8"}">
+        <a href="${esc(b.url)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:${main ? "#ffffff" : "#18181b"};text-decoration:none">${esc(b.label)}</a>
+      </td></tr></table>`;
+  const cta = [l.join, l.cta].filter((b) => !!b).map((b, i, all) => button(b, i === 0, i === all.length - 1)).join("");
 
   const html = `<!doctype html><html lang="${l.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(l.title)}</title></head>
 <body style="margin:0;padding:0;background:#f6f6f7;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
@@ -57,7 +59,7 @@ function render(l: Layout): { html: string; text: string } {
   </table>
 </body></html>`;
 
-  const text = [l.title, "", l.intro, "", ...(l.quote ? [l.quote, ""] : []), ...(l.details ?? []).map((d) => `${d.label} : ${d.value}`), ...(l.cta ? ["", `${l.cta.label} : ${l.cta.url}`] : []), ...(l.note ? ["", l.note] : []), "", "—", l.footer, ...(l.unsubscribe ? [`Se désabonner : ${l.unsubscribe}`] : [])].join("\n");
+  const text = [l.title, "", l.intro, "", ...(l.quote ? [l.quote, ""] : []), ...(l.details ?? []).map((d) => `${d.label} : ${d.value}${d.link ? ` (${d.link.label} : ${d.link.url})` : ""}`), ...(l.join ? ["", `${l.join.label} : ${l.join.url}`] : []), ...(l.cta ? ["", `${l.cta.label} : ${l.cta.url}`] : []), ...(l.note ? ["", l.note] : []), "", "—", l.footer, ...(l.unsubscribe ? [`Se désabonner : ${l.unsubscribe}`] : [])].join("\n");
   return { html, text };
 }
 
@@ -67,6 +69,9 @@ export type AppointmentInfo = {
   when: string;
   memberName: string | null;
   address: string | null;
+  /** Rendez-vous en ligne ; `meetingUrl` : lien de la réunion, s'il y en a un. */
+  online?: boolean;
+  meetingUrl?: string | null;
   customerName: string;
   manageUrl: string;
   businessPhone: string | null;
@@ -81,7 +86,7 @@ function apptDetails(a: AppointmentInfo, t: T = tFor("fr")): Detail[] {
     { label: t("email.service"), value: a.serviceName },
     { label: t("email.date"), value: a.when },
     ...(a.memberName ? [{ label: t("email.with"), value: a.memberName }] : []),
-    ...(a.address ? [{ label: t("email.address"), value: a.address }] : []),
+    ...(a.online ? [{ label: t("email.where"), value: t("common.online") }] : a.address ? [{ label: t("email.address"), value: a.address, link: { label: t("page.directions"), url: mapsLink(a.address) } }] : []),
   ];
 }
 
@@ -95,7 +100,7 @@ const firstName = (n: string) => n.split(" ")[0] ?? n;
 /** Gabarit d'un email client, dans la langue choisie à la réservation. */
 const customer = (a: AppointmentInfo) => {
   const t = tFor(a.locale);
-  return { t, lang: a.locale ?? "fr", name: firstName(a.customerName), business: a.businessName, details: apptDetails(a, t), footer: clientFooter(a) };
+  return { t, lang: a.locale ?? "fr", name: firstName(a.customerName), business: a.businessName, details: apptDetails(a, t), join: a.meetingUrl ? { label: t("email.join"), url: a.meetingUrl } : null, footer: clientFooter(a) };
 };
 
 export const emails = {
@@ -109,8 +114,10 @@ export const emails = {
         title: c.t("email.confirmedTitle"),
         intro: c.t("email.confirmedIntro", { name: c.name, business: c.business }),
         details: c.details,
+        join: c.join,
         cta: { label: c.t("email.seeOrCancel"), url: a.manageUrl },
-        note: customMessage || c.t("email.confirmedNote"),
+        quote: customMessage || undefined,
+        note: c.t("email.confirmedNote"),
         footer: c.footer,
       }),
     };
@@ -142,8 +149,9 @@ export const emails = {
         title: c.t("email.acceptedTitle"),
         intro: c.t("email.acceptedIntro", { name: c.name, business: c.business }),
         details: c.details,
+        join: c.join,
         cta: { label: c.t("email.seeAppointment"), url: a.manageUrl },
-        note: customMessage ?? undefined,
+        quote: customMessage || undefined,
         footer: c.footer,
       }),
     };
@@ -178,7 +186,8 @@ export const emails = {
         intro: c.t("email.cancelledIntro", { name: c.name, business: c.business }),
         details: c.details,
         cta: { label: c.t("email.rebook"), url: bookingUrl },
-        note: [feeNote, customMessage].filter(Boolean).join("\n\n") || undefined,
+        quote: customMessage || undefined,
+        note: feeNote ?? undefined,
         footer: c.footer,
       }),
     };
@@ -194,6 +203,7 @@ export const emails = {
         title: c.t("email.rescheduledTitle"),
         intro: c.t("email.rescheduledIntro", { name: c.name, business: c.business, previous: previousWhen }),
         details: c.details,
+        join: c.join,
         cta: { label: c.t("email.seeOrCancel"), url: a.manageUrl },
         note: message ? c.t("email.messageFrom", { business: c.business, message }) : c.t("email.rescheduledNote"),
         footer: c.footer,
@@ -212,6 +222,7 @@ export const emails = {
         intro: c.t("email.customIntro", { name: c.name, business: c.business }),
         quote: message,
         details: c.details,
+        join: c.join,
         cta: { label: c.t("email.seeOrCancel"), url: a.manageUrl },
         footer: c.footer,
       }),
@@ -247,8 +258,10 @@ export const emails = {
         title: c.t("email.reminderTitle"),
         intro: c.t("email.reminderIntro", { name: c.name, business: c.business }),
         details: [...c.details, ...(pay ? [{ label: c.t("email.payOnSite"), value: pay }] : [])],
+        join: c.join,
         cta: { label: c.t("email.seeOrCancelShort"), url: a.manageUrl },
-        note: customMessage || c.t("email.reminderNote"),
+        quote: customMessage || undefined,
+        note: c.t("email.reminderNote"),
         footer: c.footer,
       }),
     };
@@ -262,7 +275,7 @@ export const emails = {
         title: a.pending ? "Nouvelle demande à confirmer" : "Nouveau rendez-vous en ligne",
         intro: `${a.customerName} a ${a.pending ? "demandé" : "réservé"} un rendez-vous en ligne.`,
         details: [
-          ...apptDetails(a).filter((d) => d.label !== "Adresse"),
+          ...apptDetails(a).filter((d) => d.label !== "Adresse" && d.label !== "Lieu"),
           ...(a.customerPhone ? [{ label: "Téléphone", value: a.customerPhone }] : []),
           ...(a.customerEmail ? [{ label: "Email", value: a.customerEmail }] : []),
         ],
@@ -279,7 +292,7 @@ export const emails = {
         preheader: `${a.serviceName} — créneau libéré`,
         title: "Un client a annulé",
         intro: `${a.customerName} a annulé son rendez-vous. Le créneau est de nouveau disponible en ligne.`,
-        details: apptDetails(a).filter((d) => d.label !== "Adresse"),
+        details: apptDetails(a).filter((d) => d.label !== "Adresse" && d.label !== "Lieu"),
         cta: { label: "Ouvrir l'agenda", url: appUrl },
         footer: `Branshee — ${a.businessName}`,
       }),

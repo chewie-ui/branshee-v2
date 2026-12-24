@@ -5,10 +5,11 @@ import { isDemoBusiness } from "@/server/demo-flag";
 import { mailLoginUrl } from "@/server/auth/mail-login";
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appointmentPayments, appointments, bookingSettings, businesses, members, notificationSettings, users, waitlistEntries } from "@/db/schema";
+import { appointmentPayments, appointments, bookingSettings, businesses, members, notificationSettings, services, users, waitlistEntries } from "@/db/schema";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { formatDay, formatTime } from "@/lib/time";
+import { placeOf } from "@/lib/place";
 import { emails, type AppointmentInfo } from "@/server/email/templates";
 import { createT, getMessages, intlLocale } from "@/i18n";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -17,7 +18,7 @@ import { sendPush } from "@/server/push";
 import { businessHas, effectivePlan } from "@/server/plan";
 import { LIMITS } from "@/lib/plans";
 import { syncAppointmentToGoogle } from "@/server/google";
-import { WHATSAPP_PRICE_CENTS, chargeAndSend, sendWhatsapp, whatsappConfigured } from "@/server/sms";
+import { WHATSAPP_PRICE_CENTS, chargeAndSend, fullWhatsapp, sendWhatsapp, whatsappConfigured } from "@/server/sms";
 
 /** « lundi 3 mars à 10:00 » dans la langue du client (sans majuscule imposée). */
 function dayAndTime(d: Date, tz: string, locale: Locale) {
@@ -31,21 +32,26 @@ const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/
 
 async function load(appointmentId: string) {
   const [row] = await db
-    .select({ a: appointments, business: businesses, memberName: members.displayName, memberUserId: members.userId, settings: notificationSettings })
+    .select({ a: appointments, business: businesses, memberName: members.displayName, memberUserId: members.userId, settings: notificationSettings, svc: { online: services.online, location: services.location, meetingUrl: services.meetingUrl } })
     .from(appointments)
     .innerJoin(businesses, eq(businesses.id, appointments.businessId))
     .leftJoin(members, eq(members.id, appointments.memberId))
     .leftJoin(notificationSettings, eq(notificationSettings.businessId, appointments.businessId))
+    .leftJoin(services, eq(services.id, appointments.serviceId))
     .where(eq(appointments.id, appointmentId));
   if (!row) return null;
   const { a, business: b } = row;
   const when = `${formatDay(a.startsAt, b.timezone, "EEEE d MMMM")} à ${formatTime(a.startsAt, b.timezone)}`;
+  const place = placeOf(b, row.svc);
   const info: AppointmentInfo = {
     businessName: b.name,
     serviceName: a.serviceName ?? "Rendez-vous",
     when: when.charAt(0).toUpperCase() + when.slice(1),
     memberName: row.memberName,
-    address: b.locationMode === "online" ? "En ligne" : [b.address, [b.postalCode, b.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null,
+    address: place.address,
+    online: place.online,
+    // Lien de la réunion : seulement une fois le rendez-vous confirmé.
+    meetingUrl: a.status === "confirmed" ? place.meetingUrl : null,
     customerName: a.contactName ?? "Client",
     manageUrl: `${appUrl()}/r/${a.manageToken}`,
     businessPhone: b.phone,
@@ -56,7 +62,7 @@ async function load(appointmentId: string) {
   const clientInfo: AppointmentInfo =
     locale === "fr"
       ? info
-      : { ...info, locale, when: capFirst(dayAndTime(a.startsAt, b.timezone, locale)), serviceName: a.serviceName ?? getMessages(locale).manage.appointment, address: b.locationMode === "online" ? getMessages(locale).common.online : info.address, customerName: info.customerName };
+      : { ...info, locale, when: capFirst(dayAndTime(a.startsAt, b.timezone, locale)), serviceName: a.serviceName ?? getMessages(locale).manage.appointment };
   return { ...row, info, clientInfo, locale, bookingUrl: `${appUrl()}${appPagePath(b.slug)}` };
 }
 
@@ -114,8 +120,13 @@ async function toPhone(row: Loaded, kind: "reminder" | "confirmation") {
   const date = formatDay(row.a.startsAt, tz, "EEEE d MMMM");
   const time = formatTime(row.a.startsAt, tz);
   if (wantWa && whatsappConfigured()) {
-    const params = [(row.a.contactName ?? "").split(" ")[0] ?? "", row.business.name, date, time];
-    const r = await chargeAndSend(owner, plan, st.smsAllowOverage, WHATSAPP_PRICE_CENTS, () => sendWhatsapp(phone, kind, params));
+    const params = [(row.a.contactName ?? "").split(" ")[0] || "à vous", row.business.name, date, time];
+    // Modèles complets (nom finissant par « _complet ») : prestation, lieu ou lien de réunion, message du pro, bouton vers le rendez-vous.
+    if (fullWhatsapp(kind)) {
+      const own = (kind === "reminder" ? st.reminderMessage : st.confirmationMessage)?.trim();
+      params.push(row.info.serviceName, row.info.meetingUrl ?? (row.info.online ? "En ligne" : row.info.address ?? "Voir la page de votre rendez-vous"), own || "Un empêchement ? Prévenez dès que possible.");
+    }
+    const r = await chargeAndSend(owner, plan, st.smsAllowOverage, WHATSAPP_PRICE_CENTS, () => sendWhatsapp(phone, kind, params, row.a.manageToken));
     if (r.sent) return true;
   }
   // Skydev n'envoie plus de SMS : WhatsApp, sinon l'email part à la place.
@@ -157,6 +168,7 @@ export function notifyRequestDecision(appointmentId: string, accepted: boolean, 
     const row = await load(appointmentId);
     if (!row) return;
     await toClient(row, accepted ? "request_accepted" : "request_refused", accepted ? emails.requestAccepted(row.clientInfo, row.settings?.confirmationMessage) : emails.requestRefused(row.clientInfo, row.bookingUrl, reason));
+    if (accepted) await toPhone(row, "confirmation");
   });
 }
 
@@ -283,8 +295,8 @@ export async function sendDueReminders(now = new Date()) {
     if (!claimed.length) continue;
     const row = await load(c.id);
     if (!row) continue;
-    // WhatsApp d'abord ; l'email ne part que si WhatsApp n'a pas pu partir.
-    if (await toPhone(row, "reminder")) {
+    // WhatsApp d'abord ; l'email ne part que si WhatsApp n'a pas pu partir, ou s'il ne peut pas porter le lien de la réunion.
+    if ((await toPhone(row, "reminder")) && (fullWhatsapp("reminder") || !row.info.meetingUrl)) {
       sent++;
       continue;
     }

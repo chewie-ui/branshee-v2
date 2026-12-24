@@ -1,4 +1,5 @@
 import "server-only";
+import { whatsappConfigured } from "@/server/sms";
 import { memberPhotoSql } from "@/server/member-photo";
 import { teamChoiceOf } from "@/lib/team-booking";
 import { cache } from "react";
@@ -6,7 +7,7 @@ import { and, asc, avg, count, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { serviceMatches } from "@/lib/intake";
 import { listIntake } from "@/server/intake";
-import { bookingPageSettings, bookingSettings, businesses, formQuestions, members, paymentSettings, reviews, scheduleExceptions, serviceCategories, serviceMembers, services, weeklyHours } from "@/db/schema";
+import { bookingPageSettings, bookingSettings, businesses, formQuestions, members, paymentSettings, reviews, scheduleExceptions, serviceCategories, serviceMembers, services, weeklyHours, notificationSettings } from "@/db/schema";
 import { format } from "date-fns";
 import { zoned } from "@/lib/time";
 import { resolveTheme } from "@/lib/booking-theme";
@@ -52,12 +53,13 @@ export const getPublicBusiness = cache(async (slug: string) => {
   const [settings] = await db.select().from(bookingSettings).where(eq(bookingSettings.businessId, biz.id));
   const [page] = await db.select().from(bookingPageSettings).where(eq(bookingPageSettings.businessId, biz.id));
   const [pay] = await db.select().from(paymentSettings).where(eq(paymentSettings.businessId, biz.id));
+  const [notif] = await db.select({ whatsappConfirmations: notificationSettings.whatsappConfirmations, whatsappReminders: notificationSettings.whatsappReminders, reminderDelayHours: notificationSettings.reminderDelayHours }).from(notificationSettings).where(eq(notificationSettings.businessId, biz.id));
   const plan = await effectivePlan(biz.id);
   const sections = page?.sections ?? ["about", "location", "hours"];
 
   const [svc, cats, links, team, questions, hours, intakeAll] = await Promise.all([
     db
-      .select({ id: services.id, name: services.name, color: services.color, description: services.description, priceCents: services.priceCents, priceFree: services.priceFree, durationMin: services.durationMin, durationMaxMin: services.durationMaxMin, categoryId: services.categoryId, kind: services.kind, capacity: services.capacity, audience: services.audience, imageUrl: services.imageUrl, location: services.location, cancellationFeeType: services.cancellationFeeType, cancellationFeeValue: services.cancellationFeeValue })
+      .select({ id: services.id, name: services.name, color: services.color, description: services.description, priceCents: services.priceCents, priceFree: services.priceFree, durationMin: services.durationMin, durationMaxMin: services.durationMaxMin, categoryId: services.categoryId, kind: services.kind, capacity: services.capacity, audience: services.audience, imageUrl: services.imageUrl, location: services.location, online: services.online, cancellationFeeType: services.cancellationFeeType, cancellationFeeValue: services.cancellationFeeValue })
       .from(services)
       .where(and(eq(services.businessId, biz.id), eq(services.isActive, true)))
       .orderBy(asc(services.position), asc(services.name)),
@@ -120,6 +122,11 @@ export const getPublicBusiness = cache(async (slug: string) => {
     embed: page?.embed ?? {},
     todayException: todayException ?? null,
     payment: paymentSummary(pay ?? null),
+    /** Ce que le client recevra : annoncé avant qu'il réserve. */
+    notice: {
+      wa: whatsappConfigured() && plan.plan !== "free" && !biz.isDemo ? (notif?.whatsappConfirmations ? (notif.whatsappReminders ? ("both" as const) : ("confirm" as const)) : notif?.whatsappReminders ? ("reminder" as const) : null) : null,
+      reminderHours: hasFeature(plan.plan, "emailReminders") ? (notif?.reminderDelayHours ?? 24) : 0,
+    },
     reviews: { count: reviewStats[0]?.n ?? 0, average: reviewStats[0]?.avg ? Number(reviewStats[0].avg) : null, items: reviewList },
     faq: page?.faq ?? [],
     categoryStyle: page?.categoryStyle ?? "pills",

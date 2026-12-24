@@ -60,6 +60,11 @@ const de: Messages = {
     days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
   },
   booking: {
+    waBoth: "Geben Sie Ihre Nummer an: Bestätigung und Erinnerung kommen auch per WhatsApp.",
+    waConfirm: "Geben Sie Ihre Nummer an: Die Bestätigung kommt auch per WhatsApp.",
+    waReminder: "Geben Sie Ihre Nummer an: Die Erinnerung kommt per WhatsApp.",
+    mailAndReminder: "Sie erhalten eine Bestätigung per E-Mail und {hours} Std. vor dem Termin eine Erinnerung.",
+    mailOnly: "Sie erhalten eine Bestätigung per E-Mail.",
     noServices: "Derzeit sind keine Leistungen online buchbar.",
     noMatch: "Keine Leistung passt zu Ihren Antworten für die Online-Buchung. Bitte kontaktieren Sie den Betrieb direkt.",
     chooseService: "Wählen Sie eine Leistung",
@@ -144,6 +149,8 @@ const de: Messages = {
     notValidated: "Die Zahlung ist noch nicht bestätigt. Bitte erneut versuchen.",
   },
   manage: {
+    join: "Am Meeting teilnehmen",
+    joinNote: "Der Link zum Meeting steht auch in Ihrer Bestätigungs-E-Mail.",
     title: "Ihr Termin",
     cancelled: "Termin storniert",
     cancelledText: "Dieser Termin wurde storniert.",
@@ -218,6 +225,8 @@ const de: Messages = {
     reasons: { insulting: "Beleidigende oder hasserfüllte Inhalte", false: "Falsche Bewertung / nie da gewesen", spam: "Werbung, themenfremd", personal: "Persönliche Daten veröffentlicht", other: "Sonstiges" },
   },
   email: {
+    where: "Ort",
+    join: "Am Meeting teilnehmen",
     service: "Leistung",
     date: "Datum",
     with: "Mit",

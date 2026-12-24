@@ -1,5 +1,6 @@
 "use server";
 
+import { meetingLink } from "@/lib/place";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, asc, count, eq, inArray, isNull, max } from "drizzle-orm";
@@ -42,6 +43,8 @@ const schema = z.object({
   /** Durée variable (« 30 à 45 min ») : borne haute, utilisée pour bloquer l'agenda. */
   durationMaxMin: z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().max(720).nullable()),
   location: z.string().trim().max(200),
+  online: z.boolean(),
+  meetingUrl: z.string().trim().max(500),
   feeEnabled: z.boolean(),
   feeType: z.enum(["percent", "amount"]),
   feeValue: z.string().trim().max(10),
@@ -69,6 +72,8 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
     capacity: formData.get("capacity"),
     durationMaxMin: formData.get("durationMaxMin"),
     location: String(formData.get("location") ?? ""),
+    online: formData.get("place") === "online",
+    meetingUrl: String(formData.get("meetingUrl") ?? ""),
     feeEnabled: formData.get("feeEnabled") === "on",
     feeType: String(formData.get("feeType") ?? "percent"),
     feeValue: String(formData.get("feeValue") ?? ""),
@@ -113,6 +118,8 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
       return { error: "Vérifiez les champs indiqués.", fieldErrors: { image: e instanceof Error ? e.message : "Image invalide." } };
     }
   }
+  const meetingUrl = v.online ? meetingLink(v.meetingUrl) : null;
+  if (meetingUrl === false) return { error: "Vérifiez les champs indiqués.", fieldErrors: { meetingUrl: "Collez le lien complet de votre réunion (il commence par https://)." } };
   const removeImage = formData.get("removeImage") === "1";
   const priceCents = parsePrice(v.price);
   if (priceMode === "amount" && priceCents === null) return { error: "Vérifiez les champs indiqués.", fieldErrors: { price: "Indiquez un prix, ou choisissez « Gratuit » ou « Ne rien afficher »." } };
@@ -155,7 +162,9 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
 
     const values = { name: v.name, description: v.description || null, categoryId, durationMin: v.durationMin, priceCents, priceFree: priceMode === "free", color: v.color, audience: v.audience, isActive: v.isActive, kind: v.kind, capacity: v.kind === "group" ? v.capacity : null, blocksIndividual: v.kind === "group" ? v.blocksIndividual : true,
       durationMaxMin: v.durationMaxMin,
-      location: v.location || null,
+      location: v.online ? null : v.location || null,
+      online: v.online,
+      meetingUrl,
       cancellationFeeType: v.feeEnabled ? v.feeType : null,
       cancellationFeeValue: feeValue,
       ...(newImage ? { imageUrl: newImage } : removeImage ? { imageUrl: null } : {}),

@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { appointments, bookingSettings, businesses, members } from "@/db/schema";
+import { appointments, bookingSettings, businesses, members, services } from "@/db/schema";
 
 /** RDV retrouvé par son jeton secret (lien envoyé au client). */
 export async function getAppointmentByToken(token: string) {
@@ -10,12 +10,14 @@ export async function getAppointmentByToken(token: string) {
     .select({
       a: appointments,
       memberName: members.displayName,
+      svc: { online: services.online, location: services.location, meetingUrl: services.meetingUrl },
       cancelCutoffHours: bookingSettings.cancelCutoffHours,
       business: { id: businesses.id, locationMode: businesses.locationMode, name: businesses.name, slug: businesses.slug, timezone: businesses.timezone, address: businesses.address, postalCode: businesses.postalCode, city: businesses.city, phone: businesses.phone, brand: businesses.brand, photoUrl: businesses.photoUrl },
     })
     .from(appointments)
     .innerJoin(businesses, eq(businesses.id, appointments.businessId))
     .leftJoin(members, eq(members.id, appointments.memberId))
+    .leftJoin(services, eq(services.id, appointments.serviceId))
     .leftJoin(bookingSettings, eq(bookingSettings.businessId, appointments.businessId))
     .where(eq(appointments.manageToken, token));
   if (!row || row.a.kind !== "appointment") return null;

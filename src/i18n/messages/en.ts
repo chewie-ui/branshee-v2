@@ -60,6 +60,11 @@ const en: Messages = {
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   },
   booking: {
+    waBoth: "Leave your number: confirmation and reminder also arrive on WhatsApp.",
+    waConfirm: "Leave your number: the confirmation also arrives on WhatsApp.",
+    waReminder: "Leave your number: the reminder arrives on WhatsApp.",
+    mailAndReminder: "You'll get a confirmation by email, then a reminder {hours} h before the appointment.",
+    mailOnly: "You'll get a confirmation by email.",
     noServices: "No services can be booked online at the moment.",
     noMatch: "No service matches your answers for online booking. Please contact the business directly.",
     chooseService: "Choose a service",
@@ -144,6 +149,8 @@ const en: Messages = {
     notValidated: "The payment is not confirmed yet. Please try again.",
   },
   manage: {
+    join: "Join the meeting",
+    joinNote: "The meeting link is also in your confirmation email.",
     title: "Your appointment",
     cancelled: "Appointment cancelled",
     cancelledText: "This appointment has been cancelled.",
@@ -218,6 +225,8 @@ const en: Messages = {
     reasons: { insulting: "Insulting or hateful content", false: "Fake review / never came", spam: "Advertising, off-topic", personal: "Personal data disclosed", other: "Other" },
   },
   email: {
+    where: "Where",
+    join: "Join the meeting",
     service: "Service",
     date: "Date",
     with: "With",

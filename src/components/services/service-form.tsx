@@ -36,6 +36,8 @@ type Initial = {
   hours: Week;
   durationMaxMin: number | null;
   location: string;
+  online: boolean;
+  meetingUrl: string;
   imageUrl: string | null;
   fee: { type: "percent" | "amount"; value: string } | null;
 };
@@ -49,11 +51,15 @@ type Props = {
   allowGroup?: boolean;
   /** Horaires d'ouverture : cadre des jours et heures de la prestation. */
   bounds?: OpeningWeek | null;
+  /** Entreprise sans adresse : tout est en ligne, sauf une prestation donnée ailleurs. */
+  businessOnline?: boolean;
+  lastMeetingUrl?: string;
 };
 
+const pill = (on: boolean) => cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", on ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
 const fmt = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m / 60} h`);
 
-export function ServiceForm({ initial, categories, team, showAudience, allowGroup = true, bounds = null }: Props) {
+export function ServiceForm({ initial, categories, team, showAudience, allowGroup = true, bounds = null, businessOnline = false, lastMeetingUrl = "" }: Props) {
   const t = useT();
   const [state, action, pending] = useActionState<ServiceFormState, FormData>(saveService.bind(null, initial.id), undefined);
   const [category, setCategory] = useState(initial.categoryId);
@@ -61,6 +67,7 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
   const [everyone, setEveryone] = useState(initial.memberIds.length === 0);
   const [kind, setKind] = useState(initial.kind);
   const [priceMode, setPriceMode] = useState(initial.priceMode);
+  const [place, setPlace] = useState<"address" | "online" | "other">(initial.online ? "online" : initial.location ? "other" : businessOnline ? "online" : "address");
   const hasHours = Object.values(initial.hours).some((r) => r.length > 0);
   const [limited, setLimited] = useState(hasHours);
   const [hours, setHours] = useState<Week>(hasHours ? initial.hours : { 1: [{ start: "09:00", end: "12:00" }] });
@@ -143,9 +150,25 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
           </div>
           {err.image ? <p className="mt-1 text-sm text-danger" role="alert">{err.image}</p> : null}
         </div>
-        <Field label={t("Lieu (facultatif)")} htmlFor="location" hint={t("Si différent de votre adresse habituelle (ex. salle louée pour un cours).")}>
-          <Input id="location" name="location" defaultValue={initial.location} maxLength={200} placeholder={t("Laissez vide pour utiliser votre adresse")} />
-        </Field>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">{t("Où se passe le rendez-vous ?")}</legend>
+          <input type="hidden" name="place" value={place} />
+          <div className="flex flex-wrap gap-2">
+            {([["address", "À votre adresse"], ["online", "En ligne"], ["other", "Ailleurs"]] as const).filter(([k]) => k !== "address" || !businessOnline).map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={place === k} onClick={() => setPlace(k)} className={pill(place === k)}>{t(l)}</button>
+            ))}
+          </div>
+          {place === "online" ? (
+            <Field className="mt-4" label={t("Lien de la réunion")} htmlFor="meetingUrl" error={err.meetingUrl ? t(err.meetingUrl) : undefined} hint={t("Google Meet, Zoom, Teams, WhatsApp. Le client le reçoit dans sa confirmation et son rappel. Il n'est jamais affiché sur votre page.")}>
+              <Input id="meetingUrl" name="meetingUrl" inputMode="url" autoCapitalize="none" autoCorrect="off" defaultValue={initial.meetingUrl || lastMeetingUrl} maxLength={500} placeholder="https://meet.google.com/abc-defg-hij" aria-invalid={!!err.meetingUrl || undefined} />
+            </Field>
+          ) : null}
+          {place === "other" ? (
+            <Field className="mt-4" label={t("Adresse de ce rendez-vous")} htmlFor="location" hint={t("Ex. la salle louée pour un cours.")}>
+              <Input id="location" name="location" defaultValue={initial.location} maxLength={200} />
+            </Field>
+          ) : null}
+        </fieldset>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Field label={variable ? t("Durée (de…)") : "Durée"} htmlFor="durationMin" error={err.durationMin}>
@@ -176,7 +199,7 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
             <input type="hidden" name="priceMode" value={priceMode} />
             <div className="flex flex-wrap items-start gap-2">
               {([["amount", "Un prix"], ["free", "Gratuit"], ["none", "Ne rien afficher"]] as const).map(([k, l]) => (
-                <button key={k} type="button" aria-pressed={priceMode === k} onClick={() => setPriceMode(k)} className={cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", priceMode === k ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted")}>{t(l)}</button>
+                <button key={k} type="button" aria-pressed={priceMode === k} onClick={() => setPriceMode(k)} className={pill(priceMode === k)}>{t(l)}</button>
               ))}
               {priceMode === "amount" ? (
                 <div className="relative w-36">
