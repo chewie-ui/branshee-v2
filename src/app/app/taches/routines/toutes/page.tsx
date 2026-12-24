@@ -12,7 +12,7 @@ export default async function Page() {
   const ctx = await requireContext(undefined, { app: "taches" });
   const [rows, guides] = await Promise.all([allRoutines(ctx), ctx.canApp("formation") ? guideChoices(ctx.business.id) : []]);
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t("Toutes les routines")} />
       <RoutineList rows={rows} today={todayIn(ctx.business.timezone)} guides={guides} manager={routineManager(ctx)} />
     </div>

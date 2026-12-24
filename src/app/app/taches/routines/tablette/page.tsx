@@ -13,7 +13,7 @@ export default async function Page() {
   const token = await boardToken(ctx.business.id);
   const url = token ? `${(process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "")}/tablette/${token}` : null;
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t("Tablette")} />
       <TabletSetup key={token ?? "off"} url={url} qr={url ? await QRCode.toDataURL(url, { margin: 1, width: 560 }) : null} />
     </div>

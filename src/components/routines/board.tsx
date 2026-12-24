@@ -21,7 +21,7 @@ export const emptyRoutine = (today: string): RoutineDraft => ({ id: null, title:
  * « À faire aujourd'hui ». Sur la tablette (`token`), on touche la ligne puis son nom ; dans l'espace, la personne est connue.
  * Ce qui est fait descend, barré, avec qui et à quelle heure.
  */
-export function RoutineBoard({ rows, notes, today, guides, people = [], me = "", token, manager = false, guideBase }: { rows: BoardRow[]; notes: { id: string; body: string; author: string }[]; today: string; guides: { id: string; title: string }[]; people?: Person[]; me?: string; token?: string; manager?: boolean; guideBase: string }) {
+export function RoutineBoard({ title, rows, notes, today, guides, people = [], me = "", token, manager = false, guideBase }: { title?: string; rows: BoardRow[]; notes: { id: string; body: string; author: string }[]; today: string; guides: { id: string; title: string }[]; people?: Person[]; me?: string; token?: string; manager?: boolean; guideBase: string }) {
   const t = useT();
   const [list, apply] = useOptimistic(rows, (l, p: { id: string; done: BoardRow["done"] }) => l.map((r) => (r.id === p.id ? { ...r, done: p.done, late: r.late && !p.done } : r)));
   const [, start] = useTransition();
@@ -52,12 +52,13 @@ export function RoutineBoard({ rows, notes, today, guides, people = [], me = "",
       ))}
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {title ? <h1 className="min-w-0 flex-1 text-2xl font-semibold tracking-tight max-sm:basis-full">{title}</h1> : null}
         {list.length ? (
-          <div className="flex min-w-48 flex-1 items-center gap-4 max-sm:basis-full">
+          <div className={cn("flex min-w-48 flex-1 items-center gap-4", title ? "order-last basis-full" : "max-sm:basis-full")}>
             <div className="h-3 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true"><span className={cn("block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none", n === list.length ? "bg-success" : "bg-accent")} style={{ width: `${(n / list.length) * 100}%` }} /></div>
             <p className="text-lg font-semibold tabular-nums" role="status">{t("{a} sur {b}", { a: n, b: list.length })}</p>
           </div>
-        ) : <span className="flex-1 max-sm:hidden" />}
+        ) : title ? null : <span className="flex-1 max-sm:hidden" />}
         {manager ? <Button variant="secondary" className="h-12 max-sm:flex-1" icon={<Megaphone className="size-5" aria-hidden="true" />} onClick={() => setWriting(true)}>{t("Message")}</Button> : null}
         <Button className="h-12 max-sm:flex-1" icon={<Plus className="size-5" aria-hidden="true" />} onClick={() => setAdding(true)}>{t("Ajouter")}</Button>
       </div>

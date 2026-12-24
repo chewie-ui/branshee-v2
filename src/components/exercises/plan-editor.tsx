@@ -38,7 +38,7 @@ export function PlanEditor({ customerId, id, initial, startsOn, endsOn, template
   });
 
   return (
-    <form className="max-w-3xl space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {!id && templates.length ? (
         <div className={BLOCK}>
           <Field label={t("Partir d'un de vos modèles")} htmlFor="ex-tpl">

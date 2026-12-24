@@ -27,7 +27,7 @@ export function PlansPanel({ customer, plans, templates, today, canManage }: { c
   return (
     <div className="space-y-6">
       {!active.length ? (
-        <div className={cn(BOX, "max-w-2xl py-10 text-center")}>
+        <div className={cn(BOX, "py-10 text-center")}>
           <Dumbbell className="mx-auto size-10 text-accent" aria-hidden="true" />
           <h2 className="mt-4 text-xl font-semibold">{t("Des exercices à faire à la maison")}</h2>
           <p className="mx-auto mt-2 max-w-md text-base text-muted">{t("Écrivez le programme, donnez le lien. Votre patient coche ses exercices et note sa douleur sur son téléphone, vous suivez ici.")}</p>

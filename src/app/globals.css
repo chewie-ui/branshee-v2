@@ -135,6 +135,8 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
+/* La place de la barre de défilement est toujours gardée : une page longue et une page courte ont exactement la même largeur. */
+html:has([data-look="sky"]) { scrollbar-gutter: stable; }
 
 body {
   background: var(--background);

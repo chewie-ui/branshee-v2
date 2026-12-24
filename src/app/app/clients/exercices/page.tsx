@@ -21,7 +21,7 @@ export default async function Page() {
   await logRecordAccess(ctx, null, "view", "Suivi des exercices");
   const day = (d: string) => new Intl.DateTimeFormat(t.locale === "en" ? "en-GB" : "fr-BE", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(`${d}T12:00:00Z`));
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader title={t("Exercices")} description={t("Qui fait ses exercices, et qui a besoin de vous.")} />
       {rows.length ? (
         <Card>
