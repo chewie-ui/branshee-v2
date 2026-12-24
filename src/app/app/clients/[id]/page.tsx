@@ -220,20 +220,20 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       ) : null}
 
       {tab === "coordonnees" ? (
-        <div className="max-w-2xl space-y-6">
+        <div className="space-y-6">
           <ContactForm customerId={customer.id} term={term} hasAccount={!!customer.userId} c={{ firstName: customer.firstName ?? (customer.lastName ? "" : customer.fullName), lastName: customer.lastName ?? "", email: customer.email ?? "", phone: customer.phone ?? "" }} />
           <AltContactsForm customerId={customer.id} c={{ altName: customer.altName ?? "", altEmail: customer.altEmail ?? "", altPhone: customer.altPhone ?? "" }} />
           {skydev && ctx.can("invoices.manage") ? <CustomerBillingForm customerId={customer.id} initial={{ company: customer.companyName ?? "", vatNumber: customer.vatNumber ?? "", street: customer.street ?? "", postalCode: customer.postalCode ?? "", city: customer.city ?? "", country: customer.country ?? "" }} /> : null}
         </div>
       ) : null}
-      {tab === "identite" ? <div className="max-w-2xl"><PatientIdentityForm part="identite" customerId={customer.id} canManage={canManage} initial={identity} /></div> : null}
+      {tab === "identite" ? <div><PatientIdentityForm part="identite" customerId={customer.id} canManage={canManage} initial={identity} /></div> : null}
       {tab === "soignants" ? (
-        <div className="max-w-2xl space-y-6">
+        <div className="space-y-6">
           <PatientIdentityForm part="medecins" customerId={customer.id} canManage={canManage} initial={identity} />
           <CareTeamCard ctx={ctx} customerId={customer.id} canManage={canManage} />
         </div>
       ) : null}
-      {tab === "gerer" ? <div className="max-w-2xl"><CustomerActions customerId={customer.id} name={customer.fullName} blocked={!!customer.blockedAt} blockedReason={customer.blockedReason ?? ""} term={term} archived={patient ? !!customer.archivedAt : undefined} exportHref={records.export ? await navHref(`/app/clients/${customer.id}/export`) : undefined} /></div> : null}
+      {tab === "gerer" ? <div><CustomerActions customerId={customer.id} name={customer.fullName} blocked={!!customer.blockedAt} blockedReason={customer.blockedReason ?? ""} term={term} archived={patient ? !!customer.archivedAt : undefined} exportHref={records.export ? await navHref(`/app/clients/${customer.id}/export`) : undefined} /></div> : null}
 
       {tab === "rdv" ? <AppointmentsTab summary={[[t("Terminés"), done], [t("Annulés"), cancelled], [t("Absences"), noShows], ...(paid ? [[t("Encaissé"), formatPrice(paid)] as [string, string]] : [])]} history={history} sp={sp} customerId={customer.id} tz={tz} Row={Row} /> : null}
 

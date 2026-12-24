@@ -18,7 +18,7 @@ export function TestPaymentForm({ interval, amount, initial }: { interval: "mont
     </Field>
   );
   return (
-    <Card className="mx-auto max-w-xl">
+    <Card>
       <CardHeader title={`Payer ${amount}`} description="Version de test : aucune carte demandée, rien n'est débité. Sur le vrai Skydev, cette page est celle de Stripe et demande les mêmes informations, plus la carte." />
       <form
         className="space-y-4 p-5"

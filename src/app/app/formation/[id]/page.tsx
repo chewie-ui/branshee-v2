@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const mine = all.find((x) => x.id === g.id), next = all.find((x) => !x.learned && x.id !== g.id);
   const file = (id: string) => `/api/formation/fichier/${id}`;
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="space-y-8">
       <header className="space-y-3">
         <Link href="/app/formation" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><ArrowLeft className="size-4" aria-hidden="true" />{t("Fiches")}</Link>
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">

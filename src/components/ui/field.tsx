@@ -31,9 +31,12 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 }
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
+  // Largeur et marge vont au cadre, pas à la liste : sinon la flèche reste au bout de la ligne, loin de la case.
+  const box = (className ?? "").split(/\s+/).filter((c) => /^(?:[a-z-]+:)*(?:max-w-|w-\d|shrink-0$|flex-1$|mt-)/.test(c));
+  const own = (className ?? "").split(/\s+/).filter((c) => !box.includes(c)).join(" ");
   return (
-    <div className="relative">
-      <select className={cn(control, "h-10 appearance-none pr-9", className)} {...props}>
+    <div className={cn("relative", box)}>
+      <select className={cn(control, "h-10 appearance-none pr-9", own)} {...props}>
         {children}
       </select>
       <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />

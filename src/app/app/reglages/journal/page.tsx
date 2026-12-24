@@ -33,7 +33,7 @@ export default async function ActivityLogPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-4">
       <RecordSecurity minutes={lock} canManage={ctx.can("settings.manage")} canExportAll={ctx.can("records.export") && (ctx.member.isOwner || ctx.can("business.manage"))} />
-      <form role="search" className="max-w-sm">
+      <form role="search">
         <label htmlFor="q" className="sr-only">{t("Rechercher dans le journal")}</label>
         <input id="q" name="q" defaultValue={q} placeholder={t("Rechercher (personne, action…)")} className="h-10 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm placeholder:text-muted focus-visible:border-accent" />
       </form>

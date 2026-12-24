@@ -129,7 +129,7 @@ export function GuideEditor({ initial, categories, learnedBy = 0 }: { initial: G
         <h1 className="min-w-0 flex-1 text-lg font-semibold break-words">{initial.id ? t("Modifier la fiche") : t("Nouvelle fiche")}</h1>
         {initial.id ? <button type="button" className={cn(ICON, "hover:text-danger")} aria-label={t("Supprimer la fiche")} title={t("Supprimer la fiche")} onClick={() => setAsking(true)}><Trash2 className="size-5" aria-hidden="true" /></button> : null}
       </div>
-      <div className="mx-auto max-w-2xl max-sm:pb-28">
+      <div className="max-sm:pb-28">
         <div className="mb-8"><Steps labels={[t("Vidéo"), t("Quantités"), t("Étapes")]} current={step} reached={reached} onGo={go} label={t("Étapes")} /></div>
         <h2 ref={title} tabIndex={-1} className="mb-5 text-2xl font-bold tracking-tight outline-none!">{[t("Montrez le geste"), t("Combien de chaque ?"), t("Comment on fait ?")][step]}</h2>
 

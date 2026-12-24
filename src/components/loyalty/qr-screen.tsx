@@ -54,7 +54,7 @@ export function LoyaltyQrScreen({ business, goal, reward }: { business: string; 
   };
 
   return (
-    <div ref={box} className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-border bg-surface p-6 text-center sm:p-8 [&:fullscreen]:max-w-none [&:fullscreen]:justify-center [&:fullscreen]:rounded-none [&:fullscreen]:border-0">
+    <div ref={box} className="flex flex-col items-center rounded-2xl border border-border bg-surface p-6 text-center sm:p-8 [&:fullscreen]:max-w-none [&:fullscreen]:justify-center [&:fullscreen]:rounded-none [&:fullscreen]:border-0">
       <p className="text-sm font-medium text-muted">{business}</p>
       <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{t("Scannez pour votre tampon")}</h2>
       <div className="mt-5 w-full max-w-xs rounded-xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full" aria-label={t("QR code à scanner pour recevoir un tampon de fidélité")} role="img">

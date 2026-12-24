@@ -25,7 +25,7 @@ export function OpenRegister() {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <Card className="mx-auto max-w-md p-6">
+    <Card className="p-6">
       <h2 className="text-lg font-semibold">{t("Ouvrir la caisse")}</h2>
       <p className="mt-1 text-sm text-muted">{t("Comptez les espèces du tiroir (le fond de caisse) pour pouvoir vérifier le compte à la fermeture.")}</p>
       <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); const c = cash.trim() ? parseEuros(cash) : 0; if (c === null) return setError(t("Montant invalide.")); start(async () => { const r: Res = await openRegister(c).catch(() => ({ ok: false, error: t("Ouverture impossible.") })); if (!r.ok) return setError(r.error ?? t("Ouverture impossible.")); router.refresh(); }); }}>

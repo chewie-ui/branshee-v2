@@ -11,7 +11,7 @@ export const generateMetadata = appMetadata("Accès refusé");
 export default async function AccessDeniedPage() {
   const t = await appT();
   return (
-    <Card className="mx-auto mt-8 max-w-lg">
+    <Card>
       <EmptyState
         icon={<Lock />}
         title={t("Vous n'avez pas accès à cette section")}

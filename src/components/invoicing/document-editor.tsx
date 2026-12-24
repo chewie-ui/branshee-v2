@@ -184,11 +184,11 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
         <Link href={back} aria-label={t("Quitter")} title={t("Quitter")} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><X className="size-6" aria-hidden="true" /></Link>
         <h1 className="min-w-0 text-lg font-semibold">{pageTitle}{isCredit && doc.related?.number ? ` · ${doc.related.number}` : ""}</h1>
       </div>
-      <div className={cn("mx-auto max-lg:pb-28", step === "review" ? "max-w-6xl max-lg:pb-44" : "max-w-2xl")}>
-        <div className="mx-auto mb-8 max-w-2xl"><Steps labels={steps.map((s) => LABELS[s])} current={at} reached={reached} onGo={go} label={t("Étapes")} /></div>
+      <div className={cn("max-lg:pb-28", step === "review" && "max-lg:pb-44")}>
+        <div className="mb-8"><Steps labels={steps.map((s) => LABELS[s])} current={at} reached={reached} onGo={go} label={t("Étapes")} /></div>
 
         {blockedBy.length ? (
-          <p className="mx-auto mb-6 max-w-2xl rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
+          <p className="mb-6 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
             {isQuote ? t("Avant votre premier devis, indiquez") : t("Pour créer une facture, ajoutez d'abord")} {blockedBy.join(", ")} {t("dans les")} <Link href="/app/factures/reglages" className="font-medium underline">{t("réglages de facturation")}</Link>. {t("Ces mentions sont obligatoires.")}
           </p>
         ) : null}

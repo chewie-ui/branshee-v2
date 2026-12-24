@@ -36,9 +36,9 @@ export function ContactForm({ customerId, c, hasAccount = false, term = "client"
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Prénom" htmlFor="c-first" error={err.firstName}><Input id="c-first" name="firstName" defaultValue={c.firstName} aria-invalid={!!err.firstName || undefined} /></Field>
           <Field label="Nom" htmlFor="c-last"><Input id="c-last" name="lastName" defaultValue={c.lastName} /></Field>
-        </div>
         <Field label="Email" htmlFor="c-email" error={err.email}><Input id="c-email" name="email" type="email" defaultValue={c.email} placeholder={t("prenom@exemple.be")} aria-invalid={!!err.email || undefined} /></Field>
         <Field label={t("Téléphone")} htmlFor="c-phone"><Input id="c-phone" name="phone" type="tel" defaultValue={c.phone} /></Field>
+        </div>
         <p className="text-sm text-muted">
           {hasAccount
             ? `Ce ${term} a un compte ${brandName} : ces coordonnées ne changent que votre fiche, pas son compte.`
@@ -60,8 +60,10 @@ export function AltContactsForm({ customerId, c }: { customerId: string; c: { al
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{t("Autre nom, email ou téléphone")}<ChevronDown className="ml-auto size-5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
       <form onSubmit={submitKeepingValues(action)} className="space-y-4 px-5 pb-5" noValidate>
         <Field label={t("Autre nom / surnom")} htmlFor="a-name"><Input id="a-name" name="altName" defaultValue={c.altName} placeholder={t("Ex. surnom, nom de jeune fille…")} /></Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={t("Autre email")} htmlFor="a-email" error={err.altEmail}><Input id="a-email" name="altEmail" type="email" defaultValue={c.altEmail} aria-invalid={!!err.altEmail || undefined} /></Field>
         <Field label={t("Autre téléphone")} htmlFor="a-phone"><Input id="a-phone" name="altPhone" type="tel" defaultValue={c.altPhone} /></Field>
+        </div>
         <div className="flex items-center justify-end gap-3"><Saved state={state} /><Button type="submit" size="sm" variant="secondary" loading={pending}>{t("Enregistrer")}</Button></div>
       </form>
       </details>

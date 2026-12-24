@@ -30,7 +30,7 @@ export function SetupFlow({ initial, canManage, children }: { initial: SetupInpu
   if (skip) return <>{children}</>;
   if (open) return <Steps initial={initial} onClose={() => setOpen(false)} />;
   return (
-    <Card className="mx-auto mt-4 max-w-xl sm:mt-12">
+    <Card>
       <div className="flex flex-col items-center px-6 py-10 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent" aria-hidden="true"><Settings2 className="size-6" /></span>
         <h1 className="mt-4 text-xl font-semibold">{t("Configurez votre activité pour commencer")}</h1>
@@ -118,7 +118,7 @@ function Steps({ initial, onClose }: { initial: SetupInput; onClose: () => void 
   };
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div>
       <ol className="mb-6 grid grid-cols-4 gap-2" aria-label={t("Étapes")}>
         {SETUP_STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined}>
