@@ -232,10 +232,17 @@ export async function saveSlug(input: string): Promise<Result & { slug?: string 
     return { ok: false, error: businessBrand(ctx.business) === "skydev" ? "Changer l'adresse de votre page est compris dans l'abonnement Skydev : choisissez votre abonnement dans Réglages › Abonnement." : "L'URL personnalisée est incluse dans le forfait Pro+, ou en option à 5 €/mois avec le forfait Pro (Réglages › Abonnement)." };
   const slug = slugify(String(input ?? ""));
   if (slug.length < 3) return { ok: false, error: "3 caractères minimum (lettres, chiffres, tirets)." };
-  if (RESERVED_SLUGS.has(slug) || isReservedSubdomain(slug)) return { ok: false, error: "Cette adresse est réservée, choisissez-en une autre." };
-  const [taken] = await db.select({ id: businesses.id }).from(businesses).where(and(eq(businesses.slug, slug), ne(businesses.id, ctx.business.id)));
-  if (taken) return { ok: false, error: "Cette adresse est déjà prise." };
-  await db.update(businesses).set({ slug }).where(eq(businesses.id, ctx.business.id));
+  // « skydev » reste réservé à l'équipe Skydev : personne d'autre ne peut se faire passer pour elle.
+  const own = slug === "skydev" && ctx.user.isSuperadmin;
+  if (!own && (RESERVED_SLUGS.has(slug) || isReservedSubdomain(slug))) return { ok: false, error: "Cette adresse est réservée, choisissez-en une autre." };
+  const [taken] = await db.select({ id: businesses.id, ownerId: businesses.ownerId, deletedAt: businesses.deletedAt }).from(businesses).where(and(eq(businesses.slug, slug), ne(businesses.id, ctx.business.id)));
+  // Adresse gardée par une entreprise du même propriétaire, à la corbeille : elle la cède (l'entreprise reste récupérable, sous une autre adresse).
+  const cede = taken?.deletedAt && ctx.member.isOwner && taken.ownerId === ctx.user.id ? taken.id : null;
+  if (taken && !cede) return { ok: false, error: "Cette adresse est déjà prise." };
+  await db.transaction(async (tx) => {
+    if (cede) await tx.update(businesses).set({ slug: `${slug}-${cede.slice(0, 8)}` }).where(eq(businesses.id, cede));
+    await tx.update(businesses).set({ slug }).where(eq(businesses.id, ctx.business.id));
+  });
   await done(ctx, `Adresse de la page changée en « ${slug} »`);
   revalidatePath("/app", "layout");
   return { ok: true, slug };

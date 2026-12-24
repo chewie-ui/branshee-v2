@@ -17,7 +17,7 @@ export function MyPageCard({ url, items, locale = "fr" }: { url: string; items: 
   const live = siteOn || !!booking?.on;
   const links = [
     { href: url, label: t("Voir"), icon: ExternalLink, external: true },
-    { href: "/app/page-de-reservation/partager#adresse", label: t("Changer l'adresse"), icon: PenLine },
+    { href: "/app/page-de-reservation?adresse=1", label: t("Changer l'adresse"), icon: PenLine },
     { href: "/app/page-de-reservation/apparence", label: t("Personnaliser"), icon: Palette },
     { href: "/app/page-de-reservation/partager", label: t("QR code"), icon: QrCode },
   ];

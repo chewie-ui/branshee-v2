@@ -253,12 +253,12 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
         <div className="flex min-w-0 flex-col gap-6 *:last:grow">
           <Card>
             <div id="lien" className="scroll-mt-6" />
-            <CardHeader title={t("Votre lien de réservation")} description={t("À partager sur Google, Instagram, WhatsApp…")} />
+            <CardHeader title={t("Votre lien de réservation")} description={t("À partager sur Google, Instagram ou WhatsApp.")} />
             <div className="space-y-3 p-5">
               <CopyLink url={bookingUrl} trackShare />
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <Link href={appPagePath(ctx.business.slug)} target="_blank" className="inline-flex text-sm font-medium text-accent hover:text-accent-hover">{t("Voir ma page")}</Link>
-                <Link href="/app/page-de-reservation" className="inline-flex text-sm font-medium text-muted hover:text-text">{t("Personnaliser")}</Link>
+              <div className="flex flex-wrap gap-x-5">
+                <Link href={appPagePath(ctx.business.slug)} target="_blank" className="inline-flex min-h-11 items-center text-base font-medium text-accent hover:text-accent-hover">{t("Voir ma page")}</Link>
+                {ctx.can("customization.manage") ? <Link href="/app/page-de-reservation?adresse=1" className="inline-flex min-h-11 items-center text-base font-medium text-muted hover:text-text">{t("Changer l'adresse")}</Link> : null}
               </div>
             </div>
           </Card>

@@ -4880,4 +4880,9 @@ export const EN: Record<string, string> = {
   "Demander une app": "Request an app",
   "Pour : {metiers}": "For: {metiers}",
   "Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie.": "This app is being built. It will be included in your subscription as soon as it is out.",
+  "À partager sur Google, Instagram ou WhatsApp.": "Share it on Google, Instagram or WhatsApp.",
+  "L'adresse de votre page": "Your page address",
+  "L'ancien lien ne marchera plus : changez-le partout où vous l'avez partagé.": "The old link will stop working: update it everywhere you shared it.",
+  "Copié": "Copied",
+  "Copier": "Copy",
 };

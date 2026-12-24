@@ -7,8 +7,10 @@ import { bookingPageSettings, businesses, formQuestions, services } from "@/db/s
 import { GalleryEditor, LocationEditor, ProfileEditor, SectionsEditor, SocialEditor } from "@/components/booking-page/content-editors";
 import { FaqEditor, FormQuestionsEditor } from "@/components/booking-page/editors";
 import { PageTabs } from "@/components/booking-page/page-tabs";
+import { SlugCard } from "@/components/booking-page/share-panel";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { publicPagePath } from "@/server/brand";
 import { requireContext } from "@/server/context";
 import { onlineItems } from "@/server/online";
 import { OnlineToggle } from "@/components/online/online-switches";
@@ -18,7 +20,8 @@ import { appT } from "@/server/app-locale";
 
 export const generateMetadata = appMetadata("Page de réservation");
 
-export default async function BookingPageContent() {
+export default async function BookingPageContent({ searchParams }: { searchParams: Promise<{ adresse?: string }> }) {
+  const { adresse } = await searchParams;
   const t = await appT();
   const ctx = await requireContext("customization.manage");
   const [[page], [b], questions, svcList] = await Promise.all([
@@ -32,6 +35,7 @@ export default async function BookingPageContent() {
   const embed = b!.mapEmbedUrl ? `<iframe src="${b!.mapEmbedUrl}"></iframe>` : "";
 
   const booking = ctx.can("settings.manage") ? (await onlineItems(ctx)).find((i) => i.kind === "booking") : null;
+  const path = await publicPagePath(ctx.business.slug);
   return (
     <>
       <PageHeader
@@ -46,6 +50,7 @@ export default async function BookingPageContent() {
       />
       <PageTabs />
       <div className="space-y-6">
+        <SlugCard origin={(process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "")} prefix={path.slice(0, -ctx.business.slug.length - 1)} slug={ctx.business.slug} open={!!adresse} />
         <ProfileEditor name={b!.name} photoUrl={b!.photoUrl} aboutHtml={sanitizeRichText(b!.aboutHtml ?? (b!.description ? b!.description.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!).replace(/\n/g, "<br>") : ""))} />
         <SectionsEditor visible={page?.sections ?? ["about", "location", "hours"]} />
         <LocationEditor

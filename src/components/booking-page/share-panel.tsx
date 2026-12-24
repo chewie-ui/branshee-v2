@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Calendar, Check, Copy, Download, Link2, MessageCircle, MousePointerClick } from "lucide-react";
+import { Calendar, Check, Copy, Download, Link2, MessageCircle, MousePointerClick, PenLine } from "lucide-react";
 import QRCode from "qrcode";
 import { CopyLink } from "@/components/app/copy-link";
 import { Button } from "@/components/ui/button";
@@ -12,39 +12,49 @@ import { PLATFORMS, embedCode, type EmbedFormat } from "@/lib/embed-platforms";
 import { saveEmbed, saveSlug } from "@/server/actions/booking-page";
 import { useT } from "@/components/app-locale";
 
-export function SlugCard({ origin, slug, prefix = "" }: { origin: string; slug: string; prefix?: string }) {
+/** L'adresse de la page : la copier, ou la changer sur place. `open` : le changement est déjà ouvert (lien « Changer l'adresse »). */
+export function SlugCard({ origin, slug, prefix = "", open = false }: { origin: string; slug: string; prefix?: string; open?: boolean }) {
   const t = useT();
   const [saved, setSaved] = useState(slug);
   const [value, setValue] = useState(slug);
+  const [editing, setEditing] = useState(open);
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
-  const url = `${origin}${prefix}/${saved}`;
+  const base = `${origin.replace(/^https?:\/\//, "")}${prefix}/`;
+  const stop = () => { setEditing(false); setValue(saved); setStatus(null); };
   return (
-    <Card id="adresse" className="scroll-mt-6">
-      <CardHeader title={t("Votre lien de réservation")} description={t("À mettre sur Google, Instagram, WhatsApp, vos cartes de visite…")} />
-      <div className="space-y-5 p-5">
-        <CopyLink url={url} trackShare />
-        <form
-          className="space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            start(async () => {
-              const res = await saveSlug(value);
-              if (res.ok) { setSaved(res.slug!); setValue(res.slug!); setStatus({ ok: true, msg: t("Adresse modifiée.") }); }
-              else setStatus({ ok: false, msg: res.error });
-            });
-          }}
-        >
-          <label htmlFor="slug" className="mb-1.5 block text-sm font-medium">{t("Adresse personnalisée")}</label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="flex flex-1 items-stretch overflow-hidden rounded-lg border border-border-strong focus-within:border-accent">
-              <span className="flex items-center bg-surface-muted px-3 text-sm text-muted">{origin.replace(/^https?:\/\//, "")}{prefix}/</span>
-              <input id="slug" value={value} onChange={(e) => { setValue(e.target.value); setStatus(null); }} maxLength={60} className="h-10 min-w-0 flex-1 bg-surface px-3 text-sm focus-visible:outline-none" />
+    <Card id="adresse" className="scroll-mt-28">
+      <CardHeader title={t("L'adresse de votre page")} description={t("À partager sur Google, Instagram ou WhatsApp.")} action={editing ? undefined : <Button variant="secondary" icon={<PenLine className="size-4" aria-hidden="true" />} onClick={() => { setEditing(true); setStatus(null); }}>{t("Changer l'adresse")}</Button>} />
+      <div className="space-y-4 p-5">
+        {editing ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(async () => {
+                const res = await saveSlug(value);
+                if (res.ok) { setSaved(res.slug!); setValue(res.slug!); setEditing(false); setStatus({ ok: true, msg: t("Adresse modifiée.") }); }
+                else setStatus({ ok: false, msg: res.error });
+              });
+            }}
+          >
+            <label htmlFor="slug" className="mb-1.5 block text-base font-medium">{t("Nouvelle adresse")}</label>
+            <div className="flex flex-col overflow-hidden rounded-xl border border-border-strong focus-within:border-accent sm:flex-row">
+              <span className="flex items-center bg-surface-muted px-4 py-2 text-base whitespace-nowrap text-muted">{base}</span>
+              <input id="slug" value={value} onChange={(e) => { setValue(e.target.value); setStatus(null); }} maxLength={60} autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="slug-note" className="h-12 w-full min-w-0 shrink-0 border-0! bg-surface px-4 text-base outline-none! sm:w-auto sm:flex-1" />
             </div>
-            <Button type="submit" variant="secondary" loading={pending} disabled={value === saved}>{t("Enregistrer")}</Button>
-          </div>
-          {status ? <p className={cn("text-sm", status.ok ? "text-success" : "text-danger")} role={status.ok ? "status" : "alert"}>{status.msg}</p> : <p className="text-xs text-muted">{t("Attention : l'ancien lien cessera de fonctionner (pensez à le changer partout où vous l'avez partagé).")}</p>}
-        </form>
+            <p id="slug-note" className="mt-2 text-base text-muted">{t("L'ancien lien ne marchera plus : changez-le partout où vous l'avez partagé.")}</p>
+            {status ? <p className="mt-2 text-base font-medium text-danger" role="alert">{status.msg}</p> : null}
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <Button variant="ghost" onClick={stop} type="button" disabled={pending}>{t("Annuler")}</Button>
+              <Button type="submit" loading={pending} disabled={!value.trim() || value.trim() === saved}>{t("Enregistrer")}</Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <CopyLink url={`${origin}${prefix}/${saved}`} trackShare />
+            {status ? <p className="text-base font-medium text-success" role="status">{status.msg}</p> : null}
+          </>
+        )}
       </div>
     </Card>
   );
