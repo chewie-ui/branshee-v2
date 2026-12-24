@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarHeart, ChevronRight, LifeBuoy, LogOut } from "lucide-react";
+import { CalendarHeart, ChevronRight, LifeBuoy, LogOut, Shield } from "lucide-react";
 import { AppIcon } from "@/components/apps/app-icon";
 import { SkyBusinessMenu } from "@/components/app/sky-business-menu";
 import { OpenAssistance } from "@/components/app/open-assistance";
@@ -37,6 +37,7 @@ export default async function MenuPage() {
         </section>
       ))}
       <ul className={`${LIST} lg:mt-8`}>
+        {ctx.user.isSuperadmin ? <li><Link href="/admin" className={ROW}><Shield className="size-6 text-muted" aria-hidden="true" />{t("Administration de la plateforme")}{go}</Link></li> : null}
         <li><OpenAssistance className={ROW}><LifeBuoy className="size-6 text-muted" aria-hidden="true" />{t("Besoin d'aide ?")}{go}</OpenAssistance></li>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace client vit sur client.skydev.be : navigation complète */}
         <li><a href="/espace-client" className={ROW}><CalendarHeart className="size-6 text-muted" aria-hidden="true" />{t("Mes rendez-vous en tant que client")}{go}</a></li>
