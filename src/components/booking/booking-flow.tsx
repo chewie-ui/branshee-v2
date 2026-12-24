@@ -491,7 +491,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
                       ) : null}
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">{s.name}</p>
-                        {s.description ? <p className="mt-0.5 line-clamp-3 text-sm whitespace-pre-line text-muted">{s.description}</p> : null}
+                        {s.description ? <p className="mt-0.5 text-sm whitespace-pre-line text-muted">{s.description}</p> : null}
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                           <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden="true" />{formatDuration(s.durationMin, s.durationMaxMin)}</span>
                           {s.kind === "group" ? (

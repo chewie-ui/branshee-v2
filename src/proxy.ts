@@ -112,7 +112,8 @@ export function proxy(request: NextRequest) {
   // Jamais pour les robots (Google doit voir les deux versions) ni pour les requêtes internes de Next.
   if (request.method === "GET" && brandForHost(host) === "skydev" && !request.cookies.has("site_lang") && localeOfPath(path) === "fr" && /^\/(?:$|apps(?:\/|$)|sur-mesure(?:\/|$)|logiciel(?:\/|$)|inscription$|connexion$|mot-de-passe-oublie$)/.test(path) && !request.headers.get("rsc") && (request.headers.get("accept") ?? "").includes("text/html") && !/bot|crawl|spider|slurp|preview|lighthouse|facebookexternalhit/i.test(request.headers.get("user-agent") ?? "")) {
     const first = (request.headers.get("accept-language") ?? "").split(",")[0]?.split(";")[0]?.trim().toLowerCase().split("-")[0] ?? "";
-    if (first && first !== "fr" && first !== "*") {
+    // Navigateur en anglais : indice trop faible (Windows en anglais en Belgique), c'est le fuseau horaire qui décide, dans LocaleGuard.
+    if (first && first !== "fr" && first !== "*" && first !== "en") {
       const to = localize(path, "en");
       if (to !== path) {
         const url = request.nextUrl.clone();

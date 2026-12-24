@@ -42,7 +42,8 @@ import { businessJsonLd, localDescription, localTitle } from "@/lib/local-seo";
 import { createT, getMessages, intlLocale, type T } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { I18nProvider } from "@/i18n/client";
-import { resolvePublicLocale } from "@/i18n/server";
+import { guessPublicLocale } from "@/i18n/server";
+import { LocaleByPlace } from "@/components/public/locale-by-place";
 import { LanguageSwitcher } from "@/components/public/language-switcher";
 import { NewTabLink } from "@/components/public/new-tab-link";
 import { poweredByFor } from "@/server/referral";
@@ -169,7 +170,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
   }
   const { business: b, theme } = data;
   const today = format(zoned(new Date(), b.timezone), "yyyy-MM-dd");
-  const locale = await resolvePublicLocale(sp.lang, null, b.languages);
+  const { locale, checkPlace } = await guessPublicLocale(sp.lang, null, b.languages, b.countryCode);
   const t = createT(getMessages(locale));
   if (data.closed) return <PausedPage data={data} t={t} brand={(await currentBrand()).id} />;
   // Forfait Pro+ avec un site publié : le site remplace la page à cette adresse (la réservation y est intégrée).
@@ -212,6 +213,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
 
   return (
     <I18nProvider locale={locale}>
+    {checkPlace ? <LocaleByPlace locale={locale} /> : null}
     <div
       lang={locale}
       id="bp-root"

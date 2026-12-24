@@ -35,6 +35,7 @@ export const getPublicBusiness = cache(async (slug: string) => {
       postalCode: businesses.postalCode,
       city: businesses.city,
       country: businesses.country,
+      countryCode: businesses.countryCode,
       aboutHtml: businesses.aboutHtml,
       locationMode: businesses.locationMode,
       mapsUrl: businesses.mapsUrl,
