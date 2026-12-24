@@ -4865,4 +4865,11 @@ export const EN: Record<string, string> = {
   "Le lien de la vidéo doit commencer par https://": "The video link must start with https://",
   "Ajoutez au moins un exercice à chaque étape.": "Add at least one exercise to each step.",
   "Le seuil « stop » doit être plus haut que le seuil « ça va ».": "The “stop” level must be higher than the “fine” level.",
+  "Prix affiché à vos clients": "Price shown to your clients",
+  "Un prix": "A price",
+  "Gratuit": "Free",
+  "Ne rien afficher": "Show nothing",
+  "Prix en euros": "Price in euros",
+  "Prix pas affiché": "Price not shown",
+  "Indiquez un prix, ou choisissez « Gratuit » ou « Ne rien afficher ».": "Enter a price, or choose \u201cFree\u201d or \u201cShow nothing\u201d.",
 };

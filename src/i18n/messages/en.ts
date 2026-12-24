@@ -66,6 +66,7 @@ const en: Messages = {
     categories: "Categories",
     all: "All",
     otherServices: "Other services",
+    free: "Free",
     groupClass: "Group class",
     withWhom: "With whom?",
     noPreference: "No preference",

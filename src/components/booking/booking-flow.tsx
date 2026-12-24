@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { formatDuration, formatPrice } from "@/lib/time";
+import { formatDuration, formatPrice, servicePrice } from "@/lib/time";
 import { policyAmounts } from "@/lib/cancellation";
 import { policyLines } from "@/lib/cancellation-text";
 import { createPublicBooking, getPublicSlots, joinWaitlist, startPayment, type PublicDay } from "@/server/actions/booking";
@@ -359,7 +359,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
             {/* Description complète (la liste des prestations n'en montre que le début). */}
             {service.description ? <p className="mt-2 whitespace-pre-line text-muted">{service.description}</p> : null}
           </div>
-          <span className="font-semibold tabular-nums">{formatPrice(service.priceCents)}</span>
+          {servicePrice(service) ? <span className="shrink-0 font-semibold tabular-nums">{servicePrice(service, t("booking.free"))}</span> : null}
         </div>
       ) : null}
       {candidates.length > 1 && chooseMember ? (
@@ -503,7 +503,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
                           {s.location ? <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" />{s.location}</span> : null}
                         </p>
                       </div>
-                      <span className="shrink-0 font-semibold tabular-nums">{formatPrice(s.priceCents)}</span>
+                      {servicePrice(s) ? <span className="shrink-0 font-semibold tabular-nums">{servicePrice(s, t("booking.free"))}</span> : null}
                       <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
                     </button>
                   </li>

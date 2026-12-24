@@ -1,3 +1,4 @@
+import { servicePrice } from "@/lib/time";
 import { mix, muted, readable } from "@/lib/booking-theme";
 import type { ContactMode } from "@/lib/contact-mode";
 import { ContactBlock, type ContactStyle } from "@/components/contact/contact-block";
@@ -30,7 +31,7 @@ const fontUrl = (fonts: string[]) => {
   return list.length ? `https://fonts.googleapis.com/css2?${list.map((f) => `family=${f.replace(/ /g, "+")}:wght@400;500;600;700`).join("&")}&display=swap` : null;
 };
 
-type Service = { id: string; name: string; description: string | null; durationMin: number; durationMaxMin: number | null; priceCents: number | null; imageUrl: string | null };
+type Service = { id: string; name: string; description: string | null; durationMin: number; durationMaxMin: number | null; priceCents: number | null; priceFree?: boolean; imageUrl: string | null };
 type ShopItem = { id: string; name: string; priceCents: number; regularCents: number | null; photoUrl: string | null };
 type Reviews = { count: number; average: number | null; items: { id: string; author: string; rating: number; comment: string | null }[] };
 type Props = {
@@ -153,7 +154,7 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
                               {v.description ? <p className="mt-1 line-clamp-3 text-sm text-[var(--s-muted)]">{v.description}</p> : null}
                               <p className="mt-auto flex items-center justify-between pt-4 text-sm">
                                 <span className="inline-flex items-center gap-1 text-[var(--s-muted)]"><Clock className="size-3.5" aria-hidden="true" />{v.durationMaxMin ? `${v.durationMin}–${v.durationMaxMin}` : v.durationMin} min</span>
-                                {eur(v.priceCents) ? <span className="font-semibold">{eur(v.priceCents)}</span> : null}
+                                {servicePrice(v) ? <span className="font-semibold">{servicePrice(v)}</span> : null}
                               </p>
                             </div>
                           </li>

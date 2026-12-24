@@ -80,6 +80,7 @@ async function save(r: ApiRequest, id: string | null) {
     durationMin: has(b, "duration") ? Number(b.duration) : (cur?.durationMin ?? 30),
     durationMaxMin: has(b, "durationMax") ? (b.durationMax == null || b.durationMax === "" ? "" : Number(b.durationMax)) : (cur?.durationMaxMin ?? ""),
     price,
+    priceMode: cur?.priceFree && price === "0" ? "free" : "",
     color: has(b, "color") && typeof b.color === "string" && b.color ? b.color : (cur?.color ?? "#4f46e5"),
     audience: cur?.audience ?? "all",
     isActive: has(b, "active") ? bool(b.active) : (cur?.isActive ?? true),

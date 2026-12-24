@@ -23,6 +23,8 @@ type Initial = {
   categoryId: string;
   durationMin: number;
   price: string;
+  /** Ce que le client voit : un prix, « Gratuit », ou rien. */
+  priceMode: "amount" | "free" | "none";
   color: string;
   audience: "all" | "new" | "existing";
   isActive: boolean;
@@ -58,6 +60,7 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
   const [color, setColor] = useState(initial.color);
   const [everyone, setEveryone] = useState(initial.memberIds.length === 0);
   const [kind, setKind] = useState(initial.kind);
+  const [priceMode, setPriceMode] = useState(initial.priceMode);
   const hasHours = Object.values(initial.hours).some((r) => r.length > 0);
   const [limited, setLimited] = useState(hasHours);
   const [hours, setHours] = useState<Week>(hasHours ? initial.hours : { 1: [{ start: "09:00", end: "12:00" }] });
@@ -168,12 +171,22 @@ export function ServiceForm({ initial, categories, team, showAudience, allowGrou
               </Select>
             </Field>
           ) : null}
-          <Field label={t("Prix (facultatif)")} htmlFor="price" error={err.price} hint={t("Laisser vide pour ne pas afficher de prix.")}>
-            <div className="relative">
-              <Input id="price" name="price" inputMode="decimal" defaultValue={initial.price} placeholder="45" className="pr-9" aria-invalid={!!err.price || undefined} />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted">€</span>
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">{t("Prix affiché à vos clients")}</legend>
+            <input type="hidden" name="priceMode" value={priceMode} />
+            <div className="flex flex-wrap items-start gap-2">
+              {([["amount", "Un prix"], ["free", "Gratuit"], ["none", "Ne rien afficher"]] as const).map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={priceMode === k} onClick={() => setPriceMode(k)} className={cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", priceMode === k ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted")}>{t(l)}</button>
+              ))}
+              {priceMode === "amount" ? (
+                <div className="relative w-36">
+                  <Input id="price" name="price" inputMode="decimal" aria-label={t("Prix en euros")} defaultValue={initial.price} placeholder="45" className="h-11 pr-9" aria-invalid={!!err.price || undefined} />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted">€</span>
+                </div>
+              ) : null}
             </div>
-          </Field>
+            {err.price ? <p role="alert" className="mt-2 text-sm text-danger">{t(err.price)}</p> : null}
+          </fieldset>
           <Field label="Catégorie" htmlFor="categoryId">
             <Select id="categoryId" name="categoryId" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">{t("Sans catégorie")}</option>

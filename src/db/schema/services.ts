@@ -20,7 +20,10 @@ export const services = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     /** Prix en centimes (null = prix non affiché). */
+    /** Vide = aucun prix affiché. */
     priceCents: integer("price_cents"),
+    /** À 0 € : écrire « Gratuit » au lieu de « 0 € ». */
+    priceFree: boolean("price_free").notNull().default(false),
     durationMin: integer("duration_min").notNull().default(30),
     /** Si défini, la durée est une plage « de durationMin à durationMaxMin ». */
     durationMaxMin: integer("duration_max_min"),

@@ -51,13 +51,15 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
   const ctx = await requireContext("services.manage", { app: "rdv" });
   const bid = ctx.business.id;
 
+  /** amount (un prix) · free (« Gratuit ») · none (rien d'affiché). Absent (API) : le prix tel quel. */
+  const priceMode = String(formData.get("priceMode") ?? "");
   const parsed = schema.safeParse({
     name: String(formData.get("name") ?? ""),
     description: String(formData.get("description") ?? ""),
     categoryId: String(formData.get("categoryId") ?? ""),
     newCategory: String(formData.get("newCategory") ?? ""),
     durationMin: formData.get("durationMin"),
-    price: String(formData.get("price") ?? ""),
+    price: priceMode === "free" ? "0" : priceMode === "none" ? "" : String(formData.get("price") ?? ""),
     color: String(formData.get("color") ?? ""),
     audience: String(formData.get("audience") ?? "all"),
     isActive: formData.get("isActive") === "on",
@@ -113,6 +115,7 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
   }
   const removeImage = formData.get("removeImage") === "1";
   const priceCents = parsePrice(v.price);
+  if (priceMode === "amount" && priceCents === null) return { error: "Vérifiez les champs indiqués.", fieldErrors: { price: "Indiquez un prix, ou choisissez « Gratuit » ou « Ne rien afficher »." } };
   if (priceCents === "invalid") return { error: "Vérifiez les champs indiqués.", fieldErrors: { price: "Prix invalide (ex. 45 ou 45,50)." } };
 
   let previousImage: string | null = null;
@@ -150,7 +153,7 @@ export async function saveService(serviceId: string | null, _prev: ServiceFormSt
       categoryId = cat?.id ?? null;
     }
 
-    const values = { name: v.name, description: v.description || null, categoryId, durationMin: v.durationMin, priceCents, color: v.color, audience: v.audience, isActive: v.isActive, kind: v.kind, capacity: v.kind === "group" ? v.capacity : null, blocksIndividual: v.kind === "group" ? v.blocksIndividual : true,
+    const values = { name: v.name, description: v.description || null, categoryId, durationMin: v.durationMin, priceCents, priceFree: priceMode === "free", color: v.color, audience: v.audience, isActive: v.isActive, kind: v.kind, capacity: v.kind === "group" ? v.capacity : null, blocksIndividual: v.kind === "group" ? v.blocksIndividual : true,
       durationMaxMin: v.durationMaxMin,
       location: v.location || null,
       cancellationFeeType: v.feeEnabled ? v.feeType : null,

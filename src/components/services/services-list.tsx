@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { formatDuration, formatPrice } from "@/lib/time";
+import { formatDuration, servicePrice } from "@/lib/time";
 import { moveService, setServicesActive } from "@/server/actions/services";
 import { useT } from "@/components/app-locale";
 
@@ -24,6 +24,7 @@ export type ServiceRow = {
   durationMin: number;
   durationMaxMin: number | null;
   priceCents: number | null;
+  priceFree: boolean;
   isActive: boolean;
   categoryId: string | null;
   who: string;
@@ -126,7 +127,7 @@ export function ServicesList({ rows, categories, canManage }: { rows: ServiceRow
       <span className="mt-0.5 flex flex-wrap gap-x-4 text-sm text-muted">
         {show("who") ? <span>{s.who}</span> : null}
         {show("duration") ? <span className="tabular-nums">{formatDuration(s.durationMin, s.durationMaxMin)}</span> : null}
-        {show("price") ? <span className="font-medium text-text tabular-nums">{formatPrice(s.priceCents)}</span> : null}
+        {show("price") ? <span className="font-medium text-text tabular-nums">{t(servicePrice(s) ?? "Prix pas affiché")}</span> : null}
       </span>
     </>
   );

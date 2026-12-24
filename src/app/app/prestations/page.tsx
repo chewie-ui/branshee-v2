@@ -71,6 +71,7 @@ export default async function ServicesPage() {
             durationMin: s.durationMin,
             durationMaxMin: s.durationMaxMin,
             priceCents: s.priceCents,
+            priceFree: s.priceFree,
             isActive: s.isActive,
             categoryId: s.categoryId,
             who: whoDoes(s.id),

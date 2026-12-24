@@ -17,7 +17,7 @@ export default async function NewServicePage() {
       <PageHeader title={t("Nouvelle prestation")} />
       <ServiceForm
         {...data}
-        initial={{ id: null, name: "", description: "", categoryId: "", durationMin: 30, price: "", color: "#4f46e5", audience: "all", isActive: true, memberIds: [], kind: "individual", capacity: null, blocksIndividual: true, hours: {}, durationMaxMin: null, location: "", imageUrl: null, fee: null }}
+        initial={{ id: null, name: "", description: "", categoryId: "", durationMin: 30, price: "", priceMode: "amount", color: "#4f46e5", audience: "all", isActive: true, memberIds: [], kind: "individual", capacity: null, blocksIndividual: true, hours: {}, durationMaxMin: null, location: "", imageUrl: null, fee: null }}
       />
     </div>
   );

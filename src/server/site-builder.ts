@@ -28,7 +28,7 @@ export async function getOrCreateSite(businessId: string) {
 export async function siteContent(businessId: string) {
   const [svc, [stats], list, [biz], shopOn, goods] = await Promise.all([
     db
-      .select({ id: services.id, name: services.name, description: services.description, durationMin: services.durationMin, durationMaxMin: services.durationMaxMin, priceCents: services.priceCents, imageUrl: services.imageUrl })
+      .select({ id: services.id, name: services.name, description: services.description, durationMin: services.durationMin, durationMaxMin: services.durationMaxMin, priceCents: services.priceCents, priceFree: services.priceFree, imageUrl: services.imageUrl })
       .from(services)
       .where(and(eq(services.businessId, businessId), eq(services.isActive, true)))
       .orderBy(asc(services.position), asc(services.name)),

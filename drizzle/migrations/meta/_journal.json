@@ -729,6 +729,13 @@
       "when": 1797320000000,
       "tag": "0103_exercises_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797330000000,
+      "tag": "0104_service_free",
+      "breakpoints": true
     }
   ]
 }

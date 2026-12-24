@@ -71,7 +71,7 @@ async function handle(req: Request, { params }: Ctx) {
         const k = await authenticate(req, "rdv");
         const d = await getPublicBusiness(k.slug);
         if (!d) throw new ConnectError(404, "not_found", "Entreprise introuvable.");
-        return json({ data: { bookingOpen: !d.closed, onlinePaymentRequired: d.payment.required, services: d.services.filter((s) => s.kind !== "group").map((s) => ({ id: s.id, name: s.name, description: s.description, durationMin: s.durationMin, durationMaxMin: s.durationMaxMin, priceCents: s.priceCents, imageUrl: s.imageUrl, memberIds: s.memberIds })), team: d.team.map((m) => ({ id: m.id, name: m.name, role: m.role, photoUrl: m.photoUrl })) } });
+        return json({ data: { bookingOpen: !d.closed, onlinePaymentRequired: d.payment.required, services: d.services.filter((s) => s.kind !== "group").map((s) => ({ id: s.id, name: s.name, description: s.description, durationMin: s.durationMin, durationMaxMin: s.durationMaxMin, priceCents: s.priceCents, priceFree: s.priceCents === 0 && s.priceFree, imageUrl: s.imageUrl, memberIds: s.memberIds })), team: d.team.map((m) => ({ id: m.id, name: m.name, role: m.role, photoUrl: m.photoUrl })) } });
       }
       case "GET slots": {
         const k = await authenticate(req, "rdv");

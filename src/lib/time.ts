@@ -44,6 +44,12 @@ export function formatPrice(cents: number | null) {
   return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", maximumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
 }
 
+/** Prix d'une prestation comme le pro l'a choisi : « 45 € », « 0 € », « Gratuit », ou rien du tout (null). */
+export function servicePrice(s: { priceCents: number | null; priceFree?: boolean | null }, free = "Gratuit"): string | null {
+  if (s.priceCents == null) return null;
+  return s.priceCents === 0 && s.priceFree ? free : formatPrice(s.priceCents);
+}
+
 export function formatDuration(min: number, max?: number | null) {
   const f = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
   return max && max > min ? `${f(min)} – ${f(max)}` : f(min);

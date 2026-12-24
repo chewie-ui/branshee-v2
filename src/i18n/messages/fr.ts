@@ -69,6 +69,7 @@ const fr = {
     categories: "Catégories",
     all: "Tout",
     otherServices: "Autres prestations",
+    free: "Gratuit",
     groupClass: "Cours collectif",
     withWhom: "Avec qui ?",
     noPreference: "Sans préférence",

@@ -66,6 +66,7 @@ const de: Messages = {
     categories: "Kategorien",
     all: "Alle",
     otherServices: "Weitere Leistungen",
+    free: "Kostenlos",
     groupClass: "Gruppenkurs",
     withWhom: "Bei wem?",
     noPreference: "Keine Präferenz",

@@ -66,6 +66,7 @@ const nl: Messages = {
     categories: "Categorieën",
     all: "Alles",
     otherServices: "Andere diensten",
+    free: "Gratis",
     groupClass: "Groepsles",
     withWhom: "Met wie?",
     noPreference: "Geen voorkeur",
