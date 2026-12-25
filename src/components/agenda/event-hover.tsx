@@ -63,7 +63,7 @@ export function EventLink({ href, className, style, summary, children }: { href:
         {children}
       </Link>
       {pos ? (
-        <div id={id} role="tooltip" className="pointer-events-none fixed z-50 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg" style={{ top: pos.top, left: pos.left, width: CARD_W }}>
+        <div id={id} role="tooltip" className="pointer-events-none fixed z-50 animate-[win-fade_160ms_ease-out] motion-reduce:animate-none rounded-lg border border-border bg-surface p-3 text-sm shadow-lg" style={{ top: pos.top, left: pos.left, width: CARD_W }}>
           <div className="flex items-start gap-2">
             <span className="mt-1 size-2.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden="true" />
             <div className="min-w-0">

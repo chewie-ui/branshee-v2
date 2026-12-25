@@ -424,3 +424,15 @@ input::-webkit-datetime-edit { padding: 0; }
     :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0.items-end:has(input, textarea, select) { --win-from: 4rem; --win-alpha: 0; }
   }
 }
+
+/* Agenda : au survol, un rendez-vous devient plus plein (le quadrillage ne se voit plus à travers), avec un contour de sa couleur. */
+.rdv-plein { background-color: color-mix(in srgb, var(--rdv) 12%, transparent); }
+.rdv-bloc { transition: background-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out; }
+.rdv-bloc:active { transform: scale(0.985); }
+@media (hover: hover) {
+  .rdv-bloc:hover { z-index: 6; transform: translateY(-1px); box-shadow: 0 0 0 1px var(--rdv), 0 6px 16px -4px color-mix(in srgb, var(--rdv) 45%, transparent); }
+  .rdv-plein:hover { background-color: color-mix(in srgb, var(--rdv) 32%, var(--surface)); }
+}
+.rdv-bloc:focus-visible { z-index: 6; box-shadow: 0 0 0 2px var(--rdv); }
+.rdv-plein:focus-visible { background-color: color-mix(in srgb, var(--rdv) 32%, var(--surface)); }
+@media (prefers-reduced-motion: reduce) { .rdv-bloc { transition: none; } .rdv-bloc:hover, .rdv-bloc:active { transform: none; } }

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
@@ -326,11 +327,11 @@ async function WeekView({ items, offs, range, tz, todayKey, team, memberFilter, 
                           color,
                         }}
                         className={cn(
-                          "absolute z-[5] [container-type:size] overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-xs leading-tight text-text hover:brightness-95",
+                          "absolute z-[5] [container-type:size] overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-xs leading-tight text-text rdv-bloc",
                           a.status === "pending" && "border-dashed",
-                          a.kind === "block" && "bg-[repeating-linear-gradient(135deg,#f4f4f5,#f4f4f5_6px,#e4e4e7_6px,#e4e4e7_12px)]",
+                          a.kind === "block" ? "bg-[repeating-linear-gradient(135deg,#f4f4f5,#f4f4f5_6px,#e4e4e7_6px,#e4e4e7_12px)]" : "rdv-plein",
                         )}
-                        style={{ top, height, left: `calc(${left}% + 2px)`, width: `calc(${width}% - 4px)`, borderLeftColor: color, background: a.kind === "block" ? undefined : `${color}1f` }}
+                        style={{ top, height, left: `calc(${left}% + 2px)`, width: `calc(${width}% - 4px)`, borderLeftColor: color, "--rdv": color } as CSSProperties}
                       >
                         <p className="truncate font-semibold [@container(min-height:30px)]:whitespace-normal">
                           {a.kind === "group" ? <Users className="mr-1 inline size-3" aria-hidden="true" /> : null}
@@ -393,7 +394,7 @@ async function MonthView({ items, offs, team, memberFilter, range, tz, todayKey,
               <ul className="hidden space-y-0.5 sm:block">
                 {dayItems.slice(0, 3).map((a) => (
                   <li key={a.id}>
-                    <Link href={a.href} className={cn("block truncate rounded px-1 py-0.5 text-[11px] leading-tight hover:brightness-95 sm:text-xs", a.status === "pending" && "outline-1 outline-dashed")} style={{ background: `${itemColor(a)}1f`, outlineColor: itemColor(a) }}>
+                    <Link href={a.href} className={cn("block truncate rounded px-1 py-0.5 text-[11px] leading-tight rdv-bloc rdv-plein sm:text-xs", a.status === "pending" && "outline-1 outline-dashed")} style={{ "--rdv": itemColor(a), outlineColor: itemColor(a) } as CSSProperties}>
                       <span className="font-medium tabular-nums">{formatTime(a.startsAt, tz)}</span> {t(a.title)}
                     </Link>
                   </li>
