@@ -34,7 +34,7 @@ const T: Record<SiteLocale, {
   fr: {
     skip: "Aller au contenu", promo: ["1er mois offert : 0 €", ", sans carte bancaire et sans engagement."], tryIt: "Essayer gratuitement", home: "Skydev, accueil",
     mainNav: "Navigation principale", mobileNav: "Navigation principale (mobile)",
-    nav: [{ href: "/apps", label: "Apps" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#realisations", label: "Réalisations" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/blog", label: "Blog" }, { href: "/annuaire", label: "Trouver un professionnel" }],
+    nav: [{ href: "/apps", label: "Apps" }, { href: "/sur-mesure", label: "Sur mesure" }, { href: "/#realisations", label: "Réalisations" }, { href: "/#tarifs", label: "Tarifs" }, { href: "/blog", label: "Blog" }, { href: "/annuaire", label: "Annuaire" }],
     space: "Mon espace", demo: "Voir la démo", login: "Se connecter", signup: ["Créer mon compte", "S'inscrire"],
     tagline: "Le logiciel de gestion qui s'adapte à votre entreprise. Conçu à Wavre.",
     cols: [

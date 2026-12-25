@@ -315,6 +315,8 @@
 .sky .lang-menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .sky .lang-menu a[aria-current] { font-weight: 600; background: var(--surface-muted); }
 @media (max-width: 420px) { .sky .lang-code { display: none; } }
+/* Très petits téléphones : la langue se change dans le menu. */
+@media (max-width: 359px) { .sky .lang-pick { display: none; } }
 /* Accueil : repères simples */
 .sky .hero-checks { flex-basis: 100%; list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; font-size: 14px; color: var(--text-muted); }
 .sky .hero-checks li { display: inline-flex; align-items: center; gap: 6px; }
