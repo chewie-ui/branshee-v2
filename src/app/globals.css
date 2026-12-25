@@ -394,3 +394,28 @@ input::-webkit-datetime-edit { padding: 0; }
     user-select: text;
   }
 }
+
+/*
+ * Fenêtres : elles glissent au lieu d'apparaître d'un coup. En bas de l'écran, la feuille monte ; sur le côté, le volet
+ * arrive de la droite ; au centre, la fenêtre se pose. `data-leaving` : copie en train de sortir (dialog-motion.tsx).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes win-fade { from { opacity: 0; } }
+  @keyframes win-up { from { transform: translateY(var(--win-from, 100%)); opacity: var(--win-alpha, 1); } }
+  @keyframes win-side { from { transform: translateX(100%); } }
+  @keyframes win-pop { from { transform: scale(0.96) translateY(8px); opacity: 0; } }
+  [role="dialog"][aria-modal].fixed, .fixed[data-leaving] { --win-time: 340ms; --win-ease: cubic-bezier(0.32, 0.72, 0, 1); }
+  .fixed[data-leaving] { --win-time: 230ms; --win-ease: cubic-bezier(0.4, 0, 0.7, 0.2); --win-way: reverse; pointer-events: none; }
+  /* Le fond sombre, ou une fenêtre qui est son propre fond (photo, recherche plein écran). */
+  :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0 > .absolute.inset-0:first-child,
+  :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0[class*=" bg-"] { animation: win-fade 220ms ease-out both; animation-direction: var(--win-way, normal); }
+  :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0 > .absolute.inset-0:first-child ~ * { animation: win-pop var(--win-time) var(--win-ease) both; animation-direction: var(--win-way, normal); }
+  :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0.justify-end > .absolute.inset-0:first-child ~ * { animation-name: win-side; }
+  /* Petite fenêtre posée en bas (menu d'une application, assistance). */
+  :is([role="dialog"][aria-modal], [data-leaving]).fixed:not(.inset-0) { animation: win-up var(--win-time) var(--win-ease) both; animation-direction: var(--win-way, normal); --win-from: 1.5rem; --win-alpha: 0; }
+  @media (max-width: 639px) {
+    :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0.items-end > .absolute.inset-0:first-child ~ * { animation-name: win-up; }
+    /* Un champ prend le curseur dès l'ouverture : partir de trop bas ferait défiler l'iPhone. */
+    :is([role="dialog"][aria-modal], [data-leaving]).fixed.inset-0.items-end:has(input, textarea, select) { --win-from: 4rem; --win-alpha: 0; }
+  }
+}

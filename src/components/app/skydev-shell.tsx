@@ -1,7 +1,7 @@
 "use client";
 
 import { useSpacePath } from "@/lib/use-space-path";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
 import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
 import { cn } from "@/lib/cn";
@@ -25,6 +25,20 @@ function byGroup(pages: (NavItem & { group?: string })[]): SkyNavGroup[] {
   return labels.map((label) => ({ label: labels.length > 1 ? label : null, items: pages.filter((p) => (p.group ?? null) === label) }));
 }
 
+/** Téléphone et tablette : la page ouverte arrive en douceur au lieu de remplacer l'autre d'un coup. */
+function usePageMotion(pathname: string) {
+  const last = useRef(pathname);
+  useLayoutEffect(() => {
+    if (last.current === pathname) return;
+    last.current = pathname;
+    const main = document.querySelector<HTMLElement>('[data-look="sky"] main');
+    if (!main?.animate || window.matchMedia("(min-width: 1024px), (prefers-reduced-motion: reduce)").matches) return;
+    // Une barre collée à l'écran suivrait le déplacement de la page : dans ce cas, fondu seul.
+    const shift = main.querySelector('[class*="fixed"]') ? {} : { transform: "translateY(12px)" };
+    main.animate([{ opacity: 0, ...shift }, {}], { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+  }, [pathname]);
+}
+
 /**
  * Espace professionnel Skydev. Accueil et réglages : une barre en haut. Dans une application : ses pages dans une colonne (ordinateur)
  * ou une rangée (téléphone), et quatre boutons en bas du téléphone. RDV a la même enveloppe, avec son menu d'origine :
@@ -37,6 +51,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   const [trail, setTrail] = useState<string[]>(() => nextTrail([], pathname));
   const walked = nextTrail(trail, pathname);
   if (walked !== trail && walked.join() !== trail.join()) setTrail(walked);
+  usePageMotion(pathname);
   const found = pathname === "/app" ? null : appForPath(apps, pathname);
   // L'application RDV garde l'interface Branshee : ses liens (Patients, Équipe, Site web…) restent dans RDV
   // quand on les ouvre depuis RDV, au lieu de basculer vers l'application correspondante.

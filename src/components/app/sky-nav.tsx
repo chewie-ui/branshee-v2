@@ -193,13 +193,17 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
 /** Téléphone et tablette : quatre boutons toujours au même endroit, dans une barre qui flotte au-dessus de la page. */
 export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCreate: boolean }) {
   const t = useT();
+  const count = canCreate ? 4 : 3;
+  const at = pathname === "/app" ? 0 : pathname === "/app/menu" ? count - 1 : -1;
   const item = (on: boolean) => cn(
-    "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[13px] font-medium transition-[background-color,transform] duration-200 select-none active:scale-95 active:bg-text/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-    on ? "bg-text/8 font-semibold text-text" : "text-muted",
+    "relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[13px] font-medium transition-[background-color,transform] duration-200 select-none active:scale-95 active:bg-text/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+    on ? "font-semibold text-text" : "text-muted",
   );
   return (
     <nav data-bottombar aria-label={t("Navigation principale")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-(--bottombar) px-4 pt-2 lg:hidden print:hidden">
-      <div className="pointer-events-auto mx-auto flex max-w-md gap-1 rounded-full border border-border bg-surface/85 p-1 shadow-[0_6px_28px_rgb(0_0_0/0.14)] backdrop-blur-xl">
+      <div className="pointer-events-auto relative mx-auto flex max-w-md gap-1 rounded-full border border-border bg-surface/85 p-1 shadow-[0_6px_28px_rgb(0_0_0/0.14)] backdrop-blur-xl">
+        {/* La bulle de la page ouverte glisse d'un bouton à l'autre. */}
+        <span aria-hidden="true" className={cn("absolute inset-y-1 left-1 rounded-full bg-text/8 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none", at < 0 && "opacity-0")} style={{ width: `calc((100% - ${(count + 1) * 0.25}rem) / ${count})`, transform: `translateX(calc(${Math.max(0, at)} * (100% + 0.25rem)))` }} />
         <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined} className={item(pathname === "/app")}><House className="size-6" aria-hidden="true" />{t("Accueil")}</Link>
         <button type="button" onClick={openSwitcher} className={item(false)}><Search className="size-6" aria-hidden="true" />{t("Chercher")}</button>
         {canCreate ? <button type="button" onClick={openCreate} className={item(false)}><Plus className="size-6" aria-hidden="true" />{t("Créer")}</button> : null}

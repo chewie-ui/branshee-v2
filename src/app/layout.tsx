@@ -1,3 +1,4 @@
+import { DialogMotion } from "@/components/dialog-motion";
 import type { Metadata } from "next";
 import "./globals.css";
 import { isStaging } from "@/lib/staging";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         ) : null}
         {children}
+        <DialogMotion />
       </body>
     </html>
   );
