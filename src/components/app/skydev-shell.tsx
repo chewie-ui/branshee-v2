@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { usePersonalization } from "@/components/app/personalization";
 import { useSpacePath } from "@/lib/use-space-path";
 import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -87,13 +89,19 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
   const canCreate = create.length > 0;
   const setup = starts(pathname, "/app/demarrer");
   const home = pathname === "/app" || !app || adminPage;
-  const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={pathname === "/app" || pathname === "/app/menu" || setup ? null : backFrom(walked, pathname)} />;
+  const back = pathname === "/app" || pathname === "/app/menu" || setup ? null : backFrom(walked, pathname);
+  // Sur ordinateur, les pages sans barre latérale ont leur bouton « Retour » en tête (Réglages : dans sa barre ; fiches : le leur).
+  const ownBack = starts(pathname, "/app/reglages") || /^\/app\/(equipe\/(grades\/)?[^/]+|aide\/.+)$/.test(pathname) && pathname !== "/app/equipe/grades";
+  const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={back} />;
   if (home)
     return (
       <div data-look="sky" className="min-h-dvh">
         {top}
         <CreateSheet items={create} />
-        <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>{children}</main>
+        <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>
+          {back && !ownBack ? <Link href={back} className="mb-2 -ml-3 hidden min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:inline-flex print:hidden"><ArrowLeft className="size-5" aria-hidden="true" />{t("Retour")}</Link> : null}
+          {children}
+        </main>
         {/* Questionnaires de départ : une seule chose à l'écran, pas de barre en bas. */}
         {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} />}
       </div>

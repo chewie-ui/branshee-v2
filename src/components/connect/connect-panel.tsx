@@ -120,7 +120,7 @@ export function ConnectPanel({ origin, slug, shopEnabled, keys, hooks, deliverie
         <Card>
           <CardHeader title={t("Formulaire de contact")} description={t("Les messages arrivent dans Clients › Messages (et par e-mail), avec la fiche client créée.")} />
           <div className="space-y-3 p-5">
-            <CopyBlock label="formulaire de contact" code={`<iframe src="${formUrl}" style="width:100%;height:560px;border:0;" title={t("Formulaire de contact")} loading="lazy"></iframe>\n${resize}`} />
+            <CopyBlock label="formulaire de contact" code={`<iframe src="${formUrl}" style="width:100%;height:560px;border:0;" title="${t("Formulaire de contact")}" loading="lazy"></iframe>\n${resize}`} />
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
               <a href={formUrl} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover">{t("Voir le formulaire")}<ExternalLink className="size-3.5" aria-hidden="true" /></a>
               <span>{t("Couleur : ajoutez")} <code>?couleur=%23e11d48</code> {t("à l'adresse. Protégé contre les robots et le spam.")}</span>
@@ -132,8 +132,8 @@ export function ConnectPanel({ origin, slug, shopEnabled, keys, hooks, deliverie
           <div className="space-y-3 p-5">
             {shopEnabled ? (
               <>
-                <CopyBlock label="bouton boutique" code={`<a href="${shopUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:600;text-decoration:none;">{t("Voir la boutique")}</a>`} />
-                <CopyBlock label="boutique dans la page" code={`<iframe src="${shopUrl}" style="width:100%;height:900px;border:0;" title={t("Boutique en ligne")} loading="lazy" allow="payment"></iframe>`} />
+                <CopyBlock label="bouton boutique" code={`<a href="${shopUrl}" target="_blank" rel="noopener" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#4f46e5;color:#fff;font-weight:600;text-decoration:none;">${t("Voir la boutique")}</a>`} />
+                <CopyBlock label="boutique dans la page" code={`<iframe src="${shopUrl}" style="width:100%;height:900px;border:0;" title="${t("Boutique en ligne")}" loading="lazy" allow="payment"></iframe>`} />
               </>
             ) : <Link href="/app/boutique/reglages" className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted"><ShoppingBag className="size-4" aria-hidden="true" />{t("Ouvrir la boutique")}</Link>}
           </div>
