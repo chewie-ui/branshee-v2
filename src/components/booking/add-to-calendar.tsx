@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import { googleCalendarUrl, outlookCalendarUrl } from "@/lib/calendar-links";
 
 /** Menu « Ajouter à mon agenda » : Google, Outlook, Apple / autres (.ics). Sans JavaScript (details/summary). */
-export function AddToCalendar({ compact = false, token, title, start, end, location, details, labels = { add: "Ajouter à mon agenda", google: "Google Agenda", apple: "Apple Calendrier", other: "Autre (fichier .ics)" } }: { /** Petit bouton discret (liste de rendez-vous). */ compact?: boolean; token: string; title: string; start: Date; end: Date; location?: string | null; details?: string | null; labels?: { add: string; google: string; apple: string; other: string } }) {
+export function AddToCalendar({ compact = false, token, ics = `/r/${token}/calendrier.ics`, title, start, end, location, details, labels = { add: "Ajouter à mon agenda", google: "Google Agenda", apple: "Apple Calendrier", other: "Autre (fichier .ics)" } }: { /** Petit bouton discret (liste de rendez-vous). */ compact?: boolean; token?: string; /** Adresse du fichier .ics (par défaut : celle du client). */ ics?: string; title: string; start: Date; end: Date; location?: string | null; details?: string | null; labels?: { add: string; google: string; apple: string; other: string } }) {
   const ev = { title, start, end, location, details };
   const item = "flex min-h-12 items-center px-5 text-base hover:bg-surface-muted";
   return (
@@ -14,9 +14,9 @@ export function AddToCalendar({ compact = false, token, title, start, end, locat
       </summary>
       <div className="absolute inset-x-0 z-10 mt-2 overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
         <a className={item} href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer">{labels.google}</a>
-        <a className={item} href={`/r/${token}/calendrier.ics`}>{labels.apple}</a>
+        <a className={item} href={ics}>{labels.apple}</a>
         <a className={item} href={outlookCalendarUrl(ev)} target="_blank" rel="noopener noreferrer">Outlook</a>
-        <a className={item} href={`/r/${token}/calendrier.ics`}>{labels.other}</a>
+        <a className={item} href={ics}>{labels.other}</a>
       </div>
     </details>
   );

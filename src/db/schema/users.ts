@@ -182,6 +182,9 @@ export const googleCalendarConnections = pgTable("google_calendar_connections", 
   refreshTokenEnc: text("refresh_token_enc").notNull(),
   accessTokenEnc: text("access_token_enc"),
   scope: text("scope"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }),
+  /** Google refuse l'accès (expiré ou retiré) : la personne doit se reconnecter. */
+  errorAt: timestamp("error_at", { withTimezone: true }),
   ...timestamps,
 });
 

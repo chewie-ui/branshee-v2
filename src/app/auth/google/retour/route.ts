@@ -1,11 +1,11 @@
-import { NextResponse, after, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { loginEvents, users } from "@/db/schema";
 import { createSession, getSessionUser, setPendingTwoFactor } from "@/server/auth/session";
 import { isPro, linkCustomerRecords } from "@/server/client-account";
-import { exchangeCode, pushUpcomingToGoogle, readState, saveCalendarConnection } from "@/server/google";
+import { exchangeCode, readState, saveCalendarConnection } from "@/server/google";
 import { linkInvitations } from "@/server/team";
 import { clientIp } from "@/lib/client-ip";
 
@@ -27,9 +27,10 @@ export async function GET(req: NextRequest) {
   if (state.i === "calendar") {
     const s = await getSessionUser();
     if (!s || s.user.id !== state.u) return go("/connexion");
+    // Case « agenda » décochée chez Google : la connexion ne servirait à rien.
+    if (t.scope && !/auth\/calendar/.test(t.scope)) return go("/app/reglages/integrations?google=droit");
     if (!t.refresh_token) return go("/app/reglages/integrations?google=refus");
     await saveCalendarConnection(s.user.id, t.info.email, t.refresh_token, t.scope);
-    after(() => pushUpcomingToGoogle(s.user.id));
     return go("/app/reglages/integrations?google=ok");
   }
 

@@ -1,3 +1,4 @@
+import { checkGoogleConnections } from "@/server/google";
 import { cronAuthorized } from "@/server/cron-auth";
 import { recordError, trackJob } from "@/server/health";
 import { sendInvoiceReminders } from "@/server/invoice-mailing";
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
     peppol: await run("Peppol (rattrapage des envois)", peppolCatchUp),
     clientsPeppol: await run("Peppol entreprises (rattrapage)", salesPeppolRetry),
     comptaReminders: await run("rappels d'échéances compta", () => sendComptaReminders()),
+    calendars: await run("connexions Google Agenda", checkGoogleConnections),
     banks: await run("relève des banques", syncAllBanks),
     stripeSales: await run("ventes Stripe → compta Skydev", syncStripeSales),
   })));

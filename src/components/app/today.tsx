@@ -20,6 +20,7 @@ import { clientWord } from "@/lib/terminology";
 import { dayBounds, formatDay, formatTime, weekBounds } from "@/lib/time";
 import { countAppointments, listAppointments, listPendingRequests } from "@/server/appointments";
 import { requireContext } from "@/server/context";
+import { googleExpired } from "@/server/google";
 import { appT } from "@/server/app-locale";
 
 const greeting = (hour: number) => (hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir");
@@ -107,6 +108,13 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
         description={formatDay(now, tz, "EEEE d MMMM yyyy", t.locale).replace(/^./, (c) => c.toUpperCase())}
         action={canManage ? <ButtonLink href="/app/agenda/nouveau" icon={<Plus className="size-4" aria-hidden="true" />}>{t("Nouveau rendez-vous")}</ButtonLink> : null}
       />
+
+      {(await googleExpired(ctx.user.id)) ? (
+        <Card className="mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-medium">{t("Votre Google Agenda est déconnecté : vos rendez-vous n'y sont plus ajoutés.")}</p>
+          <ButtonLink href="/app/reglages/integrations" variant="secondary">{t("Le reconnecter")}</ButtonLink>
+        </Card>
+      ) : null}
 
       {welcome ? <WelcomeCard firstName={firstName} /> : null}
 

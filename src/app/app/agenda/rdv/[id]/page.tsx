@@ -17,6 +17,10 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { clientWord } from "@/lib/terminology";
 import { formatDay, formatPrice, formatTime, zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
+import { AddToMyGoogle } from "@/components/agenda/my-calendar";
+import { AddToCalendar } from "@/components/booking/add-to-calendar";
+import { calendarConnection } from "@/server/google";
+import { businessHas } from "@/server/plan";
 import { currentBrand } from "@/server/brand";
 import { salesDocuments } from "@/db/schema";
 import { ButtonLink } from "@/components/ui/button";
@@ -62,6 +66,9 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     try { const tx = (enc ? decrypt(enc) : "") ?? ""; return tx.length > 160 ? `${tx.slice(0, 160)}…` : tx; } catch { return ""; }
   };
   const team = canManage ? await db.select({ id: members.id, name: members.displayName }).from(members).where(and(eq(members.businessId, ctx.business.id), eq(members.status, "active"))).orderBy(asc(members.createdAt)) : [];
+  // Agenda personnel : ajout direct dans Google si c'est son propre rendez-vous et que son agenda est relié, sinon le menu.
+  const mine = a.memberId === ctx.member.id && a.status !== "cancelled";
+  const google = mine && (await businessHas(ctx.business.id, "googleCalendar")) ? await calendarConnection(ctx.user.id) : null;
   const durationMin = Math.round((a.endsAt.getTime() - a.startsAt.getTime()) / 60000);
 
   return (
@@ -160,6 +167,21 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             </div>
           ) : null}
         </Card>
+
+        {a.status !== "cancelled" ? (
+          <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-medium">{t("Votre calendrier")}</p>
+              {google?.broken ? <p className="text-sm text-warning">{t("Votre Google Agenda est déconnecté.")} <Link href="/app/reglages/integrations" className="font-medium underline">{t("Le reconnecter")}</Link></p>
+                : google ? null
+                : <p className="text-sm text-muted">{t("Ajoutez ce rendez-vous à votre calendrier personnel.")}</p>}
+            </div>
+            {google && !google.broken ? <AddToMyGoogle id={a.id} added={!!a.googleEventId} /> : (
+              <div className="sm:w-72"><AddToCalendar compact ics={`/app/agenda/rdv/${a.id}/calendrier.ics`} title={[a.contactName ?? t("Rendez-vous"), a.serviceName].filter(Boolean).join(" · ")} start={a.startsAt} end={a.endsAt} details={a.contactPhone}
+                labels={{ add: t("Ajouter à mon calendrier"), google: "Google Agenda", apple: t("Apple Calendrier"), other: t("Autre (fichier .ics)") }} /></div>
+            )}
+          </Card>
+        ) : null}
 
         {canManage && a.status !== "cancelled" && !a.groupSessionId ? (
           <Card className="space-y-4 p-5">

@@ -7,6 +7,7 @@ import { expireUnpaidShopOrders } from "@/server/shop";
 import { autoStamps } from "@/server/loyalty";
 import { cleanupDemos } from "@/server/demo";
 import { sendDueReminders } from "@/server/notifications";
+import { retryGoogleSync } from "@/server/google";
 import { peppolInbox, peppolTrack } from "@/server/peppol";
 import { salesPeppolInbox, salesPeppolTrack } from "@/server/sales-peppol";
 
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
     const peppolTracked = await peppolTrack().catch(note("Peppol suivi"));
     const clientsPeppolReceived = await salesPeppolInbox().catch(note("Peppol entreprises réception"));
     const clientsPeppolTracked = await salesPeppolTrack().catch(note("Peppol entreprises suivi"));
-    return { ...result, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
+    const calendarsSynced = await retryGoogleSync().catch(note("Google Agenda"));
+    return { ...result, calendarsSynced, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
   }));
 }
