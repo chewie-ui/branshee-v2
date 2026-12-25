@@ -143,11 +143,34 @@ https_cert() {
 }
 
 update() {
+  # Construite à côté, puis échangée : le site en marche ne voit jamais des fichiers à moitié remplacés
+  # (avant, chaque mise en ligne provoquait des erreurs « Could not find the module » pendant la construction).
   [ -f "$ENV_FILE" ] || die "Skydev pas encore installé : bash skydev.sh setup"
-  cd "$DIR" && git pull -q --ff-only origin "$BRANCH"
+  local NEW="$HOME/skydev-prochain" BEFORE C=""
+  exec 9>"$HOME/.skydev-update.lock"; flock -n 9 || die "Une mise en ligne est déjà en cours."
+  if [ ! -d "$NEW/.git" ]; then git clone -q --local "$DIR" "$NEW"; git -C "$NEW" remote set-url origin "$(git -C "$DIR" remote get-url origin)"; fi
+  git -C "$NEW" fetch -q origin "$BRANCH"; git -C "$NEW" checkout -q -f -B "$BRANCH" FETCH_HEAD
+  install -m 600 "$ENV_FILE" "$NEW/.env.production"
+  ( cd "$NEW"; set -a; . ./.env.production; set +a
+    npm ci --include=dev --no-audit --no-fund; npm run db:migrate; nice -n 10 npm run build )
+  [ -f "$NEW/.next/BUILD_ID" ] || die "Construction incomplète : le site n'a pas été touché."
+  # Fichiers des versions d'avant gardés deux semaines : une page déjà ouverte continue de fonctionner.
+  cp -an "$DIR/.next/static/." "$NEW/.next/static/" 2>/dev/null || true
+  find "$NEW/.next/static" -type f -mtime +14 -delete
+  BEFORE=$(git -C "$DIR" rev-parse HEAD)
+  git -C "$DIR" fetch -q origin "$BRANCH"
+  git -C "$DIR" merge-base --is-ancestor HEAD "$(git -C "$NEW" rev-parse HEAD)" || die "Le dossier du site a divergé : rien n'a été changé."
   set -a; . "$ENV_FILE"; set +a
-  npm ci --include=dev --no-audit --no-fund && npm run db:migrate && nice -n 10 npm run build
-  pm2 restart skydev --update-env && pm2 save
+  # Arrêt, échange, redémarrage : quelques secondes. L'aller et le retour sont le même geste.
+  swap() { # swap <commit>
+    pm2 stop skydev >/dev/null
+    for x in .next node_modules; do mv "$DIR/$x" "$DIR/$x.echange"; mv "$NEW/$x" "$DIR/$x"; mv "$DIR/$x.echange" "$NEW/$x"; done
+    git -C "$DIR" reset -q --keep "$1"
+    pm2 restart skydev --update-env >/dev/null; }
+  repond() { for _ in $(seq 1 40); do C=$(curl -s -o /dev/null -m 10 -w "%{http_code}" -H "Host: skydev.be" -H "X-Forwarded-Proto: https" "http://127.0.0.1:$PORT/connexion" || true); [ "$C" = 200 ] && return 0; sleep 0.5; done; return 1; }
+  swap "$(git -C "$NEW" rev-parse HEAD)"
+  repond || { swap "$BEFORE"; repond || true; die "La nouvelle version ne répond pas : celle d'avant est remise en place."; }
+  pm2 save >/dev/null
   echo "✔ Skydev à jour."
 }
 
