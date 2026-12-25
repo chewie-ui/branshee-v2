@@ -89,6 +89,8 @@ export type UiPrefs = {
   cursor: CursorId;
   textSize: "normal" | "large";
   reduceMotion: boolean;
+  /** Applications épinglées, en raccourcis dans le menu de Rendez-vous. Coupé de base. */
+  shortcuts: boolean;
   /** Bulle de notification dans le site (en bas de l'écran). */
   notifSite: boolean;
   /** Notification de l'ordinateur (Windows, Mac) quand l'onglet n'est pas au premier plan. */
@@ -99,7 +101,7 @@ export type UiPrefs = {
   soundBooking: SoundId;
 };
 
-export const DEFAULT_PREFS: UiPrefs = { theme: "light", accent: "indigo", cursor: "default", textSize: "normal", reduceMotion: false, notifSite: true, notifDesktop: false, sound: true, volume: 70, soundNotif: "bulle", soundBooking: "carillon" };
+export const DEFAULT_PREFS: UiPrefs = { theme: "light", accent: "indigo", cursor: "default", textSize: "normal", reduceMotion: false, shortcuts: false, notifSite: true, notifDesktop: false, sound: true, volume: 70, soundNotif: "bulle", soundBooking: "carillon" };
 
 const oneOf = <T extends string>(v: unknown, list: readonly { id: T }[] | readonly T[], fallback: T): T => {
   const ids = (list as readonly (T | { id: T })[]).map((x) => (typeof x === "string" ? x : x.id));
@@ -118,6 +120,7 @@ export function cleanPrefs(raw: unknown): UiPrefs {
     cursor: oneOf(r.cursor, CURSORS, d.cursor),
     textSize: oneOf(r.textSize, ["normal", "large"] as const, d.textSize),
     reduceMotion: bool(r.reduceMotion, d.reduceMotion),
+    shortcuts: bool(r.shortcuts, d.shortcuts),
     notifSite: bool(r.notifSite, d.notifSite),
     notifDesktop: bool(r.notifDesktop, d.notifDesktop),
     sound: bool(r.sound, d.sound),

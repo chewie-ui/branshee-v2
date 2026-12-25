@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersonalization } from "@/components/app/personalization";
 import { useSpacePath } from "@/lib/use-space-path";
 import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
@@ -52,6 +53,7 @@ export function SkydevShell(props: ComponentProps<typeof Shell>) {
 function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
   const t = useT();
+  const prefs = usePersonalization()?.prefs;
   // « Retour » mène à l'écran d'avant, pas toujours au Menu.
   const [trail, setTrail] = useState<string[]>(() => nextTrail([], pathname));
   const walked = nextTrail(trail, pathname);
@@ -65,14 +67,14 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
   const app = last === "rdv" && found?.id !== "rdv" && inRdvSidebar ? (apps.find((a) => a.id === "rdv") ?? found) : found;
   if ((app?.id ?? null) !== last) setLast(app?.id ?? null);
 
-  // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les applications épinglées.
+  // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les applications épinglées si la personne le demande (Réglages › Personnalisation).
   const isRdv = app?.id === "rdv";
   const pages: NavItem[] = app ? app.nav.map((n) => ({ ...n, label: n.soon ? `${n.label} · ${t("bientôt")}` : n.label })) : [];
   const groups: SkyNavGroup[] = isRdv ? rdv.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.href !== "/app") })).filter((g) => g.items.length) : byGroup(pages);
   // Fiche ouverte : ses rubriques sous son nom. Le premier groupe de l'application reste au-dessus (Agenda, liste…), le reste laisse la place.
   const record = useRecordNav();
   const items = groups.flatMap((g) => g.items);
-  const shortcuts = isRdv ? apps.filter((a) => a.fav && a.id !== "rdv").map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
+  const shortcuts = isRdv && prefs?.shortcuts ? apps.filter((a) => a.fav && a.id !== "rdv").map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
   if (shortcuts.length && !record) groups.push({ label: t("Raccourcis"), items: shortcuts });
   const activeHref = !app ? undefined : isRdv ? items.filter((i) => starts(pathname, i.href)).sort((x, y) => y.href.length - x.href.length)[0]?.href : (activeNavHref(app.nav, pathname) ?? undefined);
   const section = activeHref && !isRdv ? app?.nav.find((n) => n.href === activeHref) : undefined;

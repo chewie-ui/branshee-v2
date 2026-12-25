@@ -106,6 +106,15 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
         </div>
       </Card>
 
+      {notifications ? (
+        <Card>
+          <CardHeader title={t("Menu")} />
+          <div className="px-5">
+            <Switch id="shortcuts" checked={prefs.shortcuts} onChange={(v) => set({ shortcuts: v })} label={t("Afficher mes raccourcis")} hint={t("Les applications épinglées sur votre accueil s'ajoutent au menu de Rendez-vous.")} />
+          </div>
+        </Card>
+      ) : null}
+
       {/* Téléphone et tablette : pas de souris. */}
       <Card className="pointer-coarse:hidden">
         <CardHeader title={t("Curseur de la souris")} description={t("Survolez un curseur pour l'essayer, cliquez pour le garder.")} />

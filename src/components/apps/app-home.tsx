@@ -142,7 +142,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
               ) : (
               <Link href={app.href} draggable={false} className={TILE}>{tile(app)}</Link>
               )}
-              {/* Épingler : l'application passe en tête de l'accueil et reste dans les « Raccourcis » de Rendez-vous.
+              {/* Épingler : l'application passe en tête de l'accueil (et dans les « Raccourcis » de Rendez-vous si la personne les affiche).
                   À la souris, l'épingle apparaît au survol ; elle reste visible sur une application déjà épinglée. */}
               {app.id !== "reglages" ? (
                 <button
