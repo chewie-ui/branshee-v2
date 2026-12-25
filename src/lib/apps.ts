@@ -542,6 +542,12 @@ export const APPS: SkyApp[] = [
       { href: "/app/reglages/abonnement", label: "Abonnement", icon: "card", permission: "billing.manage" },
       { href: "/app/compte", label: "Mon compte", icon: "users" },
       { href: "/app/aide", label: "Aide et support", icon: "help" },
+      // Rubriques des Réglages : trouvées par la recherche.
+      { href: "/app/reglages/personnalisation", label: "Personnalisation", icon: "settings" },
+      { href: "/app/reglages/etablissement", label: "Établissement", icon: "settings", permission: "business.manage" },
+      { href: "/app/reglages/factures", label: "Factures et cartes", icon: "card", permission: "billing.manage" },
+      { href: "/app/reglages/site-connecte", label: "Connecter un site", icon: "globe", permission: "settings.manage" },
+      { href: "/app/reglages/journal", label: "Journal d'activité", icon: "history", permission: "logs.view" },
     ],
     match: ["/app/etablissements", "/app/apps", "/app/modules"],
   },

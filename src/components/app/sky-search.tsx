@@ -9,13 +9,13 @@ import type { CreateItem } from "@/components/app/sky-nav";
 import { AppTile } from "@/components/apps/app-tile";
 import type { AppIcon as AppIconName } from "@/lib/apps";
 import { cn } from "@/lib/cn";
+import { plain, searchPages } from "@/lib/page-search";
 import { searchBusiness, type SearchHit } from "@/server/actions/search";
 
 type SearchApp = { id: string; name: string; icon: AppIconName; href: string; pinned?: boolean; fav?: boolean; nav: { href: string; label: string; soon?: boolean; tabs?: { href: string; label: string }[] }[] };
 type Row = { key: string; href: string; label: string; sub: string | null; app: string; icon: AppIconName };
 type Group = { title: string; rows: Row[] };
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const HIT: Record<SearchHit["kind"], { app: string; icon: AppIconName }> = { client: { app: "clients", icon: "contacts" }, invoice: { app: "compta", icon: "file" }, quote: { app: "compta", icon: "signature" }, credit: { app: "compta", icon: "file" } };
 
 /** Ce qu'on propose pour un texte : les pages tout de suite, les clients et factures dès que le serveur répond. */
@@ -30,12 +30,13 @@ function useSuggestions(q: string, apps: SearchApp[], create: CreateItem[]) {
     return () => { live = false; clearTimeout(id); };
   }, [k]);
   const pages = useMemo<Row[]>(() => {
-    const on = apps.filter((a) => a.pinned !== false);
+    // Équipe : toujours trouvable, même rangée hors de l'accueil. Réglages : même adresse pour tous (elle ouvre la première rubrique permise).
+    const on = apps.filter((a) => a.pinned !== false || a.id === "employes").map((a) => (a.id === "reglages" ? { ...a, href: "/app/reglages" } : a));
     const list: Row[] = [
       ...on.map((a) => ({ key: a.id, href: a.href, label: a.name, sub: null, app: a.id, icon: a.icon })),
       ...on.flatMap((a) => a.nav.flatMap((n) => (n.soon ? [] : n.tabs?.length ? n.tabs : [n])).map((n) => ({ key: `${a.id}:${n.href}`, href: n.href, label: t(n.label), sub: a.name, app: a.id, icon: a.icon }))),
-      { key: "abonnement", href: "/app/reglages/abonnement", label: t("Abonnement"), sub: t("Réglages"), app: "reglages", icon: "card" },
-      { key: "menu", href: "/app/menu", label: t("Menu et réglages"), sub: null, app: "reglages", icon: "settings" },
+      // Onglets de Rendez-vous › Réglages : pas dans le menu, mais on les cherche par leur nom.
+      ...(on.some((x) => x.nav.some((n) => n.href === "/app/rdv/parametres")) ? [["notifications", "Messages aux clients"], ["whatsapp", "WhatsApp"], ["integrations", "Google Agenda"], ...(on.some((x) => x.nav.some((n) => n.href === "/app/reglages/abonnement")) ? [["paiements", "Paiements"]] : [])].map(([id, label]) => ({ key: `rdv-${id}`, href: `/app/rdv/parametres/${id}`, label: t(label!), sub: `${on.find((x) => x.id === "rdv")?.name ?? t("Rendez-vous")} › ${t("Réglages")}`, app: "rdv", icon: "calendar" as const })) : []),
       { key: "espace-client", href: "/espace-client", label: t("Mon espace client"), sub: t("Mes rendez-vous en tant que client"), app: "rdv", icon: "calendar" },
     ];
     const seen = new Set<string>();
@@ -43,17 +44,17 @@ function useSuggestions(q: string, apps: SearchApp[], create: CreateItem[]) {
   }, [apps, t]);
   return useMemo<{ groups: Group[]; waiting: boolean }>(() => {
     const doing = (c: CreateItem): Row => ({ key: `+${c.href}`, href: c.href, label: c.label, sub: null, app: c.app, icon: c.icon });
-    if (!k) return { waiting: false, groups: [{ title: t("Créer"), rows: create.slice(0, 3).map(doing) }, { title: t("Vos applications"), rows: pages.filter((p) => !p.sub && p.key !== "menu").slice(0, 5) }].filter((g) => g.rows.length) };
-    const n = norm(k), at = (s: string) => { const v = norm(s); return v.startsWith(n) ? 0 : v.includes(` ${n}`) ? 1 : v.includes(n) ? 2 : 9; };
-    const found = pages.map((p) => ({ p, r: Math.min(at(p.label), p.sub ? at(p.sub) + 3 : 9) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).slice(0, 5).map((x) => x.p);
-    const rows = hits.q === k ? hits.rows : hits.rows.filter((h) => norm(`${h.label} ${h.sub}`).includes(n));
+    if (!k) return { waiting: false, groups: [{ title: t("Créer"), rows: create.slice(0, 3).map(doing) }, { title: t("Vos applications"), rows: pages.filter((p) => !p.sub).slice(0, 5) }].filter((g) => g.rows.length) };
+    const n = plain(k), at = (s: string) => { const v = plain(s); return v.startsWith(n) || v.includes(` ${n}`); };
+    const found = searchPages(pages, k);
+    const rows = hits.q === k ? hits.rows : hits.rows.filter((h) => plain(`${h.label} ${h.sub}`).includes(n));
     const of = (kinds: SearchHit["kind"][]) => rows.filter((h) => kinds.includes(h.kind)).map((h) => ({ key: h.href, href: h.href, label: h.label, sub: h.sub, ...HIT[h.kind] }));
     return {
       waiting: k.length > 1 && hits.q !== k,
       groups: [
         { title: t("Clients"), rows: of(["client"]) },
         { title: t("Factures et devis"), rows: of(["invoice", "quote", "credit"]) },
-        { title: t("Créer"), rows: create.filter((c) => at(c.label) < 9).slice(0, 2).map(doing) },
+        { title: t("Créer"), rows: create.filter((c) => at(c.label)).slice(0, 2).map(doing) },
         { title: t("Aller à"), rows: found },
       ].filter((g) => g.rows.length),
     };
