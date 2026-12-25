@@ -8,7 +8,7 @@ import { appT } from "@/server/app-locale";
 
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
   const t = await appT();
-  const [ctx, brand] = await Promise.all([requireContext(), currentBrand()]);
+  const [ctx, brand] = await Promise.all([requireContext(undefined, { frame: true }), currentBrand()]);
   // Section « Assistant IA » : Skydev seulement, hors métiers de santé, pour le responsable.
   const manager = ctx.member.isOwner || ctx.can("settings.manage");
   const extra = [
@@ -34,7 +34,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
     <>
       <PageHeader title={t("Réglages")} description={sky ? t("Les réglages communs à toutes vos applications. Ceux d'une application sont dans l'application (ex. Rendez-vous › Réglages).") : t("Tous vos réglages, classés par thème.")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
+        <aside className="empty:hidden lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain">
           <SettingsNav extra={extra} allow={allow} hide={brand.id === "skydev" ? ["/app/reglages/reservation", "/app/reglages/notifications", "/app/reglages/sms", "/app/reglages/paiements", "/app/reglages/integrations"] : []} />
         </aside>
         <div className="min-w-0">{children}</div>

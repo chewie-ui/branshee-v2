@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import AccessDeniedPage from "../acces-refuse/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReferralPanel } from "@/components/referral/referral-panel";
 import { currentBrand } from "@/server/brand";
@@ -18,7 +17,9 @@ export const generateMetadata = appMetadata("Parrainage");
 export default async function ReferralPage() {
   const t = await appT();
   const ctx = await requireContext();
-  if (!ctx.can("billing.manage")) return <AccessDeniedPage />;
+  // Invitation à titre personnel : le lien, les invités et les mois gagnés sont ceux de la personne, pas de l'entreprise.
+  // Seul l'usage des mois sur l'abonnement de l'entreprise demande le droit de facturation.
+  const billing = ctx.can("billing.manage");
   const brand = await currentBrand();
   const [code, st, invited, plan] = await Promise.all([
     ensureReferralCode(ctx.user.id, ctx.user.name),
@@ -37,7 +38,8 @@ export default async function ReferralPage() {
         paying={st.paying}
         claimable={st.claimable}
         claimed={st.claimed}
-        canClaim={(plan.source === "stripe" || plan.source === "account") && !ctx.impersonating}
+        own={billing}
+        canClaim={billing && (plan.source === "stripe" || plan.source === "account") && !ctx.impersonating}
         invited={invited.map((f) => ({ name: f.name, createdAt: f.createdAt.toISOString(), paying: !!f.paid }))}
       />
     </div>

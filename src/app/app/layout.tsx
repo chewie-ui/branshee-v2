@@ -50,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AppLayout({ children }: { children: ReactNode }) {
   // Ancienne ou nouvelle version : chacun est ramené sur la sienne.
   const ui = await ensureVersion();
-  const ctx = await requireContext();
+  const ctx = await requireContext(undefined, { frame: true });
   // Espace professionnel en maintenance : le super-admin passe quand même (pour vérifier avant de rouvrir).
   const gate = await featureStatus("admin_panel");
   if (gate.status !== "active" && !(await getSessionUser())?.user.isSuperadmin) return <FeatureStatusPage status={gate.status} message={gate.message} />;

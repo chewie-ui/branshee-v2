@@ -23,9 +23,12 @@ export const SETTINGS_SECTIONS = [
 export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: string; label: string }[]; hide?: string[]; allow?: string[] }) {
   const t = useT();
   const pathname = useSpacePath();
+  const sections = [...SETTINGS_SECTIONS.slice(0, -4), ...extra.map((e) => ({ ...e, ready: true })), ...SETTINGS_SECTIONS.slice(-4)].filter((s) => !hide.includes(s.href) && (!allow || allow.includes(s.href) || extra.some((e) => e.href === s.href)));
+  // Une seule rubrique : un onglet tout seul n'aide personne.
+  if (sections.length < 2) return null;
   return (
     <nav aria-label={t("Sections des réglages")} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0 sky:[scrollbar-width:none] sky:lg:gap-0.5 sky:lg:rounded-[22px] sky:lg:bg-surface sky:lg:p-3">
-      {[...SETTINGS_SECTIONS.slice(0, -4), ...extra.map((e) => ({ ...e, ready: true })), ...SETTINGS_SECTIONS.slice(-4)].filter((s) => !hide.includes(s.href) && (!allow || allow.includes(s.href) || extra.some((e) => e.href === s.href))).map((s) =>
+      {sections.map((s) =>
         s.ready ? (
           <Link
             key={s.href}

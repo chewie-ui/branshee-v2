@@ -89,6 +89,15 @@ export async function requireUser() {
   return r.kind === "ok" ? r.ctx.user : r.user;
 }
 
+/** La page est-elle dans une application ouverte à ce membre ? Sert à refuser la page, et à ne pas proposer son lien. */
+export function canOpen(ctx: AppContext, path: string): boolean {
+  if (!ctx.appAccess && !ctx.offApps.length) return true;
+  const app = path.startsWith("/app/") && path !== "/app/acces-refuse" ? appForPath(APPS, path) : null;
+  if (!app || app.id === "reglages" || ctx.canApp(app.id)) return true;
+  // Page partagée entre apps (ex. Patients, ouverte depuis RDV) : permise si une application accessible la contient.
+  return APPS.some((a) => ctx.canApp(a.id) && [...a.nav.flatMap((n) => [n.href, ...((n as { tabs?: { href: string }[] }).tabs ?? []).map((t) => t.href)]), ...(a.match ?? [])].some((x) => path === x || path.startsWith(x + "/")));
+}
+
 /**
  * Pour les pages et actions de l'espace pro.
  * - pas connecté → page de connexion
@@ -100,7 +109,7 @@ export async function requireUser() {
  * (essai terminé sans abonnement) est renvoyé vers l'abonnement, sauf pour les actions marquées `allowLocked`
  * (s'abonner, choisir un établissement…). Sûr par défaut : toute nouvelle action est bloquée.
  */
-export async function requireContext(permission?: PermissionKey, opts: { allowLocked?: boolean; app?: string; write?: boolean } = {}): Promise<AppContext> {
+export async function requireContext(permission?: PermissionKey, opts: { allowLocked?: boolean; app?: string; write?: boolean; /** Cadre commun (layout) : ne refuse rien lui-même, chaque page le fait. */ frame?: boolean } = {}): Promise<AppContext> {
   const r = await resolveContext();
   if (r.kind === "anonymous") redirect("/connexion");
   if (r.kind === "no-business") redirect("/bienvenue");
@@ -108,13 +117,8 @@ export async function requireContext(permission?: PermissionKey, opts: { allowLo
   // App fermée à ce grade (ex. un comptable sans accès à RDV) : pages et actions refusées.
   if (opts.app && !r.ctx.canApp(opts.app)) redirect("/app/acces-refuse");
   // Toute page (et toute navigation interne) d'une application fermée au grade : refusée côté serveur, avant de lire la moindre donnée.
-  if (r.ctx.appAccess || r.ctx.offApps.length) {
-    const path = (await headers()).get("x-pathname") ?? "";
-    const app = path.startsWith("/app/") && path !== "/app/acces-refuse" ? appForPath(APPS, path) : null;
-    // Page partagée entre apps (ex. Patients, ouverte depuis RDV) : permise si une application accessible la contient.
-    const reachable = (p: string) => APPS.some((a) => r.ctx.canApp(a.id) && [...a.nav.flatMap((n) => [n.href, ...((n as { tabs?: { href: string }[] }).tabs ?? []).map((t) => t.href)]), ...(a.match ?? [])].some((x) => p === x || p.startsWith(x + "/")));
-    if (app && app.id !== "reglages" && !r.ctx.canApp(app.id) && !reachable(path)) redirect("/app/acces-refuse");
-  }
+  // Jamais depuis le cadre commun : le navigateur le garde d'une page à l'autre, et un cadre qui renvoie ailleurs reste vide.
+  if (!opts.frame && !canOpen(r.ctx, (await headers()).get("x-pathname") ?? "")) redirect("/app/acces-refuse");
   // Lecture seule (essai Skydev terminé) : toute action d'application ou d'écriture (`app` ou `write`) envoyée en POST est refusée,
   // qu'elle vienne d'un bouton, d'un formulaire sans JavaScript ou de l'API. Les pages (GET et rendu après une action) passent.
   if ((opts.app || opts.write) && !opts.allowLocked) {

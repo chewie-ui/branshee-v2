@@ -1,7 +1,7 @@
 import "server-only";
 import { tr } from "@/lib/i18n/app";
 import type { AppIcon } from "@/lib/apps";
-import type { AppContext } from "@/server/context";
+import { canOpen, type AppContext } from "@/server/context";
 import { publicState } from "@/server/live";
 
 /** `home` : aussi montré en petit sous les applications, sur ordinateur. */
@@ -12,7 +12,7 @@ export async function menuGroups(ctx: AppContext): Promise<{ title: string; item
   const t = (s: string) => tr(s, ctx.user.locale ?? "fr");
   const canEdit = ctx.member.isOwner || ctx.can("settings.manage");
   const live = canEdit && !ctx.user.isDemo && !!(await publicState(ctx.business.id)).path;
-  const list = (xs: (MenuItem | false)[]) => xs.filter((x): x is MenuItem => !!x);
+  const list = (xs: (MenuItem | false)[]) => xs.filter((x): x is MenuItem => !!x && canOpen(ctx, x.href));
   return [
     { title: ctx.business.name, items: list([
       live && { href: "/app/ma-page", label: t("Ma page en ligne"), icon: "globe", home: true },
@@ -25,7 +25,8 @@ export async function menuGroups(ctx: AppContext): Promise<{ title: string; item
     { title: t("Vous"), items: list([
       { href: "/app/compte", label: t("Mon compte"), icon: "users" },
       { href: "/app/reglages/personnalisation", label: t("Couleurs et affichage"), icon: "layout" },
-      { href: "/app/reglages", label: t("Tous les réglages"), icon: "settings", home: true },
+      // Sans droit sur l'entreprise, « Tous les réglages » ouvrirait la même page que « Couleurs et affichage ».
+      (ctx.can("business.manage") || ctx.can("settings.manage") || ctx.can("billing.manage") || ctx.can("logs.view")) && { href: "/app/reglages", label: t("Tous les réglages"), icon: "settings", home: true },
       { href: "/app/parrainage", label: t("Inviter un professionnel"), icon: "gift", home: true },
     ]) },
   ].filter((g) => g.items.length);

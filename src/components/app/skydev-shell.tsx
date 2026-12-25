@@ -32,7 +32,7 @@ function usePageMotion(pathname: string) {
     if (last.current === pathname) return;
     last.current = pathname;
     const main = document.querySelector<HTMLElement>('[data-look="sky"] main');
-    if (!main?.animate || window.matchMedia("(min-width: 1024px), (prefers-reduced-motion: reduce)").matches) return;
+    if (!main?.animate || document.documentElement.dataset.motion === "reduce" || window.matchMedia("(min-width: 1024px), (prefers-reduced-motion: reduce)").matches) return;
     // Une barre collée à l'écran suivrait le déplacement de la page : dans ce cas, fondu seul.
     const shift = main.querySelector('[class*="fixed"]') ? {} : { transform: "translateY(12px)" };
     main.animate([{ opacity: 0, ...shift }, {}], { duration: 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });

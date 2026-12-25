@@ -2,7 +2,7 @@
 
 import { DevicePush } from "@/components/app/device-push";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Monitor, Moon, Play, Sun } from "lucide-react";
+import { Moon, Play, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
@@ -15,7 +15,7 @@ import { useT } from "@/components/app-locale";
 const cursorUrl = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 const noop = () => () => {};
 const permission = (): NotificationPermission | "unsupported" => ("Notification" in window ? Notification.permission : "unsupported");
-const THEME_ICON = { light: Sun, dark: Moon, auto: Monitor } as const;
+const darkDevice = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 
 function Switch({ id, checked, onChange, label, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; label: string; hint?: ReactNode }) {
   return (
@@ -41,9 +41,12 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
   // Autorisation du navigateur, relue à chaque affichage (« default » côté serveur).
   const [, refresh] = useState(0);
   const perm = useSyncExternalStore(noop, permission, () => "default" as const);
+  const dark = useSyncExternalStore(noop, darkDevice, () => false);
   const [saved, setSaved] = useState<"ok" | "error" | null>(null);
   if (!ctx) return null;
   const { prefs, test } = ctx;
+  // Pas encore de choix : le thème suit l'appareil, et c'est celui qu'on montre coché.
+  const theme = prefs.theme === "auto" ? (dark ? "dark" : "light") : prefs.theme;
   const set = async (patch: Partial<UiPrefs>) => {
     setSaved(null);
     setSaved((await ctx.update(patch)) ? "ok" : "error");
@@ -69,22 +72,15 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
         <div className="space-y-6 p-5">
           <fieldset>
             <legend className="mb-3 text-sm font-medium">{t("Thème")}</legend>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {THEMES.map((th) => {
-                const Icon = THEME_ICON[th.id];
-                const on = prefs.theme === th.id;
+            <div className="grid max-w-xl grid-cols-2 gap-3">
+              {THEMES.filter((th) => th.id !== "auto").map((th) => {
+                const Icon = th.id === "dark" ? Moon : Sun;
+                const on = theme === th.id;
                 return (
                   <label key={th.id} className={cn("flex cursor-pointer flex-col gap-3 rounded-xl border-2 p-3 transition-colors duration-150", on ? "border-accent" : "border-border hover:border-border-strong")}>
                     <input type="radio" name="theme" value={th.id} checked={on} onChange={() => set({ theme: th.id })} className="sr-only" />
                     <span className="flex h-20 overflow-hidden rounded-lg border border-border" aria-hidden="true">
-                      {th.id === "auto" ? (
-                        <>
-                          <ThemePreview dark={false} half />
-                          <ThemePreview dark half />
-                        </>
-                      ) : (
-                        <ThemePreview dark={th.id === "dark"} />
-                      )}
+                      <ThemePreview dark={th.id === "dark"} />
                     </span>
                     <span className="flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-muted" aria-hidden="true" />{t(th.label)}</span>
                   </label>
@@ -110,7 +106,8 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
         </div>
       </Card>
 
-      <Card>
+      {/* Téléphone et tablette : pas de souris. */}
+      <Card className="pointer-coarse:hidden">
         <CardHeader title={t("Curseur de la souris")} description={t("Survolez un curseur pour l'essayer, cliquez pour le garder.")} />
         <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
           {CURSORS.map((c) => {
@@ -139,7 +136,7 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
         <div className="divide-y divide-border px-5">
           <DevicePush publicKey={pushKey} />
           <Switch id="notif-site" checked={prefs.notifSite} onChange={(v) => set({ notifSite: v })} label={t("Bulle dans le site")} hint={t("Un message en bas de l'écran à chaque événement.")} />
-          <Switch
+          <div className="pointer-coarse:hidden"><Switch
             id="notif-desktop"
             checked={prefs.notifDesktop && perm === "granted"}
             onChange={toggleDesktop}
@@ -151,7 +148,7 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
                   ? t("Bloquées par le navigateur : cliquez sur le cadenas à gauche de l'adresse, puis autorisez les notifications.")
                   : t("Une notification de Windows ou du Mac, même quand vous êtes dans un autre onglet ou une autre fenêtre (tant qu'un onglet Skydev reste ouvert).")
             }
-          />
+          /></div>
           <div className="flex flex-wrap gap-2 py-4">
             <Button variant="secondary" size="sm" icon={<Play className="size-4" aria-hidden="true" />} onClick={() => test("booking")}>{t("Tester une notification")}</Button>
           </div>
@@ -204,13 +201,13 @@ function SoundPick({ id, label, value, volume, disabled, onChange }: { id: strin
   );
 }
 
-function ThemePreview({ dark, half = false }: { dark: boolean; half?: boolean }) {
+function ThemePreview({ dark }: { dark: boolean }) {
   const bg = dark ? "#0d0f15" : "#f6f6f7";
   const surface = dark ? "#151821" : "#ffffff";
   const line = dark ? "#2a2f3c" : "#e4e4e7";
   const accent = dark ? "#a5b4fc" : "#4f46e5";
   return (
-    <span className={cn("flex h-full gap-1.5 p-2", half ? "w-1/2" : "w-full")} style={{ background: bg }}>
+    <span className="flex h-full w-full gap-1.5 p-2" style={{ background: bg }}>
       <span className="w-1/4 rounded" style={{ background: surface, border: `1px solid ${line}` }} />
       <span className="flex flex-1 flex-col gap-1.5 rounded p-1.5" style={{ background: surface, border: `1px solid ${line}` }}>
         <span className="h-1.5 w-2/3 rounded-full" style={{ background: line }} />

@@ -15,7 +15,7 @@ const fmtDate = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeri
 const share = "inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** Page Parrainage : lien à partager, messages prêts, compteur et mois à utiliser. */
-export function ReferralPanel({ brand, code, link, paying, claimable, claimed, invited, canClaim }: { brand: string; code: string; link: string; paying: number; claimable: number; claimed: number; invited: Friend[]; canClaim: boolean }) {
+export function ReferralPanel({ brand, code, link, paying, claimable, claimed, invited, canClaim, own }: { /** La personne gère l'abonnement de l'entreprise ouverte. */ own: boolean; brand: string; code: string; link: string; paying: number; claimable: number; claimed: number; invited: Friend[]; canClaim: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -67,7 +67,7 @@ export function ReferralPanel({ brand, code, link, paying, claimable, claimed, i
         </ol>
 
         <div className="mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-1.5 pl-4">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-text" title={link}>{link.replace(/^https?:\/\//, "")}</span>
+          <span className="min-w-0 flex-1 py-1.5 text-sm font-medium break-all text-text">{link.replace(/^https?:\/\//, "")}</span>
           <Button onClick={copy} icon={copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}>{copied ? t("Lien copié") : t("Copier mon lien")}</Button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -94,7 +94,7 @@ export function ReferralPanel({ brand, code, link, paying, claimable, claimed, i
       {claimable > 0 ? (
         <Card className="p-5">
           <p className="text-sm font-semibold text-text">Bravo, vous avez {claimable} mois offert{claimable > 1 ? "s" : ""} !</p>
-          <p className="mt-1 text-sm text-muted">{canClaim ? t("Le montant est déduit automatiquement de vos prochaines factures.") : t("Abonnez-vous pour les utiliser : ils seront déduits de vos premières factures.")}</p>
+          <p className="mt-1 text-sm text-muted">{canClaim ? t("Le montant est déduit automatiquement de vos prochaines factures.") : own ? t("Abonnez-vous pour les utiliser : ils seront déduits de vos premières factures.") : t("Ils sont à vous, pas à cette entreprise : utilisez-les sur l'abonnement de votre propre entreprise.")}</p>
           {canClaim ? <Button className="mt-3" loading={pending} icon={<Gift className="size-4" aria-hidden="true" />} onClick={() => start(async () => { const r = await claimReferral(); setMsg(r.ok ? { ok: true, text: r.message ?? t("C'est fait.") } : { ok: false, text: r.error }); })}>Utiliser mes {claimable} mois offerts</Button> : null}
           {msg ? <p className={cn("mt-2 text-sm", msg.ok ? "text-success" : "text-danger")} role="status">{t(msg.text)}</p> : null}
         </Card>
