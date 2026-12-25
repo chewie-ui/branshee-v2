@@ -59,12 +59,12 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
   if (floating)
     return (
       <div ref={box} className="relative">
-        <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-12 w-full items-center gap-2.5 rounded-full bg-surface pr-4 pl-2 text-left focus-visible:rounded-full! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <Initial name={current.name} active small round /><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
-          {open ? null : badge(alerts.total)}
-          <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
+        <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("group flex h-12 w-full cursor-pointer items-center gap-2.5 rounded-full bg-surface pr-4 pl-2 text-left ring-accent transition-[box-shadow,scale] duration-150 hover:shadow-md hover:ring-2 active:scale-[0.98] motion-reduce:transition-none focus-visible:rounded-full! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", open && "ring-2")}>
+          <span className="shrink-0 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"><Initial name={current.name} active small round /></span><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
+          <span className={cn("shrink-0 empty:hidden", open && "invisible")}>{badge(alerts.total)}</span>
+          <ChevronDown className={cn("size-5 shrink-0 text-muted transition-[transform,color] duration-200 group-hover:text-accent", open ? "rotate-180" : "group-hover:translate-y-0.5 motion-reduce:group-hover:translate-y-0")} aria-hidden="true" />
         </button>
-        {open ? <div className="absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
+        {open ? <div className="animate-[win-fade_160ms_ease-out] motion-reduce:animate-none absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
       </div>
     );
   return (
