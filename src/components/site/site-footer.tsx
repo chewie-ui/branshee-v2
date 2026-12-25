@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal";
 
 const COLS = [
   { title: "Produit", links: [{ href: "/#fonctionnalites", label: "Fonctionnalités" }, { href: "/tarifs", label: "Tarifs" }, { href: "/inscription", label: "Créer mon agenda" }, { href: "/connexion", label: "Connexion" }] },
-  { title: "Ressources", links: [{ href: "/blog", label: "Blog" }, { href: "/annuaire", label: "Trouver un professionnelfessionnel" }, { href: "/logiciel-rendez-vous", label: "Par métier et par ville" }, { href: "/contact", label: "Contact" }] },
+  { title: "Ressources", links: [{ href: "/blog", label: "Blog" }, { href: "/annuaire", label: "Trouver un professionnel" }, { href: "/logiciel-rendez-vous", label: "Par métier et par ville" }, { href: "/contact", label: "Contact" }] },
   { title: "Légal", links: [{ href: "/confidentialite", label: "Confidentialité" }, { href: "/conditions-utilisation", label: "Conditions d'utilisation" }] },
 ];
 

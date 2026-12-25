@@ -21,7 +21,7 @@ import { featureStatus } from "@/server/features";
 import { directoryCategories, directoryMapCount, directoryPoints, searchDirectory } from "@/server/site";
 
 export const metadata: Metadata = {
-  title: "Trouver un professionnelfessionnel près de chez vous et réserver en ligne",
+  title: "Trouver un professionnel près de chez vous et réserver en ligne",
   description: "Coiffeurs, kinés, ostéopathes, esthéticiennes, coachs… Trouvez un professionnel indépendant près de chez vous en Belgique et réservez en ligne, 24 h/24.",
   alternates: { canonical: "/annuaire" },
 };
@@ -79,7 +79,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
   return (
     <div className="tw mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <div className={cn(!searching && "mx-auto max-w-3xl text-center")}>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{searching ? "Trouver un professionnelfessionnel" : "Trouvez le bon professionnel près de chez vous"}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{searching ? "Trouver un professionnel" : "Trouvez le bon professionnel près de chez vous"}</h1>
         <p className="mt-2 text-muted">Des indépendants belges qui prennent leurs rendez-vous en ligne. Réservez en quelques clics, 24 h/24, sans appeler.</p>
       </div>
       <div className={cn("mt-6", !searching && "mx-auto max-w-4xl")}>

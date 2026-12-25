@@ -57,7 +57,7 @@ export default async function MyAppointments() {
           <Card className="p-6 text-center text-sm text-muted">
             <CalendarDays className="mx-auto mb-2 size-8" aria-hidden="true" />
             <p>Aucun rendez-vous à venir. Vos réservations chez les professionnels sur Skydev apparaissent ici, avec l&apos;adresse {user.email}.</p>
-            <ButtonLink href="/annuaire" size="sm" className="mt-4">Trouver un professionnelfessionnel</ButtonLink>
+            <ButtonLink href="/annuaire" size="sm" className="mt-4">Trouver un professionnel</ButtonLink>
           </Card>
         ) : (
           upcoming.map((a) => {

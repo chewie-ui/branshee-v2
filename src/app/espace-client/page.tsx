@@ -123,7 +123,7 @@ export default async function ClientHome() {
       ) : null}
 
       <section className="space-y-3" aria-labelledby="trouver">
-        <h2 id="trouver" className="text-lg font-semibold">Trouver un professionnelfessionnel</h2>
+        <h2 id="trouver" className="text-lg font-semibold">Trouver un professionnel</h2>
         <DirectorySearch />
       </section>
     </div>

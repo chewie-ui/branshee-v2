@@ -48,6 +48,9 @@ function usePageMotion(pathname: string) {
  * ou une rangée (téléphone), et quatre boutons en bas du téléphone. RDV a la même enveloppe, avec son menu d'origine :
  * mêmes entrées, même ordre (des professionnels s'en servent tous les jours).
  */
+/** Retour, sur ordinateur (sur téléphone il est dans la barre du haut). */
+const BACK = "hidden min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent print:hidden";
+
 export function SkydevShell(props: ComponentProps<typeof Shell>) {
   return <BusinessAlerts several={props.businesses.length > 1} current={props.business.id}><Shell {...props} /></BusinessAlerts>;
 }
@@ -89,9 +92,9 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
   const canCreate = create.length > 0;
   const setup = starts(pathname, "/app/demarrer");
   const home = pathname === "/app" || !app || adminPage;
-  const back = pathname === "/app" || pathname === "/app/menu" || setup ? null : backFrom(walked, pathname);
+  const back = pathname === "/app" || setup ? null : pathname === "/app/menu" ? "/app" : backFrom(walked, pathname);
   // Sur ordinateur, les pages sans barre latérale ont leur bouton « Retour » en tête (Réglages : dans sa barre ; fiches : le leur).
-  const ownBack = starts(pathname, "/app/reglages") || /^\/app\/(equipe\/(grades\/)?[^/]+|aide\/.+)$/.test(pathname) && pathname !== "/app/equipe/grades";
+  const ownBack = starts(pathname, "/app/reglages") || /^\/app\/(equipe\/(grades\/)?[^/]{36}|aide\/.+)$/.test(pathname);
   const top = <SkyTopBar business={business} businesses={businesses} user={user} create={create} apps={apps} setup={setup} inApp={!home} back={back} />;
   if (home)
     return (
@@ -99,7 +102,7 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
         {top}
         <CreateSheet items={create} />
         <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>
-          {back && !ownBack ? <Link href={back} className="mb-2 -ml-3 hidden min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:inline-flex print:hidden"><ArrowLeft className="size-5" aria-hidden="true" />{t("Retour")}</Link> : null}
+          {back && !ownBack ? <Link href={back} className={cn(BACK, "mb-2 -ml-3 lg:inline-flex")}><ArrowLeft className="size-5" aria-hidden="true" />{t("Retour")}</Link> : null}
           {children}
         </main>
         {/* Questionnaires de départ : une seule chose à l'écran, pas de barre en bas. */}
@@ -122,6 +125,8 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
       <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-0 lg:pb-16", !solo && "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8")}>
         {solo ? null : <SkySidebar app={app} groups={record ? groups.slice(0, 1) : groups} record={record} extra={extra} activeHref={activeHref} badges={badges} />}
         <main className="min-w-0 lg:pt-2">
+          {/* Application sans menu : son retour en tête, sur ordinateur (la Messagerie a le sien au-dessus de ses groupes). */}
+          {solo && app.id !== "messagerie" ? <Link href="/app" className={cn(BACK, "mb-2 -ml-3 lg:inline-flex")}><ArrowLeft className="size-5" aria-hidden="true" />{t("Mes applications")}</Link> : null}
           {tabs ? <SectionTabs tabs={tabs} pathname={pathname} label={section!.label} /> : null}
           {children}
         </main>

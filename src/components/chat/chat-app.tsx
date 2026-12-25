@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Hash, Plus, Trash2 } from "lucide-react";
 import { NotifBadge } from "@/components/ui/notif-badge";
@@ -207,6 +208,7 @@ export function ChatApp({ initialChannels, team, me, initial, asked, canManage, 
   return (
     <div data-fill data-chat-open={mobileList ? undefined : ""} className="-mx-4 grid h-[72dvh] min-h-[420px] grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden border-border bg-surface sm:mx-0 sm:my-0 sm:h-[calc(100dvh-11rem)] sm:rounded-xl sm:border sky:max-sm:-mt-4 md:grid-cols-[280px_1fr]">
       <aside className={cn("min-h-0 flex-col overflow-y-auto border-border p-3 md:border-r", mobileList ? "flex" : "hidden md:flex")} aria-label={t("Discussions")}>
+        <Link href="/app" className="mb-2 hidden min-h-11 items-center gap-3 rounded-xl px-3 text-base text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sky:lg:flex"><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes applications")}</Link>
         <div className="flex items-center justify-between pl-3">
           <h2 className={heading}>{t("Groupes")}</h2>
           <button type="button" onClick={() => setNewCh(newCh === null ? "" : null)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-text" aria-label={t("Nouveau groupe")} title={t("Nouveau groupe")}><Plus className="size-5" aria-hidden="true" /></button>
