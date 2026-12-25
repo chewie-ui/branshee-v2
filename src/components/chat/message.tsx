@@ -14,15 +14,66 @@ function Linkified({ text }: { text: string }) {
   return <>{parts.map((p, i) => (i % 2 ? <a key={i} href={p} target="_blank" rel="noopener noreferrer nofollow" className="break-all underline">{p}</a> : <Fragment key={i}>{p}</Fragment>))}</>;
 }
 
-/** Une bulle : texte, photo, vocal ou document, avec sa réponse citée et ses réactions. Doigt laissé dessus : le menu. */
+/** Distance à faire glisser pour répondre. */
+const SWIPE = 56;
+
+/** Une bulle : texte, photo, vocal ou document, avec sa réponse citée et ses réactions. Doigt laissé dessus : le menu. Glissée sur le côté : répondre. */
 export function Message({ m, mine, me, nameOf, header, tight, onMenu, onReply, onReact, onPhoto, onJump }: {
   m: ChatMessage; mine: boolean; me: string; nameOf: (id: string | null, author?: string | null) => string; header: string | null; tight: boolean;
   onMenu: () => void; onReply: () => void; onReact: (emoji: string | null) => void; onPhoto: () => void; onJump: (id: string) => void;
 }) {
   const t = useT();
-  const press = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
-  const drop = () => { if (press.current.timer) clearTimeout(press.current.timer); press.current.timer = null; };
+  const bubble = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLSpanElement>(null);
+  const press = useRef({ timer: null as ReturnType<typeof setTimeout> | null, x: 0, y: 0, dx: 0, mode: "off" as "off" | "press" | "swipe" | "done" });
   useEffect(() => { const p = press.current; return () => { if (p.timer) clearTimeout(p.timer); }; }, []);
+  /** Position de la bulle pendant le geste, sans redessiner la discussion à chaque image. */
+  const move = (dx: number, scale = 1, smooth = true) => {
+    const b = bubble.current, h = hint.current;
+    if (b) { b.style.transition = smooth ? "transform 200ms ease-out" : "none"; b.style.transform = dx || scale !== 1 ? `translateX(${dx}px) scale(${scale})` : ""; }
+    if (h) {
+      const part = Math.min(1, Math.abs(dx) / SWIPE);
+      h.style.transition = smooth ? "opacity 200ms" : "none";
+      h.style.opacity = String(part);
+      h.style.transform = `translateY(-50%) scale(${0.6 + part * 0.4})`;
+      if (dx) { h.style.left = dx > 0 ? "0" : "auto"; h.style.right = dx > 0 ? "auto" : "0"; }
+      h.dataset.ready = part === 1 ? "1" : "";
+    }
+  };
+  const drop = () => { const p = press.current; if (p.timer) clearTimeout(p.timer); p.timer = null; };
+  const touch = {
+    onTouchStart: (e: React.TouchEvent) => {
+      drop();
+      const f = e.touches[0]!, p = press.current;
+      if (e.touches.length > 1) { p.mode = "off"; return move(0); }
+      Object.assign(p, { x: f.clientX, y: f.clientY, dx: 0, mode: "press" });
+      move(0, 0.96);
+      p.timer = setTimeout(() => { p.mode = "done"; move(0); navigator.vibrate?.(10); window.getSelection()?.removeAllRanges(); onMenu(); }, 450);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const f = e.touches[0]!, p = press.current, dx = f.clientX - p.x, dy = f.clientY - p.y;
+      if (p.mode === "press" && Math.hypot(dx, dy) > 10) {
+        drop();
+        // Le bord gauche de l'écran reste au geste « retour » du téléphone, et l'onde d'un vocal sert à avancer dedans.
+        p.mode = Math.abs(dx) > Math.abs(dy) * 1.3 && p.x > 24 && !(e.target as Element).closest("[data-seek]") ? "swipe" : "off";
+        if (p.mode === "off") move(0);
+      }
+      if (p.mode !== "swipe") return;
+      const to = Math.sign(dx) * Math.min(SWIPE + 16, Math.max(0, Math.abs(dx) - 10));
+      if (Math.abs(p.dx) < SWIPE && Math.abs(to) >= SWIPE) navigator.vibrate?.(10);
+      p.dx = to;
+      move(to, 1, false);
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const p = press.current;
+      drop();
+      move(0);
+      if (p.mode === "swipe" || p.mode === "done") e.preventDefault();
+      if (p.mode === "swipe" && Math.abs(p.dx) >= SWIPE) onReply();
+      p.mode = "off";
+    },
+    onTouchCancel: () => { drop(); press.current.mode = "off"; move(0); },
+  };
   const groups = [...new Set(m.reactions.map((r) => r.emoji))].map((emoji) => ({ emoji, who: m.reactions.filter((r) => r.emoji === emoji).map((r) => r.memberId) }));
   const photo = m.file?.kind === "image";
   const tool = "flex size-9 shrink-0 items-center justify-center rounded-full text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-muted hover:text-text pointer-coarse:hidden";
@@ -31,16 +82,16 @@ export function Message({ m, mine, me, nameOf, header, tight, onMenu, onReply, o
   return (
     <div id={`m-${m.id}`} className={cn("group flex scroll-my-6 flex-col rounded-2xl transition-colors duration-500 data-[flash]:bg-accent-soft", mine ? "items-end" : "items-start", tight && "-mt-2")}>
       {header ? <p className="mb-1 px-1 text-xs text-muted">{header}</p> : null}
-      <div className={cn("flex max-w-[85%] items-center gap-1", mine && "flex-row-reverse")}>
+      <div className={cn("relative flex max-w-[85%] items-center gap-1", mine && "flex-row-reverse")}>
+        {/* Se découvre derrière la bulle qu'on fait glisser ; se colore quand on peut lâcher. */}
+        <span ref={hint} aria-hidden="true" className="pointer-events-none absolute top-1/2 flex size-9 items-center justify-center rounded-full bg-surface-muted text-muted opacity-0 data-[ready=1]:bg-accent data-[ready=1]:text-accent-foreground"><CornerUpLeft className="size-5" /></span>
         {m.deleted ? <p className="rounded-2xl border border-dashed border-border px-3 py-2 text-sm text-muted italic">{t("Message supprimé")}</p> : (
           <div
-            onTouchStart={(e) => { drop(); const p = e.touches[0]!; press.current = { x: p.clientX, y: p.clientY, fired: false, timer: setTimeout(() => { press.current.fired = true; navigator.vibrate?.(10); onMenu(); }, 450) }; }}
-            onTouchMove={(e) => { const p = e.touches[0]!; if (Math.hypot(p.clientX - press.current.x, p.clientY - press.current.y) > 10) drop(); }}
-            onTouchEnd={(e) => { drop(); if (press.current.fired) e.preventDefault(); }}
-            onTouchCancel={drop}
+            ref={bubble}
+            {...touch}
             onContextMenu={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "touch") e.preventDefault(); }}
             style={{ WebkitTouchCallout: "none" }}
-            className={cn("min-w-0 rounded-2xl text-sm break-words whitespace-pre-wrap pointer-coarse:select-none", photo && !m.reply ? "overflow-hidden" : "px-3 py-2", mine ? "bg-accent text-accent-foreground" : "bg-surface-muted")}
+            className={cn("min-w-0 rounded-2xl text-sm break-words whitespace-pre-wrap pointer-coarse:touch-pan-y", photo && !m.reply ? "overflow-hidden" : "px-3 py-2", mine ? "bg-accent text-accent-foreground" : "bg-surface-muted")}
           >
             {m.reply ? (
               <button type="button" onClick={() => onJump(m.reply!.id)} className={cn("mb-1.5 block w-full border-l-4 py-0.5 pl-2 text-left", mine ? "border-accent-foreground" : "border-accent")}>
@@ -53,7 +104,7 @@ export function Message({ m, mine, me, nameOf, header, tight, onMenu, onReply, o
                 {/* eslint-disable-next-line @next/next/no-img-element -- fichier privé, servi selon les droits de la personne */}
                 <img src={fileUrl(m.id)} alt={m.file!.name} loading="lazy" draggable={false} style={{ aspectRatio: ratio }} className={cn("w-full object-cover", m.reply && "rounded-lg")} />
               </button>
-            ) : m.file?.kind === "audio" ? <VoicePlayer id={m.id} seconds={m.file.seconds ?? 1} mine={mine} />
+            ) : m.file?.kind === "audio" ? <VoicePlayer id={m.id} seconds={m.file.seconds ?? 1} peaks={m.file.peaks} mine={mine} />
               : m.file ? (
                 <a href={fileUrl(m.id, true)} download={m.file.name} className="flex items-center gap-3 py-1">
                   <FileText className="size-8 shrink-0" aria-hidden="true" />
@@ -104,7 +155,7 @@ export function MessageMenu({ m, me, canDelete, nameOf, onClose, onReact, onRepl
   const own = m.reactions.find((r) => r.memberId === me)?.emoji;
   const row = "flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-surface-muted";
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label={t("Message")}>
+    <div data-message-menu className="fixed inset-0 z-50 flex items-end justify-center p-3 select-none pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label={t("Message")}>
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
       <div ref={ref} tabIndex={-1} className="relative w-full max-w-sm rounded-[22px] bg-surface p-3 shadow-xl outline-none! select-none">
         <div className="flex justify-between">

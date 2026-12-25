@@ -80,6 +80,8 @@ export const chatFiles = pgTable(
     seconds: integer("seconds"),
     width: integer("width"),
     height: integer("height"),
+    /** Forme d'onde d'un vocal : 32 hauteurs de 0 à 9. */
+    peaks: text("peaks"),
   },
   (t) => [index("chat_files_business_idx").on(t.businessId)],
 );

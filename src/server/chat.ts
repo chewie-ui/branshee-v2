@@ -53,7 +53,7 @@ type Channel = NonNullable<Awaited<ReturnType<typeof chatChannelFor>>>;
 export const tellChannel = (c: Pick<Channel, "id" | "businessId" | "kind" | "directKey">, extra: Pick<ChatEvent, "k" | "w" | "at"> = {}) =>
   publishChat({ b: c.businessId, c: c.id, ...(c.kind === "direct" && c.directKey ? { m: c.directKey.split(":") } : {}), ...extra });
 
-type Upload = { data: Buffer; name: string; voice: boolean; seconds: number | null; width: number | null; height: number | null };
+type Upload = { data: Buffer; name: string; voice: boolean; seconds: number | null; width: number | null; height: number | null; peaks: string | null };
 
 /** Enregistre un message (texte, ou fichier) puis prévient l'équipe. Les droits sur le salon sont déjà vérifiés. */
 export async function postChatMessage(ctx: AppContext, c: Channel, m: { body: string; replyToId?: string | null; file?: Upload }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -63,7 +63,7 @@ export async function postChatMessage(ctx: AppContext, c: Channel, m: { body: st
     if (!r) return { ok: false, error: "Le message auquel vous répondez a été supprimé." };
     replyToId = r.id;
   }
-  let file: { ref: string; kind: string; name: string; mime: string; size: number; seconds: number | null; width: number | null; height: number | null } | null = null;
+  let file: { ref: string; kind: string; name: string; mime: string; size: number; seconds: number | null; width: number | null; height: number | null; peaks: string | null } | null = null;
   if (m.file) {
     const f = m.file;
     if (!f.data.length) return { ok: false, error: "Fichier vide." };
@@ -73,7 +73,7 @@ export async function postChatMessage(ctx: AppContext, c: Channel, m: { body: st
     const px = (n: number | null) => (type.kind === "image" && n && n > 0 && n <= 20_000 ? Math.round(n) : null);
     file = {
       ref: await savePrivateFile(f.data), kind: type.kind, mime: type.mime, size: f.data.length, name: cleanFileName(f.name),
-      seconds: type.kind === "audio" ? Math.min(MAX_VOICE_SECONDS, Math.max(1, Math.round(f.seconds ?? 1))) : null, width: px(f.width), height: px(f.height),
+      seconds: type.kind === "audio" ? Math.min(MAX_VOICE_SECONDS, Math.max(1, Math.round(f.seconds ?? 1))) : null, width: px(f.width), height: px(f.height), peaks: type.kind === "audio" && f.peaks && /^\d{32}$/.test(f.peaks) ? f.peaks : null,
     };
   }
   const body = file ? fileLabel(file.kind, file.name) : m.body;

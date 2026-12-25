@@ -12,7 +12,7 @@ import { chatChannelFor, chatOverview, chatRights, directKey, dropChatFiles, pos
 
 type Result = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
-type ChatFile = { kind: string; name: string; size: number; seconds: number | null; width: number | null; height: number | null };
+type ChatFile = { kind: string; name: string; size: number; seconds: number | null; width: number | null; height: number | null; peaks: string | null };
 export type ChatMessage = {
   id: string; memberId: string | null; author: string | null; body: string; createdAt: string; deleted: boolean;
   file: ChatFile | null;
@@ -36,7 +36,7 @@ export async function fetchMessages(channelId: string, after?: string | null, op
   const rows = await db
     .select({
       id: chatMessages.id, memberId: chatMessages.memberId, author: members.displayName, body: chatMessages.body, createdAt: chatMessages.createdAt, deletedAt: chatMessages.deletedAt,
-      file: { kind: chatFiles.kind, name: chatFiles.name, size: chatFiles.size, seconds: chatFiles.seconds, width: chatFiles.width, height: chatFiles.height },
+      file: { kind: chatFiles.kind, name: chatFiles.name, size: chatFiles.size, seconds: chatFiles.seconds, width: chatFiles.width, height: chatFiles.height, peaks: chatFiles.peaks },
       replyId: source.id, replyMember: source.memberId, replyAuthor: sourceAuthor.displayName, replyBody: source.body, replyDeleted: source.deletedAt,
     })
     .from(chatMessages)

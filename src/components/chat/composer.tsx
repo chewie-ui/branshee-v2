@@ -10,7 +10,7 @@ import { shrink } from "@/lib/shrink-image";
 import { mmss } from "@/lib/use-wav-recorder";
 import { sendMessage } from "@/server/actions/chat";
 import type { ChatMessage } from "./types";
-import { useVoice } from "./voice";
+import { useVoice, voicePeaks } from "./voice";
 
 type Pending = { key: number; blob: Blob; name: string; preview: string | null; width: number; height: number };
 const FAILED = "Envoi impossible. Vérifiez votre connexion.";
@@ -92,7 +92,7 @@ export function Composer({ channel, title, reply, replyName, onCancelReply, onSe
   const sendVoice = () => run(async () => {
     const v = await voice.finish();
     if (!v) return "Enregistrement vide : réessayez.";
-    const r = await upload(channel, v.blob, v.blob.type.includes("mp4") ? "vocal.m4a" : "vocal.webm", { voice: "1", seconds: String(v.seconds), reply: reply?.id ?? "" });
+    const r = await upload(channel, v.blob, v.blob.type.includes("mp4") ? "vocal.m4a" : "vocal.webm", { voice: "1", seconds: String(v.seconds), peaks: await voicePeaks(v.blob), reply: reply?.id ?? "" });
     if (!r.ok) return r.error ?? FAILED;
     onCancelReply();
     return null;

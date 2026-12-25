@@ -237,6 +237,14 @@ body {
 }
 /* Téléphone, discussion ouverte : une seule barre en haut, celle de la discussion (un seul bouton retour). */
 @media (max-width: 47.99rem) { body:has([data-chat-open]) [data-app-nav] { display: none; } }
+/*
+ * Doigt laissé sur un message : l'iPhone sélectionnerait le texte de toute la page derrière le menu.
+ * On ne sélectionne donc que dans les champs ; le texte d'un message se copie depuis son menu.
+ */
+@media (pointer: coarse) {
+  [data-chat-open], [data-chat-open] *, html:has([data-message-menu]) body, html:has([data-message-menu]) body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  [data-chat-open] :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+}
 /* Le bouton d'assistance recouvrirait « Envoyer » : l'aide reste dans le Menu. */
 @media (max-width: 97rem) { body:has([data-fill]) [data-ai-launcher] { display: none; } }
 

@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const num = (k: string) => { const n = Number(f.get(k)); return Number.isFinite(n) && n > 0 ? n : null; };
   const r = await postChatMessage(ctx, c, {
     body: "", replyToId: String(f.get("reply") ?? "") || null,
-    file: { data: Buffer.from(await file.arrayBuffer()), name: file.name, voice: f.get("voice") === "1", seconds: num("seconds"), width: num("width"), height: num("height") },
+    file: { data: Buffer.from(await file.arrayBuffer()), name: file.name, voice: f.get("voice") === "1", seconds: num("seconds"), width: num("width"), height: num("height"), peaks: String(f.get("peaks") ?? "") || null },
   });
   return Response.json(r, { status: r.ok ? 200 : 400 });
 }
