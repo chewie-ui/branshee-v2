@@ -5,13 +5,15 @@ import { addDays, startOfWeek } from "date-fns";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  appointments, bookingPageSettings, demoVisits, businessPlans, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
+  appointments, bookingPageSettings, demoVisits, businessPlans, exerciseDays, exercisePlans, exerciseTemplates, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
   products, salesDocuments, serviceHours, serviceMembers, services, todoLists, todoTasks, users,
 } from "@/db/schema";
 import { encrypt } from "@/lib/field-crypto";
+import { blankPlan, type DayContent, type PlanContent } from "@/lib/exercises";
 import { formatNumber, structComm } from "@/lib/invoicing";
 import { hashPassword } from "@/server/auth/password";
 import { createBusiness } from "@/server/business";
+import { seal } from "@/server/exercises";
 import type { BookingTheme } from "@/db/schema";
 import { parseDurationMin, parsePriceCents, vibeFor } from "@/lib/prospect-pages";
 import { PROFESSIONS, professionKey } from "@/lib/professions";
@@ -46,6 +48,33 @@ export async function cleanupDemos() {
   await db.delete(businesses).where(and(eq(businesses.isDemo, true), inArray(businesses.ownerId, ids)));
   await db.delete(users).where(and(eq(users.isDemo, true), inArray(users.id, ids)));
   return ids.length;
+}
+
+/** Trois programmes d'exercices déjà suivis : un qui va bien, une douleur forte, un patient qui ne note plus rien. */
+async function seedExercises(businessId: string, userId: string, cust: string[]) {
+  const day = (n: number) => new TZDate(addDays(new TZDate(new Date(), TZ), n), TZ).toISOString().slice(0, 10);
+  const ex = (id: string, name: string, detail: string, freq: "daily" | "alt" | "free" = "daily") => ({ id, name, detail, video: "", freq });
+  const knee: PlanContent = { ...blankPlan(), title: "Genou droit", goal: "Monter les escaliers sans douleur.", stages: [
+    { name: "Réveiller le muscle", avoid: "Pas de course ni de saut.", items: [ex("genou1", "Contraction de la cuisse", "Assis, jambe tendue. Serrez la cuisse 5 secondes. 3 séries de 10."), ex("genou2", "Lever de jambe tendue", "Allongé sur le dos. Montez la jambe à 30 cm, descendez lentement. 3 séries de 8.")] },
+    { name: "Renforcer", avoid: "Pas de flexion complète du genou.", items: [ex("genou3", "Demi-squat contre un mur", "Dos au mur, descendez un peu et tenez 20 secondes. 4 fois."), ex("genou4", "Montée de marche", "Une petite marche, lentement. 3 séries de 8 par jambe."), ex("genou5", "Vélo", "15 minutes, sans forcer.", "alt")] },
+    { name: "Reprendre le sport", avoid: "", items: [ex("genou6", "Fentes avant", "3 séries de 8 par jambe, dos droit.", "alt"), ex("genou7", "Marche rapide", "30 minutes.", "alt")] },
+  ] };
+  const shoulder: PlanContent = { ...blankPlan(), title: "Épaule gauche", goal: "Lever le bras sans gêne.", stages: [
+    { name: "Assouplir", avoid: "Ne portez rien de lourd au-dessus de l'épaule.", items: [ex("epaule1", "Pendule", "Penché en avant, laissez le bras faire de petits cercles. 1 minute."), ex("epaule2", "Glissé sur la table", "Main posée sur un linge, avancez le bras doucement. 3 séries de 10.")] },
+    { name: "Renforcer", avoid: "", items: [ex("epaule3", "Élastique, coude au corps", "Tirez vers l'extérieur, lentement. 3 séries de 12.", "alt")] },
+  ] };
+  const back: PlanContent = { ...blankPlan(), title: "Bas du dos", goal: "Rester assis au travail sans douleur.", stages: [{ name: "Bouger chaque jour", avoid: "Ne restez pas assis plus d'une heure d'affilée.", items: [ex("dos1", "Dos rond, dos creux", "À quatre pattes, lentement. 2 séries de 10."), ex("dos2", "Pont", "Sur le dos, montez le bassin et tenez 5 secondes. 3 séries de 8.")] }] };
+  type Day = [ago: number, stage: number, done: string[], morning: number, during: number, note?: string];
+  const plans: { customerId: string; content: PlanContent; start: number; stage: number; days: Day[] }[] = [
+    { customerId: cust[0]!, content: knee, start: -12, stage: 1, days: [[12, 0, ["genou1", "genou2"], 5, 5], [11, 0, ["genou1", "genou2"], 5, 4], [10, 0, ["genou1"], 4, 4, "Un peu raide au réveil."], [9, 0, ["genou1", "genou2"], 4, 4], [8, 0, ["genou1", "genou2"], 4, 3], [6, 0, ["genou1", "genou2"], 3, 3], [5, 1, ["genou3", "genou4", "genou5"], 3, 4], [4, 1, ["genou3", "genou4"], 3, 3], [3, 1, ["genou3", "genou4", "genou5"], 2, 3], [2, 1, ["genou3", "genou4"], 2, 2], [1, 1, ["genou3", "genou4", "genou5"], 1, 2, "Escaliers montés sans douleur !"]] },
+    { customerId: cust[1]!, content: shoulder, start: -6, stage: 0, days: [[6, 0, ["epaule1", "epaule2"], 3, 3], [5, 0, ["epaule1", "epaule2"], 3, 4], [4, 0, ["epaule1"], 4, 5], [2, 0, ["epaule1", "epaule2"], 4, 5], [1, 0, ["epaule1"], 6, 8, "Forte douleur en levant le bras, j'ai arrêté."]] },
+    { customerId: cust[4]!, content: back, start: -9, stage: 0, days: [[9, 0, ["dos1", "dos2"], 4, 3], [8, 0, ["dos1"], 4, 3], [6, 0, ["dos1", "dos2"], 3, 3]] },
+  ];
+  for (const x of plans) {
+    const [row] = await db.insert(exercisePlans).values({ businessId, customerId: x.customerId, token: randomBytes(20).toString("hex"), startsOn: day(x.start), endsOn: day(x.start + 42), stage: x.stage, contentEnc: seal(x.content), createdById: userId }).returning({ id: exercisePlans.id });
+    await db.insert(exerciseDays).values(x.days.map(([ago, stage, done, morning, during, note]) => ({ planId: row!.id, day: day(-ago), contentEnc: seal({ stage, done, morning, during, note: note ?? "" } satisfies DayContent), doneAt: addDays(new Date(), -ago) })));
+  }
+  await db.insert(exerciseTemplates).values([{ businessId, content: knee }, { businessId, content: back }]);
 }
 
 async function seed(userId: string, profile?: DemoProfile) {
@@ -104,6 +133,8 @@ async function seed(userId: string, profile?: DemoProfile) {
     ? [["Premier rendez-vous", "Exemple de note privée : ce que vous retenez de la séance. Elle est chiffrée, et seuls vous et les personnes que vous autorisez peuvent la lire."], ["Suivi", "Exemple : points abordés, prochaine étape, à revoir lors du prochain rendez-vous."]]
     : [["Bilan genou droit", "Douleur à la montée des escaliers. Amplitude 0–110°. Renforcement quadriceps, 2 séances par semaine."], ["Séance 3", "Nette amélioration, plus de douleur à la marche. Continuer les exercices à domicile."]];
   await db.insert(customerNotes).values(notes.map(([title, text], k) => ({ customerId: cust[0]!.id, date: new TZDate(addDays(monday, k ? -2 : -7), TZ).toISOString().slice(0, 10), title: title!, noteEnc: encrypt(text!), authorMemberId: mid })));
+
+  if (!p) await seedExercises(bid, userId, cust.map((c) => c.id));
 
   // Factures : réglages vendeur fictifs, 2 factures émises et 1 devis.
   await db.insert(invoiceSettings).values({ businessId: bid, legalName: owner, tradeName: trade, street: "Rue de la Démo 1", zip: "1300", city, bce: "0000000097", email: "", iban: "BE68539007547034", vatRegime: "franchise" });

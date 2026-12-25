@@ -93,7 +93,7 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
         {back ? <Link href={back} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />{t("Retour")}</Link> : null}
         <div className={cn("flex min-w-0 shrink-0 items-center gap-4 lg:max-w-72", businesses.length > 1 ? "xl:min-w-60" : "lg:min-w-60")}>
           <Link href="/app" className={cn("flex h-11 shrink-0 items-center rounded-lg", back && "max-lg:hidden", FOCUS)} aria-label={`Skydev, ${t("Accueil").toLowerCase()}`}><Brand brand="skydev" small /></Link>
-          {businesses.length > 1 ? null : <span className="hidden min-w-0 truncate text-base text-muted lg:block">{business.name}</span>}
+          {businesses.length > 1 ? null : <span className="hidden min-w-0 text-base leading-tight break-words text-muted lg:block">{business.name}</span>}
         </div>
         {businesses.length > 1 ? <div className="hidden max-w-80 shrink-0 lg:block"><SkyBusinessMenu current={business} all={businesses} floating /></div> : null}
         {setup ? <span className="flex-1" /> : <SkySearch apps={apps} create={create} />}

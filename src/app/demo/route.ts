@@ -32,5 +32,5 @@ export async function GET(req: NextRequest) {
     await createSession(sandbox.userId, { userAgent: h.get("user-agent"), ip: clientIp(h) });
   }
   await writeAuthCookie(BUSINESS_COOKIE, businessId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
-  return NextResponse.redirect(`${origin()}${req.nextUrl.searchParams.get("app") === "rdv" ? "/app/agenda" : "/app"}`);
+  return NextResponse.redirect(`${origin()}${({ rdv: "/app/agenda", exercices: "/app/clients/exercices" } as Record<string, string>)[req.nextUrl.searchParams.get("app") ?? ""] ?? "/app"}`);
 }
