@@ -5034,4 +5034,9 @@ export const EN: Record<string, string> = {
   "Vos messages, vos rendez-vous et vos tâches arriveront ici.": "Your messages, appointments and tasks will arrive here.",
   "L'équipe Skydev vous a répondu.": "The Skydev team has replied to you.",
   "Lire": "Read",
+  "Aller à une date": "Go to a date",
+  "Année précédente": "Previous year",
+  "Année suivante": "Next year",
+  "rendez-vous prévu": "appointment booked",
+  "Voir tout le mois": "View the whole month",
 };

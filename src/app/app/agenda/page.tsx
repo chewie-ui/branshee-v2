@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { members, scheduleExceptions, weeklyHours } from "@/db/schema";
 import { DayClickLayer } from "@/components/agenda/grid-click";
 import { LinkGlow, RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
+import { DateJump } from "@/components/agenda/date-jump";
 import { EventLink } from "@/components/agenda/event-hover";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -99,7 +100,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
     <>
       <PageHeader
         title={t("Agenda")}
-        description={label}
+        below={<DateJump label={label} current={dayKey(ref)} today={todayKey} href={qs({})} dayView={view === "month" ? (phone ? "jour" : "semaine") : view === "day" ? "jour" : "semaine"} member={memberFilter} />}
         action={
           <>
             <div className="flex items-center rounded-lg border border-border-strong bg-surface">
