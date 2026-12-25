@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DateRangePicker } from "@/components/ui/date-range";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { cn } from "@/lib/cn";
@@ -79,10 +80,7 @@ export function RequestLeaveButton({ members, me, canApprove, today }: { members
                   {(Object.keys(LEAVE_KINDS) as LeaveKind[]).map((k) => <option key={k} value={k}>{LEAVE_KINDS[k].label}</option>)}
                 </Select>
               </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Du" htmlFor="lv-start"><Input id="lv-start" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value, end: f.end < e.target.value ? e.target.value : f.end })} required /></Field>
-                <Field label={t("Au (inclus)")} htmlFor="lv-end"><Input id="lv-end" type="date" value={f.end} min={f.start} onChange={(e) => setF({ ...f, end: e.target.value })} required /></Field>
-              </div>
+              <Field label="Dates" htmlFor="lv-dates"><DateRangePicker id="lv-dates" value={{ from: f.start, to: f.end }} onChange={(r) => setF({ ...f, start: r.from, end: r.to })} today={today} /></Field>
               {single ? (
                 <div className="inline-flex rounded-lg bg-surface-muted p-1" role="radiogroup" aria-label="Durée">
                   {(["full", "am", "pm"] as LeavePeriod[]).map((p) => (

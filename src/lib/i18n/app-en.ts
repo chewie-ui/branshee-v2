@@ -5022,4 +5022,11 @@ export const EN: Record<string, string> = {
   "Apple Calendrier": "Apple Calendar",
   "Autre (fichier .ics)": "Other (.ics file)",
   "Votre Google Agenda est déconnecté : vos rendez-vous n'y sont plus ajoutés.": "Your Google Calendar is disconnected: your appointments are no longer added to it.",
+  "Du {a} au {b}": "From {a} to {b}",
+  "{n} jours": "{n} days",
+  "congé déjà prévu": "time off already planned",
+  "Sélectionnez le dernier jour, ou à nouveau le même jour pour une seule journée.": "Select the last day, or the same day again for a single day.",
+  "Sélectionnez le premier jour.": "Select the first day.",
+  "Un seul jour": "Just one day",
+  "Choisissez d'abord les dates.": "Choose the dates first.",
 };

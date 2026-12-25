@@ -103,7 +103,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
                 <span className="group-open:hidden">{t("+ Ajouter un congé ou une fermeture")}</span>
                 <span className="hidden group-open:inline">{t("Fermer le formulaire")}</span>
               </summary>
-              <ExceptionForm targets={targets} today={today} />
+              <ExceptionForm targets={targets} today={today} marked={rows.map((r) => r.date)} />
             </details>
           ) : null}
           <ExceptionList rows={rows} />

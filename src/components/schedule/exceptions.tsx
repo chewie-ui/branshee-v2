@@ -5,19 +5,24 @@ import { CalendarOff, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Field, Input, Select } from "@/components/ui/field";
+import { DateRangePicker } from "@/components/ui/date-range";
+import { Field, Input } from "@/components/ui/field";
+import type { DateRange } from "@/lib/calendar-grid";
 import { addException, deleteException } from "@/server/actions/schedule";
 import { useT } from "@/components/app-locale";
 
 export type ExceptionRow = { id: string; date: string; label: string; who: string; isClosed: boolean; hours: string | null; reason: string | null; canDelete: boolean };
 
-export function ExceptionForm({ targets, today }: { targets: { value: string; label: string }[]; today: string }) {
+const pill = (on: boolean) => `rounded-full border px-4 py-2 text-sm font-medium transition-colors ${on ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border bg-surface text-muted hover:text-text"}`;
+
+export function ExceptionForm({ targets, today, marked }: { targets: { value: string; label: string }[]; today: string; /** Jours qui ont déjà un congé. */ marked: string[] }) {
   const t = useT();
   const [type, setType] = useState<"closed" | "hours">("closed");
   // Plusieurs personnes à la fois (ex. formation de deux kinés) ; « Tout l'établissement » est exclusif.
   const [who, setWho] = useState<string[]>([targets[0]?.value ?? ""]);
   const toggleWho = (v: string) =>
     setWho((cur) => (v === "" ? [""] : cur.includes(v) ? (cur.filter((x) => x !== v).length ? cur.filter((x) => x !== v) : cur) : [...cur.filter((x) => x !== ""), v]));
+  const [range, setRange] = useState<DateRange>({ from: "", to: "" });
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [pending, start] = useTransition();
@@ -25,12 +30,13 @@ export function ExceptionForm({ targets, today }: { targets: { value: string; la
   function submit(formData: FormData) {
     setError(null);
     setOk(false);
-    const input = Object.fromEntries(["from", "to", "type", "start", "end", "reason"].map((k) => [k, String(formData.get(k) ?? "")]));
+    if (!range.from) return setError(t("Choisissez d'abord les dates."));
+    const input = Object.fromEntries(["start", "end", "reason"].map((k) => [k, String(formData.get(k) ?? "")]));
     input.memberIds = who.join(",");
-    if (!input.to) input.to = input.from!;
+    Object.assign(input, range, { type });
     start(async () => {
       const res = await addException(input);
-      if (res.ok) setOk(true);
+      if (res.ok) { setOk(true); setRange({ from: "", to: "" }); }
       else setError(res.error);
     });
   }
@@ -43,24 +49,21 @@ export function ExceptionForm({ targets, today }: { targets: { value: string; la
             <legend className="mb-2 text-sm font-medium">{t("Pour qui")}</legend>
             <div className="flex flex-wrap gap-2">
               {targets.map((tp) => (
-                <button key={tp.value || "all"} type="button" aria-pressed={who.includes(tp.value)} onClick={() => toggleWho(tp.value)} className={`rounded-full border px-3 py-1.5 text-sm font-medium ${who.includes(tp.value) ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border bg-surface text-muted hover:text-text"}`}>
+                <button key={tp.value || "all"} type="button" aria-pressed={who.includes(tp.value)} onClick={() => toggleWho(tp.value)} className={pill(who.includes(tp.value))}>
                   {t(tp.label)}
                 </button>
               ))}
             </div>
           </fieldset>
         ) : null}
-        <Field label="Type" htmlFor="ex-type">
-          <Select id="ex-type" name="type" value={type} onChange={(e) => setType(e.target.value as "closed" | "hours")}>
-            <option value="closed">{t("Fermé / congé")}</option>
-            <option value="hours">{t("Horaires spéciaux")}</option>
-          </Select>
-        </Field>
-        <Field label="Du" htmlFor="ex-from">
-          <Input id="ex-from" name="from" type="date" min={today} defaultValue={today} required />
-        </Field>
-        <Field label="Au" htmlFor="ex-to" hint={t("Laisser vide pour un seul jour.")}>
-          <Input id="ex-to" name="to" type="date" min={today} />
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-2 text-sm font-medium">Type</legend>
+          <div className="flex flex-wrap gap-2">
+            {([["closed", "Fermé / congé"], ["hours", "Horaires spéciaux"]] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={type === v} onClick={() => setType(v)} className={pill(type === v)}>{t(label)}</button>)}
+          </div>
+        </fieldset>
+        <Field label="Dates" htmlFor="ex-dates" className="sm:col-span-2">
+          <DateRangePicker id="ex-dates" value={range} onChange={(r) => { setRange(r); setOk(false); setError(null); }} today={today} min={today} marked={marked} />
         </Field>
         {type === "hours" ? (
           <>
@@ -103,7 +106,7 @@ export function ExceptionList({ rows }: { rows: ExceptionRow[] }) {
               {r.isClosed ? <Badge tone="danger">Fermé</Badge> : <Badge tone="warning">{r.hours}</Badge>}
               <span className="text-muted">{r.who}</span>
             </p>
-            {r.reason ? <p className="mt-0.5 truncate text-muted">{r.reason}</p> : null}
+            {r.reason ? <p className="mt-0.5 break-words text-muted">{r.reason}</p> : null}
           </div>
           {r.canDelete ? (
             <button
