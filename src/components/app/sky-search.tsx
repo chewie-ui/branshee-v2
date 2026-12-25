@@ -79,7 +79,7 @@ function SearchBox({ apps, create, full, onClose, inputRef }: { apps: SearchApp[
   }, [open, full]);
   useEffect(() => { if (open) box.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" }); }, [cur, open]);
   const close = () => { setQ(""); setSel(0); setOpen(false); inputRef.current?.blur(); onClose?.(); };
-  const go = (r?: Row) => { if (!r) return; close(); if (r.href.startsWith("/espace-client")) window.location.assign(r.href); else router.push(r.href); };
+  const go = (r?: Row) => { if (!r) return; close(); if (r.href === "/app/aide") window.dispatchEvent(new Event("sky-assistance")); else if (r.href.startsWith("/espace-client")) window.location.assign(r.href); else router.push(r.href); };
   const id = full ? "sk-full" : "sk";
   const list = (
     <div id={`${id}-list`} role="listbox" aria-label={t("Propositions")} className={cn("overflow-y-auto overscroll-contain p-2", full ? "flex-1 pb-[max(1rem,var(--bottom-edge))]" : "max-h-[min(70dvh,34rem)]")}>

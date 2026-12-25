@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSpacePath } from "@/lib/use-space-path";
 import { ArrowLeft, Check, LifeBuoy, Mic, MousePointerClick, Send, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { ProSupportChat } from "@/components/support/pro-support-chat";
@@ -145,10 +145,18 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
   // Ouverture depuis ailleurs : lien « ?assistance=1 » ou évènement « sky-assistance ».
   useEffect(() => {
     const show = () => setOpen(true);
-    if (new URLSearchParams(location.search).get("assistance") === "1") show();
     window.addEventListener("sky-assistance", show);
     return () => window.removeEventListener("sky-assistance", show);
   }, []);
+  // Le panneau reste chargé d'une page à l'autre : l'adresse est relue à chaque navigation, puis nettoyée (un second clic rouvre, un rechargement non).
+  const asked = useSearchParams().get("assistance") === "1";
+  useEffect(() => {
+    if (!asked) return;
+    window.dispatchEvent(new Event("sky-assistance"));
+    const u = new URL(location.href);
+    u.searchParams.delete("assistance");
+    window.history.replaceState(window.history.state, "", u);
+  }, [asked]);
 
   if (HIDDEN.some((p) => pathname.startsWith(p))) return null;
 
