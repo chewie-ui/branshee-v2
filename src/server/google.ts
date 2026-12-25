@@ -41,8 +41,8 @@ export function authUrl(kind: "login" | "calendar", state: string) {
     redirect_uri: `${appUrl()}/auth/google/retour`,
     response_type: "code",
     state,
-    scope: kind === "calendar" ? "openid email https://www.googleapis.com/auth/calendar.events" : "openid email profile",
-    ...(kind === "calendar" ? { access_type: "offline", prompt: "consent", include_granted_scopes: "true" } : { prompt: "select_account" }),
+    scope: kind === "calendar" ? "openid email https://www.googleapis.com/auth/calendar.events.owned" : "openid email profile",
+    ...(kind === "calendar" ? { access_type: "offline", prompt: "consent" } : { prompt: "select_account" }),
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
