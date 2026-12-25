@@ -299,7 +299,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
             <article className="cell s3">
               <div className="cell-h"><span className="app-ic"><CalendarDays className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Rendez-vous en ligne</h3>
-              <p>Vos clients réservent en ligne, 24 h/24. Rappels par WhatsApp et par e-mail, acompte ou carte en garantie contre les absences, demande d&apos;avis Google après la visite.</p>
+              <p>Vos clients réservent en ligne, 24 h/24. Vos rendez-vous s&apos;ajoutent à votre Google Agenda. Rappels par WhatsApp et par e-mail, acompte ou carte en garantie contre les absences, demande d&apos;avis Google après la visite.</p>
               <div className="demo" aria-hidden="true"><div className="slots">{["09:00", "09:30", "10:30", "11:00", "14:00", "14:30", "16:00", "17:30"].map((t) => <span key={t} className={t === "10:30" ? "slot on" : "slot"}>{t}</span>)}</div></div>
             </article>
             <article className="cell s3">

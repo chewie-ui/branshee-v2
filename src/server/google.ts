@@ -277,7 +277,8 @@ export async function googleBusy(memberIds: string[], from: Date, to: Date): Pro
       if (!(await businessHas(r.businessId, "googleCalendar"))) return;
       const token = await accessToken(r.c);
       if (!token) return;
-      const res = await api(token, `/calendars/primary/events?${new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: "true", maxResults: "250" })}`).catch(() => null);
+      // Seulement les heures : ni titre, ni description, ni invités (engagement de la politique de confidentialité).
+      const res = await api(token, `/calendars/primary/events?${new URLSearchParams({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: "true", maxResults: "250", fields: "items(status,transparency,start,end,extendedProperties/private)" })}`).catch(() => null);
       if (!res?.ok) return;
       const data = (await res.json()) as { items?: { start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string }; transparency?: string; status?: string; extendedProperties?: { private?: Record<string, string> } }[] };
       for (const ev of data.items ?? []) {
