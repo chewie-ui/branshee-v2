@@ -27,6 +27,7 @@ import { visibleApps } from "@/server/apps";
 import { SkydevShell, type ShellApp } from "@/components/app/skydev-shell";
 import { listPendingRequests } from "@/server/appointments";
 import { requireContext } from "@/server/context";
+import { otherBusinessAlerts } from "@/server/other-alerts";
 import { clientWord, isPatientProfession } from "@/lib/terminology";
 import { PlanBanner } from "@/components/app/plan-banner";
 import { BrandNameProvider } from "@/components/brand-context";
@@ -153,6 +154,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       ...(has("formation") && ctx.can("team.manage") ? [{ app: "formation", icon: "training" as const, label: t("Une fiche de formation"), href: "/app/formation/nouvelle" }] : []),
       ...(has("compta") && ctx.can("invoices.manage") ? [{ app: "compta", icon: "receipt" as const, label: t("Une dépense"), href: "/app/depenses?ouvrir=nouvelle" }] : []),
     ];
+    // Messages non lus et demandes en attente dans les autres entreprises (pastilles rouges du sélecteur et du Menu).
+    const others = await otherBusinessAlerts(ctx);
     return (
       <BrandNameProvider name={brand.name}>
         <AppLocaleProvider locale={locale}>
@@ -160,7 +163,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div lang={locale} className="contents">
         <SpaceUrlFix />
         {ctx.impersonating ? <ImpersonationBar name={ctx.user.name} /> : null}
-        <SkydevShell create={create} pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread, "/app/clients/reception": received }}>
+        <SkydevShell create={create} pageHref={ctx.user.isDemo ? null : (await publicState(ctx.business.id)).path} apps={apps} rdv={rdvSidebar} business={ctx.business} businesses={ctx.businesses.map((b) => ({ ...b, alerts: others[b.id]?.total ?? 0 }))} user={ctx.user} badges={{ "/app/demandes": pending, "/app/aide": unread, "/app/clients/reception": received }}>
           {banners}
           {children}
         </SkydevShell>

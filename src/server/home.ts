@@ -12,7 +12,7 @@ import { todayBoard } from "@/server/routines";
 import { toLearn } from "@/server/training";
 
 /** Une ligne de « À faire » : l'application concernée, ce qu'il faut faire, et la page où le faire. */
-export type HomeTodo = { app: string; title: string; sub: string; href: string };
+export type HomeTodo = { app: string; title: string; sub: string; href: string; /** Autre entreprise : on y passe avant d'ouvrir la page. */ switchTo?: string };
 
 /**
  * Accueil : ce qui attend la personne (trois lignes au plus, le plus pressé d'abord) et la pastille de chaque application.

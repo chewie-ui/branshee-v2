@@ -19,7 +19,7 @@ import type { NavItem } from "@/lib/navigation";
 
 /** Ce qu'on peut créer d'un clic, selon les applications et les droits de la personne. */
 export type CreateItem = { app: string; icon: AppIconName; label: string; href: string };
-type Biz = { id: string; name: string; businessType: string | null };
+type Biz = { id: string; name: string; businessType: string | null; alerts?: number };
 type User = { name: string; email: string; avatarUrl: string | null };
 
 const openCreate = () => window.dispatchEvent(new Event("sky:create"));
@@ -85,6 +85,7 @@ export const SKY_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
  */
 export function SkyTopBar({ business, businesses, user, create, apps, setup = false, back, inApp = false }: { business: Biz; businesses: Biz[]; user: User; create: CreateItem[]; apps: ComponentProps<typeof SkySearch>["apps"]; setup?: boolean; back?: string | null; inApp?: boolean }) {
   const t = useT();
+  const others = businesses.reduce((n, b) => n + (b.id === business.id ? 0 : (b.alerts ?? 0)), 0);
   return (
     <header className={cn("edge-top sticky top-0 z-30 bg-background print:hidden", inApp && "max-lg:hidden")}>
       <div className={cn(SKY_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
@@ -98,7 +99,7 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
         {create.length && !setup ? <CreateButton className="hidden lg:inline-flex" /> : null}
         {/* Menu et réglages : la roue dentée dit ce qu'il y a derrière ; au survol, le bouton s'allume et la roue tourne. */}
         <Link href="/app/menu" className={cn("group flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-surface p-1 pr-3.5 text-muted transition-[color,box-shadow] duration-150 hover:text-accent hover:shadow-md hover:ring-2 hover:ring-accent active:ring-accent-hover max-lg:ml-auto", FOCUS)} aria-label={t("Menu et réglages")} title={t("Menu et réglages")}>
-          <Avatar name={user.name} src={user.avatarUrl} size="md" className="size-10 text-sm" />
+          <span className="relative"><Avatar name={user.name} src={user.avatarUrl} size="md" className="size-10 text-sm" />{others ? <span className="absolute -top-1 -right-1 size-3.5 rounded-full bg-red-600 ring-2 ring-surface lg:hidden" aria-label={t("{n} en attente dans vos autres entreprises", { n: others })} /> : null}</span>
           <Settings className="size-5 transition-transform duration-300 group-hover:rotate-90 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       </div>
@@ -128,7 +129,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges, record
                   <li key={n.href}>
                     <Link href={n.href} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}>
                       <Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{t(n.label)}</span>
-                      {b ? <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}
+                      {b ? <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-sm font-bold text-white" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}
                     </Link>
                   </li>
                 );
@@ -182,7 +183,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
         <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((n) => {
             const on = n.href === activeHref, b = badges[n.href];
-            return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}{b ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}</Link>;
+            return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}{b ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-sm font-bold text-white" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}</Link>;
           })}
         </nav>
       ) : null}
@@ -191,7 +192,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
 }
 
 /** Téléphone et tablette : quatre boutons toujours au même endroit, dans une barre qui flotte au-dessus de la page. */
-export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCreate: boolean }) {
+export function SkyBottomBar({ pathname, canCreate, menuAlerts = 0 }: { pathname: string; canCreate: boolean; menuAlerts?: number }) {
   const t = useT();
   const count = canCreate ? 4 : 3;
   const at = pathname === "/app" ? 0 : pathname === "/app/menu" ? count - 1 : -1;
@@ -207,7 +208,7 @@ export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCre
         <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined} className={item(pathname === "/app")}><House className="size-6" aria-hidden="true" />{t("Accueil")}</Link>
         <button type="button" onClick={openSwitcher} className={item(false)}><Search className="size-6" aria-hidden="true" />{t("Chercher")}</button>
         {canCreate ? <button type="button" onClick={openCreate} className={item(false)}><Plus className="size-6" aria-hidden="true" />{t("Créer")}</button> : null}
-        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={item(pathname === "/app/menu")}><Menu className="size-6" aria-hidden="true" />{t("Menu")}</Link>
+        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={item(pathname === "/app/menu")}><span className="relative"><Menu className="size-6" aria-hidden="true" />{menuAlerts ? <span className="absolute -top-1.5 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white ring-2 ring-surface" aria-label={t("{n} en attente dans vos autres entreprises", { n: menuAlerts })}>{menuAlerts > 99 ? "99+" : menuAlerts}</span> : null}</span>{t("Menu")}</Link>
       </div>
     </nav>
   );

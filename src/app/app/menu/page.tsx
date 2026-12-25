@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { makeT } from "@/lib/i18n/app";
 import { LogoutForm } from "@/components/app/logout-form";
 import { requireContext } from "@/server/context";
+import { otherBusinessAlerts } from "@/server/other-alerts";
 import { menuGroups } from "@/server/menu";
 import { ensureVersion } from "@/server/ui-version";
 import { BackToOld } from "@/components/version/back-to-old";
@@ -21,7 +22,7 @@ const LIST = "divide-y divide-border overflow-hidden rounded-[22px] bg-surface";
 export default async function MenuPage() {
   const ctx = await requireContext(undefined, { allowLocked: true });
   const t = makeT(ctx.user.locale ?? "fr");
-  const ui = await ensureVersion();
+  const [ui, others] = await Promise.all([ensureVersion(), otherBusinessAlerts(ctx)]);
   const go = <ChevronRight className="ml-auto size-5 shrink-0 text-muted" aria-hidden="true" />;
   return (
     <div className="space-y-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 lg:space-y-0">
@@ -29,7 +30,7 @@ export default async function MenuPage() {
         <Avatar name={ctx.user.name} src={ctx.user.avatarUrl} size="lg" className="size-16 text-xl" />
         <div className="min-w-0"><h1 className="truncate text-[28px] leading-tight font-bold tracking-[-0.03em]">{ctx.user.name}</h1><p className="truncate text-base text-muted">{ctx.user.email}</p></div>
       </div>
-      <SkyBusinessMenu current={ctx.business} all={ctx.businesses} />
+      <SkyBusinessMenu current={ctx.business} all={ctx.businesses.map((b) => ({ ...b, alerts: others[b.id]?.total ?? 0 }))} />
       {(await menuGroups(ctx)).map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h2 className="mb-2 px-1 text-base font-semibold text-muted">{g.title}</h2>

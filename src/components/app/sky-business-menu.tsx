@@ -7,7 +7,12 @@ import { useT } from "@/components/app-locale";
 import { cn } from "@/lib/cn";
 import { switchBusiness } from "@/server/actions/business";
 
-type Biz = { id: string; name: string; businessType: string | null };
+type Biz = { id: string; name: string; businessType: string | null; alerts?: number };
+
+/** Pastille rouge : ce qui attend dans une autre entreprise (messages non lus, demandes de rendez-vous). */
+export const AlertDot = ({ n, label }: { n: number; label: string }) => (
+  <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-red-600 px-1.5 text-sm font-bold text-white shadow-sm" aria-label={label}>{n > 99 ? "99+" : n}</span>
+);
 
 const Initial = ({ name, active, small, round }: { name: string; active?: boolean; small?: boolean; round?: boolean }) => (
   <span className={cn("flex shrink-0 items-center justify-center font-semibold", small ? "size-8 rounded-[9px] text-sm" : "size-12 rounded-[14px] text-lg", active ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text", round && "rounded-full")} aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</span>
@@ -33,6 +38,9 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
   const row = "flex min-h-[60px] w-full items-center gap-4 px-4 text-left text-[17px] font-medium transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5";
   // Dans la page, l'entreprise ouverte est déjà sur la carte : on ne liste que les autres.
   const others = floating ? all : all.filter((b) => b.id !== current.id);
+  // Total à signaler sur la carte fermée : sans l'ouvrir, on voit qu'une autre entreprise attend quelque chose.
+  const waiting = all.reduce((n, b) => n + (b.id === current.id ? 0 : (b.alerts ?? 0)), 0);
+  const waitingLabel = t("{n} en attente dans vos autres entreprises", { n: waiting });
   const list = (
     <ul className="divide-y divide-border">
       {others.map((b) => (
@@ -41,6 +49,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
             <button type="submit" className={row} aria-current={b.id === current.id || undefined}>
               <span className={lead}><Initial name={b.name} small round={floating} active={b.id === current.id} /></span>
               <span className="min-w-0 flex-1 truncate">{b.name}</span>
+              {b.id !== current.id && b.alerts ? <AlertDot n={b.alerts} label={t("{n} en attente", { n: b.alerts })} /> : null}
               {b.id === current.id ? <Check className="size-5 shrink-0 text-accent" aria-label={t("Actif")} /> : null}
             </button>
           </form>
@@ -56,6 +65,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
       <div ref={box} className="relative">
         <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-12 w-full items-center gap-2.5 rounded-full bg-surface pr-4 pl-2 text-left focus-visible:rounded-full! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <Initial name={current.name} active small round /><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
+          {waiting && !open ? <AlertDot n={waiting} label={waitingLabel} /> : null}
           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
         </button>
         {open ? <div className="absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
@@ -66,6 +76,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
       <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-20 w-full items-center gap-4 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5", open ? "rounded-t-[22px]! rounded-b-none!" : "rounded-[22px]!")}>
         <Initial name={current.name} active />
         <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold">{current.name}</span><span className="block truncate text-[15px] text-muted">{current.businessType || t("Votre entreprise")}</span></span>
+        {waiting && !open ? <AlertDot n={waiting} label={waitingLabel} /> : null}
         {all.length > 1 ? <span className="hidden text-base text-muted sm:block">{t("Changer")}</span> : null}
         <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
       </button>

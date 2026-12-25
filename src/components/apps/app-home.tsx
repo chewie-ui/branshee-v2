@@ -103,7 +103,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       <>
         <span className={cn("relative transition-transform duration-150 motion-reduce:transform-none", !editing && "group-hover:scale-[1.04]")}>
           <AppTile id={app.id} icon={app.icon} size="lg" />
-          {n && !editing ? <span className="absolute -top-2 -right-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-2 text-base font-bold text-zinc-900 shadow-md ring-1 ring-black/5" aria-label={t("{n} en attente", { n })}>{n > 99 ? "99+" : n}</span> : null}
+          {n && !editing ? <span className="absolute -top-2 -right-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-red-600 px-2 text-base font-bold text-white shadow-md ring-2 ring-background" aria-label={t("{n} en attente", { n })}>{n > 99 ? "99+" : n}</span> : null}
         </span>
         <span className="line-clamp-2 max-w-full text-base leading-tight font-semibold break-words text-text">{app.name}</span>
         {tag ? <span className="-mt-1.5 text-sm text-muted">{tag}</span> : null}

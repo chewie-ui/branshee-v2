@@ -12,7 +12,7 @@ import { useT } from "@/components/app-locale";
 import { backFrom, nextTrail } from "@/lib/trail";
 
 export type ShellApp = { id: string; name: string; icon: AppIconName; href: string; nav: AppNavItem[]; match?: string[]; pinned?: boolean; fav?: boolean };
-type Biz = { id: string; name: string; businessType: string | null };
+type Biz = { id: string; name: string; businessType: string | null; alerts?: number };
 
 /** Menu de RDV : ses groupes d'origine, dans le même ordre. */
 export type RdvSidebar = { groups: { label: string | null; items: NavItem[] }[]; footer: NavItem[] };
@@ -47,6 +47,8 @@ function usePageMotion(pathname: string) {
 export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
   const t = useT();
+  // Messages et demandes en attente dans les autres entreprises : signalés sur le bouton « Menu ».
+  const menuAlerts = businesses.reduce((n, b) => n + (b.id === business.id ? 0 : (b.alerts ?? 0)), 0);
   // « Retour » mène à l'écran d'avant, pas toujours au Menu.
   const [trail, setTrail] = useState<string[]>(() => nextTrail([], pathname));
   const walked = nextTrail(trail, pathname);
@@ -88,7 +90,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
         <CreateSheet items={create} />
         <main className={cn(SKY_WIDTH, "pt-4 pb-10 lg:pt-6 lg:pb-16")}>{children}</main>
         {/* Questionnaires de départ : une seule chose à l'écran, pas de barre en bas. */}
-        {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} />}
+        {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} menuAlerts={menuAlerts} />}
       </div>
     );
   // Une application d'une seule page n'a pas besoin de menu : elle prend toute la largeur.
@@ -111,7 +113,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
           {children}
         </main>
       </div>
-      <SkyBottomBar pathname={pathname} canCreate={canCreate} />
+      <SkyBottomBar pathname={pathname} canCreate={canCreate} menuAlerts={menuAlerts} />
     </div>
   );
 }

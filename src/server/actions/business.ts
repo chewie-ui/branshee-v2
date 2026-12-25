@@ -68,13 +68,15 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
 }
 
 /** Change l'établissement actif (uniquement parmi ceux dont l'utilisateur est membre actif). */
-export async function switchBusiness(businessId: string) {
+export async function switchBusiness(businessId: string, to?: string | FormData) {
   const user = await requireUser();
   const id = z.uuid().parse(businessId);
   const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.userId, user.id), eq(members.businessId, id), eq(members.status, "active"), eq(members.isActive, true)));
   if (!m) return;
   await writeAuthCookie(BUSINESS_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
-  redirect(await spaceHref("/app"));
+  // Lien « 2 messages non lus dans Alowi » : on ouvre directement la page concernée, seulement une page de l'espace pro.
+  const page = typeof to === "string" && /^\/app(\/[a-z0-9/_-]*)?$/i.test(to) ? to : "/app";
+  redirect(await spaceHref(page));
 }
 
 /** Checklist « Bien démarrer » : le lien a été copié / partagé. */
