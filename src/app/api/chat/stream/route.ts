@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     async start(controller) {
       const send = (s: string) => { try { controller.enqueue(enc.encode(s)); } catch { /* flux fermé */ } };
       send("retry: 3000\n\n");
-      unsub = await subscribeChat(ctx.business.id, ctx.member.id, (e) => e.k || send(`data: ${JSON.stringify({ c: e.c })}\n\n`));
+      unsub = await subscribeChat(ctx.business.id, ctx.member.id, (e) => e.k === "todo" || send(`data: ${JSON.stringify({ c: e.c, k: e.k, w: e.w, at: e.at })}\n\n`));
       beat = setInterval(() => send(": ok\n\n"), 25_000);
       req.signal.addEventListener("abort", () => {
         unsub?.();

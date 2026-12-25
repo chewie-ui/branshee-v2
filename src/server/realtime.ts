@@ -9,7 +9,8 @@ import { db } from "@/db";
  * L'évènement ne contient que l'identifiant du salon : le contenu se lit ensuite avec les droits du membre.
  */
 /** `k` absent : messagerie. « todo » : une tâche de l'entreprise a changé (sans dire laquelle : la page se relit avec les droits du membre). */
-export type ChatEvent = { b: string; c: string; m?: string[]; k?: "todo" };
+/** « read » : `w` a lu le salon à `at`. « typing » : `w` est en train d'écrire (jamais enregistré). */
+export type ChatEvent = { b: string; c: string; m?: string[]; k?: "todo" | "read" | "typing"; w?: string; at?: string };
 type Sub = { memberId: string; fn: (e: ChatEvent) => void };
 
 const CHANNEL = "sky_chat";

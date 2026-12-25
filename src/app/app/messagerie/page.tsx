@@ -18,7 +18,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="sr-only">{t("Messagerie")}</h1>
-      <ChatApp notice={<DevicePush card inset publicKey={webPushPublicKey()} />} initialChannels={channels} team={team} me={ctx.member.id} initial={initial} canManage={chatRights(ctx).manage} />
+      <ChatApp notice={<DevicePush card inset publicKey={webPushPublicKey()} />} initialChannels={channels} team={team} me={ctx.member.id} initial={initial} asked={channels.some((x) => x.id === c)} canManage={chatRights(ctx).manage} />
     </>
   );
 }

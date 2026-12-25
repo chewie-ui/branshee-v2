@@ -8,7 +8,11 @@ export async function shrink(file: File, max = 2000, quality = 0.88): Promise<Bl
     const c = document.createElement("canvas");
     c.width = Math.round(bmp.width * k);
     c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const g = c.getContext("2d")!;
+    // Le JPEG n'a pas de transparence : sans fond blanc, un logo détouré deviendrait noir.
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bmp, 0, 0, c.width, c.height);
     return await new Promise<Blob>((res) => c.toBlob((b) => res(b ?? file), "image/jpeg", quality));
   } catch {
     return file;
