@@ -365,6 +365,11 @@ input::-webkit-datetime-edit { padding: 0; }
   :root:has([data-focus-flow]) { --bottombar: 0px; }
   :root:has([data-focus-flow]) [data-ai-launcher] { display: none; }
 }
+/* Téléphone, discussion ouverte : tout l'écran est pour les messages. Le menu revient avec la liste des discussions. */
+@media (max-width: 47.99rem) {
+  [data-look="sky"]:has([data-chat-open]) [data-bottombar] { display: none; }
+  :root:has([data-chat-open]) { --bottombar: var(--bottom-edge); }
+}
 @media (max-width: 639px) {
   [data-look="sky"] { --text-xs: 0.875rem; --text-sm: 1rem; }
   [data-look="sky"] main :is(button, a, input, select).h-10 { height: 3rem; }
