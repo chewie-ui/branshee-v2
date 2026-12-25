@@ -131,6 +131,14 @@ export function ChatApp({ initialChannels, team, me, initial, asked, canManage, 
     return () => document.removeEventListener("visibilitychange", back);
   }, [mobileList, load, refreshList, seen, scrollDown]);
   // Message ajouté, clavier du téléphone, bandeau, champ qui grandit : on reste en bas si on y était.
+  // iPhone : à la fermeture du clavier, la page reste parfois décalée. On la remet en place.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const back = () => { if (window.scrollY && window.innerHeight - vv.height < 120) window.scrollTo(0, 0); };
+    vv.addEventListener("resize", back);
+    return () => vv.removeEventListener("resize", back);
+  }, []);
   useEffect(() => {
     const l = list.current;
     if (!l) return;

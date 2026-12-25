@@ -235,6 +235,16 @@ body {
   @media (min-width: 40rem) and (max-width: 63.99rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1rem; } }
   @media (min-width: 64rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1.5rem; } }
 }
+/*
+ * Téléphone et tablette : l'app installée sur iPhone annonce une hauteur d'écran (dvh) qui compte aussi la barre d'état.
+ * La page dépassait donc d'autant, glissait sous le doigt et cachait le champ où l'on écrit. Ici, l'écran plein est
+ * accroché aux bords réels, sans mesure, et la page derrière ne défile plus du tout : seuls les messages défilent.
+ */
+@media (min-height: 30rem) and (max-width: 63.99rem) {
+  html:has([data-look="sky"] [data-fill]) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html:has([data-look="sky"] [data-fill]) body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  [data-look="sky"].min-h-dvh:has([data-fill]) { position: fixed; inset: var(--top-edge) 0 0; height: auto; min-height: 0; }
+}
 /* Messagerie sur téléphone : la barre flotte sur le même fond que la discussion. */
 @media (max-width: 39.99rem) { [data-look="sky"]:has([data-fill]) { background: var(--surface); --bar-back: var(--surface); } }
 /* Téléphone, discussion ouverte : une seule barre en haut, celle de la discussion (un seul bouton retour). */
