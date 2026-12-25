@@ -1,260 +1,274 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CreditCard, Minus, Package, Plus, Printer, ScanLine, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, Banknote, Check, ChevronDown, CreditCard, Delete, Minus, Plus, Printer, ScanLine, Search, ShoppingBasket, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { BarcodeScanner, canScan } from "@/components/stock/barcode-scanner";
-import { cn } from "@/lib/cn";
-import { PAY_METHODS, VAT_RATES, cartTotals, changeDue, parseEuros, type PayMethod } from "@/lib/stock";
-import { closeRegister, openRegister, sell } from "@/server/actions/pos";
-import type { ProductView } from "@/server/stock";
+import { PickMenu } from "@/components/todos/pick-menu";
 import { useT } from "@/components/app-locale";
+import { cn } from "@/lib/cn";
+import { VAT_RATES, cartTotals, changeDue, parseEuros, quickCash, type PayMethod } from "@/lib/stock";
+import { sell } from "@/server/actions/pos";
+import type { ProductView } from "@/server/stock";
 
 type Line = { key: string; productId: string | null; name: string; qty: number; unitCents: number; vatRate: number; trackStock?: boolean; stock?: number };
-type Res = { ok: boolean; message?: string; error?: string; id?: string; number?: string; change?: number | null };
-const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
+export type PosService = { id: string; name: string; priceCents: number };
+type Step = "shop" | "ticket" | "pay" | "cash" | "card" | "done";
+export const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
+const BIG = "flex min-h-16 w-full items-center gap-4 rounded-2xl border-2 border-border px-5 text-left text-lg font-semibold transition-colors duration-150 hover:border-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-/** Ouverture de caisse : fond de caisse. */
-export function OpenRegister() {
+/**
+ * Encaisser, une chose à la fois : choisir, puis payer (espèces ou carte), puis le ticket.
+ * Rien n'est enregistré avant la confirmation du paiement. Sur ordinateur et tablette, le ticket reste à droite ;
+ * sur téléphone, il prend tout l'écran.
+ */
+export function PosRegister({ products, services, vatPayer }: { products: ProductView[]; services: PosService[]; vatPayer: boolean }) {
   const t = useT();
   const router = useRouter();
-  const [cash, setCash] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  return (
-    <Card className="p-6">
-      <h2 className="text-lg font-semibold">{t("Ouvrir la caisse")}</h2>
-      <p className="mt-1 text-sm text-muted">{t("Comptez les espèces du tiroir (le fond de caisse) pour pouvoir vérifier le compte à la fermeture.")}</p>
-      <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); const c = cash.trim() ? parseEuros(cash) : 0; if (c === null) return setError(t("Montant invalide.")); start(async () => { const r: Res = await openRegister(c).catch(() => ({ ok: false, error: t("Ouverture impossible.") })); if (!r.ok) return setError(r.error ?? t("Ouverture impossible.")); router.refresh(); }); }}>
-        <Field label={t("Fond de caisse (€)")} htmlFor="op-cash"><Input id="op-cash" inputMode="decimal" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="0,00" autoFocus /></Field>
-        {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
-        <Button type="submit" className="w-full" loading={pending}>{t("Ouvrir la caisse")}</Button>
-      </form>
-      <p className="mt-4 text-xs text-muted">Restaurants et cafés (horeca) : la loi belge peut imposer une caisse enregistreuse certifiée (SCE, « boîte noire »). Cette caisse n&apos;est pas certifiée SCE : vérifiez avec votre comptable.</p>
-    </Card>
-  );
-}
-
-/** Écran de vente : produits (recherche, catégories, scan), ticket, encaissement espèces ou carte. */
-export function PosRegister({ products, expectedCash, sessionInfo, franchise = false, regimeKnown = true }: { regimeKnown?: boolean; products: ProductView[]; expectedCash: number; sessionInfo: string; franchise?: boolean }) {
-  const t = useT();
-  const router = useRouter();
+  const hasItems = products.length + services.length > 0;
+  const [step, setStep] = useState<Step>("shop");
   const [lines, setLines] = useState<Line[]>([]);
+  const [tab, setTab] = useState<"items" | "amount">(hasItems ? "items" : "amount");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [discount, setDiscount] = useState("");
-  const [pay, setPay] = useState<PayMethod | null>(null);
+  const [withDiscount, setWithDiscount] = useState(false);
   const [given, setGiven] = useState("");
-  const [free, setFree] = useState(false);
-  const [closing, setClosing] = useState(false);
   const [scan, setScan] = useState(false);
   const [scannable, setScannable] = useState(false);
-  const [done, setDone] = useState<{ id: string; number: string; change: number | null } | null>(null);
+  const [done, setDone] = useState<{ id: string; number: string; change: number | null; total: number } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => { setScannable(canScan()); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
-  const cats = useMemo(() => [...new Set(products.map((p) => p.category).filter((c): c is string => !!c))], [products]);
-  const ql = q.trim().toLowerCase();
-  const shown = products.filter((p) => (!cat || p.category === cat) && (!ql || p.name.toLowerCase().includes(ql) || p.barcode === q.trim()));
-  const discountCents = discount.trim() ? (parseEuros(discount) ?? 0) : 0;
-  const tv = cartTotals(lines, discountCents);
+  const SERVICES = t("Prestations");
+  const cats = useMemo(() => [...(services.length ? [SERVICES] : []), ...new Set(products.map((p) => p.category || t("Produits")))], [products, services.length, SERVICES, t]);
+  const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const ql = flat(q.trim());
+  const shownServices = services.filter((s) => (!cat || cat === SERVICES) && (!ql || flat(s.name).includes(ql)));
+  const shownProducts = products.filter((p) => (!cat || (p.category || t("Produits")) === cat) && (!ql || flat(p.name).includes(ql) || p.barcode === q.trim()));
+  const discountCents = withDiscount && discount.trim() ? parseEuros(discount) : 0;
+  const tv = cartTotals(lines, discountCents ?? 0);
+  const count = lines.reduce((a, l) => a + l.qty, 0);
   const givenCents = given.trim() ? parseEuros(given) : null;
   const change = givenCents !== null ? changeDue(tv.total, givenCents) : null;
 
-  const add = useCallback((p: ProductView) => {
-    setDone(null);
-    setMsg(null);
-    setLines((ls) => {
-      const i = ls.findIndex((l) => l.productId === p.id);
-      if (i >= 0) return ls.map((l, j) => (j === i ? { ...l, qty: Math.min(999, l.qty + 1) } : l));
-      return [...ls, { key: p.id, productId: p.id, name: p.name, qty: 1, unitCents: p.priceCents, vatRate: p.vatRate, trackStock: p.trackStock, stock: p.stockQty }];
-    });
-  }, []);
+  const fresh = useCallback(() => { setMsg(null); setDone(null); setStep((s) => (s === "shop" || s === "ticket" ? s : "shop")); }, []);
+  const put = useCallback((l: Omit<Line, "qty">) => {
+    fresh();
+    setLines((ls) => (ls.some((x) => x.key === l.key) ? ls.map((x) => (x.key === l.key ? { ...x, qty: Math.min(999, x.qty + 1) } : x)) : [...ls, { ...l, qty: 1 }]));
+  }, [fresh]);
+  const addProduct = useCallback((p: ProductView) => put({ key: p.id, productId: p.id, name: p.name, unitCents: p.priceCents, vatRate: p.vatRate, trackStock: p.trackStock, stock: p.stockQty }), [put]);
   const onCode = useCallback((code: string) => {
     setScan(false);
     const p = products.find((x) => x.barcode === code);
-    if (p) add(p); else setMsg(`Aucun produit avec le code ${code}.`);
-  }, [products, add]);
-  const setQty = (key: string, qty: number) => setLines((ls) => (qty <= 0 ? ls.filter((l) => l.key !== key) : ls.map((l) => (l.key === key ? { ...l, qty: Math.min(999, qty) } : l))));
-  const reset = () => { setLines([]); setDiscount(""); setGiven(""); setPay(null); };
+    if (p) addProduct(p); else setMsg(t("Aucun produit ne porte le code {code}.", { code }));
+  }, [products, addProduct, t]);
+  const setQty = (key: string, qty: number) => { const next = qty <= 0 ? lines.filter((l) => l.key !== key) : lines.map((l) => (l.key === key ? { ...l, qty: Math.min(999, qty) } : l)); setLines(next); if (!next.length) empty(); };
+  const empty = () => { setLines([]); setDiscount(""); setWithDiscount(false); setGiven(""); setMsg(null); setStep("shop"); };
 
   const checkout = (method: PayMethod) =>
     start(async () => {
       setMsg(null);
-      const r: Res = await sell({ lines: lines.map((l) => (l.productId ? { productId: l.productId, qty: l.qty } : { productId: null, qty: l.qty, name: l.name, unitCents: l.unitCents, vatRate: l.vatRate })), discountCents, method, cashGivenCents: method === "cash" ? givenCents : null }).catch(() => ({ ok: false, error: t("Encaissement impossible. Vérifiez votre connexion.") }));
-      if (!r.ok) return setMsg(r.error ?? t("Encaissement impossible."));
-      setDone({ id: r.id!, number: r.number!, change: r.change ?? null });
-      reset();
+      const total = tv.total;
+      const r = await sell({ lines: lines.map((l) => (l.productId ? { productId: l.productId, qty: l.qty } : { productId: null, qty: l.qty, name: l.name, unitCents: l.unitCents, vatRate: l.vatRate })), discountCents: discountCents ?? 0, method, cashGivenCents: method === "cash" ? givenCents : null }).catch(() => ({ ok: false as const, error: "Pas de connexion : la vente n'est pas confirmée. Vérifiez vos tickets avant de recommencer." }));
+      if (!r.ok) return setMsg(r.error);
+      empty();
+      setDone({ id: r.id!, number: r.number!, change: r.change ?? null, total });
+      setStep("done");
       router.refresh();
-      search.current?.focus();
     });
 
-  return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <label htmlFor="pos-q" className="sr-only">{t("Rechercher ou scanner")}</label>
-            <Input ref={search} id="pos-q" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const exact = products.find((p) => p.barcode && p.barcode === q.trim()); const only = shown.length === 1 ? shown[0] : null; const p = exact ?? only; if (p) { add(p); setQ(""); } } }} placeholder={t("Rechercher ou scanner (lecteur USB)")} className="pl-9" autoFocus />
-          </div>
-          {scannable ? <Button variant="secondary" icon={<ScanLine className="size-4" aria-hidden="true" />} onClick={() => setScan(true)}>Scanner</Button> : null}
-          <Button variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setFree(true)}>{t("Montant libre")}</Button>
-        </div>
-        {cats.length ? (
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("Catégories")}>
-            <button type="button" aria-pressed={!cat} onClick={() => setCat(null)} className={cn("h-9 shrink-0 rounded-full border px-3 text-sm", !cat ? "border-accent bg-accent-soft font-medium text-accent" : "border-border")}>Tout</button>
-            {cats.map((c) => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cn("h-9 shrink-0 rounded-full border px-3 text-sm", cat === c ? "border-accent bg-accent-soft font-medium text-accent" : "border-border")}>{c}</button>)}
-          </div>
-        ) : null}
-        {products.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-muted"><Package className="mx-auto mb-2 size-8" aria-hidden="true" />{t("Aucun produit. Ajoutez-les dans l'application Stock, ou utilisez « Montant libre ».")}</Card>
-        ) : (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-            {shown.map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => add(p)} className="flex h-full min-h-24 w-full flex-col justify-between rounded-xl border border-border bg-surface p-3 text-left shadow-sm transition-colors hover:border-accent active:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  {p.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.photoUrl} alt="" className="mb-2 h-16 w-full rounded-lg object-cover" loading="lazy" />
-                  ) : null}
-                  <span className="line-clamp-2 text-sm font-medium">{p.name}</span>
-                  <span className="mt-1 flex items-end justify-between gap-1">
-                    <span className="font-semibold tabular-nums">{eur(p.priceCents)}</span>
-                    {p.trackStock ? <span className={cn("text-xs tabular-nums", p.stockQty <= 0 ? "text-danger" : "text-muted")}>{p.stockQty} en stock</span> : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+  const tile = "flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-[22px] bg-surface p-4 text-left transition-[background-color,transform] duration-150 hover:bg-accent-soft active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const chip = (on: boolean) => cn("min-h-11 rounded-full border px-4 text-base font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", on ? "border-transparent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
+  const inCart = (key: string) => lines.find((l) => l.key === key)?.qty;
+  const badge = (k: string) => { const n = inCart(k); return n ? <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground tabular-nums">{n}</span> : null; };
+  const stepBack = (to: Step) => <button type="button" disabled={pending} onClick={() => { setMsg(null); setStep(to); }} className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><ArrowLeft className="size-5" aria-hidden="true" />{t("Retour")}</button>;
+  const totalLine = <p className="flex flex-wrap items-baseline justify-between gap-x-4"><span className="text-lg text-muted">{t("À payer")}</span><span className="text-4xl font-bold tracking-tight tabular-nums">{eur(tv.total)}</span></p>;
 
-      <Card className="flex h-fit flex-col p-4 lg:sticky lg:top-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">Ticket</h2>
-          <p className="text-xs text-muted">{sessionInfo}</p>
-        </div>
-        {done ? (
-          <div className="mt-3 rounded-lg bg-success-soft p-3 text-sm text-success" role="status">
-            <p className="font-semibold">Ticket {done.number} encaissé.</p>
-            {done.change ? <p className="mt-1 text-lg font-semibold">À rendre : {eur(done.change)}</p> : null}
-            <a href={`/imprimer/ticket/${done.id}`} target="_blank" rel="noopener" className="mt-2 inline-flex items-center gap-1.5 font-medium underline"><Printer className="size-4" aria-hidden="true" />{t("Imprimer le ticket")}</a>
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      {/* Choisir */}
+      <section aria-label={t("Choisir")} className={cn("min-w-0 space-y-4", step !== "shop" && "max-lg:hidden")}>
+        {hasItems ? (
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-surface p-1" role="group" aria-label={t("Choisir")}>
+            {([["items", "Mes articles"], ["amount", "Autre montant"]] as const).map(([id, l]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("min-h-12 rounded-full px-3 text-base font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", tab === id ? "bg-accent-soft text-accent-soft-foreground" : "text-muted hover:text-text")}>{t(l)}</button>)}
           </div>
         ) : null}
-        {lines.length === 0 ? <p className="py-8 text-center text-sm text-muted">{t("Touchez un produit pour l'ajouter.")}</p> : (
-          <ul className="mt-3 max-h-[40vh] divide-y divide-border overflow-y-auto">
-            {lines.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{l.name}</p>
-                  <p className="text-xs text-muted tabular-nums">{eur(l.unitCents)}{l.trackStock && l.stock !== undefined && l.qty > l.stock ? <span className="text-warning"> · stock {l.stock}</span> : null}</p>
-                </div>
-                <span className="inline-flex items-center rounded-full border border-border">
-                  <button type="button" onClick={() => setQty(l.key, l.qty - 1)} className="flex size-9 items-center justify-center" aria-label={`Un ${l.name} de moins`}><Minus className="size-4" aria-hidden="true" /></button>
-                  <span className="w-6 text-center text-sm font-semibold tabular-nums">{l.qty}</span>
-                  <button type="button" onClick={() => setQty(l.key, l.qty + 1)} className="flex size-9 items-center justify-center" aria-label={`Un ${l.name} de plus`}><Plus className="size-4" aria-hidden="true" /></button>
-                </span>
-                <span className="w-20 text-right text-sm font-medium tabular-nums">{eur(l.qty * l.unitCents)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {lines.length ? (
+
+        {tab === "amount" ? <AmountPad vatPayer={vatPayer} onAdd={(l) => { put(l); }} hint={!hasItems} /> : (
           <>
-            <div className="mt-3 flex items-center justify-between gap-2 border-tv border-border pt-3 text-sm">
-              <label htmlFor="pos-disc">{t("Remise (€)")}</label>
-              <Input id="pos-disc" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0,00" className="h-9 w-28 text-right" />
-            </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-sm text-muted">{!regimeKnown ? <>Total</> : franchise ? <>Total <span className="text-xs">(franchise de TVA)</span></> : <>{t("Total TVAC")} <span className="text-xs">(dont TVA {eur(tv.vat)})</span></>}</span>
-              <span className="text-2xl font-semibold tabular-nums">{eur(tv.total)}</span>
-            </div>
-            {pay === "cash" ? (
-              <div className="mt-3 space-y-2 rounded-lg border border-border p-3">
-                <Field label={t("Reçu en espèces (€)")} htmlFor="pos-given"><Input id="pos-given" inputMode="decimal" value={given} onChange={(e) => setGiven(e.target.value)} autoFocus /></Field>
-                <div className="flex flex-wrap gap-1.5">
-                  {[...new Set([Math.ceil(tv.total / 500) * 500, Math.ceil(tv.total / 1000) * 1000, Math.ceil(tv.total / 2000) * 2000, Math.ceil(tv.total / 5000) * 5000])].filter((v) => v >= tv.total).slice(0, 4).map((v) => <button key={v} type="button" onClick={() => setGiven((v / 100).toFixed(2).replace(".", ","))} className="h-9 rounded-full border border-border px-3 text-sm tabular-nums hover:border-accent">{eur(v)}</button>)}
+            {products.length + services.length > 8 || scannable ? (
+              <div className="flex gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+                  <Input ref={search} id="pos-q" type="search" value={q} aria-label={t("Rechercher un article ou lire son code-barres")} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    // Lecteur de code-barres : il écrit le code puis « Entrée ».
+                    const p = products.find((x) => x.barcode && x.barcode === q.trim()) ?? (shownProducts.length === 1 && !shownServices.length ? shownProducts[0] : null);
+                    if (p) { addProduct(p); setQ(""); }
+                  }} placeholder={t("Nom ou code-barres")} className="h-12 pl-12 text-base" />
                 </div>
-                {givenCents !== null ? <p className={cn("text-sm font-semibold", change === null ? "text-danger" : "")}>{change === null ? t("Montant insuffisant") : `À rendre : ${eur(change)}`}</p> : null}
-                <div className="flex gap-2">
-                  <Button variant="secondary" className="flex-1" onClick={() => setPay(null)} disabled={pending}>{t("Retour")}</Button>
-                  <Button className="flex-1" loading={pending} disabled={givenCents !== null && change === null} onClick={() => checkout("cash")}>Encaisser</Button>
+                {scannable ? <Button variant="secondary" className="h-12" icon={<ScanLine className="size-5" aria-hidden="true" />} onClick={() => setScan(true)}>{t("Scanner")}</Button> : null}
+              </div>
+            ) : null}
+            {cats.length > 1 ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("Catégories")}>
+                <button type="button" aria-pressed={!cat} onClick={() => setCat(null)} className={chip(!cat)}>{t("Tout")}</button>
+                {cats.map((c) => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)} className={chip(cat === c)}>{c}</button>)}
+              </div>
+            ) : null}
+            {shownServices.length + shownProducts.length ? (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {shownServices.map((s) => (
+                  <li key={s.id}><button type="button" onClick={() => put({ key: `service-${s.id}`, productId: null, name: s.name.slice(0, 120), unitCents: s.priceCents, vatRate: 21 })} className={tile}>
+                    <span className="flex items-start justify-between gap-2"><span className="min-w-0 text-base font-semibold break-words hyphens-auto">{s.name}</span>{badge(`service-${s.id}`)}</span>
+                    <span className="text-lg font-bold tabular-nums">{eur(s.priceCents)}</span>
+                  </button></li>
+                ))}
+                {shownProducts.map((p) => {
+                  const out = p.trackStock && p.stockQty <= 0;
+                  return (
+                    <li key={p.id}><button type="button" disabled={out} onClick={() => addProduct(p)} className={cn(tile, "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface")}>
+                      {p.photoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={p.photoUrl} alt="" className="h-20 w-full rounded-xl object-cover" loading="lazy" />
+                      ) : null}
+                      <span className="flex items-start justify-between gap-2"><span className="min-w-0 text-base font-semibold break-words hyphens-auto">{p.name}</span>{badge(p.id)}</span>
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-2"><span className="text-lg font-bold tabular-nums">{eur(p.priceCents)}</span>{p.trackStock ? <span className={cn("text-sm tabular-nums", out ? "font-semibold text-danger" : "text-muted")}>{out ? t("Épuisé") : t("{n} en stock", { n: p.stockQty })}</span> : null}</span>
+                    </button></li>
+                  );
+                })}
+              </ul>
+            ) : <Card className="p-8 text-center text-base text-muted">{t("Aucun article ne correspond.")}</Card>}
+          </>
+        )}
+        {msg && step === "shop" ? <p className="rounded-2xl bg-danger-soft px-5 py-3 text-base text-danger" role="alert">{t(msg)}</p> : null}
+        {lines.length ? (
+          <div className="sticky bottom-0 z-20 pb-2 lg:hidden">
+            <Button onClick={() => setStep("ticket")} className="h-14 w-full justify-between px-5 text-lg shadow-xl"><span>{t(count > 1 ? "{n} articles" : "{n} article", { n: count })}</span><span className="tabular-nums">{t("Continuer")}, {eur(tv.total)}</span></Button>
+          </div>
+        ) : null}
+      </section>
+
+      {/* Ticket et paiement */}
+      <Card className={cn("space-y-4 p-5 lg:sticky lg:top-4", step === "shop" && "max-lg:hidden")}>
+        {step === "done" && done ? (
+          <div className="space-y-4 text-center" role="status">
+            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-8" aria-hidden="true" /></span>
+            <div><p className="text-xl font-semibold">{t("Vente enregistrée")}</p><p className="text-base text-muted">{t("Ticket {numero}", { numero: done.number })}, {eur(done.total)}</p></div>
+            {done.change ? <div className="rounded-2xl bg-warning-soft p-4 text-warning"><p className="text-base font-medium">{t("Monnaie à rendre")}</p><p className="text-4xl font-bold tracking-tight tabular-nums">{eur(done.change)}</p></div> : null}
+            <Button className="h-14 w-full text-lg" onClick={() => { setDone(null); setStep("shop"); search.current?.focus(); }}>{t("Nouvelle vente")}</Button>
+            <a href={`/imprimer/ticket/${done.id}`} target="_blank" rel="noopener" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border-strong text-base font-semibold transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"><Printer className="size-5" aria-hidden="true" />{t("Imprimer le ticket")}</a>
+          </div>
+        ) : step === "pay" ? (
+          <>
+            {stepBack("ticket")}
+            {totalLine}
+            <h2 className="text-lg font-semibold">{t("Comment votre client paie-t-il ?")}</h2>
+            <div className="space-y-3">
+              <button type="button" className={BIG} onClick={() => setStep("card")}><CreditCard className="size-7 text-accent" aria-hidden="true" />{t("Par carte")}</button>
+              <button type="button" className={BIG} onClick={() => { setGiven(""); setStep("cash"); }}><Banknote className="size-7 text-accent" aria-hidden="true" />{t("En espèces")}</button>
+            </div>
+          </>
+        ) : step === "card" ? (
+          <>
+            {stepBack("pay")}
+            {totalLine}
+            <p className="text-base">{t("Saisissez ce montant sur votre terminal de paiement. Quand le terminal affiche que le paiement est accepté, confirmez ici.")}</p>
+            <p className="text-sm text-muted">{t("Skydev n'est pas relié à votre terminal : il note seulement la vente.")}</p>
+            <Button className="h-14 w-full text-lg" loading={pending} onClick={() => checkout("card")}>{t("Le paiement est accepté")}</Button>
+          </>
+        ) : step === "cash" ? (
+          <>
+            {stepBack("pay")}
+            {totalLine}
+            <Field label={t("Montant reçu, en euros (facultatif)")} htmlFor="pos-given"><Input id="pos-given" inputMode="decimal" value={given} onChange={(e) => setGiven(e.target.value)} placeholder="0,00" className="h-14 text-xl tabular-nums" /></Field>
+            <div className="flex flex-wrap gap-2">{quickCash(tv.total).map((v) => <button key={v} type="button" aria-pressed={givenCents === v} onClick={() => setGiven((v / 100).toFixed(2).replace(".", ","))} className={cn(chip(givenCents === v), "tabular-nums")}>{v === tv.total ? t("Compte juste") : eur(v)}</button>)}</div>
+            {given.trim() ? <div className={cn("rounded-2xl p-4", change === null ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")} aria-live="polite">{change === null ? <p className="text-base font-semibold">{t("Ce montant ne suffit pas.")}</p> : <><p className="text-base font-medium">{t("Monnaie à rendre")}</p><p className="text-4xl font-bold tracking-tight tabular-nums">{eur(change)}</p></>}</div> : null}
+            <Button className="h-14 w-full text-lg" loading={pending} disabled={!!given.trim() && change === null} onClick={() => checkout("cash")}>{t("J'ai reçu l'argent")}</Button>
+          </>
+        ) : (
+          <>
+            {step === "ticket" ? <div className="lg:hidden">{stepBack("shop")}</div> : null}
+            <h2 className="text-lg font-semibold">{t("Ce que votre client paie")}</h2>
+            {lines.length === 0 ? <div className="py-8 text-center text-muted"><ShoppingBasket className="mx-auto size-10" aria-hidden="true" /><p className="mt-3 text-base">{t(tab === "amount" ? "Saisissez un montant pour commencer." : "Touchez un article pour l'ajouter.")}</p></div> : (
+              <>
+                <ul className="divide-y divide-border">
+                  {lines.map((l) => (
+                    <li key={l.key} className="space-y-2 py-3">
+                      <p className="flex items-start justify-between gap-3 text-base font-semibold"><span className="min-w-0 break-words">{l.name}</span><span className="shrink-0 tabular-nums">{eur(l.qty * l.unitCents)}</span></p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-full border border-border-strong">
+                          <button type="button" onClick={() => setQty(l.key, l.qty - 1)} className="flex size-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-surface-muted" aria-label={t("Retirer un {nom}", { nom: l.name })}>{l.qty === 1 ? <Trash2 className="size-5" aria-hidden="true" /> : <Minus className="size-5" aria-hidden="true" />}</button>
+                          <span className="min-w-8 text-center text-base font-bold tabular-nums">{l.qty}</span>
+                          <button type="button" onClick={() => setQty(l.key, l.qty + 1)} className="flex size-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-surface-muted" aria-label={t("Ajouter un {nom}", { nom: l.name })}><Plus className="size-5" aria-hidden="true" /></button>
+                        </span>
+                        {vatPayer && !l.productId ? (
+                          <PickMenu align="right" label={`${t("Taux de TVA")} ${l.vatRate} %`} title={t("Taux de TVA")} value={String(l.vatRate)} options={VAT_RATES.map((r) => ({ id: String(r), label: `${r} %` }))} onPick={(id) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, vatRate: Number(id) } : x)))} className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm text-muted transition-colors duration-150 hover:bg-surface-muted">{t("TVA")} {l.vatRate} %<ChevronDown className="size-4" aria-hidden="true" /></PickMenu>
+                        ) : null}
+                      </div>
+                      {l.trackStock && l.stock !== undefined && l.qty > l.stock ? <p className="text-sm text-danger">{t("Il en reste {n} en stock.", { n: l.stock })}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+                {withDiscount ? (
+                  <Field label={t("Remise, en euros")} htmlFor="pos-disc"><Input id="pos-disc" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0,00" className="h-12" autoFocus /></Field>
+                ) : null}
+                {discountCents === null || (discountCents ?? 0) > tv.gross ? <p className="text-sm text-danger" role="alert">{t(discountCents === null ? "Ce montant n'est pas valide. Exemple : 50 ou 12,50." : "La remise dépasse le montant à payer.")}</p> : null}
+                {totalLine}
+                {vatPayer ? <p className="text-right text-sm text-muted">{t("TVA comprise : {montant}", { montant: eur(tv.vat) })}</p> : null}
+                <Button className="h-14 w-full text-lg" disabled={discountCents === null || (discountCents ?? 0) > tv.gross || tv.total <= 0} onClick={() => { setMsg(null); setStep("pay"); }}>{t("Encaisser")}</Button>
+                <div className="flex flex-wrap justify-between gap-2">
+                  <button type="button" onClick={() => { setWithDiscount(!withDiscount); setDiscount(""); }} className="min-h-11 rounded-full px-3 text-base font-medium text-accent transition-colors duration-150 hover:bg-accent-soft">{t(withDiscount ? "Retirer la remise" : "Faire une remise")}</button>
+                  <button type="button" onClick={empty} className="min-h-11 rounded-full px-3 text-base font-medium text-muted transition-colors duration-150 hover:text-danger">{t("Tout effacer")}</button>
                 </div>
-              </div>
-            ) : (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button className="h-14" variant="secondary" icon={<Banknote className="size-5" aria-hidden="true" />} onClick={() => setPay("cash")}>{PAY_METHODS.cash}</Button>
-                <Button className="h-14" loading={pending} icon={<CreditCard className="size-5" aria-hidden="true" />} onClick={() => checkout("card")}>{t("Carte")}</Button>
-                <button type="button" onClick={reset} className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm text-muted hover:bg-surface-muted hover:text-danger"><Trash2 className="size-4" aria-hidden="true" />{t("Vider le ticket")}</button>
-              </div>
+              </>
             )}
           </>
-        ) : null}
-        {msg ? <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{msg}</p> : null}
-        <button type="button" onClick={() => setClosing(true)} className="mt-4 h-9 rounded-lg text-sm text-muted hover:bg-surface-muted hover:text-text">{t("Fermer la caisse")}</button>
+        )}
+        {msg && step !== "shop" ? <p className="rounded-2xl bg-danger-soft px-5 py-3 text-base text-danger" role="alert">{t(msg)}</p> : null}
       </Card>
-
-      {free ? <FreeLine onClose={() => setFree(false)} onAdd={(l) => { setLines((ls) => [...ls, l]); setFree(false); setDone(null); }} /> : null}
-      {closing ? <CloseDialog expectedCash={expectedCash} onClose={() => setClosing(false)} /> : null}
       {scan ? <BarcodeScanner onCode={onCode} onClose={() => setScan(false)} /> : null}
     </div>
   );
 }
 
-function FreeLine({ onClose, onAdd }: { onClose: () => void; onAdd: (l: Line) => void }) {
+/** Pavé de touches : un montant, sans rien préparer à l'avance. Le clavier de l'ordinateur marche aussi. */
+function AmountPad({ vatPayer, hint, onAdd }: { vatPayer: boolean; hint: boolean; onAdd: (l: Omit<Line, "qty">) => void }) {
   const t = useT();
-  const [name, setName] = useState("Divers");
-  const [amount, setAmount] = useState("");
+  const [v, setV] = useState("");
+  const [name, setName] = useState("");
   const [vat, setVat] = useState(21);
-  const [error, setError] = useState<string | null>(null);
+  const n = useRef(0);
+  const cents = v ? parseEuros(v.replace(/,$/, "")) : null;
+  // Chiffres, une virgule, deux décimales au plus.
+  const type = (next: string) => { const s = next.replace(".", ","); if (/^\d{0,6}(,\d{0,2})?$/.test(s)) setV(s === "," ? "0," : s); };
+  const key = "flex min-h-16 items-center justify-center rounded-2xl bg-surface-muted text-2xl font-semibold tabular-nums transition-[background-color,transform] duration-100 hover:bg-accent-soft active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const add = () => { if (!cents) return; n.current += 1; onAdd({ key: `libre-${n.current}-${Date.now()}`, productId: null, name: name.trim() || t("Divers"), unitCents: cents, vatRate: vat }); setV(""); setName(""); };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="fl-title">
-      <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
-      <form onSubmit={(e) => { e.preventDefault(); const c = parseEuros(amount); if (!c) return setError(t("Montant invalide.")); onAdd({ key: `free-${Date.now()}`, productId: null, name: name.trim() || "Divers", qty: 1, unitCents: c, vatRate: vat }); }} className="relative w-full max-w-sm rounded-t-2xl border border-border bg-surface p-6 shadow-xl sm:rounded-2xl" noValidate>
-        <div className="flex items-center justify-between"><h2 id="fl-title" className="text-lg font-semibold">{t("Montant libre")}</h2><button type="button" onClick={onClose} className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-surface-muted" aria-label={t("Fermer")}><X className="size-5" aria-hidden="true" /></button></div>
-        <div className="mt-4 space-y-3">
-          <Field label="Libellé" htmlFor="fl-name"><Input id="fl-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></Field>
-          <Field label={t("Montant (€ TVAC)")} htmlFor="fl-amount"><Input id="fl-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-          <Field label="TVA" htmlFor="fl-vat"><Select id="fl-vat" value={vat} onChange={(e) => setVat(Number(e.target.value))}>{VAT_RATES.map((r) => <option key={r} value={r}>{r} %</option>)}</Select></Field>
+    <Card className="p-5">
+      <form className="mx-auto max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); add(); }} noValidate>
+        <label htmlFor="pad-amount" className="block text-center text-base text-muted">{t("Montant à encaisser")}</label>
+        {/* Sur téléphone, les touches ci-dessous remplacent le clavier. */}
+        <div className="flex items-baseline justify-center gap-2 text-5xl font-bold tracking-tight tabular-nums"><input id="pad-amount" inputMode="none" autoComplete="off" value={v} onChange={(e) => type(e.target.value)} placeholder="0" style={{ width: `${Math.max(1, v.length)}ch` }} className="bg-transparent text-right outline-none placeholder:text-muted" /><span aria-hidden="true">€</span></div>
+        <div className="grid grid-cols-3 gap-2">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0"].map((k) => <button key={k} type="button" className={key} aria-label={k === "," ? t("Virgule") : k} onClick={() => type(v + k)}>{k}</button>)}
+          <button type="button" className={key} aria-label={t("Effacer le dernier chiffre")} onClick={() => setV(v.slice(0, -1))}><Delete className="size-7" aria-hidden="true" /></button>
         </div>
-        {error ? <p className="mt-3 text-sm text-danger" role="alert">{error}</p> : null}
-        <Button type="submit" className="mt-5 w-full">{t("Ajouter au ticket")}</Button>
+        <Field label={t("Pour quoi ? (facultatif)")} htmlFor="pad-name"><Input id="pad-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder={t("Ex. : réparation")} className="h-12" /></Field>
+        {vatPayer ? (
+          <div><p className="mb-1.5 text-sm font-medium">{t("Taux de TVA")}</p><div className="flex flex-wrap gap-2" role="group" aria-label={t("Taux de TVA")}>{VAT_RATES.map((r) => <button key={r} type="button" aria-pressed={vat === r} onClick={() => setVat(r)} className={cn("min-h-11 flex-1 rounded-full border px-3 text-base font-medium tabular-nums transition-colors duration-150", vat === r ? "border-transparent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted")}>{r} %</button>)}</div></div>
+        ) : null}
+        <Button type="submit" className="h-14 w-full text-lg" disabled={!cents}>{t("Ajouter")}</Button>
       </form>
-    </div>
-  );
-}
-
-function CloseDialog({ expectedCash, onClose }: { expectedCash: number; onClose: () => void }) {
-  const t = useT();
-  const router = useRouter();
-  const [counted, setCounted] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const c = counted.trim() ? parseEuros(counted) : null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="cl-title">
-      <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
-      <form onSubmit={(e) => { e.preventDefault(); if (c === null) return setError(t("Indiquez les espèces comptées.")); start(async () => { const r: Res = await closeRegister({ countedCashCents: c, note }).catch(() => ({ ok: false, error: t("Clôture impossible.") })); if (!r.ok) return setError(r.error ?? t("Clôture impossible.")); router.push(`/app/caisse/clotures?z=${r.id}`); }); }} className="relative w-full max-w-sm rounded-t-2xl border border-border bg-surface p-6 shadow-xl sm:rounded-2xl" noValidate>
-        <h2 id="cl-title" className="text-lg font-semibold">{t("Fermer la caisse")}</h2>
-        <p className="mt-1 text-sm text-muted">{t("Espèces attendues dans le tiroir :")} <span className="font-semibold text-text tabular-nums">{eur(expectedCash)}</span></p>
-        <div className="mt-4 space-y-3">
-          <Field label={t("Espèces comptées (€)")} htmlFor="cl-count"><Input id="cl-count" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus /></Field>
-          {c !== null ? <p className={cn("text-sm font-medium", c === expectedCash ? "text-success" : "text-warning")}>{c === expectedCash ? t("Le compte est exact.") : `Écart : ${eur(c - expectedCash)}`}</p> : null}
-          <Field label={t("Note (facultatif)")} htmlFor="cl-note"><Input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
-        </div>
-        {error ? <p className="mt-3 text-sm text-danger" role="alert">{error}</p> : null}
-        <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>{t("Annuler")}</Button>
-          <Button type="submit" loading={pending}>Clôturer</Button>
-        </div>
-      </form>
-    </div>
+      {hint ? <p className="mx-auto mt-5 max-w-md text-center text-base text-muted">{t("Vous vendez souvent les mêmes articles ?")} <Link href="/app/stock" className="font-medium text-accent underline-offset-4 hover:underline">{t("Ajoutez vos produits")}</Link> {t("pour les encaisser en les touchant.")}</p> : null}
+    </Card>
   );
 }

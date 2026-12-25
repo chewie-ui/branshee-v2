@@ -19,15 +19,15 @@ const cents = z.number().int().min(0).max(100_000_000);
 export async function openRegister(openingCashCents: number): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "caisse" });
   if (ctx.impersonating) return SUPERVISION;
-  if (!cents.safeParse(openingCashCents).success) return { ok: false, error: "Fond de caisse invalide." };
-  if (await openSessionOf(ctx.business.id)) return { ok: false, error: "La caisse est déjà ouverte." };
+  if (!cents.safeParse(openingCashCents).success) return { ok: false, error: "Ce montant n'est pas valide. Exemple : 50 ou 12,50." };
+  if (await openSessionOf(ctx.business.id)) return { ok: false, error: "La journée est déjà commencée. Rechargez la page." };
   try {
     await db.insert(posSessions).values({ businessId: ctx.business.id, openedById: ctx.member.id, openingCashCents });
   } catch {
-    return { ok: false, error: "La caisse est déjà ouverte." };
+    return { ok: false, error: "La journée est déjà commencée. Rechargez la page." };
   }
   refresh();
-  return { ok: true, message: "Caisse ouverte. Bonnes ventes !" };
+  return { ok: true, message: "C'est parti. Bonne journée !" };
 }
 
 /** Clôture : espèces attendues (fond + ventes en espèces − remboursements en espèces) comparées au comptage. */
@@ -44,7 +44,7 @@ export async function closeRegister(input: { countedCashCents: number; note: str
     await tx.update(posSessions).set({ closedAt: new Date(), closedById: ctx.member.id, countedCashCents: input.countedCashCents, expectedCashCents: expected, totals: t, note: input.note.trim().slice(0, 500) || null }).where(eq(posSessions.id, s.id));
     return { s, expected };
   });
-  if (!res) return { ok: false, error: "La caisse n'est pas ouverte." };
+  if (!res) return { ok: false, error: "La journée est déjà terminée." };
   const { s, expected } = res;
   refresh();
   const diff = input.countedCashCents - expected;
@@ -76,7 +76,7 @@ export async function sell(input: z.input<typeof saleSchema>): Promise<Result> {
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Ticket invalide." };
   const d = v.data;
   const session = await openSessionOf(ctx.business.id);
-  if (!session) return { ok: false, error: "Ouvrez la caisse avant d'encaisser." };
+  if (!session) return { ok: false, error: "Commencez la journée avant d'encaisser." };
   const ids = [...new Set(d.lines.map((l) => l.productId).filter((x): x is string => !!x))];
   const found = ids.length ? await db.select().from(products).where(and(eq(products.businessId, ctx.business.id), inArray(products.id, ids))) : [];
   const byId = new Map(found.map((p) => [p.id, p]));
@@ -130,7 +130,7 @@ export async function sell(input: z.input<typeof saleSchema>): Promise<Result> {
     }
     return row!;
   });
-  if (!sale) return { ok: false, error: "La caisse vient d'être fermée : rouvrez-la pour encaisser." };
+  if (!sale) return { ok: false, error: "La journée vient d'être terminée. Commencez-en une nouvelle pour encaisser." };
   refresh();
   const change = d.method === "cash" && d.cashGivenCents != null ? d.cashGivenCents - t.total : null;
   return { ok: true, id: sale.id, number: sale.number, change, message: `Ticket ${sale.number} encaissé.` };
@@ -144,10 +144,10 @@ export async function refundSale(id: string): Promise<Result> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Ticket introuvable." };
   // Le remboursement sort du tiroir de la caisse ouverte : il compte dans sa clôture, pas dans celle (figée) du jour de la vente.
   const session = await openSessionOf(ctx.business.id);
-  if (!session) return { ok: false, error: "Ouvrez la caisse pour rembourser (l'argent sort du tiroir du jour)." };
+  if (!session) return { ok: false, error: "Commencez la journée dans Caisse avant de rembourser : le remboursement compte dans la journée en cours." };
   return db.transaction(async (tx) => {
     const [open] = await tx.select({ id: posSessions.id }).from(posSessions).where(and(eq(posSessions.id, session.id), isNull(posSessions.closedAt))).for("share");
-    if (!open) return { ok: false as const, error: "La caisse vient d'être fermée : rouvrez-la pour rembourser." };
+    if (!open) return { ok: false as const, error: "La journée vient d'être terminée. Commencez-en une nouvelle pour rembourser." };
     const [s] = await tx.select().from(posSales).where(and(eq(posSales.id, id), eq(posSales.businessId, ctx.business.id))).for("update");
     if (!s) return { ok: false as const, error: "Ticket introuvable." };
     if (s.status === "refunded") return { ok: false as const, error: "Ticket déjà remboursé." };

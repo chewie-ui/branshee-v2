@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartTotals, changeDue, isLow, parseEuros, ticketNumber } from "./stock";
+import { cartTotals, changeDue, isLow, parseEuros, ticketNumber, quickCash } from "./stock";
 
 test("totaux de caisse", () => {
   const t = cartTotals([{ qty: 2, unitCents: 1210, vatRate: 21 }, { qty: 1, unitCents: 106, vatRate: 6 }]);
@@ -19,4 +19,10 @@ test("monnaie et numéros", () => {
   assert.equal(parseEuros("abc"), null);
   assert.equal(isLow({ trackStock: true, stockQty: 2, minQty: 3 }), true);
   assert.equal(isLow({ trackStock: true, stockQty: 2, minQty: null }), false);
+});
+
+test("espèces : compte juste puis billets au-dessus, sans doublon", () => {
+  assert.deepEqual(quickCash(2350), [2350, 2500, 3000, 4000, 5000]);
+  assert.deepEqual(quickCash(5000), [5000, 6000]);
+  assert.deepEqual(quickCash(1000), [1000, 2000, 5000]);
 });

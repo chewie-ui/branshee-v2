@@ -26,6 +26,9 @@ export function cartTotals(lines: CartLine[], discountCents = 0) {
 /** Monnaie à rendre (null si le montant donné ne suffit pas). */
 export const changeDue = (totalCents: number, givenCents: number) => (givenCents >= totalCents ? givenCents - totalCents : null);
 
+/** Montants souvent donnés en espèces : le compte juste, puis les billets au-dessus. */
+export const quickCash = (totalCents: number) => [...new Set([totalCents, ...[500, 1000, 2000, 5000].map((b) => Math.ceil(totalCents / b) * b)])].slice(0, 5);
+
 /** Numéro de ticket : T2026-000042. */
 export const ticketNumber = (year: number, seq: number) => `T${year}-${String(seq).padStart(6, "0")}`;
 
