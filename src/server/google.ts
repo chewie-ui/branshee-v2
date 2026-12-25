@@ -4,6 +4,7 @@ import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-
 import { db } from "@/db";
 import { appointments, businesses, googleCalendarConnections, members } from "@/db/schema";
 import { decrypt, encrypt } from "@/lib/field-crypto";
+import { recordAppNotifications } from "@/server/app-notifications";
 import { businessHas } from "@/server/plan";
 import { isStaging } from "@/lib/staging";
 
@@ -90,7 +91,21 @@ async function accessToken(c: Connection): Promise<string | null> {
 }
 async function refused(c: Connection) {
   tokens.delete(c.userId);
-  if (!c.errorAt) await db.update(googleCalendarConnections).set({ errorAt: new Date() }).where(and(eq(googleCalendarConnections.userId, c.userId), eq(googleCalendarConnections.refreshTokenEnc, c.refreshTokenEnc)));
+  // Un seul essai pose la marque : la personne n'est prévenue qu'une fois par coupure, même si plusieurs envois échouent ensemble.
+  const [first] = await db.update(googleCalendarConnections).set({ errorAt: new Date() }).where(and(eq(googleCalendarConnections.userId, c.userId), eq(googleCalendarConnections.refreshTokenEnc, c.refreshTokenEnc), isNull(googleCalendarConnections.errorAt))).returning({ u: googleCalendarConnections.userId });
+  if (first) await tellExpired(c.userId);
+}
+
+/** « Reconnectez votre agenda » : dans la cloche et sur le téléphone, dans l'entreprise où l'agenda sert (la sienne d'abord). */
+async function tellExpired(userId: string) {
+  const mine = await db.select({ id: businesses.id }).from(members).innerJoin(businesses, eq(businesses.id, members.businessId))
+    .where(and(eq(members.userId, userId), eq(members.status, "active"), isNull(businesses.deletedAt)))
+    .orderBy(desc(sql`exists (select 1 from ${appointments} where ${appointments.memberId} = ${members.id} and ${appointments.startsAt} > now())`), desc(members.isOwner));
+  for (const b of mine) {
+    if (!(await businessHas(b.id, "googleCalendar"))) continue;
+    await recordAppNotifications([userId], { kind: "connection", title: "Votre Google Agenda est déconnecté", body: "Vos rendez-vous n'y sont plus ajoutés. Ouvrez cette notification pour le reconnecter.", url: "/app/reglages/integrations", businessId: b.id });
+    return;
+  }
 }
 
 /** Connexion Google Agenda d'une personne, vérifiée auprès de Google. Rien : pas connectée. */

@@ -5041,4 +5041,5 @@ export const EN: Record<string, string> = {
   "Voir tout le mois": "View the whole month",
   "Afficher mes raccourcis": "Show my shortcuts",
   "Les applications épinglées sur votre accueil s'ajoutent au menu de Rendez-vous.": "The apps pinned to your home screen are added to the Bookings menu.",
+  "Votre Google Agenda est déconnecté": "Your Google Calendar is disconnected",
 };
