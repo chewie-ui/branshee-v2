@@ -12,7 +12,7 @@ export default function ContactPage() {
     <div className="tw mx-auto grid grid-cols-1 max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1fr_1.3fr]">
       <div>
         <h1 className="text-4xl font-semibold tracking-tight">Contactez-nous</h1>
-        <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted">Une question avant de vous lancer, une idée, un souci ? Un humain de l&apos;équipe vous répond, souvent dans la journée.</p>
+        <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted">Une question avant de vous lancer, une idée, un problème ? Une personne de l&apos;équipe vous répond, souvent dans la journée.</p>
         <ul className="mt-8 space-y-4">
           <li className="flex gap-3"><Mail className="mt-0.5 size-5 text-accent" aria-hidden="true" /><span><span className="block font-medium">Email</span><a href={`mailto:${email}`} className="text-muted hover:text-text">{email}</a></span></li>
           {whatsapp ? <li className="flex gap-3"><MessageCircle className="mt-0.5 size-5 text-accent" aria-hidden="true" /><span><span className="block font-medium">WhatsApp</span><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-text">Pour une question rapide</a></span></li> : null}

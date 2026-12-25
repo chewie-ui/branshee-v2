@@ -6,7 +6,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 import { shopOrdersOf, shopOrigin, shopRights, shopSettingsOf } from "@/server/shop";
 
-/** API mobile de l'app Boutique (Skydev) : commandes en ligne (préparer, expédier, encaisser, annuler) et réglages. */
+/** API mobile de l'application Boutique (Skydev) : commandes en ligne (préparer, expédier, encaisser, annuler) et réglages. */
 
 async function needShop(): Promise<AppContext> {
   const ctx = await currentContext();

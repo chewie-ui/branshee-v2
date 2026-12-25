@@ -26,12 +26,12 @@ export default async function MyDocuments() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Mes documents</h1>
-        <p className="mt-1 text-sm text-muted">Les notes et fichiers que vos pros partagent avec vous : exercices, consignes, choses à ramener…</p>
+        <p className="mt-1 text-sm text-muted">Les notes et fichiers que vos professionnels partagent avec vous : exercices, consignes, choses à ramener…</p>
       </div>
       {rows.length === 0 ? (
         <Card className="p-6 text-center text-sm text-muted">
           <FileText className="mx-auto mb-2 size-8" aria-hidden="true" />
-          Rien pour l&apos;instant. Quand un pro partage une note ou un fichier avec vous, il apparaît ici.
+          Aucun élément pour l&apos;instant. Quand un professionnel partage une note ou un fichier avec vous, il apparaît ici.
         </Card>
       ) : (
         <Card>

@@ -5,7 +5,7 @@ import { requireContext } from "@/server/context";
 import AccessDeniedPage from "./acces-refuse/page";
 
 /**
- * Rendu à chaque page de l'espace pro : une app fermée au grade du membre (Grades › apps accessibles)
+ * Rendu à chaque page de l'espace professionnel : une application fermée au grade du membre (Grades › apps accessibles)
  * affiche « accès refusé » au lieu de son contenu, même en tapant l'adresse.
  */
 export default async function AppTemplate({ children }: { children: ReactNode }) {

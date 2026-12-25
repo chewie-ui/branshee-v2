@@ -22,12 +22,12 @@ const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", c
 
 /**
  * Pièces d'achat automatiques : ajouter des photos ou PDF (lus deux fois, contrôlés), et vérifier celles qui posent
- * une question. Une pièce n'entre dans la compta que validée — par les contrôles quand tout est sûr, sinon ici.
+ * une question. Une pièce n'entre dans la comptabilité que validée — par les contrôles quand tout est sûr, sinon ici.
  */
 type Kind = "purchase" | "sale";
 const KIND = {
-  purchase: { add: "Ajouter des pièces", title: "Ajouter des tickets et factures d'achat", intro: "Photo ou PDF : Skydev la lit et la range.", party: "Fournisseur", partyVat: "N° de TVA du fournisseur", checkTitle: "Corrigez si besoin, puis validez.", proof: (id: string) => `/app/depenses/${id}/justificatif`, partyWord: "fournisseur" as const },
-  sale: { add: "Ajouter une facture faite ailleurs", title: "Factures faites ailleurs (Word, autre logiciel, carnet…)", intro: "Photo ou PDF de vos factures de vente faites hors de Skydev. Elles sont lues deux fois et vérifiées : si tout est juste, elles comptent toutes seules dans votre TVA, votre chiffre d'affaires et votre listing ; sinon, Skydev vous pose la question.", party: "Client", partyVat: "N° de TVA du client (vide pour un particulier)", checkTitle: "Ces ventes ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez.", proof: (id: string) => `/app/factures/externes/${id}/piece`, partyWord: "client" as const },
+  purchase: { add: "Ajouter des pièces", title: "Ajouter des tickets et factures d'achat", intro: "Photo ou PDF : Skydev l'analyse et la classe.", party: "Fournisseur", partyVat: "N° de TVA du fournisseur", checkTitle: "Corrigez si besoin, puis validez.", proof: (id: string) => `/app/depenses/${id}/justificatif`, partyWord: "fournisseur" as const },
+  sale: { add: "Ajouter une facture faite ailleurs", title: "Factures faites ailleurs (Word, autre logiciel, carnet…)", intro: "Photo ou PDF de vos factures de vente faites hors de Skydev. Elles sont lues deux fois et vérifiées : si tout est correct, elles sont automatiquement intégrées à votre TVA, votre chiffre d'affaires et votre listing ; sinon, Skydev vous pose la question.", party: "Client", partyVat: "N° de TVA du client (vide pour un particulier)", checkTitle: "Ces ventes ne comptent pas encore dans votre comptabilité. Répondez aux questions en corrigeant les champs, puis validez.", proof: (id: string) => `/app/factures/externes/${id}/piece`, partyWord: "client" as const },
 } satisfies Record<Kind, unknown>;
 
 export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" }: { pieces: Piece[]; canManage: boolean; scan: boolean; today: string; kind?: Kind }) {
@@ -49,7 +49,7 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
       const blob = await shrink(f);
       fd.set("file", blob, f.name);
       const r = await (manual ? addSaleByHand : kind === "sale" ? scanSale : scanPiece)(fd).catch(() => ({ ok: false as const, error: "Envoi impossible. Vérifiez votre connexion." }));
-      const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : manual ? { name: f.name, state: "check", text: "ajoutée : recopiez ses infos ci-dessous (n°, client, montants), puis validez." } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
+      const u: Upload = !r.ok ? { name: f.name, state: "error", text: r.error } : manual ? { name: f.name, state: "check", text: "ajoutée : recopiez ses informations ci-dessous (n°, client, montants), puis validez." } : r.validated ? { name: f.name, state: "done", text: `${r.supplier ?? "Pièce"} : tout est juste, validée automatiquement.` } : { name: f.name, state: "check", text: `${r.supplier ?? "Pièce"} : ${r.questions} point${r.questions > 1 ? "s" : ""} à vérifier ci-dessous.` };
       setUploads((all) => all.map((x, k) => (k === i ? u : x)));
       router.refresh();
     }
@@ -61,7 +61,7 @@ export function PiecesInbox({ pieces, canManage, scan, today, kind = "purchase" 
     <div className={cn("space-y-4", (kind === "sale" || uploads.length > 0 || pieces.length > 0) && "mb-6")}>
       {canManage && scan && kind === "purchase" ? (
         <>
-          {/* Ouvert depuis « Nouvelle dépense › Plusieurs tickets d'un coup ». */}
+          {/* Ouvert depuis « Nouvelle dépense › Plusieurs tickets à la fois ». */}
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple className="sr-only" id="pieces-file" tabIndex={-1} aria-hidden="true" onChange={(e) => void add(e.target.files)} disabled={busy} />
           {uploads.length ? <Card className="px-5 pt-1 pb-5">
           {uploads.length ? (

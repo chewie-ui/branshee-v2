@@ -32,7 +32,7 @@ async function me() {
 
 const internal = (s: string | null | undefined) => (s && /^\/(?!\/)[\w\-/?=&%.]*$/.test(s) ? s : null);
 
-/* ───────────── Vérification de l'adresse email ───────────── */
+/* ───────────── Vérification de l'adresse e-mail ───────────── */
 
 export async function resendVerification(): Promise<Result> {
   const u = await me();
@@ -132,7 +132,7 @@ export async function setLocale(locale: string): Promise<Result> {
 export async function requestEmailChange(input: { email: string; password: string }): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
-  const email = z.email({ message: "Adresse email invalide." }).safeParse(String(input.email ?? "").trim().toLowerCase());
+  const email = z.email({ message: "Adresse e-mail invalide." }).safeParse(String(input.email ?? "").trim().toLowerCase());
   if (!email.success) return { ok: false, error: email.error.issues[0]!.message };
   if (email.data === u.email.toLowerCase()) return { ok: false, error: "C'est déjà votre adresse." };
   if (!rateLimit(`email-change:${u.id}`, 5, 60 * 60 * 1000).ok) return { ok: false, error: "Trop de demandes. Réessayez plus tard." };
@@ -155,7 +155,7 @@ export async function confirmEmailChange(code: string): Promise<Result> {
   await linkCustomerRecords(u.id, res.email);
   await destroyAllSessions(u.id, true);
   revalidatePath("/", "layout");
-  return { ok: true, message: "Adresse email modifiée." };
+  return { ok: true, message: "Adresse e-mail modifiée." };
 }
 
 /* ───────────── Mot de passe ───────────── */

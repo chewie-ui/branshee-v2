@@ -190,7 +190,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
         ? { state: "unverified", slug: b.slug }
         : await reviewEligibility(session.user.id, b.id).then((r) => (r.ok ? { state: "can", slug: b.slug } : { state: r.reason, slug: b.slug }));
 
-  // Calendrier intégré sur le site du pro : `?sections=booking,profile,about,hours,reviews` (format de l'ancien Branshee).
+  // Calendrier intégré sur le site du professionnel : `?sections=booking,profile,about,hours,reviews` (format de l'ancien Branshee).
   const embedded = typeof sp.sections === "string";
   const poweredBy = !embedded && !data.features.noBranding ? await poweredByFor(b.id, await currentBrand()) : undefined;
   const embedSecs = new Set((sp.sections ?? "").split(",").map((s) => s.trim()));
@@ -221,7 +221,7 @@ export default async function PublicBusinessPage({ params, searchParams }: { par
       className="group min-h-dvh bg-cover bg-fixed bg-center text-text"
       style={{ ...(vars as React.CSSProperties), background: undefined, backgroundColor: "var(--background)", backgroundImage: theme.pageBgImage ? `url("${theme.pageBgImage}")` : undefined, fontFamily: "var(--font-sans)" }}
     >
-      {draft && !sp.apercu ? <p className="bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-soft-foreground">Cette page n&apos;est pas en ligne : vous seul la voyez. Elle le sera dès que vous aurez ajouté une prestation dans l&apos;app Rendez-vous.</p> : null}
+      {draft && !sp.apercu ? <p className="bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-soft-foreground">Cette page n&apos;est pas en ligne : vous seul la voyez. Elle le sera dès que vous aurez ajouté une prestation dans l&apos;application Rendez-vous.</p> : null}
       {b.isDemo && !embedded && !sp.apercu ? <PreviewBar prospect={(await cookies()).get("sky_apercu")?.value} businessId={b.id} /> : null}
       {fontHref ? <link rel="stylesheet" href={fontHref} /> : null}
       {!embedded ? (

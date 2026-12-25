@@ -9,7 +9,7 @@ import { useT } from "@/components/app-locale";
 
 type V = { company: string; vatNumber: string; street: string; postalCode: string; city: string; country: string };
 
-/** Fiche client › coordonnées de facturation (utilisées par l'app Factures). */
+/** Fiche client › coordonnées de facturation (utilisées par l'application Factures). */
 export function CustomerBillingForm({ customerId, initial }: { customerId: string; initial: V }) {
   const t = useT();
   const [v, setV] = useState(initial);

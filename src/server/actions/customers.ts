@@ -63,7 +63,7 @@ export async function createCustomer(_prev: CustomerState, fd: FormData): Promis
       .returning({ id: customers.id });
     id = c!.id;
   } catch (e) {
-    if (isUnique(e)) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: `Un ${clientWord(ctx.business.businessType)} utilise déjà cet email.` } };
+    if (isUnique(e)) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: `Un ${clientWord(ctx.business.businessType)} utilise déjà cet e-mail.` } };
     throw e;
   }
   await log(ctx, "customer.create", `Fiche créée : ${fullName}`);
@@ -97,7 +97,7 @@ export async function saveContact(customerId: string, _prev: CustomerState, fd: 
       .set({ firstName: v.firstName || null, lastName: v.lastName || null, fullName, email: v.email || null, phone: v.phone || null, ...(emailChanged ? { userId: await verifiedAccountFor(v.email) } : {}) })
       .where(eq(customers.id, c.id));
   } catch (e) {
-    if (isUnique(e)) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: "Une autre fiche utilise déjà cet email. Fusionnez les deux fiches si c'est la même personne." } };
+    if (isUnique(e)) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: "Une autre fiche utilise déjà cet e-mail. Fusionnez les deux fiches si c'est la même personne." } };
     throw e;
   }
   await log(ctx, "customer.update", `Coordonnées modifiées : ${fullName}`);
@@ -202,7 +202,7 @@ export async function mergeCustomers(targetId: string, sourceId: string): Promis
       }
       await tx.execute(sql`update ${sql.identifier(fk.table_name)} set ${sql.identifier(fk.column_name)} = ${target.id} where ${sql.identifier(fk.column_name)} = ${source.id}`);
     }
-    // L'email de la fiche supprimée peut devenir un contact alternatif.
+    // L'e-mail de la fiche supprimée peut devenir un contact alternatif.
     await tx.delete(customers).where(eq(customers.id, source.id));
     await tx
       .update(customers)

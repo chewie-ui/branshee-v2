@@ -17,7 +17,7 @@ import { currentBrand } from "@/server/brand";
 
 export const generateMetadata = appMetadata("Règles de réservation · Réglages");
 
-// Skydev : les règles de réservation sont propres à l'app RDV (RDV › Réglages). Branshee : inchangé.
+// Skydev : les règles de réservation sont propres à l'application RDV (RDV › Réglages). Branshee : inchangé.
 export default async function BookingRulesPage() {
   if ((await currentBrand()).id === "skydev") redirect("/app/rdv/parametres");
   return <BookingRules />;

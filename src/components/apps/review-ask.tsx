@@ -16,8 +16,8 @@ export function ReviewAsk({ href }: { href: string }) {
     <section aria-label={t("Votre avis sur Skydev")} className="relative mb-4 flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning"><Star className="size-5" fill="currentColor" aria-hidden="true" /></span>
       <span className="min-w-0 flex-1 pr-8 sm:pr-0">
-        <span className="block text-sm font-semibold sm:text-base">{t("Skydev vous aide au quotidien ?")}</span>
-        <span className="block text-sm text-muted">{t("Un petit avis Google nous aide énormément à nous faire connaître. Ça prend 30 secondes.")}</span>
+        <span className="block text-sm font-semibold sm:text-base">{t("Skydev vous est utile au quotidien ?")}</span>
+        <span className="block text-sm text-muted">{t("Un avis Google nous aide beaucoup à nous faire connaître. Cela prend 30 secondes.")}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
         <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => answer("done")} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{t("Laisser un avis")}</a>

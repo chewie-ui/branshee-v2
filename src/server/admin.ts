@@ -15,7 +15,7 @@ type Session = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 
 /**
  * Trois verrous en plus du mot de passe, dans cet ordre :
- *  1. `ip` : adresse internet déjà confirmée par un code reçu par email ;
+ *  1. `ip` : adresse internet déjà confirmée par un code reçu par e-mail ;
  *  2. `setup` : double authentification activée (Google Authenticator…), obligatoire ;
  *  3. `code` : code de l'application saisi dans cette session depuis moins de 12 heures.
  * L'adresse passe en premier : un voleur de mot de passe ne peut pas installer SA double authentification.

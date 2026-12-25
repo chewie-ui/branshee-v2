@@ -8,7 +8,7 @@ import { doneThisWeek, ensureTeamList, listMembersOf, tasksFor, teamOf, visibleL
 
 export const ser = (t: { completedAt: Date | null } & Omit<TodoTask, "completedAt">): TodoTask => ({ ...t, completedAt: t.completedAt?.toISOString() ?? null });
 
-/** Rendu commun des vues de l'app Tâches. */
+/** Rendu commun des vues de l'application Tâches. */
 export async function TodoPage({ view, title, showDone, listId }: { view: TodoView["kind"]; title: string; showDone: boolean; listId?: string }) {
   const ctx = await requireContext();
   const today = todayIn(ctx.business.timezone);

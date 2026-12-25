@@ -99,7 +99,7 @@ export function OrdersBoard({ orders, hasTables, canEdit, tz }: { orders: OrderV
             <section key={col.id} aria-labelledby={`col-${col.id}`} className="min-w-0 rounded-xl bg-surface-muted/60 p-3">
               <h2 id={`col-${col.id}`} className="mb-3 flex items-center justify-between px-1 text-sm font-semibold">{t(col.title)}<span className="rounded-full bg-surface px-2 text-xs tabular-nums">{list.length}</span></h2>
               <ul className="space-y-3">
-                {list.length === 0 ? <li className="px-1 py-6 text-center text-sm text-muted">{t("Rien pour l'instant")}</li> : null}
+                {list.length === 0 ? <li className="px-1 py-6 text-center text-sm text-muted">{t("Aucun élément pour l'instant")}</li> : null}
                 {list.map((o) => {
                   const next = isOrderStatus(o.status) ? ORDER_STATUS[o.status].next : null;
                   return (

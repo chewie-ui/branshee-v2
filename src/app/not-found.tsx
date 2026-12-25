@@ -14,7 +14,7 @@ export default async function NotFound() {
       <p className="mt-2 max-w-md text-sm text-muted">Le lien est peut-être incomplet, ou la page a été déplacée. Vérifiez l&apos;adresse ou repartez de l&apos;une de ces pages :</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">Accueil</Link>
-        <Link href="/annuaire" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">Trouver un professionnel</Link>
+        <Link href="/annuaire" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">Trouver un professionnelfessionnel</Link>
         <Link href="/app" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">Mon espace</Link>
       </div>
     </div>

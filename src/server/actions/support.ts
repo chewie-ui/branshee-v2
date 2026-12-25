@@ -54,7 +54,7 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
     .values({ userId: user.id, unreadByAdmin: 1, lastMessageAt: new Date() })
     .onConflictDoUpdate({ target: supportThreads.userId, set: { unreadByAdmin: sql`${supportThreads.unreadByAdmin} + 1`, lastMessageAt: new Date(), closedAt: null, closedBy: null, userTypingAt: null } });
   const [m] = await db.insert(supportMessages).values({ threadUserId: user.id, sender: "user", body: text, imageRef: img.ref }).returning({ id: supportMessages.id });
-  // Email à l'équipe pour le premier message d'une série (pas un email par ligne quand on discute en direct).
+  // Email à l'équipe pour le premier message d'une série (pas un e-mail par ligne quand on discute en direct).
   const to = process.env.SUPPORT_EMAIL;
   const skydev = (await currentBrand()).id === "skydev";
   // Quand l'IA répond, l'équipe n'est prévenue qu'au moment où la personne confirme vouloir un humain.

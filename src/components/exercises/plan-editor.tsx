@@ -94,7 +94,7 @@ export function PlanEditor({ customerId, id, initial, startsOn, endsOn, template
       {c.stages.length < 6 ? (
         <div>
           <Button type="button" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => set({ stages: [...c.stages, { name: "", avoid: "", items: [newItem()] }] })}>{t("Ajouter une étape")}</Button>
-          <p className="mt-2 text-sm text-muted">{t("Pour un programme qui devient plus dur avec le temps. C'est vous qui faites passer à l'étape suivante.")}</p>
+          <p className="mt-2 text-sm text-muted">{t("Pour un programme dont la difficulté augmente progressivement. Vous décidez du passage à l'étape suivante.")}</p>
         </div>
       ) : null}
 
@@ -105,10 +105,10 @@ export function PlanEditor({ customerId, id, initial, startsOn, endsOn, template
             <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 text-base"><input type="checkbox" checked={c[k]} onChange={(e) => set({ [k]: e.target.checked })} className="size-5 accent-accent" />{t(l)}</label>
           ))}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("Ça va jusqu'à")} htmlFor="ex-ok"><Select id="ex-ok" value={c.okMax} onChange={(e) => { const okMax = Number(e.target.value); set({ okMax, stopMin: Math.max(c.stopMin, okMax + 1) }); }}>{Array.from({ length: 9 }, (_, v) => <option key={v} value={v}>{v}/10</option>)}</Select></Field>
+            <Field label={t("Tout va bien jusqu'à")} htmlFor="ex-ok"><Select id="ex-ok" value={c.okMax} onChange={(e) => { const okMax = Number(e.target.value); set({ okMax, stopMin: Math.max(c.stopMin, okMax + 1) }); }}>{Array.from({ length: 9 }, (_, v) => <option key={v} value={v}>{v}/10</option>)}</Select></Field>
             <Field label={t("Stop à partir de")} htmlFor="ex-stop"><Select id="ex-stop" value={c.stopMin} onChange={(e) => set({ stopMin: Number(e.target.value) })}>{Array.from({ length: 10 - c.okMax }, (_, k) => c.okMax + 1 + k).map((v) => <option key={v} value={v}>{v}/10</option>)}</Select></Field>
           </div>
-          {([["tipOk", "Ce qu'il lit quand ça va"], ["tipMid", "Ce qu'il lit entre les deux"], ["tipStop", "Ce qu'il lit à « stop »"]] as const).map(([k, l]) => <Field key={k} label={t(l)} htmlFor={`ex-${k}`}><Textarea id={`ex-${k}`} rows={2} maxLength={300} value={c[k]} onChange={(e) => set({ [k]: e.target.value })} /></Field>)}
+          {([["tipOk", "Message affiché lorsque tout va bien"], ["tipMid", "Ce qu'il lit entre les deux"], ["tipStop", "Ce qu'il lit à « stop »"]] as const).map(([k, l]) => <Field key={k} label={t(l)} htmlFor={`ex-${k}`}><Textarea id={`ex-${k}`} rows={2} maxLength={300} value={c[k]} onChange={(e) => set({ [k]: e.target.value })} /></Field>)}
           <p className="text-sm text-muted">{t("Vous recevez une notification quand un patient note une douleur « stop ».")}</p>
         </div>
       </details>

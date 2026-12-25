@@ -15,7 +15,7 @@ export function ContactForm() {
       <div className="flex flex-col items-center py-10 text-center" role="status">
         <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
         <p className="mt-4 text-lg font-semibold">Message envoyé</p>
-        <p className="mt-1 max-w-sm text-sm text-muted">Merci ! Un membre de l&apos;équipe vous répond par email, généralement dans la journée.</p>
+        <p className="mt-1 max-w-sm text-sm text-muted">Merci ! Un membre de l&apos;équipe vous répond par e-mail, généralement dans la journée.</p>
       </div>
     );
   return (

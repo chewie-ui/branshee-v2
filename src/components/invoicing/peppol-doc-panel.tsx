@@ -45,7 +45,7 @@ export function PeppolDocPanel({ documentId, connected, b2b, missing, status, ca
           <p className="text-warning">Il manque : {missing.join(", ")}. Complétez la fiche du client et les réglages de Factures, puis faites une nouvelle facture.</p>
         ) : !connected ? (
           <>
-            <p className="text-muted">Reliez Peppol une fois, et vos factures aux entreprises partiront toutes seules.</p>
+            <p className="text-muted">Reliez Peppol une seule fois : vos factures aux entreprises seront ensuite envoyées automatiquement.</p>
             {canManage ? <Link href="/app/factures/reglages#peppol" className="inline-flex h-9 items-center rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover">Relier Peppol</Link> : null}
           </>
         ) : (

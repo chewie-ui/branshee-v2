@@ -29,7 +29,7 @@ const POLL_MS = 15_000;
 const isBooking = (kind: string) => kind === "booking";
 
 /**
- * Personnalisation de l'espace pro : applique thème, couleur, curseur et confort sur <html>, et gère les notifications
+ * Personnalisation de l'espace professionnel : applique thème, couleur, curseur et confort sur <html>, et gère les notifications
  * (cloche, bulle dans le site, notification de l'ordinateur, son). Les nouvelles notifications sont relevées toutes les
  * 30 secondes tant qu'un onglet est ouvert.
  */

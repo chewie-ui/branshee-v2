@@ -19,7 +19,7 @@ export type SocialLinks = {
 
 /**
  * Établissement (cabinet, salon, studio…).
- * Remplace à la fois `Company` et toutes les infos « business » qui étaient
+ * Remplace à la fois `Company` et toutes les informations « business » qui étaient
  * dupliquées dans `User` dans l'ancien code.
  */
 export const businesses = pgTable(
@@ -52,7 +52,7 @@ export const businesses = pgTable(
     postalCode: text("postal_code"),
     city: text("city"),
     country: text("country"),
-    /** Pays de l'entreprise (code ISO à 2 lettres) : décide des apps disponibles (règles belges, zone euro). */
+    /** Pays de l'entreprise (code ISO à 2 lettres) : décide des applications disponibles (règles belges, zone euro). */
     countryCode: text("country_code").notNull().default("BE"),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
@@ -77,7 +77,7 @@ export const businesses = pgTable(
     limitNoticeMonth: text("limit_notice_month"),
     /**
      * Checklist « Bien démarrer » : lien partagé, checklist masquée.
-     * Skydev : questionnaire de départ (taille d'équipe, besoins) et apps rangées hors de l'accueil.
+     * Skydev : questionnaire de départ (taille d'équipe, besoins) et applications rangées hors de l'accueil.
      */
     /** Entreprise de démonstration (données fictives, réinitialisées chaque jour). */
     isDemo: boolean("is_demo").notNull().default(false),

@@ -21,7 +21,7 @@ import { featureStatus } from "@/server/features";
 import { directoryCategories, directoryMapCount, directoryPoints, searchDirectory } from "@/server/site";
 
 export const metadata: Metadata = {
-  title: "Trouver un professionnel près de chez vous et réserver en ligne",
+  title: "Trouver un professionnelfessionnel près de chez vous et réserver en ligne",
   description: "Coiffeurs, kinés, ostéopathes, esthéticiennes, coachs… Trouvez un professionnel indépendant près de chez vous en Belgique et réservez en ligne, 24 h/24.",
   alternates: { canonical: "/annuaire" },
 };
@@ -64,7 +64,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
   // La carte s'affiche d'elle-même à partir de 10 pros placés (en dessous, elle ferait vide) ; ?carte=1 la montre avant, pour la voir.
   const forceMap = sp.carte === "1";
   const points = mapped >= MAP_MIN_PROS || forceMap ? await directoryPoints(filters) : [];
-  // Les adresses pas encore placées le sont en arrière-plan, quelques-unes par visite : la carte se remplit toute seule.
+  // Les adresses pas encore placées le sont en arrière-plan, quelques-unes par visite : la carte se remplit automatiquement.
   after(() => geocodeMissing(3));
   const qs = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -79,7 +79,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
   return (
     <div className="tw mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <div className={cn(!searching && "mx-auto max-w-3xl text-center")}>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{searching ? "Trouver un professionnel" : "Trouvez le bon pro, près de chez vous"}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{searching ? "Trouver un professionnelfessionnel" : "Trouvez le bon professionnel près de chez vous"}</h1>
         <p className="mt-2 text-muted">Des indépendants belges qui prennent leurs rendez-vous en ligne. Réservez en quelques clics, 24 h/24, sans appeler.</p>
       </div>
       <div className={cn("mt-6", !searching && "mx-auto max-w-4xl")}>

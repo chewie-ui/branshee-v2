@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 };
 
 const FEATURES = [
-  { icon: CalendarCheck, title: "Vos rendez-vous", text: "Tous vos rendez-vous, chez tous vos pros. Déplacez ou annulez en un clic, ajoutez-les à votre agenda." },
-  { icon: Gift, title: "Vos cartes de fidélité", text: "Fini les cartes en carton : vos tampons sont sur votre téléphone, et la récompense arrive toute seule." },
+  { icon: CalendarCheck, title: "Vos rendez-vous", text: "Tous vos rendez-vous, chez tous vos professionnels. Déplacez-les, annulez-les ou ajoutez-les à votre agenda en un clic." },
+  { icon: Gift, title: "Vos cartes de fidélité", text: "Vos cartes de fidélité sont sur votre téléphone et vos récompenses sont ajoutées automatiquement." },
   { icon: ShoppingBag, title: "Vos commandes", text: "Commandez en ligne, passez récupérer : le suivi et le code de retrait sont ici." },
 ];
 
@@ -50,7 +50,7 @@ export default async function ClientHome() {
         <section className="mx-auto max-w-4xl px-4 pt-14 pb-10 text-center sm:px-6 sm:pt-20">
           <p className="text-sm font-medium text-accent">Espace client</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">Vos rendez-vous, vos commandes et vos cartes de fidélité. Au même endroit.</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-muted sm:text-lg">Trouvez un pro près de chez vous, réservez en ligne 24 h/24, et retrouvez tout dans votre espace. Gratuit, sans application à installer.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-muted sm:text-lg">Trouvez un professionnel près de chez vous, réservez en ligne 24 h/24, et retrouvez tout dans votre espace. Gratuit, sans application à installer.</p>
           <div className="mt-8 text-left">
             <DirectorySearch metiers={vocab.metierNames} villes={vocab.villeNames} big />
           </div>
@@ -72,8 +72,8 @@ export default async function ClientHome() {
           <section className="border-t border-border bg-surface">
             <div className="mx-auto flex max-w-5xl flex-col items-start gap-4 px-4 py-10 sm:flex-row sm:items-center sm:px-6">
               <div className="flex-1">
-                <h2 className="text-lg font-semibold">Déjà réservé chez un pro sur {brand.name} ?</h2>
-                <p className="mt-1 text-sm text-muted">Créez votre compte avec le même email : vos rendez-vous, commandes et cartes apparaissent tout seuls.</p>
+                <h2 className="text-lg font-semibold">Déjà réservé chez un professionnel sur {brand.name} ?</h2>
+                <p className="mt-1 text-sm text-muted">Créez votre compte avec le même e-mail : vos rendez-vous, commandes et cartes apparaîtront automatiquement.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <ButtonLink href={signup}>Créer mon compte</ButtonLink>

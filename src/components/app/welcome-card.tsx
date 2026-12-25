@@ -17,7 +17,7 @@ export function WelcomeCard({ firstName }: { firstName: string }) {
     <div className="mb-6 rounded-2xl border border-accent/30 bg-accent-soft/50 px-6 py-8 text-center">
       <span className="mx-auto inline-flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true"><PartyPopper className="size-6" /></span>
       <h2 className="mt-2 text-xl font-semibold tracking-tight">Bienvenue sur {brand}, {firstName} !</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("On configure votre établissement ensemble : on vous montre exactement où cliquer, étape par étape. Ça prend moins de 5 minutes.")}</p>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted">{t("Configurons ensemble votre établissement : nous vous montrons où cliquer, étape par étape. Cela prend moins de 5 minutes.")}</p>
       <div className="mt-5 flex flex-col items-center gap-3">
         <Button icon={<Play className="size-4" aria-hidden="true" />} onClick={() => { router.replace("/app"); startTour("onboarding"); }}>
           {t("Commencer la visite guidée")}

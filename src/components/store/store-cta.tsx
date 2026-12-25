@@ -5,7 +5,7 @@ import { localize, type SiteLocale } from "@/lib/site-locale";
 import { getSessionUser } from "@/server/auth/session";
 
 const T = {
-  fr: { title: "Essayez toutes les apps gratuitement", inTitle: "Toutes ces apps sont déjà dans votre espace", inText: "Activez celles qui vous servent depuis l'App store. Et s'il vous manque une fonction, demandez-la : on la construit pour vous.", openApps: "Ouvrir mes apps", ask: "Demander une fonction sur mesure", text: "Puis un seul abonnement dès 29 € par mois, toutes les apps incluses, sans engagement. Et s'il vous manque quelque chose, on le construit.", signup: "Créer mon compte gratuit" },
+  fr: { title: "Essayez toutes les applications gratuitement", inTitle: "Toutes ces applications sont déjà dans votre espace", inText: "Activez celles dont vous avez besoin depuis l'App store. S'il vous manque une fonctionnalité, demandez-la : nous la développerons pour vous.", openApps: "Ouvrir mes applications", ask: "Demander une fonction sur mesure", text: "Puis un seul abonnement dès 29 € par mois, toutes les applications incluses, sans engagement. S'il vous manque une fonctionnalité, nous la développons.", signup: "Créer mon compte gratuit" },
   en: { title: "Try every app for free", inTitle: "All these apps are already in your space", inText: "Turn on the ones you need from the App store. And if a feature is missing, ask for it: we build it for you.", openApps: "Open my apps", ask: "Request a custom feature", text: "Then one subscription from €29 a month, every app included, no commitment. And if something's missing, we build it.", signup: "Create my free account" },
 };
 

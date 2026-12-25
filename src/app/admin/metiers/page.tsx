@@ -13,7 +13,7 @@ import { requireSuperadmin } from "@/server/admin";
 export const metadata: Metadata = { title: "Métiers" };
 
 /**
- * Métiers hors de la liste officielle : demandes explicites des pros, et métiers réellement saisis
+ * Métiers hors de la liste officielle : demandes explicites des professionnels, et métiers réellement saisis
  * par des établissements (même sans demande). Validé = reconnu partout ; bloqué = refusé.
  */
 export default async function AdminJobs() {
@@ -46,7 +46,7 @@ export default async function AdminJobs() {
       <PageHeader title="Métiers" description={`${PROFESSIONS.length} métiers dans la liste officielle. Les métiers validés ici s'y ajoutent.`} />
       <div className="space-y-6">
         <Card>
-          <CardHeader title={`À trancher (${pending.length + unlisted.length})`} description="Demandes des pros, puis métiers saisis par des établissements mais absents de la liste." />
+          <CardHeader title={`À trancher (${pending.length + unlisted.length})`} description="Demandes des professionnels, puis métiers saisis par des établissements mais absents de la liste." />
           <ul className="divide-y divide-border">
             {pending.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-3">

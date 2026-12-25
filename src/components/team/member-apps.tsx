@@ -11,7 +11,7 @@ type Row = { id: string; name: string; viaGrade: boolean; needsAdmin: boolean };
 
 /**
  * Apps d'une personne : celles de son grade (cochées, grisées) + celles qu'on lui ouvre en plus, à elle seule.
- * Ouvrir une app lui donne aussi les droits pour s'en servir (hors droits d'administration, réglés dans le grade).
+ * Ouvrir une application lui donne aussi les droits pour s'en servir (hors droits d'administration, réglés dans le grade).
  */
 export function MemberApps({ memberId, name, gradeName, apps, extra }: { memberId: string; name: string; gradeName: string | null; apps: Row[]; extra: string[] }) {
   const [picked, setPicked] = useState<string[]>(extra.filter((id) => apps.some((a) => a.id === id && !a.viaGrade)));
@@ -31,8 +31,8 @@ export function MemberApps({ memberId, name, gradeName, apps, extra }: { memberI
     <Card className="mt-6 p-5">
       <h2 className="flex items-center gap-2 text-base font-semibold"><LayoutGrid className="size-5 text-accent" aria-hidden="true" />Apps de {name}</h2>
       <p className="mt-1 text-sm text-muted">
-        {gradeName ? <>Son grade « {gradeName} » lui ouvre les apps grisées. </> : <>Sans grade, aucune app ne lui est ouverte. </>}
-        Cochez une app pour l&apos;ouvrir <strong className="font-semibold text-text">à cette personne seulement</strong>, avec les droits pour s&apos;en servir.
+        {gradeName ? <>Son grade « {gradeName} » lui ouvre les applications grisées. </> : <>Sans grade, aucune application ne lui est ouverte. </>}
+        Cochez une application pour l&apos;ouvrir <strong className="font-semibold text-text">à cette personne seulement</strong>, avec les droits pour s&apos;en servir.
       </p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {apps.map((a) => {
@@ -52,8 +52,8 @@ export function MemberApps({ memberId, name, gradeName, apps, extra }: { memberI
         })}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={save} loading={pending} disabled={!dirty || pending} icon={<Check className="size-4" aria-hidden="true" />}>Enregistrer ses apps</Button>
-        <Link href="/app/equipe/grades" className="text-sm font-medium text-accent hover:underline">Ouvrir une app à tout un grade</Link>
+        <Button onClick={save} loading={pending} disabled={!dirty || pending} icon={<Check className="size-4" aria-hidden="true" />}>Enregistrer ses applications</Button>
+        <Link href="/app/equipe/grades" className="text-sm font-medium text-accent hover:underline">Ouvrir une application à tout un grade</Link>
         {msg ? <p role="status" className={`w-full text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</p> : null}
       </div>
     </Card>

@@ -57,7 +57,7 @@ export function CallGoals({ data }: { data: CallGoalsData }) {
             <Button disabled={pending} className="h-12 px-5 text-base max-sm:grow" icon={<Phone className="size-5" aria-hidden="true" />} onClick={() => run(() => countCall(1))}>{t("J'ai passé un appel")}</Button>
             <Button disabled={pending} variant="secondary" className="h-12 px-5 text-base max-sm:grow" icon={<UserPlus className="size-5" aria-hidden="true" />} onClick={() => run(() => countClient(1))}>{t("Un client a dit oui")}</Button>
           </div>
-          <p className="mt-3 text-sm text-muted">{t("Les appels lancés depuis votre liste comptent tout seuls.")}</p>
+          <p className="mt-3 text-sm text-muted">{t("Les appels lancés depuis votre liste sont comptés automatiquement.")}</p>
           {data.extraCalls || data.clients ? (
             <div className="mt-1 flex flex-wrap gap-x-6">
               {data.extraCalls ? <button type="button" disabled={pending} onClick={() => run(() => countCall(-1))} className="inline-flex min-h-11 items-center text-base font-medium text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent">{t("Retirer un appel")}</button> : null}
@@ -65,7 +65,7 @@ export function CallGoals({ data }: { data: CallGoalsData }) {
             </div>
           ) : null}
         </div>
-      ) : goals.length ? <p className="px-5 pt-3 text-base font-semibold text-success">{t("Tous vos objectifs sont payés. Ajoutez le prochain !")}</p> : <p className="px-5 pt-2 text-base text-muted">{t("Qu'est-ce que vos prochains clients vont payer ? Ajoutez une dépense par mois : on calcule combien d'appels il faut.")}</p>}
+      ) : goals.length ? <p className="px-5 pt-3 text-base font-semibold text-success">{t("Tous vos objectifs sont payés. Ajoutez le prochain !")}</p> : <p className="px-5 pt-2 text-base text-muted">{t("Que financeront vos prochains clients ? Ajoutez une dépense mensuelle : nous calculons le nombre d'appels nécessaires.")}</p>}
 
       {error ? <p role="alert" className="px-5 pt-3 text-base text-danger">{t(error)}</p> : null}
 

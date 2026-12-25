@@ -15,7 +15,7 @@ import { timeclockRights } from "@/server/timeclock";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
-/* ---------- Dans l'espace pro ---------- */
+/* ---------- Dans l'espace professionnel ---------- */
 
 /** Le membre choisit (ou change) son code PIN de pointage. */
 export async function setMyClockPin(pin: string): Promise<Result> {
@@ -72,11 +72,11 @@ export async function kioskClock(token: string, memberId: string, pin: string, a
   const [m] = await db.select({ id: members.id, name: members.displayName, hash: members.clockPinHash, fails: members.clockPinFails, lockedUntil: members.clockPinLockedUntil }).from(members).where(and(eq(members.id, memberId), eq(members.businessId, biz.id), eq(members.isActive, true), inArray(members.status, ["active", "invited"])));
   if (!m) return { ok: false, error: "Personne introuvable." };
   if (!m.hash) return { ok: false, error: "Pas encore de code : choisissez-le dans votre compte Skydev (Mon compte › Code de pointage)." };
-  if (m.lockedUntil && m.lockedUntil > new Date()) return { ok: false, error: "Trop de codes faux : réessayez dans quelques minutes ou demandez au responsable." };
+  if (m.lockedUntil && m.lockedUntil > new Date()) return { ok: false, error: "Trop de codes incorrects : réessayez dans quelques minutes ou demandez au responsable." };
   if (!checkPin(pin, m.hash)) {
     const fails = m.fails + 1;
     await db.update(members).set({ clockPinFails: fails >= PIN_MAX_FAILS ? 0 : fails, clockPinLockedUntil: fails >= PIN_MAX_FAILS ? new Date(Date.now() + PIN_LOCK_MS) : null }).where(eq(members.id, m.id));
-    return { ok: false, error: fails >= PIN_MAX_FAILS ? "Trop de codes faux : bloqué 15 minutes." : "Code incorrect." };
+    return { ok: false, error: fails >= PIN_MAX_FAILS ? "Trop de codes incorrects : bloqué 15 minutes." : "Code incorrect." };
   }
   if (m.fails) await db.update(members).set({ clockPinFails: 0 }).where(eq(members.id, m.id));
 

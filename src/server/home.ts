@@ -11,12 +11,12 @@ import { tasksFor } from "@/server/todos";
 import { todayBoard } from "@/server/routines";
 import { toLearn } from "@/server/training";
 
-/** Une ligne de « À faire » : l'app concernée, ce qu'il faut faire, et la page où le faire. */
+/** Une ligne de « À faire » : l'application concernée, ce qu'il faut faire, et la page où le faire. */
 export type HomeTodo = { app: string; title: string; sub: string; href: string };
 
 /**
- * Accueil : ce qui attend la personne (trois lignes au plus, le plus pressé d'abord) et la pastille de chaque app.
- * Rien d'inventé : une app sans rien à faire n'apparaît pas. Chaque lecture échoue seule, l'accueil s'affiche toujours.
+ * Accueil : ce qui attend la personne (trois lignes au plus, le plus pressé d'abord) et la pastille de chaque application.
+ * Rien d'inventé : une application sans rien à faire n'apparaît pas. Chaque lecture échoue seule, l'accueil s'affiche toujours.
  */
 export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeTodo[] = []): Promise<{ todo: HomeTodo[]; badges: Record<string, number> }> {
   const t = (x: string, v?: Record<string, string | number>) => tr(x, ctx.user.locale ?? "fr", v);
@@ -52,6 +52,6 @@ export async function firstSteps(ctx: AppContext, apps: Set<string>): Promise<Ho
     apps.has("compta") && ctx.can("invoices.manage") ? none(db.select({ id: salesDocuments.id }).from(salesDocuments).where(and(eq(salesDocuments.businessId, b), eq(salesDocuments.docType, "invoice"), isNull(salesDocuments.cancelledAt))).orderBy(asc(salesDocuments.createdAt)).limit(1)) : false,
   ]);
   if (client) out.push({ app: "clients", title: t("Ajoutez votre premier client"), sub: t("Son nom suffit pour commencer"), href: "/app/clients?nouveau=1" });
-  if (invoice) out.push({ app: "compta", title: t("Créez votre première facture"), sub: t("On vous guide pas à pas"), href: "/app/factures/nouvelle" });
+  if (invoice) out.push({ app: "compta", title: t("Créez votre première facture"), sub: t("Nous vous guidons pas à pas"), href: "/app/factures/nouvelle" });
   return out;
 }

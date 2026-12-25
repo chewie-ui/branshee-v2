@@ -19,10 +19,10 @@ import type { T } from "@/lib/i18n/app";
 const tagOf = (app: VisibleApp, t: T) => (app.status === "soon" ? t("Bientôt") : null);
 
 /**
- * Accueil Skydev : les apps de l'entreprise en grandes icônes (comme un écran de téléphone),
+ * Accueil Skydev : les applications de l'entreprise en grandes icônes (comme un écran de téléphone),
  * puis la tuile « App store » pour en ajouter d'autres. Le responsable peut ranger son accueil.
  */
-/** Une app = une grande icône et son nom, comme sur un téléphone. */
+/** Une application = une grande icône et son nom, comme sur un téléphone. */
 const TILE = "group flex w-full flex-col items-center gap-2.5 rounded-2xl py-1 text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
 
 export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }: { badges?: Record<string, number>; focus?: string[]; apps: VisibleApp[]; canEdit: boolean; afterApps?: ReactNode; footer?: ReactNode }) {
@@ -44,7 +44,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
   const gridRef = useRef<HTMLUListElement>(null);
   const { onPointerDown, dragId } = useTileDrag(gridRef, editing, pinned.map((a) => a.id).join(), saveOrder);
 
-  // Clavier : flèches gauche / droite sur une app en mode édition.
+  // Clavier : flèches gauche / droite sur une application en mode édition.
   const moveBy = (id: string, delta: number) => {
     const list: string[] = pinned.map((a) => a.id);
     const i = list.indexOf(id), j = i + delta;
@@ -54,12 +54,12 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     saveOrder(list);
   };
   const others = apps.filter((a) => !a.pinned);
-  // Nouveau venu : seules les apps utiles pour démarrer, le reste derrière « Afficher tout » (choix retenu sur cet appareil).
+  // Nouveau venu : seules les applications utiles pour démarrer, le reste derrière « Afficher tout » (choix retenu sur cet appareil).
   const [all, setAll] = useState(false);
   useEffect(() => { void Promise.resolve().then(() => { try { if (localStorage.getItem("sky-home-all") === "1") setAll(true); } catch {} }); }, []);
   const focused = !!focus && !all && !editing;
   const shown = focused ? pinned.filter((a) => focus!.includes(a.id)) : pinned;
-  // Épingler sur l'accueil : l'épingle change au clic, l'app glisse en tête dès que c'est enregistré.
+  // Épingler sur l'accueil : l'épingle change au clic, l'application glisse en tête dès que c'est enregistré.
   const [note, setNote] = useState<string | null>(null);
   const [favs, setFavs] = useState<Record<string, boolean>>({});
   const favToggle = (id: string, fav: boolean) => {
@@ -69,7 +69,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     start(async () => {
       const r = await setFavoriteApp(id, fav).catch(() => ({ ok: false as const }));
       if (r.ok) setOrder(null);
-      else { setFavs((f) => ({ ...f, [id]: !fav })); setNote(t("L'app n'a pas été épinglée. Réessayez.")); }
+      else { setFavs((f) => ({ ...f, [id]: !fav })); setNote(t("L'application n'a pas été épinglée. Réessayez.")); }
       setBusy(null);
       router.refresh();
     });
@@ -82,7 +82,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     setNote(null);
     setRemoved((r) => [...r, ...list]);
     start(async () => {
-      const r = await setAppPinned(list[0]!, false, list.length > 1).catch(() => ({ ok: false as const, error: t("Pas de connexion : l'app n'a pas été retirée.") }));
+      const r = await setAppPinned(list[0]!, false, list.length > 1).catch(() => ({ ok: false as const, error: t("Pas de connexion : l'application n'a pas été retirée.") }));
       if (!r.ok) { setRemoved((x) => x.filter((i) => !list.includes(i))); setNote(r.error ?? null); }
     });
   };
@@ -92,7 +92,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
     else remove([app]);
   };
 
-  // Au doigt, un appui long sur une app propose de l'épingler (pas de survol sur téléphone).
+  // Au doigt, un appui long sur une application propose de l'épingler (pas de survol sur téléphone).
   const [held, setHeld] = useState<string | null>(null);
   const press = useLongPress(setHeld);
   const heldApp = held ? pinned.find((a) => a.id === held) : undefined;
@@ -128,7 +128,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
                 <div
                   tabIndex={0}
                   role="button"
-                  aria-roledescription={t("app déplaçable")}
+                  aria-roledescription={t("application déplaçable")}
                   aria-label={t("{app} : glissez, ou flèches gauche et droite pour déplacer", { app: app.name })}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); moveBy(app.id, -1); }
@@ -141,8 +141,8 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
               ) : (
               <Link href={app.href} draggable={false} className={TILE}>{tile(app)}</Link>
               )}
-              {/* Épingler : l'app passe en tête de l'accueil et reste dans les « Raccourcis » de Rendez-vous.
-                  À la souris, l'épingle apparaît au survol ; elle reste visible sur une app déjà épinglée. */}
+              {/* Épingler : l'application passe en tête de l'accueil et reste dans les « Raccourcis » de Rendez-vous.
+                  À la souris, l'épingle apparaît au survol ; elle reste visible sur une application déjà épinglée. */}
               {app.id !== "reglages" ? (
                 <button
                   type="button"
@@ -188,7 +188,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
 
       {focus && !editing ? (
         <p className="mt-8 text-center text-sm text-muted">
-          {focused ? "On commence simple. Vos autres apps et les réglages sont rangés ici : " : ""}
+          {focused ? "Votre accueil affiche l'essentiel. Vos autres applications et les réglages se trouvent ici : " : ""}
           <button type="button" onClick={() => { const v = !all; setAll(v); try { localStorage.setItem("sky-home-all", v ? "1" : "0"); } catch {} }} className="min-h-11 font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             {focused ? `Afficher tout (${pinned.length} apps)` : "N'afficher que l'essentiel"}
           </button>
@@ -203,10 +203,10 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
           onCancel={() => setBoth(null)}
           onConfirm={() => remove([both.app, ...both.with])}
         >
-          {t("{autres} ne peut pas fonctionner sans {app}. Vos données sont gardées : vous retrouvez tout en rajoutant les apps.", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
+          {t("{autres} ne peut pas fonctionner sans {app}. Vos données sont conservées : vous les retrouverez en ajoutant de nouveau les applications.", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
         </ConfirmDialog>
       ) : null}
-      {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les apps pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
+      {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les applications pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
       {canEdit ? (
         <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
           <Button variant={editing ? "primary" : "ghost"} icon={editing ? undefined : <SlidersHorizontal className="size-4" aria-hidden="true" />} onClick={() => { setEditing((v) => !v); setOrder(null); }} aria-pressed={editing}>
@@ -224,7 +224,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
 
 const ROW = "flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
-/** Appui long sur une app : ses choix s'ouvrent en bas de l'écran, sous le pouce. */
+/** Appui long sur une application : ses choix s'ouvrent en bas de l'écran, sous le pouce. */
 function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: boolean; onPin: (fav: boolean) => void; onEdit?: () => void; onClose: () => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
@@ -256,7 +256,7 @@ function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: 
   );
 }
 
-/** Pendant « Modifier l'accueil » : qui, dans l'équipe, ne voit pas cette app. */
+/** Pendant « Modifier l'accueil » : qui, dans l'équipe, ne voit pas cette application. */
 function LockNote({ app, t }: { app: VisibleApp; t: (s: string, v?: Record<string, string | number>) => string }) {
   const label = (app.adminOnly ? t("Réservée à l'admin") : t("Pas visible pour : {grades}", { grades: (app.hiddenFor ?? []).join(", ") })) + (app.openTo?.length ? ` · ${t("ouverte à {names}", { names: app.openTo.join(", ") })}` : "");
   return <span className="-mt-1 flex items-center gap-1 text-sm text-warning"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" /><span className="line-clamp-2">{label}</span></span>;

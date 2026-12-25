@@ -7,7 +7,7 @@ import { claimLoyaltyCard } from "@/server/actions/loyalty-scan";
 
 type Tx = { saveTitle: string; saveText: string; firstName: string; email: string; save: string; saving: string; saved: string; merged: string; account: string };
 
-/** Carte sans email : le client l'ajoute quand il veut (pas au comptoir), pour ne pas la perdre. */
+/** Carte sans e-mail : le client l'ajoute quand il veut (pas au comptoir), pour ne pas la perdre. */
 export function ClaimCard({ token, tx, signupHref }: { token: string; tx: Tx; signupHref: string }) {
   const router = useRouter();
   const [f, setF] = useState({ firstName: "", email: "" });

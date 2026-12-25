@@ -16,7 +16,7 @@ export function ClockPinCard({ hasPin }: { hasPin: boolean }) {
   const [pending, start] = useTransition();
   return (
     <Card>
-      <CardHeader title={t("Code de pointage")} description={has ? t("Votre code est enregistré. Vous pouvez le changer à tout moment.") : t("Le code à taper sur la tablette de pointage de votre lieu de travail (4 à 6 chiffres).")} />
+      <CardHeader title={t("Code de pointage")} description={has ? t("Votre code est enregistré. Vous pouvez le changer à tout moment.") : t("Le code à saisir sur la tablette de pointage de votre lieu de travail (4 à 6 chiffres).")} />
       <form
         className="flex flex-wrap items-end gap-3 p-5"
         onSubmit={(e) => {

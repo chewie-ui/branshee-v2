@@ -147,7 +147,7 @@ export async function uploadSiteImage(fd: FormData): Promise<{ ok: boolean; url?
   }
 }
 
-const contactSchema = z.object({ name: z.string().trim().min(2, "Indiquez votre nom.").max(120), email: z.email("Adresse email invalide."), message: z.string().trim().min(5, "Votre message est vide.").max(4000) });
+const contactSchema = z.object({ name: z.string().trim().min(2, "Indiquez votre nom.").max(120), email: z.email("Adresse e-mail invalide."), message: z.string().trim().min(5, "Votre message est vide.").max(4000) });
 
 /** Formulaire de contact du site : email au propriétaire de l'établissement (réponse directe au visiteur). */
 export async function sendSiteContact(businessId: string, input: { name: string; email: string; message: string; website?: string }): Promise<Result> {
@@ -165,7 +165,7 @@ export async function sendSiteContact(businessId: string, input: { name: string;
   if (!row?.published) return { ok: false, error: "Ce site n'est plus disponible." };
   const cs = await contactSettingsById(businessId);
   if (cs && cs.mode !== "form") return { ok: false, error: blockedMessage(cs.mode, cs.phone) };
-  // Rangé dans « Messages » (app Clients), fiche client, email au responsable et webhook.
+  // Rangé dans « Messages » (application Clients), fiche client, email au responsable et webhook.
   const done = await recordContact(businessId, { name: parsed.data.name, email: parsed.data.email, phone: null, subject: null, message: parsed.data.message, pageUrl: null }, "site");
   return done ? { ok: true, message: "Message envoyé, merci !" } : { ok: false, error: "L'envoi a échoué, réessayez." };
 }

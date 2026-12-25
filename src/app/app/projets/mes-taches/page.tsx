@@ -28,7 +28,7 @@ export default async function MyTasksPage() {
   ];
   return (
     <>
-      <PageHeader title={t("Mes tâches")} description={tasks.length ? `${tasks.length} tâche${tasks.length > 1 ? "s" : ""} à faire.` : t("Rien à faire pour l'instant.")} />
+      <PageHeader title={t("Mes tâches")} description={tasks.length ? `${tasks.length} tâche${tasks.length > 1 ? "s" : ""} à faire.` : t("Aucune action requise pour l'instant.")} />
       {tasks.length === 0 ? <Card className="p-8 text-center text-sm text-muted">{t("Aucune tâche ne vous est confiée dans les projets en cours.")} <Link href="/app/projets" className="font-medium text-accent hover:text-accent-hover">{t("Voir les projets")}</Link></Card> : (
         <div className="space-y-4">
           {groups.filter((g) => g.rows.length).map((g) => (

@@ -95,7 +95,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
       {auto && step <= 2 && !existing.length ? (
         <Link href="/app/demarrer/rdv/auto" className="group mt-4 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-4 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true"><Sparkles className="size-5" /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold">Pas envie de tout taper ? On le fait pour vous</span><span className="block text-sm text-muted">Envoyez une photo de vos tarifs : vos prestations, vos horaires et votre présentation sont préparés. Vous n&apos;avez plus qu&apos;à relire.</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">Gagnez du temps : nous le faisons pour vous</span><span className="block text-sm text-muted">Envoyez une photo de vos tarifs : vos prestations, vos horaires et votre présentation sont préparés. Il ne vous reste qu&apos;à relire.</span></span>
           <ArrowRight className="size-5 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       ) : null}
@@ -140,7 +140,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
               {hasServices ? <p className="mt-3 flex items-center gap-2 text-sm font-medium text-success"><Check className="size-4" aria-hidden="true" />{hasServices} prestation{hasServices > 1 ? "s" : ""} déjà en ligne.</p> : null}
               {picked.length ? (
                 <>
-                  <p className="mt-4 text-sm font-medium">{existing.length ? "D'autres idées à ajouter :" : "On vous propose celles-ci, modifiez ce que vous voulez :"}</p>
+                  <p className="mt-4 text-sm font-medium">{existing.length ? "D'autres idées à ajouter :" : "Voici nos suggestions, que vous pouvez modifier librement :"}</p>
                   <ul className="mt-3 space-y-2">
                     {picked.map((s, i) => (
                       <li key={i} className="grid grid-cols-[1fr_auto] gap-2 rounded-xl border border-border p-3 sm:grid-cols-[1fr_110px_110px_auto] sm:items-center">
@@ -227,7 +227,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
                 </li>
                 <li className="flex gap-3 rounded-xl border border-border p-4">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground"><ShieldCheck className="size-5" aria-hidden="true" /></span>
-                  <div><p className="font-semibold">Fini les annulations de dernière minute</p><p className="mt-1 text-sm text-muted">Demandez une carte en garantie ou le paiement à la réservation, avec votre règle (par exemple 50 % si on annule moins de 24 h avant). La règle est acceptée en réservant ; s&apos;il annule trop tard ou ne vient pas, c&apos;est prélevé tout seul.</p>
+                  <div><p className="font-semibold">Limitez les annulations de dernière minute</p><p className="mt-1 text-sm text-muted">Demandez une carte en garantie ou le paiement à la réservation, avec votre règle (par exemple 50 % si on annule moins de 24 h avant). Le client accepte cette règle lors de la réservation. En cas d&apos;annulation tardive ou d&apos;absence, le montant est prélevé automatiquement.</p>
                     <Link href="/app/reglages/paiements" target="_blank" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">Activer (5 minutes)<ArrowRight className="size-3.5" aria-hidden="true" /></Link></div>
                 </li>
               </ul>
@@ -240,7 +240,7 @@ export function RdvSetup({ who, theme, designs, existing, suggestions, week, url
 
           {step === 4 ? (
             <Card className="p-5 sm:p-6">
-              <p className="text-[15px]">Vos {who} peuvent déjà réserver. Partagez ce lien partout où l&apos;on vous trouve :</p>
+              <p className="text-[15px]">Vos {who} peuvent déjà réserver. Partagez ce lien sur tous vos supports de communication :</p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <input readOnly value={url} aria-label="Lien de votre page" className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-3 text-sm" onFocus={(e) => e.currentTarget.select()} />
                 <Button onClick={copy} icon={copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}>{copied ? "Copié" : "Copier le lien"}</Button>

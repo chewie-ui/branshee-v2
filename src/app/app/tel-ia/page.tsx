@@ -23,7 +23,7 @@ export default async function Page() {
       <AppPlaceholder
         app={app}
         title={t("Tél IA est actif sur votre abonnement")}
-        text={t("On vous contacte pour le configurer ensemble : ce que l'IA doit dire (services, horaires, questions fréquentes) et le renvoi de vos appels manqués. Une question en attendant ? Appelez-nous.")}
+        text={t("Nous vous contacterons pour le configurer ensemble : ce que l'IA doit dire (services, horaires, questions fréquentes) et le renvoi de vos appels manqués. Une question en attendant ? Appelez-nous.")}
         action={<ButtonLink href="tel:+32477443988" variant="secondary">{t("Nous appeler : 0477 44 39 88")}</ButtonLink>}
       />
     );
@@ -31,7 +31,7 @@ export default async function Page() {
     <AppPlaceholder
       app={app}
       title={`Option à ${eur(SKYDEV_ADDONS.tel_ia.monthly)} TVAC par mois`}
-      text={`${SKYDEV_ADDONS.tel_ia.description} Ajoutez-la à votre abonnement, puis on configure ensemble ce que l'IA doit dire.`}
+      text={`${SKYDEV_ADDONS.tel_ia.description} Ajoutez-la à votre abonnement, puis nous configurerons ensemble les réponses de l'IA.`}
       action={
         <>
           {ctx.can("billing.manage") ? <ButtonLink href="/app/reglages/abonnement">{t("Ajouter à mon abonnement")}</ButtonLink> : null}

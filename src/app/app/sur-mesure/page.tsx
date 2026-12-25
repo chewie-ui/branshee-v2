@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   // Demandes et prix : visibles par le responsable seulement.
   const [reqs, feats] = manager ? await Promise.all([requestsOf(ctx.business.id), featuresOf(ctx.business.id)]) : [[], []];
   const choices = SHOWN_APPS.filter((a) => a.billing === "included" && a.status === "active").map((a) => ({ id: a.id, name: a.name }));
-  // Arrivée depuis une app (« Une idée pour RDV ? ») : cette app est déjà choisie.
+  // Arrivée depuis une application (« Une idée pour RDV ? ») : cette application est déjà choisie.
   const wanted = (await searchParams).app;
   const defaultApp = choices.some((a) => a.id === wanted) ? wanted! : "";
   const names = new Map(APPS.map((a) => [a.id, a.name] as const));

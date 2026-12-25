@@ -11,7 +11,7 @@ import { isLocked } from "@/server/plan";
 import { teamOf } from "@/server/projects";
 import { readPrivateFile, sniffImage } from "@/server/storage";
 
-/** API mobile de l'app Interventions (Skydev) : planning terrain, statut, rapport, fournitures, photos, signature, facture. */
+/** API mobile de l'application Interventions (Skydev) : planning terrain, statut, rapport, fournitures, photos, signature, facture. */
 
 async function needInterventions(): Promise<AppContext> {
   const ctx = await currentContext();

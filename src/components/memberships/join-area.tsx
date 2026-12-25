@@ -65,7 +65,7 @@ export function JoinArea({ initial, search, title, description }: { initial: Joi
 
   const line = (b: { businessId: string; name: string; photoUrl: string | null; businessType: string | null; city: string | null }, status: string | null, row?: JoinRow, followedRow = false) => {
     const error = errors[b.businessId];
-    const note = status === "requested" ? (followedRow ? t("Le responsable doit accepter. Cette page se met à jour toute seule.") : null) : status === "refused" ? t("Le responsable a refusé la demande.") : status === "active" && followedRow ? t("Demande acceptée : vous faites partie de l'équipe.") : null;
+    const note = status === "requested" ? (followedRow ? t("Le responsable doit accepter. Cette page s'actualise automatiquement.") : null) : status === "refused" ? t("Le responsable a refusé la demande.") : status === "active" && followedRow ? t("Demande acceptée : vous faites partie de l'équipe.") : null;
     return (
       <li key={b.businessId} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
         <Avatar name={b.name} src={b.photoUrl} size="lg" />

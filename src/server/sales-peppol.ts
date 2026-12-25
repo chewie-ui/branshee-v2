@@ -13,7 +13,7 @@ import { readUbl } from "@/server/peppol";
 import { pieceFromPeppol } from "@/server/expense-pieces";
 
 /**
- * Peppol des entreprises clientes de Skydev (app Factures). Chaque entreprise relie son propre compte Peppyrus
+ * Peppol des entreprises clientes de Skydev (application Factures). Chaque entreprise relie son propre compte Peppyrus
  * (gratuit) : Skydev envoie ses factures et notes de crédit B2B, suit leur remise et archive les factures reçues.
  */
 
@@ -68,7 +68,7 @@ export async function connectPeppol(businessId: string, userId: string, rawKey: 
   return {
     ok: true,
     orgName: org.name ?? "",
-    warning: registered ? null : "Votre entreprise n'est pas encore active sur le réseau Peppol. Dans Peppyrus, vérifiez que votre n° d'entreprise est enregistré et que votre identité est validée : Skydev réessaiera tout seul.",
+    warning: registered ? null : "Votre entreprise n'est pas encore active sur le réseau Peppol. Dans Peppyrus, vérifiez que votre n° d'entreprise est enregistré et que votre identité est validée : Skydev réessaiera automatiquement.",
   };
 }
 
@@ -80,7 +80,7 @@ export async function setPeppolAutoSend(businessId: string, on: boolean) {
   await db.update(businessPeppol).set({ autoSend: on, updatedAt: new Date() }).where(eq(businessPeppol.businessId, businessId));
 }
 
-/** Données Peppol d'un document émis de l'app Factures (même contenu que le fichier UBL téléchargeable). */
+/** Données Peppol d'un document émis de l'application Factures (même contenu que le fichier UBL téléchargeable). */
 export async function ublInputOf(businessId: string, id: string): Promise<{ input: UblInput; missing: string[] } | null> {
   const d = await getDocument(businessId, id);
   if (!d || d.docType === "quote" || !d.number || !d.seller || !d.client) return null;

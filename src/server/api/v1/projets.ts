@@ -10,7 +10,7 @@ import { isLocked } from "@/server/plan";
 import { activeProjectsWithTasks, entriesOf, listProjects, projectDetail, projectRights, tasksOf, teamOf } from "@/server/projects";
 import { addDays, isDay, mondayOf, todayIn, weekDays } from "@/lib/planning";
 
-/** API mobile de l'app Projets (Skydev) : projets, tâches (tableau), temps passé, feuille de temps, facturation du temps. */
+/** API mobile de l'application Projets (Skydev) : projets, tâches (tableau), temps passé, feuille de temps, facturation du temps. */
 
 async function needProjets(): Promise<AppContext> {
   const ctx = await currentContext();

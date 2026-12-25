@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { CheckCircle2, Send } from "lucide-react";
 import { submitContactWidget } from "@/server/actions/connect";
 
-/** Formulaire de contact intégré au site du pro : le message arrive dans Skydev (app Clients › Messages). */
+/** Formulaire de contact intégré au site du professionnel : le message arrive dans Skydev (application Clients › Messages). */
 export function ContactWidget({ slug, businessName, color }: { slug: string; businessName: string; color: string }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", subject: "", message: "", website: "" });
   const [sent, setSent] = useState<string | null>(null);

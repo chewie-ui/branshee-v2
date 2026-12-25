@@ -13,7 +13,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Dépenses (Skydev) : mêmes données et actions que /app/depenses. */
+/** API mobile de l'application Dépenses (Skydev) : mêmes données et actions que /app/depenses. */
 
 async function needDepenses(permission: "invoices.view" | "invoices.manage" = "invoices.view"): Promise<AppContext> {
   const ctx = await currentContext();

@@ -6,7 +6,7 @@ import { cap, knownMetiers, knownVilles, metierFromSlug, norm, villeFromSlug, ty
 import { slugify } from "@/lib/slug";
 import { declaredTypesAndCities, directoryCities, searchDirectory } from "@/server/site";
 
-/** Métiers et villes de l'annuaire : liste fixe + ce que les pros inscrits ont déclaré (une requête par rendu). */
+/** Métiers et villes de l'annuaire : liste fixe + ce que les professionnels inscrits ont déclaré (une requête par rendu). */
 export const directoryVocabulary = cache(async () => {
   const d = await declaredTypesAndCities();
   const villes: DirVille[] = [...knownVilles()];

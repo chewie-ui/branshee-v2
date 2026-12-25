@@ -25,7 +25,7 @@ export default async function PeppolReceived() {
       {!cfg.configured ? (
         <Card className="p-5 text-sm text-muted">Peppol n&apos;est pas encore branché (clé Peppyrus manquante sur le serveur).</Card>
       ) : !docs.length ? (
-        <Card className="p-5 text-sm text-muted">Rien reçu pour l&apos;instant. Les factures de vos fournisseurs envoyées par Peppol apparaîtront ici, avec une alerte par e-mail.</Card>
+        <Card className="p-5 text-sm text-muted">Aucune facture reçue pour l&apos;instant. Les factures de vos fournisseurs envoyées par Peppol apparaîtront ici, avec une alerte par e-mail.</Card>
       ) : (
         <Card className="overflow-hidden">
           <div className="relative overflow-x-auto">

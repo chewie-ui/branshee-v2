@@ -40,7 +40,7 @@ export async function saveProspect(input: z.input<typeof schema>): Promise<Resul
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez les champs." };
   const d = v.data;
-  if (!d.phone && !d.email) return { ok: false, error: "Indiquez au moins un téléphone ou un email pour pouvoir le contacter." };
+  if (!d.phone && !d.email) return { ok: false, error: "Indiquez au moins un téléphone ou un e-mail pour pouvoir le contacter." };
   const key = phoneKey(d.phone);
   if (key) {
     const [dup] = await db

@@ -14,8 +14,8 @@ const day = (d: Date | string) => new Intl.DateTimeFormat("fr-BE", { day: "numer
 const DOC_STATUS: Record<string, string> = { draft: "Brouillon", sent: "Envoyé", paid: "Payée", cancelled: "Annulée", accepted: "Accepté", refused: "Refusé", invoiced: "Facturé" };
 
 /**
- * Nom de l'onglet : « Factures (n) » quand il n'y a que des devis et factures, « Activité (n) » quand d'autres apps
- * ont des éléments liés, rien du tout si le grade n'ouvre aucune app concernée.
+ * Nom de l'onglet : « Factures (n) » quand il n'y a que des devis et factures, « Activité (n) » quand d'autres applications
+ * ont des éléments liés, rien du tout si le grade n'ouvre aucune application concernée.
  */
 export function activityLabel(a: Activity): string | null {
   const others = a.deals.length + a.projects.length + a.interventions.length + a.orders.length + a.files.length + (a.pos?.n ? 1 : 0) + (a.card ? 1 : 0) + a.reviews.length;
@@ -39,7 +39,7 @@ export async function CustomerActivity({ a, customerId }: { a: Activity; custome
   const empty = blocks.every((b) => !b.items.length) && !a.card && !a.reviews.length && !a.pos?.n;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {empty && !a.finance ? <Card className="p-8 text-center text-sm text-muted lg:col-span-2">{t("Rien pour l'instant : devis, factures, projets, commandes ou fichiers liés à cette fiche apparaîtront ici.")}</Card> : null}
+      {empty && !a.finance ? <Card className="p-8 text-center text-sm text-muted lg:col-span-2">{t("Aucun élément pour l'instant : les devis, factures, projets, commandes ou fichiers liés à cette fiche apparaîtront ici.")}</Card> : null}
       {(a.pos?.n || a.card || a.reviews.length) ? (
         <Card className="lg:col-span-2">
           <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">

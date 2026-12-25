@@ -75,9 +75,9 @@ export type AppointmentInfo = {
   customerName: string;
   manageUrl: string;
   businessPhone: string | null;
-  /** Forfait Pro+ : pas de mention Branshee dans les emails aux clients. */
+  /** Forfait Pro+ : pas de mention Branshee dans les e-mails aux clients. */
   noBranding?: boolean;
-  /** Langue du client (emails clients uniquement ; les emails au pro restent en français). */
+  /** Langue du client (emails clients uniquement ; les e-mails au pro restent en français). */
   locale?: Locale | null;
 };
 
@@ -90,14 +90,14 @@ function apptDetails(a: AppointmentInfo, t: T = tFor("fr")): Detail[] {
   ];
 }
 
-/** Modes de paiement rappelés dans l'email de rappel (mêmes codes que l'ancien Branshee). */
+/** Modes de paiement rappelés dans l'e-mail de rappel (mêmes codes que l'ancien Branshee). */
 export const PAYMENT_LABELS: Record<string, string> = { carte: "Carte bancaire", especes: "Espèces", qr_code: "QR code (Payconiq…)", virement: "Virement" };
 
 const tFor = (locale?: Locale | null) => createT(getMessages(locale ?? "fr"));
 const footerFor = (t: T, business: string, phone: string | null, noBranding?: boolean) => t(noBranding ? "email.footerNoBrand" : "email.footer", { business, phone: phone ? ` · ${phone}` : "" });
 const clientFooter = (a: AppointmentInfo) => footerFor(tFor(a.locale), a.businessName, a.businessPhone, a.noBranding);
 const firstName = (n: string) => n.split(" ")[0] ?? n;
-/** Gabarit d'un email client, dans la langue choisie à la réservation. */
+/** Gabarit d'un e-mail client, dans la langue choisie à la réservation. */
 const customer = (a: AppointmentInfo) => {
   const t = tFor(a.locale);
   return { t, lang: a.locale ?? "fr", name: firstName(a.customerName), business: a.businessName, details: apptDetails(a, t), join: a.meetingUrl ? { label: t("email.join"), url: a.meetingUrl } : null, footer: clientFooter(a) };
@@ -307,18 +307,18 @@ export const emails = {
         title: "Réinitialiser votre mot de passe",
         intro: `Bonjour ${firstName(name)}, voici votre code pour choisir un nouveau mot de passe. Il est valable 15 minutes.`,
         details: [{ label: "Votre code", value: code }],
-        note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet email : votre mot de passe ne change pas.",
+        note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet e-mail : votre mot de passe ne change pas.",
         footer: "Branshee",
       }),
     };
   },
 
-  /** Code à 6 chiffres : vérification d'email, changement d'email, suppression de compte… */
+  /** Code à 6 chiffres : vérification d'e-mail, changement d'e-mail, suppression de compte… */
   verificationCode(name: string, code: string, purpose: "email_verification" | "email_change" | "account_deletion" | "admin_ip") {
     const t = {
-      email_verification: { title: "Confirmez votre adresse email", intro: "voici votre code pour confirmer votre adresse email.", note: "Vous n'avez pas créé de compte Branshee ? Ignorez cet email." },
-      email_change: { title: "Confirmez votre nouvelle adresse", intro: "voici votre code pour confirmer votre nouvelle adresse email.", note: "Vous n'avez rien demandé ? Ignorez cet email : votre adresse ne change pas." },
-      account_deletion: { title: "Suppression de votre compte", intro: "voici votre code pour confirmer la suppression définitive de votre compte.", note: "Vous n'avez rien demandé ? Ignorez cet email et changez votre mot de passe." },
+      email_verification: { title: "Confirmez votre adresse e-mail", intro: "voici votre code pour confirmer votre adresse e-mail.", note: "Vous n'avez pas créé de compte Branshee ? Ignorez cet e-mail." },
+      email_change: { title: "Confirmez votre nouvelle adresse", intro: "voici votre code pour confirmer votre nouvelle adresse e-mail.", note: "Vous n'avez rien demandé ? Ignorez cet e-mail : votre adresse ne change pas." },
+      account_deletion: { title: "Suppression de votre compte", intro: "voici votre code pour confirmer la suppression définitive de votre compte.", note: "Vous n'avez rien demandé ? Ignorez cet e-mail et changez votre mot de passe." },
       admin_ip: { title: "Nouvel accès à l'administration", intro: "voici votre code pour ouvrir l'administration depuis une nouvelle adresse internet.", note: "Ce n'est pas vous ? Quelqu'un connaît votre mot de passe : changez-le tout de suite et ne donnez ce code à personne." },
     }[purpose];
     return {
@@ -356,7 +356,7 @@ export const emails = {
         title: `Rejoignez ${p.businessName}`,
         intro: `${p.inviterName} vous invite à rejoindre l'équipe de ${p.businessName} sur Branshee : agenda, clients et rendez-vous partagés.`,
         cta: { label: p.hasAccount ? "Voir l'invitation" : "Créer mon compte", url: p.url },
-        note: "Vous ne connaissez pas cet établissement ? Ignorez simplement cet email.",
+        note: "Vous ne connaissez pas cet établissement ? Ignorez simplement cet e-mail.",
         footer: "Branshee",
       }),
     };
@@ -429,7 +429,7 @@ export const emails = {
           { label: "3. Votre lien", value: "À partager sur Google, Instagram, WhatsApp…" },
         ],
         cta: { label: "Configurer mon agenda", url: p.url },
-        note: "Une question ? Répondez simplement à cet email ou écrivez-nous depuis « Aide et support » : un humain vous répond.",
+        note: "Une question ? Répondez simplement à cet e-mail ou écrivez-nous depuis « Aide et support » : un humain vous répond.",
         footer: "Branshee",
       }),
     };
@@ -440,31 +440,31 @@ export const emails = {
     return {
       subject: one ? "Il ne reste qu'une étape pour lancer votre agenda Branshee" : "Votre agenda Branshee est presque prêt",
       ...render({
-        preheader: "Encore un petit effort et vos clients pourront réserver en ligne",
-        title: p.stage === 2 ? `${p.name}, on vous aide à finir ?` : `Encore un petit effort, ${p.name}`,
+        preheader: "Encore quelques étapes et vos clients pourront réserver en ligne",
+        title: p.stage === 2 ? `${p.name}, besoin d'aide pour terminer ?` : `Vous y êtes presque, ${p.name}`,
         intro: `Vous avez créé votre compte Branshee, bravo ! Il vous reste ${one ? "une étape" : `${p.steps.length} étapes`} pour que vos clients puissent réserver en ligne :`,
         details: p.steps.map((s) => ({ label: s.title, value: s.desc })),
         cta: { label: "Terminer la configuration", url: p.url },
-        note: "Besoin d'un coup de main ? Cliquez sur « Assistance », en bas à droite de votre espace : on vous aide tout de suite.",
+        note: "Besoin d'aide ? Cliquez sur « Assistance », en bas à droite de votre espace : nous vous aiderons immédiatement.",
         footer: "Branshee",
       }),
     };
   },
 
-  /** Troisième relance, personnelle : une vraie personne propose son aide (on peut répondre à l'email). */
+  /** Troisième relance, personnelle : une vraie personne propose son aide (on peut répondre à l'e-mail). */
   helpOffer(p: { name: string; url: string; importUrl: string; steps: { title: string; desc: string }[] }) {
     return {
       subject: `${p.name}, je peux vous aider à configurer votre compte ?`,
       ...render({
-        preheader: "Une réponse à cet email suffit : on le fait ensemble",
+        preheader: "Répondez simplement à cet e-mail : nous le ferons ensemble",
         title: `Bonjour ${p.name},`,
-        intro: "Je suis Quentin, le fondateur de Skydev. J'ai vu que vous avez créé votre compte, mais qu'il n'est pas encore prêt. Souvent, c'est juste une question de temps ou un détail qui bloque : je peux vous aider, gratuitement.",
+        intro: "Je suis Quentin, le fondateur de Skydev. J'ai vu que vous aviez créé votre compte, mais que votre espace n'était pas encore prêt. Il s'agit souvent d'une question de temps ou d'un simple détail : je peux vous aider, gratuitement.",
         details: [
           ...p.steps.slice(0, 3).map((s) => ({ label: s.title, value: s.desc })),
-          { label: "Vos prestations sont ailleurs ?", value: "Faites des captures d'écran de votre ancienne page : Skydev les recrée toutes seules, avec les prix et les durées." },
+          { label: "Vos prestations sont ailleurs ?", value: "Faites des captures d'écran de votre ancienne page : Skydev les recrée automatiquement, avec les prix et les durées." },
         ],
         cta: { label: "Reprendre où j'en étais", url: p.url },
-        note: "Répondez simplement à cet email (ou dites-moi quand vous appeler) : je vous réponds moi-même et on configure ensemble, en 10 minutes.",
+        note: "Répondez simplement à cet e-mail (ou dites-moi quand vous appeler) : je vous répondrai personnellement et nous configurerons votre espace ensemble, en 10 minutes.",
         footer: "Quentin, Skydev",
       }),
     };
@@ -478,7 +478,7 @@ export const emails = {
         title: `Bonjour ${p.name},`,
         intro: "Votre compte Branshee est prêt, mais vous n'avez pas encore créé votre établissement. Une minute suffit : nom, métier, ville, et votre page de réservation est en ligne.",
         cta: { label: "Créer mon établissement", url: p.url },
-        note: "Vous utilisez Branshee seulement pour réserver chez un professionnel ? Ignorez cet email, il n'y en aura pas d'autre.",
+        note: "Vous utilisez Branshee seulement pour réserver chez un professionnel ? Ignorez cet e-mail, il n'y en aura pas d'autre.",
         footer: "Branshee",
       }),
     };
@@ -507,7 +507,7 @@ export const emails = {
       ...render({
         preheader: `Tout le forfait Pro offert jusqu'au ${p.until}`,
         title: `Bonjour ${p.name},`,
-        intro: `Branshee passe à une nouvelle version, plus rapide et plus complète. Pour la découvrir, ${p.businessName} profite du forfait Pro offert pendant 30 jours, jusqu'au ${p.until} : rappels automatiques par email et WhatsApp, réservations illimitées, personnalisation de votre page. Votre page et vos rendez-vous sont repris tels quels.`,
+        intro: `Branshee passe à une nouvelle version, plus rapide et plus complète. Pour la découvrir, ${p.businessName} profite du forfait Pro offert pendant 30 jours, jusqu'au ${p.until} : rappels automatiques par e-mail et WhatsApp, réservations illimitées, personnalisation de votre page. Votre page et vos rendez-vous sont repris tels quels.`,
         details: [
           { label: "Essai gratuit", value: `jusqu'au ${p.until}` },
           { label: "Ensuite", value: "Pro à 23 €/mois TVAC, sans engagement" },
@@ -540,7 +540,7 @@ export const emails = {
         title: "Limite mensuelle atteinte",
         intro: `${p.businessName} a reçu ${p.max} réservations confirmées automatiquement ce mois-ci, le maximum du forfait gratuit. Vos clients peuvent toujours réserver : les prochaines demandes arrivent « à confirmer » dans votre espace jusqu'au début du mois prochain.`,
         cta: { label: "Passer au forfait Pro", url: p.url },
-        note: "Avec le forfait Pro, toutes les réservations sont confirmées automatiquement et les rappels partent tout seuls.",
+        note: "Avec le forfait Pro, toutes les réservations sont confirmées automatiquement et les rappels sont envoyés automatiquement.",
         footer: `Branshee — ${p.businessName}`,
       }),
     };
@@ -667,7 +667,7 @@ export const emails = {
       ...render({
         preheader: `${p.credit ? "Note de crédit" : "Facture"} ${p.number} · ${p.amount}`,
         title: p.credit ? "Votre note de crédit" : "Votre facture",
-        intro: p.credit ? `${p.sellerName} vous envoie la note de crédit ${p.number} (${p.amount} TVAC).` : `${p.sellerName} vous envoie la facture ${p.number} (${p.amount} TVAC). Vous pouvez la consulter, la télécharger en PDF et la payer en scannant le QR code avec votre app bancaire.`,
+        intro: p.credit ? `${p.sellerName} vous envoie la note de crédit ${p.number} (${p.amount} TVAC).` : `${p.sellerName} vous envoie la facture ${p.number} (${p.amount} TVAC). Vous pouvez la consulter, la télécharger en PDF et la payer en scannant le QR code avec votre application bancaire.`,
         details: p.due && !p.credit ? [{ label: "À payer avant le", value: p.due }] : undefined,
         cta: { label: p.credit ? "Voir la note de crédit" : "Voir et payer la facture", url: p.url },
         footer: p.sellerName,
@@ -692,7 +692,7 @@ export const emails = {
     const intro =
       p.nth === 1
         ? `Sauf erreur de notre part, la facture ${p.number} de ${p.amount}, échue le ${p.due}, n'a pas encore été réglée. C'est peut-être un simple oubli : vous pouvez la payer en quelques secondes avec le QR code.`
-        : `Malgré notre précédent rappel, la facture ${p.number} de ${p.amount}, échue le ${p.due}, reste impayée. Merci de procéder au paiement dès que possible ou de nous contacter en répondant à cet email.`;
+        : `Malgré notre précédent rappel, la facture ${p.number} de ${p.amount}, échue le ${p.due}, reste impayée. Merci de procéder au paiement dès que possible ou de nous contacter en répondant à cet e-mail.`;
     return {
       subject: `${p.nth === 1 ? "Rappel" : `Rappel n° ${p.nth}`} : facture ${p.number} de ${p.sellerName}`,
       ...render({ preheader: `Facture ${p.number} · ${p.amount} · échue le ${p.due}`, title: "Rappel de paiement", intro: `${intro}\n\nSi le paiement a été fait entre-temps, merci de ne pas tenir compte de ce message.`, cta: { label: "Voir et payer la facture", url: p.url }, footer: p.sellerName }),
@@ -742,7 +742,7 @@ export const emails = {
         title: "Rapport d'intervention",
         intro: `Voici le rapport de l'intervention « ${p.title} », signé sur place par ${p.signer}.`,
         details: p.report ? [{ label: "Travaux réalisés", value: p.report }] : undefined,
-        note: "Pour toute question, répondez simplement à cet email.",
+        note: "Pour toute question, répondez simplement à cet e-mail.",
         footer: p.sellerName,
       }),
     };
@@ -756,7 +756,7 @@ export const emails = {
         preheader: p.body.slice(0, 90),
         title: p.subject,
         intro: p.body,
-        note: `Vous recevez cet email car vous êtes client de ${p.businessName}.`,
+        note: `Vous recevez cet e-mail car vous êtes client de ${p.businessName}.`,
         unsubscribe: p.unsubscribeUrl,
         footer: p.businessName,
       }),
@@ -805,7 +805,7 @@ export const emails = {
   skydevTeamAlert(p: { subject: string; title: string; intro: string; details: { label: string; value: string }[]; note?: string | null }) {
     return {
       subject: `[Skydev] ${p.subject}`,
-      ...render({ preheader: p.intro.slice(0, 90), title: p.title, intro: p.intro, details: p.details, note: p.note === undefined ? "Répondez directement à cet email pour écrire au client." : (p.note ?? undefined), footer: "Skydev — alerte interne" }),
+      ...render({ preheader: p.intro.slice(0, 90), title: p.title, intro: p.intro, details: p.details, note: p.note === undefined ? "Répondez directement à cet e-mail pour écrire au client." : (p.note ?? undefined), footer: "Skydev — alerte interne" }),
     };
   },
   contactMessage(p: { name: string; email: string; subject: string; message: string }) {
@@ -816,7 +816,7 @@ export const emails = {
         title: "Message depuis le formulaire de contact",
         intro: `${p.name} (${p.email}) a écrit :`,
         details: [{ label: "Sujet", value: p.subject }, { label: "Message", value: p.message }],
-        note: "Répondez directement à cet email pour lui écrire.",
+        note: "Répondez directement à cet e-mail pour lui écrire.",
         footer: "Branshee — formulaire de contact",
       }),
     };
@@ -830,19 +830,19 @@ export const emails = {
         title: "Nouveau message depuis votre site",
         intro: `${p.name} (${p.email}) vous a écrit depuis le formulaire de contact de votre site :`,
         details: [{ label: "Message", value: p.message }],
-        note: "Répondez directement à cet email pour lui écrire.",
+        note: "Répondez directement à cet e-mail pour lui écrire.",
         footer: `Branshee — ${p.businessName}`,
       }),
     };
   },
-  /** Le pro a partagé une note ou un fichier dans l'espace client : rien du contenu dans l'email (peut être une donnée de santé). */
+  /** Le pro a partagé une note ou un fichier dans l'espace client : rien du contenu dans l'e-mail (peut être une donnée de santé). */
   clientShare(p: { businessName: string; name: string | null; url: string }) {
     return {
       subject: `${p.businessName} a partagé un document avec vous`,
       ...render({
         preheader: "À retrouver dans votre espace client.",
         title: "Nouveau document pour vous",
-        intro: `${p.name ? `Bonjour ${p.name}, ` : ""}${p.businessName} a ajouté une note ou un fichier pour vous dans votre espace client. Par discrétion, son contenu n'est pas recopié dans cet email.`,
+        intro: `${p.name ? `Bonjour ${p.name}, ` : ""}${p.businessName} a ajouté une note ou un fichier pour vous dans votre espace client. Par discrétion, son contenu n'est pas recopié dans cet e-mail.`,
         cta: { label: "Ouvrir mon espace", url: p.url },
         footer: p.businessName,
       }),

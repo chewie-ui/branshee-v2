@@ -56,7 +56,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
     return (
       <Card className="space-y-3 p-6">
         <p className="inline-flex items-center gap-2 text-lg font-semibold text-success" role="status"><CheckCircle2 className="size-5" aria-hidden="true" />{done.created} {done.created > 1 ? noun.many : noun.one} importé{done.created > 1 ? "s" : ""}</p>
-        {done.skipped ? <p className="text-sm text-muted">{done.skipped} déjà présent{done.skipped > 1 ? "s" : ""} (même {kind === "clients" ? "email" : kind === "prospects" ? t("téléphone ou email") : "code-barres"}) : laissé{done.skipped > 1 ? "s" : ""} tel{done.skipped > 1 ? "s" : ""} quel{done.skipped > 1 ? "s" : ""}.</p> : null}
+        {done.skipped ? <p className="text-sm text-muted">{done.skipped} déjà présent{done.skipped > 1 ? "s" : ""} (même {kind === "clients" ? "email" : kind === "prospects" ? t("téléphone ou e-mail") : "code-barres"}) : laissé{done.skipped > 1 ? "s" : ""} tel{done.skipped > 1 ? "s" : ""} quel{done.skipped > 1 ? "s" : ""}.</p> : null}
         {done.errors.length ? (
           <div className="text-sm">
             <p className="font-medium text-warning">{done.errors.length} ligne{done.errors.length > 1 ? "s" : ""} ignorée{done.errors.length > 1 ? "s" : ""} :</p>
@@ -113,7 +113,7 @@ export function ImportWizard({ kind, title, backHref, doneHref, noun }: { kind: 
           </Card>
           <div className={cn("flex flex-wrap items-center gap-3")}>
             <Button icon={<Upload className="size-4" aria-hidden="true" />} loading={pending} onClick={go}>Importer {preview.total} {preview.total > 1 ? noun.many : noun.one}</Button>
-            <p className="text-sm text-muted">{kind === "clients" ? t("Un client déjà présent avec le même email n'est pas modifié.") : kind === "prospects" ? t("Un prospect déjà dans la liste (même téléphone ou email) n'est pas ajouté deux fois.") : t("Un produit au code-barres déjà présent n'est pas modifié.")}</p>
+            <p className="text-sm text-muted">{kind === "clients" ? t("Un client déjà présent avec le même e-mail n'est pas modifié.") : kind === "prospects" ? t("Un prospect déjà dans la liste (même téléphone ou e-mail) n'est pas ajouté deux fois.") : t("Un produit au code-barres déjà présent n'est pas modifié.")}</p>
           </div>
         </>
       ) : null}

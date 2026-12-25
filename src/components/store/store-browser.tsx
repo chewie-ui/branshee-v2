@@ -12,7 +12,7 @@ type Item = { app: SkyApp; store: StoreApp; metiers: string[] };
 
 /** Catalogue : recherche (nom, accroche, métiers concernés) puis apps rangées par catégorie. */
 const T = {
-  fr: { label: "Rechercher une app ou un métier", ph: "Rechercher : garagiste, caisse, facture, restaurant…", clear: "Effacer la recherche", none: (q: string) => `Aucune app pour « ${q} »`, count: (n: number, q: string) => `${n} app${n > 1 ? "s" : ""} pour « ${q} »`, noneHint: "Pas de souci : décrivez ce qu'il vous faut, on peut la construire pour vous." },
+  fr: { label: "Rechercher une application ou un métier", ph: "Rechercher : garagiste, caisse, facture, restaurant…", clear: "Effacer la recherche", none: (q: string) => `Aucune application pour « ${q} »`, count: (n: number, q: string) => `${n} app${n > 1 ? "s" : ""} pour « ${q} »`, noneHint: "Aucun problème : décrivez ce qu'il vous faut, on peut la construire pour vous." },
   en: { label: "Search for an app or a trade", ph: "Search: mechanic, invoices, point of sale, restaurant…", clear: "Clear search", none: (q: string) => `No app for “${q}”`, count: (n: number, q: string) => `${n} app${n > 1 ? "s" : ""} for “${q}”`, noneHint: "No problem: describe what you need and we can build it for you." },
 };
 

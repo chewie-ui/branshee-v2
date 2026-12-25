@@ -13,7 +13,7 @@ export function TabletSetup({ url, qr }: { url: string | null; qr: string | null
   const [msg, setMsg] = useState<string | null>(null);
   const [sure, setSure] = useState<"regenerate" | "off" | null>(null);
   const [pending, start] = useTransition();
-  const act = (m: "on" | "regenerate" | "off") => start(async () => { const r = await setBoard(m).catch(() => ({ ok: false as const, error: "Pas de connexion. Réessayez." })); setSure(null); setMsg(r.ok ? (m === "regenerate" ? t("Nouveau lien prêt. L'ancien ne marche plus.") : null) : t(r.error)); });
+  const act = (m: "on" | "regenerate" | "off") => start(async () => { const r = await setBoard(m).catch(() => ({ ok: false as const, error: "Pas de connexion. Réessayez." })); setSure(null); setMsg(r.ok ? (m === "regenerate" ? t("Nouveau lien prêt. L'ancien ne fonctionne plus.") : null) : t(r.error)); });
   if (!url)
     return (
       <Card className="flex flex-col items-center px-6 py-12 text-center">
@@ -29,7 +29,7 @@ export function TabletSetup({ url, qr }: { url: string | null; qr: string | null
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {qr ? <img src={qr} alt={t("QR code de la tablette")} className="size-56 rounded-2xl bg-white p-2 max-sm:mx-auto" /> : null}
       <div className="min-w-0 flex-[1_1_18rem] space-y-5">
-        <ol className="space-y-2 text-lg"><li>{t("1. Scannez ce code avec la tablette.")}</li><li>{t("2. Ajoutez la page à son écran d'accueil.")}</li><li>{t("3. Laissez-la ouverte : elle se met à jour toute seule.")}</li></ol>
+        <ol className="space-y-2 text-lg"><li>{t("1. Scannez ce code avec la tablette.")}</li><li>{t("2. Ajoutez la page à son écran d'accueil.")}</li><li>{t("3. Laissez-la ouverte : elle s'actualise automatiquement.")}</li></ol>
         <div className="flex flex-wrap gap-2">
           <a href={url} target="_blank" rel="noopener" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"><ExternalLink className="size-4" aria-hidden="true" />{t("Ouvrir ici")}</a>
           <Button variant="secondary" className="h-11" icon={<Copy className="size-4" aria-hidden="true" />} onClick={() => navigator.clipboard.writeText(url).then(() => setMsg(t("Lien copié.")), () => setMsg(url))}>{t("Copier le lien")}</Button>

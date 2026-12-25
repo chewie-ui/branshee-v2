@@ -6,7 +6,7 @@ import { fail, type Route } from "@/server/api/http";
 import { currentContext } from "@/server/context";
 import { SKYDEV_ADDONS } from "@/lib/skydev-plans";
 
-/** API mobile de l'app Tél IA (Skydev) : option active ou non, prix et contact (la configuration se fait avec l'équipe Skydev). */
+/** API mobile de l'application Tél IA (Skydev) : option active ou non, prix et contact (la configuration se fait avec l'équipe Skydev). */
 
 export const telIaRoutes: Route[] = [
   {

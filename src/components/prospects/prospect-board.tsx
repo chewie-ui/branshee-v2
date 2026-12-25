@@ -53,7 +53,7 @@ export function ProspectBoard({ rows, canManage, filtered }: { rows: ProspectVie
         <Card className="p-10 text-center">
           <Users className="mx-auto size-8 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{filtered ? t("Aucun prospect ne correspond.") : t("Votre liste est vide.")}</p>
-          <p className="mt-1 text-sm text-muted">{filtered ? t("Essayez un autre filtre ou une autre recherche.") : t("Ajoutez les pros ou les particuliers à démarcher, un par un ou en important un fichier Excel.")}</p>
+          <p className="mt-1 text-sm text-muted">{filtered ? t("Essayez un autre filtre ou une autre recherche.") : t("Ajoutez les professionnels ou les particuliers à démarcher, un par un ou en important un fichier Excel.")}</p>
         </Card>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">

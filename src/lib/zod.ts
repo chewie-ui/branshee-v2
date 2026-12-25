@@ -1,5 +1,5 @@
 /**
- * zod avec des messages d'erreur en français compréhensibles par un pro (« Indiquez un nombre valide. »)
+ * zod avec des messages d'erreur en français compréhensibles par un professionnel (« Indiquez un nombre valide. »)
  * au lieu des messages techniques anglais. Importer `z` d'ici, jamais de "zod" directement.
  */
 import { z } from "zod";

@@ -32,7 +32,7 @@ export async function saveComptaAnswers(businessId: string, userId: string, answ
 export type Turn = { role: "user" | "assistant"; text: string };
 
 /**
- * Questions sur la compta : l'IA répond à partir de la situation de la personne et des règles du guide (vérifiées).
+ * Questions sur la comptabilité : l'IA répond à partir de la situation de la personne et des règles du guide (vérifiées).
  * Consigne stricte : pas de date, de montant, de taux ou d'article inventé ; si elle n'est pas sûre, elle le dit.
  */
 export async function askCompta(answers: Answers, history: Turn[], bill: { businessId: string; timezone: string }, today: string) {
@@ -92,7 +92,7 @@ export async function sendComptaReminders(today = new Date().toISOString().slice
       const when = new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${d.date}T12:00:00Z`));
       const path = kind === "listing" ? "/app/compta/listing" : "/app/compta";
       const link = `${base}${path}`;
-      // Dans l'espace (cloche) à chaque étape ; par email seulement à 7 et 2 jours, pour ne pas lasser.
+      // Dans l'espace (cloche) à chaque étape ; par e-mail seulement à 7 et 2 jours, pour ne pas lasser.
       if (p.ownerId) await recordAppNotifications([p.ownerId], { kind: "compta_deadline", title: `À faire : ${midSentence(d.label)}`, body: left === 0 ? `C'est aujourd'hui (${when}).` : `Avant ${when} : dans ${left} jour${left > 1 ? "s" : ""}.`, url: path, businessId: p.businessId });
       if (stage === "j30") continue;
       const subject = `${left <= 2 ? "Dernier rappel" : "Rappel"} : ${midSentence(d.label)} avant ${when}`;

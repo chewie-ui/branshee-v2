@@ -13,7 +13,7 @@ import { appMetadata } from "@/server/app-locale";
 export const generateMetadata = appMetadata("Connecter un site");
 export const dynamic = "force-dynamic";
 
-/** Relier le site du pro à Skydev : widgets à copier-coller (tout site), clés API et webhooks (site sur mesure). */
+/** Relier le site du professionnel à Skydev : widgets à copier-coller (tout site), clés API et webhooks (site sur mesure). */
 export default async function ConnectSitePage() {
   const ctx = await requireContext("settings.manage");
   if ((await currentBrand()).id !== "skydev") redirect("/app/reglages");

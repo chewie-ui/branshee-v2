@@ -31,7 +31,7 @@ export async function askAdminIpCode(): Promise<Result> {
   if (!rateLimit(`admin-ip:${u.id}`, 5, 3600_000).ok) return SLOW;
   await issueCode({ id: u.id, name: u.fullName }, u.email, "admin_ip");
   await logSecurity("admin_ip_asked", { userId: u.id });
-  return { ok: true, message: "Code envoyé. Il arrive dans votre boîte mail (regardez aussi les spams)." };
+  return { ok: true, message: "Code envoyé. Consultez votre boîte e-mail, ainsi que vos courriers indésirables." };
 }
 
 export async function confirmAdminIp(code: string): Promise<Result> {
@@ -90,7 +90,7 @@ export async function removeAdminIp(id: string): Promise<Result> {
   const admin = await requireSuperadmin();
   await db.delete(adminIps).where(and(eq(adminIps.id, z.uuid().parse(id)), eq(adminIps.userId, admin.id)));
   revalidatePath("/admin/securite");
-  return { ok: true, message: "Adresse retirée : un code par email y sera redemandé." };
+  return { ok: true, message: "Adresse retirée : un code par e-mail y sera redemandé." };
 }
 
 export async function closeOtherSessions(): Promise<Result> {

@@ -3,7 +3,7 @@
  * Un seul réglage d'entreprise, respecté partout : site, vitrine, widget de contact, API des sites connectés.
  */
 export const CONTACT_MODES = {
-  form: { label: "Formulaire de message", desc: "Les visiteurs écrivent un message ; vous répondez par email ou téléphone." },
+  form: { label: "Formulaire de message", desc: "Les visiteurs écrivent un message ; vous répondez par e-mail ou téléphone." },
   callback: { label: "« Rappelez-moi »", desc: "Les visiteurs laissent seulement leur nom et leur numéro ; vous rappelez quand vous voulez. Pas de longs messages." },
   phone: { label: "Appel uniquement", desc: "Aucun formulaire : un bouton pour vous appeler, avec vos horaires. Vous ne recevez aucun message." },
 } as const;

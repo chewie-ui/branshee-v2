@@ -62,7 +62,7 @@ export function DocActions({ id, docType, state, today, mail, reminder, canManag
             {pdf}
             {state === "open" || state === "overdue" ? <Button icon={<Check className="size-4" aria-hidden="true" />} onClick={() => setPaying((v) => !v)}>{t("Marquer comme payée")}</Button> : null}
             {state === "paid" ? <Button variant="secondary" icon={<RotateCcw className="size-4" aria-hidden="true" />} loading={pending} onClick={() => run(() => unmarkPaid(id))}>{t("Annuler l'encaissement")}</Button> : null}
-            <Button variant="ghost" icon={<Copy className="size-4" aria-hidden="true" />} onClick={() => copy(mail, t("Message d'envoi copié : collez-le dans votre email avec le PDF."))}>{t("Copier le message")}</Button>
+            <Button variant="ghost" icon={<Copy className="size-4" aria-hidden="true" />} onClick={() => copy(mail, t("Message d'envoi copié : collez-le dans votre e-mail avec le PDF."))}>{t("Copier le message")}</Button>
             {reminder ? <Button variant="ghost" icon={<Send className="size-4" aria-hidden="true" />} onClick={() => copy(reminder, t("Message de relance copié."))}>{t("Copier une relance")}</Button> : null}
             {docType === "invoice" && state !== "cancelled" ? <Button variant="ghost" icon={<FileMinus className="size-4" aria-hidden="true" />} loading={pending} onClick={() => run(() => createCreditNote(id), (r) => (r.id ? `/app/factures/${r.id}/modifier` : null))}>{t("Note de crédit")}</Button> : null}
             <Button variant="ghost" icon={<Copy className="size-4" aria-hidden="true" />} loading={pending} onClick={() => run(() => duplicateDocument(id), (r) => (r.id ? `/app/factures/${r.id}/modifier` : null))}>Dupliquer</Button>

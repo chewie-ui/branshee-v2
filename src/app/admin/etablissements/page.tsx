@@ -49,7 +49,7 @@ export default async function AdminBusinesses({ searchParams }: { searchParams: 
       />
       <form className="relative mb-4 max-w-md" role="search">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-        <Input name="q" defaultValue={q} placeholder="Nom, lien, ville ou email du propriétaire" className="pl-9" aria-label="Rechercher un établissement" />
+        <Input name="q" defaultValue={q} placeholder="Nom, lien, ville ou e-mail du propriétaire" className="pl-9" aria-label="Rechercher un établissement" />
       </form>
       <Card>
         {rows.length === 0 ? (

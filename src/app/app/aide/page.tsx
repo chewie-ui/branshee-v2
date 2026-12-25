@@ -36,7 +36,7 @@ export default async function HelpPage() {
     <>
       <PageHeader title={t("Aide et support")} description={t("Visites guidées, vidéos, questions fréquentes, et une équipe humaine pour vous répondre.")} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <HelpCenter sections={sections} toursTitle={sky ? t("Visites guidées de l'app Rendez-vous") : undefined} showTours={!sky || ctx.canApp("rdv")} />
+        <HelpCenter sections={sections} toursTitle={sky ? t("Visites guidées de l'application Rendez-vous") : undefined} showTours={!sky || ctx.canApp("rdv")} />
         <div id="contact" className="scroll-mt-6 space-y-6 lg:sticky lg:top-6 lg:self-start">
           <Card className="flex h-[560px] max-h-[80dvh] flex-col overflow-hidden">
             <CardHeader title={t("Discuter avec l'équipe")} description={t("Chat en direct avec un humain, en général en quelques minutes en journée.")} />

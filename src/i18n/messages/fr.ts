@@ -1,5 +1,5 @@
 /**
- * Textes de l'interface publique (page de réservation, réservation, gestion du RDV) et emails aux clients.
+ * Textes de l'interface publique (page de réservation, réservation, gestion du RDV) et e-mails aux clients.
  * Le français est la référence : les autres langues ont exactement les mêmes clés.
  * `{x}` est remplacé à l'affichage.
  */
@@ -20,7 +20,7 @@ const fr = {
     copy: "Copier {label}",
     copied: "Copié",
     thePhone: "le numéro",
-    theEmail: "l'email",
+    theEmail: "l'e-mail",
     seeMore: "Voir plus",
     seeLess: "Voir moins",
     previousWeek: "Semaine précédente",
@@ -48,7 +48,7 @@ const fr = {
     loginToReview: "{link} pour laisser un avis.",
     login: "Connectez-vous",
     confirmEmailToReview: "{link} pour laisser un avis.",
-    confirmEmail: "Confirmez votre email",
+    confirmEmail: "Confirmez votre e-mail",
     alreadyReviewed: "Merci, vous avez déjà donné votre avis.",
     team: "L'équipe",
     bookWith: "Rendez-vous avec {name}",
@@ -67,8 +67,8 @@ const fr = {
     waBoth: "Laissez votre numéro : confirmation et rappel arrivent aussi par WhatsApp.",
     waConfirm: "Laissez votre numéro : la confirmation arrive aussi par WhatsApp.",
     waReminder: "Laissez votre numéro : le rappel arrive par WhatsApp.",
-    mailAndReminder: "Vous recevrez la confirmation par email, puis un rappel {hours} h avant le rendez-vous.",
-    mailOnly: "Vous recevrez la confirmation par email.",
+    mailAndReminder: "Vous recevrez la confirmation par e-mail, puis un rappel {hours} h avant le rendez-vous.",
+    mailOnly: "Vous recevrez la confirmation par e-mail.",
     noServices: "Aucune prestation n'est réservable en ligne pour le moment.",
     noMatch: "Aucune prestation ne correspond à vos réponses pour la réservation en ligne. Contactez directement l'établissement.",
     chooseService: "Choisissez une prestation",
@@ -114,7 +114,7 @@ const fr = {
     confirmGroup: "Confirmer l'inscription",
     confirm: "Confirmer le rendez-vous",
     request: "Envoyer la demande",
-    addAnother: "Ajouter un autre rendez-vous", cartTitle: "Vos rendez-vous", removeItem: "Retirer ce rendez-vous", confirmAll: "Réserver les {n} rendez-vous", multiDone: "{n} rendez-vous réservés", multiPartial: "Ces rendez-vous n'ont pas pu être réservés :", seeAppt: "Voir", emailEach: "Vous recevez un email de confirmation pour chaque rendez-vous.", alreadyInCart: "Ce créneau est déjà dans votre sélection.",
+    addAnother: "Ajouter un autre rendez-vous", cartTitle: "Vos rendez-vous", removeItem: "Retirer ce rendez-vous", confirmAll: "Réserver les {n} rendez-vous", multiDone: "{n} rendez-vous réservés", multiPartial: "Ces rendez-vous n'ont pas pu être réservés :", seeAppt: "Voir", emailEach: "Vous recevez un e-mail de confirmation pour chaque rendez-vous.", alreadyInCart: "Ce créneau est déjà dans votre sélection.",
     willConfirm: "L'établissement confirmera votre rendez-vous.",
     ruleHalf: "En cas d'annulation moins de 24 h avant, 50 % du prix sera prélevé. Une absence non excusée peut être facturée.",
     ruleFull: "Annulation moins de 24 h avant : 50 % du prix ; moins de 12 h avant : 100 %. Une absence non excusée peut être facturée.",
@@ -137,11 +137,11 @@ const fr = {
     policyAccept: "J'ai lu et j'accepte ces conditions : ces montants pourront être prélevés sur ma carte ou retenus sur mon paiement si j'annule trop tard ou si je ne viens pas.",
     payRequired: "Le paiement en ligne est demandé pour confirmer la réservation.",
     guaranteeNote: "Une carte vous sera demandée en garantie (rien n'est prélevé maintenant).",
-    waitlistIntro: "{day} est complet. Laissez votre email : nous vous prévenons si une place se libère.",
+    waitlistIntro: "{day} est complet. Laissez votre e-mail : nous vous prévenons si une place se libère.",
     waitlistName: "Votre nom",
-    waitlistEmail: "Votre email",
+    waitlistEmail: "Votre e-mail",
     waitlistSubmit: "Me prévenir",
-    waitlistDone: "C'est noté : vous recevrez un email si une place se libère le {day}.",
+    waitlistDone: "C'est noté : vous recevrez un e-mail si une place se libère le {day}.",
   },
   pay: {
     amount: "Montant à payer : {amount}",
@@ -154,7 +154,7 @@ const fr = {
   },
   manage: {
     join: "Rejoindre la réunion",
-    joinNote: "Le lien de la réunion se trouve aussi dans votre email de confirmation.",
+    joinNote: "Le lien de la réunion se trouve aussi dans votre e-mail de confirmation.",
     title: "Votre rendez-vous",
     cancelled: "Rendez-vous annulé",
     cancelledText: "Ce rendez-vous a été annulé.",
@@ -204,7 +204,7 @@ const fr = {
     moveTitle: "Choisir un nouveau créneau",
     moveTo: "Déplacer au {day} à {time}",
     moveShort: "Déplacer",
-    moved: "Rendez-vous déplacé. Vous allez recevoir un email de confirmation.",
+    moved: "Rendez-vous déplacé. Vous allez recevoir un e-mail de confirmation.",
     noSlots: "Aucun créneau libre cette semaine. Essayez la suivante.",
     cancelAppointment: "Annuler le rendez-vous",
     cancelConfirm: "Annuler définitivement ce rendez-vous ?",
@@ -248,7 +248,7 @@ const fr = {
     requestedSubject: "Demande de rendez-vous envoyée — {business}",
     requestedPre: "En attente de confirmation par {business}",
     requestedTitle: "Demande bien reçue",
-    requestedIntro: "Bonjour {name}, {business} doit encore confirmer votre rendez-vous. Vous recevrez un email dès que c'est fait.",
+    requestedIntro: "Bonjour {name}, {business} doit encore confirmer votre rendez-vous. Vous recevrez un e-mail dès que c'est fait.",
     followRequest: "Suivre ma demande",
     acceptedPre: "{business} a confirmé votre rendez-vous",
     acceptedTitle: "Votre demande est acceptée",

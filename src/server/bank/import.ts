@@ -43,7 +43,7 @@ export async function importStatement(ctx: AppContext, file: File): Promise<Impo
   }
   const total = accounts.reduce((n, a) => n + a.rows.length, 0);
   if (!total) return { ok: false, error: "Aucun mouvement dans ce relevé." };
-  if (total > 10_000) return { ok: false, error: "Trop de mouvements d'un coup (10 000 maximum). Exportez une période plus courte." };
+  if (total > 10_000) return { ok: false, error: "Trop de mouvements à la fois (10 000 maximum). Exportez une période plus courte." };
   let added = 0;
   for (const r of accounts) {
     if (!r.rows.length) continue;

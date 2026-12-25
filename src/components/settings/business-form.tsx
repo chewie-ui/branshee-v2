@@ -28,9 +28,9 @@ export function BusinessForm({ b, professions }: { b: B; professions: string[] }
             </Field>
           </Section>
 
-          <Section title={t("Coordonnées")} description="Affichées sur votre page et dans les e-mails envoyés aux clients. Votre adresse se règle juste en dessous.">
+          <Section title={t("Coordonnées")} description="Affichées sur votre page et dans les e-mails envoyés aux clients. Votre adresse se modifie ci-dessous.">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label={t("Email de contact")} htmlFor="email" error={err.email} hint={t("Les réponses des clients aux emails arrivent ici.")}>
+              <Field label={t("Email de contact")} htmlFor="email" error={err.email} hint={t("Les réponses des clients aux e-mails arrivent ici.")}>
                 <Input id="email" name="email" type="email" defaultValue={b.email} aria-invalid={!!err.email || undefined} />
               </Field>
               <Field label={t("Téléphone")} htmlFor="phone" error={err.phone}>

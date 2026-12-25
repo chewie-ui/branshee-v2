@@ -42,7 +42,7 @@ export function matchMetier(text: string): DirMetier | null {
   return KNOWN.find((m) => m.slug === slugify(t) || m.keywords.some((k) => norm(k) === t) || norm(m.pluriel) === t) ?? null;
 }
 
-/** Métier depuis l'adresse : connu, ou métier déclaré par un pro inscrit (« plombier »). */
+/** Métier depuis l'adresse : connu, ou métier déclaré par un professionnel inscrit (« plombier »). */
 export function metierFromSlug(slug: string, declaredTypes: string[]): DirMetier | null {
   const known = KNOWN.find((m) => m.slug === slug);
   if (known) return known;
@@ -54,7 +54,7 @@ export function metierFromSlug(slug: string, declaredTypes: string[]): DirMetier
   return { slug, nom, pluriel: nom.endsWith("s") ? nom : `${nom}s`, keywords: [...new Set(types)] };
 }
 
-/** Ville depuis l'adresse : liste des pages SEO, ou ville déclarée par un pro inscrit. */
+/** Ville depuis l'adresse : liste des pages SEO, ou ville déclarée par un professionnel inscrit. */
 export function villeFromSlug(slug: string, declaredCities: string[]): DirVille | null {
   const v = VILLES.find((x) => x.slug === slug);
   if (v) return { slug, nom: v.nom };

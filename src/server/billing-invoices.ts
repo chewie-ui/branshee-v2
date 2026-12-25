@@ -9,7 +9,7 @@ export type BillingInvoice = { id: string; kind: "invoice" | "credit_note"; numb
 
 /**
  * Factures de l'abonnement de l'établissement (Skydev ou Branshee), lues chez Stripe :
- * client Stripe de l'abonnement en cours, et celui du titulaire (factures envoyées par email, anciens abonnements).
+ * client Stripe de l'abonnement en cours, et celui du titulaire (factures envoyées par e-mail, anciens abonnements).
  */
 export async function businessInvoices(businessId: string): Promise<BillingInvoice[]> {
   const s = stripe();

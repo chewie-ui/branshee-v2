@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (ctx.impersonating) return no("Action réservée au titulaire du compte (session de supervision).", 403);
   if (await isLocked(ctx.business.id, ctx.business.brand)) return no("Votre espace est en lecture seule.", 403);
   if (Number(req.headers.get("content-length") ?? 0) > MAX_FILE + 100_000) return no("Fichier trop lourd (8 Mo maximum).", 413);
-  if (!rateLimit(`chat:${ctx.member.id}`, 30, 60_000).ok) return no("Doucement : trop de messages d'un coup.", 429);
+  if (!rateLimit(`chat:${ctx.member.id}`, 30, 60_000).ok) return no("Vous envoyez trop de messages en peu de temps. Patientez un instant.", 429);
   const f = await req.formData().catch(() => null);
   const file = f?.get("file");
   if (!f || !(file instanceof File)) return no("Envoi interrompu. Réessayez.", 400);

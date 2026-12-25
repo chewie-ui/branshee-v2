@@ -67,7 +67,7 @@ export function OwnerControls({ businessId, name, paused }: { businessId: string
       </div>
       {confirm !== null ? (
         <form className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm" onSubmit={(e) => { e.preventDefault(); run(() => deleteBusinessByOwner(businessId, confirm)); }}>
-          <p className="text-danger">Suppression définitive de « {name} » : la page de réservation disparaît et l&apos;équipe perd l&apos;accès. Tapez le nom pour confirmer.</p>
+          <p className="text-danger">Suppression définitive de « {name} » : la page de réservation disparaît et l&apos;équipe perd l&apos;accès. Saisissez le nom pour confirmer.</p>
           <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label={t("Nom de l'établissement")} />
           <div className="flex gap-2">
             <Button type="submit" size="sm" variant="danger" loading={pending} disabled={confirm.trim().toLowerCase() !== name.trim().toLowerCase()}>{t("Supprimer définitivement")}</Button>

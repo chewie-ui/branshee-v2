@@ -106,7 +106,7 @@ export async function linkStripeAccount(accountId: string): Promise<{ ok: boolea
   let active = false;
   try {
     const acc = await s.accounts.retrieve(accountId.trim());
-    // Preuve de propriété : compte créé pour CET établissement, ou ouvert avec l'adresse email de la personne connectée.
+    // Preuve de propriété : compte créé pour CET établissement, ou ouvert avec l'adresse e-mail de la personne connectée.
     // Sinon, n'importe quel membre pourrait lier (et ouvrir) le compte Stripe d'un autre pro.
     const own = acc.metadata?.businessId === ctx.business.id || (!!acc.email && acc.email.toLowerCase() === ctx.user.email.toLowerCase());
     if (!own) return { ok: false, error: "Compte Stripe introuvable ou non relié à Branshee." };

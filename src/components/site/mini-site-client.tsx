@@ -60,7 +60,7 @@ export function SiteContactForm({ businessId, preview }: { businessId: string; p
       }}
     >
       <label className="block"><span className="sr-only">Nom</span><input name="name" required placeholder="Votre nom" className={input} autoComplete="name" /></label>
-      <label className="block"><span className="sr-only">Email</span><input name="email" type="email" required placeholder="Votre email" className={input} autoComplete="email" /></label>
+      <label className="block"><span className="sr-only">Email</span><input name="email" type="email" required placeholder="Votre e-mail" className={input} autoComplete="email" /></label>
       <label className="block"><span className="sr-only">Message</span><textarea name="message" required rows={4} placeholder="Votre message" className={`${input} h-auto py-2`} /></label>
       <div className="hidden" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" /></div>
       {msg && !msg.ok ? <p className="text-sm" role="alert">{msg.text}</p> : null}

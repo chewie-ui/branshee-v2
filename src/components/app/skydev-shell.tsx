@@ -26,9 +26,9 @@ function byGroup(pages: (NavItem & { group?: string })[]): SkyNavGroup[] {
 }
 
 /**
- * Espace pro Skydev. Accueil et réglages : une barre en haut. Dans une app : ses pages dans une colonne (ordinateur)
+ * Espace professionnel Skydev. Accueil et réglages : une barre en haut. Dans une application : ses pages dans une colonne (ordinateur)
  * ou une rangée (téléphone), et quatre boutons en bas du téléphone. RDV a la même enveloppe, avec son menu d'origine :
- * mêmes entrées, même ordre (des pros s'en servent tous les jours).
+ * mêmes entrées, même ordre (des professionnels s'en servent tous les jours).
  */
 export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
@@ -38,18 +38,18 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
   const walked = nextTrail(trail, pathname);
   if (walked !== trail && walked.join() !== trail.join()) setTrail(walked);
   const found = pathname === "/app" ? null : appForPath(apps, pathname);
-  // L'app RDV garde l'interface Branshee : ses liens (Patients, Équipe, Site web…) restent dans RDV
-  // quand on les ouvre depuis RDV, au lieu de basculer vers l'app correspondante.
+  // L'application RDV garde l'interface Branshee : ses liens (Patients, Équipe, Site web…) restent dans RDV
+  // quand on les ouvre depuis RDV, au lieu de basculer vers l'application correspondante.
   const [last, setLast] = useState<string | null>(found?.id ?? null);
   const inRdvSidebar = [...rdv.groups.flatMap((g) => g.items), ...rdv.footer].some((i) => i.href !== "/app" && starts(pathname, i.href));
   const app = last === "rdv" && found?.id !== "rdv" && inRdvSidebar ? (apps.find((a) => a.id === "rdv") ?? found) : found;
   if ((app?.id ?? null) !== last) setLast(app?.id ?? null);
 
-  // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les apps épinglées.
+  // RDV : même menu, même ordre qu'avant (Quotidien, Organisation), puis les applications épinglées.
   const isRdv = app?.id === "rdv";
   const pages: NavItem[] = app ? app.nav.map((n) => ({ ...n, label: n.soon ? `${n.label} · ${t("bientôt")}` : n.label })) : [];
   const groups: SkyNavGroup[] = isRdv ? rdv.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.href !== "/app") })).filter((g) => g.items.length) : byGroup(pages);
-  // Fiche ouverte : ses rubriques sous son nom. Le premier groupe de l'app reste au-dessus (Agenda, liste…), le reste laisse la place.
+  // Fiche ouverte : ses rubriques sous son nom. Le premier groupe de l'application reste au-dessus (Agenda, liste…), le reste laisse la place.
   const record = useRecordNav();
   const items = groups.flatMap((g) => g.items);
   const shortcuts = isRdv ? apps.filter((a) => a.fav && a.id !== "rdv").map((a) => ({ href: a.href, label: a.name, icon: a.icon })) : [];
@@ -60,7 +60,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
 
   // Accueil et pages hors app (questionnaire de départ, compte, aide, parrainage) : pleine largeur, barre en haut
   // au lieu de la barre latérale.
-  // Les réglages et l'administration (équipe, compte, aide) ne sont pas des apps : même barre en haut que l'accueil.
+  // Les réglages et l'administration (équipe, compte, aide) ne sont pas des applications : même barre en haut que l'accueil.
   const adminPage = ["/app/reglages", "/app/equipe", "/app/compte", "/app/aide", "/app/parrainage", "/app/demarrer", "/app/apps", "/app/menu", "/app/ma-page", "/app/etablissements", "/app/modules"].some((p) => starts(pathname, p));
   const canCreate = create.length > 0;
   const setup = starts(pathname, "/app/demarrer");
@@ -76,7 +76,7 @@ export function SkydevShell({ apps, rdv, business, businesses, user, badges, pag
         {setup ? null : <SkyBottomBar pathname={pathname} canCreate={canCreate} />}
       </div>
     );
-  // Une app d'une seule page n'a pas besoin de menu : elle prend toute la largeur.
+  // Une application d'une seule page n'a pas besoin de menu : elle prend toute la largeur.
   const solo = items.length < 2;
   const extra = isRdv && !record
     ? [

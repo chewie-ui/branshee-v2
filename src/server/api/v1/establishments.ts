@@ -131,7 +131,7 @@ async function updateSettings(r: ApiRequest) {
     text("country", "country", 80);
     if (has(b, "emailPro")) {
       const e = str(b.emailPro, 200).toLowerCase();
-      if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return invalid("Adresse email invalide.", { field: "emailPro" });
+      if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return invalid("Adresse e-mail invalide.", { field: "emailPro" });
       set.email = e || null;
     }
     if (set.website && !/^https?:\/\//i.test(set.website)) set.website = `https://${set.website}`;

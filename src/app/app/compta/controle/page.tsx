@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         <p className={cn("mt-1 text-lg font-semibold", c.block ? "text-danger" : c.warn ? "" : "text-success")}>
           {c.block ? `${n(c.block, "point à corriger", "points à corriger")}${c.warn ? `, ${n(c.warn, "à confirmer", "à confirmer")}` : ""}` : c.warn ? `Rien à corriger, ${n(c.warn, "point à confirmer", "points à confirmer")}` : "Tout est en ordre"}
         </p>
-        <p className="mt-1 max-w-prose text-sm text-muted">{n(c.ok, "vérification passée", "vérifications passées")}. Rouge : vos chiffres seraient faux, corrigez avant de déclarer. Orange : à regarder, puis vous décidez.</p>
+        <p className="mt-1 max-w-prose text-sm text-muted">{n(c.ok, "vérification passée", "vérifications passées")}. Rouge : vos chiffres seraient inexacts, corrigez-les avant de déclarer. Orange : point à vérifier avant de décider.</p>
         {waiting ? (
           <p className="mt-3 rounded-lg bg-warning-soft p-3 text-sm text-warning">
             Ce contrôle ne porte que sur les pièces validées. Il reste {[pending.pieces ? n(pending.pieces, "dépense à vérifier", "dépenses à vérifier") : "", pending.external ? n(pending.external, "vente faite ailleurs à vérifier", "ventes faites ailleurs à vérifier") : "", pending.drafts ? n(pending.drafts, "facture en brouillon", "factures en brouillon") : ""].filter(Boolean).join(", ")}.{" "}

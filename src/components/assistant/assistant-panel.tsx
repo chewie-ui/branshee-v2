@@ -58,7 +58,7 @@ function Rich({ text, onNavigate }: { text: string; onNavigate: () => void }) {
  * mode « Piloter » elle fait les changements devant vous, avec validation). Sans solution, elle propose d'appeler
  * l'équipe : la personne confirme, puis la discussion avec un humain continue ici (vue « Équipe »).
  * `mode="support"` (métiers de santé, assistant non autorisé) : seulement l'aide (IA du support puis équipe).
- * Sur téléphone : plein écran, comme une app de messagerie.
+ * Sur téléphone : plein écran, comme une application de messagerie.
  */
 export function AssistantPanel({ setup = false, mode = "assistant", firstName = "" }: { setup?: boolean; mode?: "assistant" | "support"; firstName?: string }) {
   const t = useT();

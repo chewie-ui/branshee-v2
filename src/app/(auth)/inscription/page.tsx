@@ -44,7 +44,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <>
       <AuthAside client={client} />
       <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">{en ? (client ? "Create your client account" : "Create your account") : client ? "Créer votre compte client" : "Créer votre compte"}</h1>
-      <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? (client ? "Find, move or cancel your appointments in one click." : "All your business apps, in one space.") : client ? "Retrouvez, déplacez ou annulez vos rendez-vous en un clic." : brand.id === "skydev" ? "Toutes les apps de votre entreprise, dans un seul espace." : "Vos clients réservent en ligne, vous gardez la main."}</p>
+      <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? (client ? "Find, move or cancel your appointments in one click." : "All your business apps, in one space.") : client ? "Retrouvez, déplacez ou annulez vos rendez-vous en un clic." : brand.id === "skydev" ? "Toutes les applications de votre entreprise, dans un seul espace." : "Vos clients réservent en ligne, vous gardez la main."}</p>
       {brand.id === "skydev" && !sp.ref ? (
         <nav aria-label={en ? "Account type" : "Type de compte"} className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1">
           {[
@@ -60,11 +60,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       ) : null}
       {sp.demo ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground" role="status">{en ? "This part (account, subscription, team) isn't available in the demo. Create your free account to start with your own data: 30-day trial, no card." : "Cette partie (compte, abonnement, équipe) n'est pas disponible dans la démo. Créez votre compte gratuit pour commencer avec vos propres données : 30 jours d'essai, sans carte."}</p> : null}
       {sp.ref ? <p className="mt-4 rounded-lg bg-accent-soft p-3 text-center text-sm text-accent-soft-foreground">{en ? `You were invited by a business already on ${brand.name}. Create your business space: free trial, no card.` : `Vous êtes invité par un professionnel déjà sur ${brand.name}. Créez votre espace entreprise : essai gratuit, sans carte.`}</p> : null}
-      {kept ? <p className="mt-5 rounded-xl border border-accent/30 bg-accent-soft p-3 text-sm" role="note">Votre page <b>{kept.businessName}</b> vous attend. Créez votre compte : on reprend son nom, ses prestations et son style, vous ne recommencez pas.</p> : null}
+      {kept ? <p className="mt-5 rounded-xl border border-accent/30 bg-accent-soft p-3 text-sm" role="note">Votre page <b>{kept.businessName}</b> vous attend. Créez votre compte : son nom, ses prestations et son style seront conservés.</p> : null}
       {brand.id === "skydev" && !client ? (
         <p className="mt-5 text-base">
           <b className="font-semibold">{en ? "Your first month is free, no card asked." : "Votre 1er mois est offert, sans carte bancaire."}</b>{" "}
-          <span className="text-muted">{en ? "Then from €29 per month, only if you subscribe." : "Ensuite dès 29 € par mois TVA comprise, seulement si vous vous abonnez."}</span>
+          <span className="text-muted">{en ? "Then from €29 per month, only if you subscribe." : "Ensuite, à partir de 29 € par mois, TVA comprise, uniquement si vous vous abonnez."}</span>
         </p>
       ) : null}
       <AuthBox>

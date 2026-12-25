@@ -18,7 +18,7 @@ export function MailEnter({ token }: { token: string }) {
   }, []);
   return (
     <Card className="p-6 text-center">
-      <h1 className="text-xl font-semibold tracking-tight">On ouvre votre espace…</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Ouverture de votre espace…</h1>
       <p className="mt-2 text-sm text-muted">Pas besoin de mot de passe : ce lien vient de votre e-mail.</p>
       <Button type="button" onClick={go} loading={pending} className="mt-5 w-full">Ouvrir mon espace</Button>
     </Card>

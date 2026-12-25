@@ -5,7 +5,7 @@ import type { PageItem } from "@/lib/directory";
 import { makeT, type AppLocale } from "@/lib/i18n/app";
 
 /**
- * Accueil du pro : « Faites-vous trouver ». Version compacte (à côté de « Ma page en ligne », sous les apps) :
+ * Accueil du professionnel : « Faites-vous trouver ». Version compacte (à côté de « Ma page en ligne », sous les applications) :
  * l'avancement de la page et la prochaine chose à compléter. Une page complète ressort avant les autres.
  */
 export function PageScoreCard({ items, percent, searchHref, searchLabel, locale = "fr" }: { items: PageItem[]; percent: number; slug?: string; searchHref: string | null; searchLabel: string | null; locale?: AppLocale }) {
@@ -22,7 +22,7 @@ export function PageScoreCard({ items, percent, searchHref, searchLabel, locale 
           <h2 id="page-score" className="font-semibold">{next ? t("Faites-vous trouver") : t("Votre page est complète")}</h2>
           <p className="mt-0.5 text-sm text-muted">
             {next
-              ? t("Une page complète passe devant les autres dans l'annuaire et sur Google.")
+              ? t("Une page complète est mieux classée dans l'annuaire et sur Google.")
               : searchLabel ? t("Les clients vous trouvent dans « {search} ».", { search: searchLabel }) : t("Elle ressort en priorité dans l'annuaire.")}
           </p>
         </div>

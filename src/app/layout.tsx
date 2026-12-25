@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(base),
     title: { default: name, template: `%s · ${name}` },
-    description: sky ? "Toutes les apps de votre entreprise : rendez-vous, factures, caisse, équipe." : "La prise de rendez-vous en ligne, simple, pour les indépendants et les petites équipes.",
+    description: sky ? "Toutes les applications de votre entreprise : rendez-vous, factures, caisse, équipe." : "La prise de rendez-vous en ligne, simple, pour les indépendants et les petites équipes.",
     openGraph: { type: "website", siteName: name, locale: "fr_BE" },
     twitter: { card: "summary_large_image" },
     icons: sky
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning : la personnalisation de l'espace pro (thème, curseur…) est posée sur <html> avant l'affichage.
+    // suppressHydrationWarning : la personnalisation de l'espace professionnel (thème, curseur…) est posée sur <html> avant l'affichage.
     <html lang="fr" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: EARLY_PREFS_SCRIPT }} />
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="ios-top-edge" aria-hidden="true" />
         {isStaging() ? (
           <div role="status" className="bg-warning-soft px-4 py-1.5 text-center text-xs font-medium text-warning">
-            Version de test — les emails, messages WhatsApp et notifications ne partent pas vers les clients.
+            Version de test — les e-mails, messages WhatsApp et notifications ne partent pas vers les clients.
           </div>
         ) : null}
         {children}

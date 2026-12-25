@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { users, webPushSubscriptions } from "@/db/schema";
 
 /**
- * Notifications du navigateur (Web Push, RFC 8291 + VAPID), sans dépendance : l'app web installée sur le téléphone
+ * Notifications du navigateur (Web Push, RFC 8291 + VAPID), sans dépendance : l'application web installée sur le téléphone
  * sonne comme une vraie app. Clés : VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (base64url) dans .env.production.
  * Un envoi raté ne fait jamais échouer l'action qui l'a déclenché ; les abonnements morts sont purgés.
  */

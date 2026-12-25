@@ -1,5 +1,5 @@
 /**
- * Une plateforme, deux marques : « Skydev » (toutes les apps) et « Branshee » (l'app RDV vendue seule aux kinés).
+ * Une plateforme, deux marques : « Skydev » (toutes les applications) et « Branshee » (l'application RDV vendue seule aux kinés).
  * Même code, même base : seule l'adresse visitée change le nom, le logo et l'accueil de l'espace pro.
  */
 export type BrandId = "branshee" | "skydev";

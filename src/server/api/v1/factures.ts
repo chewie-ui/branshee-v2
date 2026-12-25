@@ -30,7 +30,7 @@ import { catalog, customerOptions, dashboardStats, getDocument, getSellerSetting
 import { isLocked } from "@/server/plan";
 
 /**
- * API mobile de l'app Factures (Skydev) : mêmes actions que les pages /app/factures du site.
+ * API mobile de l'application Factures (Skydev) : mêmes actions que les pages /app/factures du site.
  * Montants en euros (le site stocke des centimes).
  */
 

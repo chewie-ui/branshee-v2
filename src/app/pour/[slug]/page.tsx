@@ -17,9 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 /** Besoin « devis et factures » : ce que ça règle. */
 const INVOICE_PROBLEMS: Problem[] = [
-  { pain: "Des factures faites sur Word ou Excel", fix: "Une facture propre en deux minutes, numérotée toute seule" },
-  { pain: "Vous ne savez plus qui a payé", fix: "Payé, en attente, en retard : tout se voit d'un coup d'œil" },
-  { pain: "Le devis accepté qu'il faut retaper", fix: "Le client signe le devis en ligne, il devient une facture en un clic" },
+  { pain: "Des factures faites sur Word ou Excel", fix: "Une facture soignée en deux minutes, numérotée automatiquement" },
+  { pain: "Vous ne savez plus qui a payé", fix: "Payé, en attente, en retard : tout est visible en un coup d'œil" },
+  { pain: "Le devis accepté qu'il faut encoder à nouveau", fix: "Le client signe le devis en ligne, il devient une facture en un clic" },
 ];
 
 const CONTACT = process.env.SKYDEV_CONTACT_EMAIL || "info@skydev.be";
@@ -70,7 +70,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
                 </div>
               </figure>
             ) : null}
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{invoicing ? "Vos devis et vos factures en deux minutes, depuis votre téléphone." : booking ? `Vos ${who} réservent seuls. Vous ne perdez plus de ${health ? "séances" : "rendez-vous"}.` : "Vos clients commandent en ligne, sans vous appeler."}</h1>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{invoicing ? "Vos devis et vos factures en deux minutes, depuis votre téléphone." : booking ? `Vos ${who} réservent en ligne. Vous ne perdez plus de ${health ? "séances" : "rendez-vous"}.` : "Vos clients commandent en ligne, sans vous appeler."}</h1>
             {invoicing ? <p className="mt-4 text-lg leading-relaxed text-muted">Voici à quoi ressemblerait une facture de {p.businessName}. Les lignes et les prix sont des exemples : vous mettrez les vôtres.</p> : null}
             <p hidden={invoicing} className="mt-4 text-lg leading-relaxed text-muted">{p.selfMade ? <>Voici à quoi ressemblerait la page en ligne de {p.businessName}. Les prestations et les prix sont des exemples : vous mettrez les vôtres. </> : named ? <>Voici la page en ligne que j&apos;ai préparée pour {named}. </> : <>Voici à quoi ressemblerait votre page en ligne. </>}Testez-la comme le ferait un {health ? "patient" : "client"} : c&apos;est un essai, rien n&apos;est enregistré.</p>
             {invoicing ? <p className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-[15px] leading-relaxed">Concrètement : vous choisissez le client, vous ajoutez vos lignes, le devis ou la facture part par e-mail. Aussi au format Peppol pour vos clients entreprises.</p> : null}
@@ -136,7 +136,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
 
         {short3.length ? (
           <section className="mb-12" aria-labelledby="soucis">
-            <h2 id="soucis" className="text-2xl font-semibold tracking-tight">Ce que ça règle</h2>
+            <h2 id="soucis" className="text-2xl font-semibold tracking-tight">Les problèmes résolus</h2>
             <ul className="mt-5 grid gap-3 md:grid-cols-3">
               {short3.map((x) => (
                 <li key={x.pain} className="rounded-2xl border border-border bg-surface p-5">
@@ -199,9 +199,9 @@ export default async function ProspectPage({ params }: { params: Promise<{ slug:
           <ul className="mx-auto mt-5 flex max-w-md flex-col gap-2.5 text-left text-[15px]">
             {[
               "Aucune carte bancaire demandée pour l'essai.",
-              "Au bout du mois, si vous ne faites rien : rien n'est prélevé. Votre compte se met en pause, vos données restent là.",
+              "Au bout du mois, si vous ne faites rien : rien n'est prélevé. Votre compte est mis en pause et vos données sont conservées.",
               `Ensuite ${USER_TIERS[0]} € par mois TVA comprise, tout compris, sans engagement.`,
-              booking ? "On installe tout ensemble par téléphone (20 minutes, offert) : vos prestations, vos horaires, vos rendez-vous déjà pris. Ou vous le faites seul, un guide vous accompagne." : "On installe tout ensemble par téléphone (20 minutes, offert). Ou vous le faites seul, à votre rythme.",
+              booking ? "Nous configurons tout ensemble par téléphone (20 minutes, offert) : vos prestations, vos horaires et vos rendez-vous déjà pris. Vous pouvez aussi le faire vous-même, à l'aide d'un guide." : "Nous configurons tout ensemble par téléphone (20 minutes, offert). Vous pouvez aussi le faire vous-même, à votre rythme.",
             ].map((x) => <li key={x} className="flex items-start gap-2"><Check className="mt-1 size-4 shrink-0 text-success" aria-hidden="true" />{x}</li>)}
           </ul>
           <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">

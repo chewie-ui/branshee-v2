@@ -23,7 +23,7 @@ export const deals = pgTable(
     source: text("source"),
     ownerMemberId: uuid("owner_member_id").references(() => members.id, { onDelete: "set null" }),
     customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
-    /** Devis créé depuis la piste (app Factures). */
+    /** Devis créé depuis la piste (application Factures). */
     quoteId: uuid("quote_id"),
     nextActionDate: date("next_action_date"),
     nextAction: text("next_action"),

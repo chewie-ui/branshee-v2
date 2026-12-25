@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 const noop = () => () => {};
 
-/** Vrai quand la page est affichée dans une iframe (calendrier intégré sur le site d'un pro). */
+/** Vrai quand la page est affichée dans une iframe (calendrier intégré sur le site d'un professionnel). */
 export function useEmbedded() {
   return useSyncExternalStore(
     noop,

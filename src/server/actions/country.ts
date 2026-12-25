@@ -12,7 +12,7 @@ import { requireContext } from "@/server/context";
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
 
-/** Réglages › Entreprise : pays de l'entreprise (décide des apps proposées : règles belges, zone euro). */
+/** Réglages › Entreprise : pays de l'entreprise (décide des applications proposées : règles belges, zone euro). */
 export async function saveBusinessCountry(code: string): Promise<Result> {
   const ctx = await requireContext("business.manage", { write: true });
   const locale = ctx.user.locale ?? "fr";
@@ -21,5 +21,5 @@ export async function saveBusinessCountry(code: string): Promise<Result> {
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "business.country", description: `Pays de l'entreprise : ${countryName(code)}` });
   revalidatePath("/app", "layout");
   const off = APPS.filter((a) => a.status === "active" && !appAvailableIn(a.id, code)).length;
-  return { ok: true, message: off ? tr("Enregistré. {n} app(s) réservée(s) à d'autres pays ne sont plus proposées.", locale, { n: off }) : tr("Enregistré. Toutes les apps sont disponibles dans ce pays.", locale) };
+  return { ok: true, message: off ? tr("Enregistré. {n} application(s) réservée(s) à d'autres pays ne sont plus proposées.", locale, { n: off }) : tr("Enregistré. Toutes les applications sont disponibles dans ce pays.", locale) };
 }

@@ -18,14 +18,14 @@ type Search = Promise<{ metier?: string }>;
 
 const T = {
   fr: {
-    title: (n: number) => `Toutes les apps Skydev : ${n} apps pour gérer votre activité`,
+    title: (n: number) => `Toutes les applications Skydev : ${n} apps pour gérer votre activité`,
     titleFor: (un: string) => `Apps pour ${un} — Skydev`,
     description: (n: number, trial: string) => `Rendez-vous, factures, caisse, boutique, stock, planning, fidélité… ${n} apps reliées entre elles dans un seul abonnement dès 29 €/mois. ${trial}.`,
     h1: (n: number) => `${n} apps pour gérer toute votre activité`,
     lead: "Activez seulement celles dont vous avez besoin. Elles partagent vos clients, votre agenda et votre stock : rien à encoder deux fois. Toutes sont incluses dans un seul abonnement dès 29 € par mois, sauf les options. Et s'il manque une fonction, on l'ajoute pour vous.",
-    filter: "Filtrer par métier", yours: "Votre métier", all: "Toutes les apps",
+    filter: "Filtrer par métier", yours: "Votre métier", all: "Toutes les applications",
     for: (un: string) => `Pour ${un}`, allFor: (un: string) => `Tout sur Skydev pour ${un}`,
-    others: "Les autres apps restent disponibles à tout moment, sans supplément.",
+    others: "Les autres applications restent disponibles à tout moment, sans supplément.",
     whyT: "Pourquoi tout au même endroit ?",
     whyD: "Un rendez-vous crée la fiche client, la facture reprend la prestation, la vente fait baisser le stock, la fidélité ajoute le tampon. Vous gagnez le temps que vous passiez à recopier.",
     why: ["Un seul abonnement, un seul identifiant", "Vos données en Europe, sauvegardées chaque nuit", "Chaque employé ne voit que ce qui le concerne", "Un interlocuteur à Wavre, pas un centre d'appels"],
@@ -59,7 +59,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 
 const ORDER: AppCategory[] = ["clients", "finance", "operations", "equipe", "marketing", "services"];
 
-/** App store public : toutes les apps, filtrables par métier, avec le sur mesure en dernière carte. */
+/** App store public : toutes les applications, filtrables par métier, avec le sur mesure en dernière carte. */
 export default async function AppStore({ searchParams }: { searchParams: Search }) {
   if ((await currentBrand()).id !== "skydev") notFound();
   const l = await siteLocale();

@@ -71,7 +71,7 @@ export default async function TeamPage() {
                     {shown}
                     {m.id === ctx.member.id ? <span className="text-sm font-normal text-muted">{t("(vous)")}</span> : null}
                   </p>
-                  <p className="truncate text-sm text-muted">{m.roleLabel ?? (canManage ? (email ?? m.inviteEmail) : null) ?? (m.userId ? "—" : t("Sans email"))}</p>
+                  <p className="truncate text-sm text-muted">{m.roleLabel ?? (canManage ? (email ?? m.inviteEmail) : null) ?? (m.userId ? "—" : t("Sans e-mail"))}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end">
                   {m.isOwner ? <Badge tone="accent">Propriétaire</Badge> : gradeName ? <Badge>{gradeName}</Badge> : null}

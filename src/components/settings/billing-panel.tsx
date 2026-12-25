@@ -14,7 +14,7 @@ type R = { ok: true; message?: string; url?: string } | { ok: false; error: stri
 
 const FEATURES: { label: string; pro: string | boolean; pro_plus: string | boolean }[] = [
   { label: "Réservation en ligne illimitée, prestations illimitées", pro: true, pro_plus: true },
-  { label: "Rappels automatiques par email", pro: true, pro_plus: true },
+  { label: "Rappels automatiques par e-mail", pro: true, pro_plus: true },
   { label: "Messages WhatsApp inclus par mois", pro: String(LIMITS.smsIncluded.pro), pro_plus: String(LIMITS.smsIncluded.pro_plus) },
   { label: "Collaborateurs inclus", pro: String(LIMITS.collaborators.pro), pro_plus: String(LIMITS.collaborators.pro_plus) },
   { label: "Questions avant réservation", pro: String(LIMITS.formQuestions.pro), pro_plus: String(LIMITS.formQuestions.pro_plus) },
@@ -281,7 +281,7 @@ export function ReferralCard({ code, link, paying, claimable, claimed, invited }
   const [pending, start] = useTransition();
   return (
     <Card>
-      <CardHeader title="Parrainage" description="1 mois offert pour chaque pro qui s'abonne grâce à vous (après son 2e paiement)." />
+      <CardHeader title="Parrainage" description="1 mois offert pour chaque professionnel qui s'abonne grâce à vous (après son 2e paiement)." />
       <div className="space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-muted p-1 pl-3">
           <span className="min-w-0 flex-1 truncate text-sm">{link.replace(/^https?:\/\//, "")}</span>

@@ -191,7 +191,7 @@ export function clientMissing(c: { name?: string | null; company?: string | null
   return miss;
 }
 
-/** Contenu du QR de paiement européen (EPC / SEPA), lu par les apps bancaires belges. */
+/** Contenu du QR de paiement européen (EPC / SEPA), lu par les applications bancaires belges. */
 export function epcPayload(seller: { iban?: unknown; bic?: unknown; tradeName?: unknown; legalName?: unknown }, amount: number, comm: string) {
   const iban = String(seller.iban ?? "");
   if (!iban || !ibanValid(iban) || amount <= 0) return null;
@@ -231,7 +231,7 @@ export const docTitle = (type: DocType) => (type === "quote" ? "Devis" : type ==
 
 export const newLine = (): SalesLine => ({ id: Math.random().toString(36).slice(2, 10), desc: "", qty: 1, unit: "forfait", price: 0, vat: 21 });
 
-/** Texte d'email prêt à copier (envoi ou relance), comme dans Comptoir. */
+/** Texte d'e-mail prêt à copier (envoi ou relance), comme dans Comptoir. */
 export function mailText(d: { docType: DocType; number: string | null; ttc: number; dueDate: string | null; comm: string | null; validUntil: string | null }, seller: string, iban: string, reminder = false) {
   if (d.docType === "quote")
     return `Bonjour,\n\nVous trouverez en pièce jointe notre devis ${d.number ?? ""} d'un montant de ${money(d.ttc)}${d.validUntil ? `, valable jusqu'au ${fdate(d.validUntil)}` : ""}.\n\nN'hésitez pas si vous avez la moindre question.\n\nBien à vous,\n${seller}`;

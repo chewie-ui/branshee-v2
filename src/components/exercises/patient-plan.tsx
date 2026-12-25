@@ -29,7 +29,7 @@ function Scale({ label, value, onChange, disabled, limits, low, high }: { label:
   );
 }
 
-/** Le programme du patient, un jour à la fois : cocher, noter sa douleur, valider. Tout s'enregistre tout seul. */
+/** Le programme du patient, un jour à la fois : cocher, noter sa douleur, valider. Tout s'enregistre automatiquement. */
 export function PatientPlan(p: P) {
   const x = patientText(p.locale);
   const [logs, setLogs] = useState(p.logs);

@@ -53,7 +53,7 @@ export default async function RelevePage({ searchParams }: { searchParams: Promi
         <Card className="p-6">
           <p className="font-medium first-letter:uppercase">{range.label} : rien à déclarer</p>
           <p className="mt-1 max-w-prose text-sm text-muted">Aucune facture sans TVA à une entreprise d&apos;un autre pays de l&apos;UE sur cette période. Dans ce cas, pas de relevé à déposer.</p>
-          <p className="mt-3 max-w-prose text-sm text-muted">Pour facturer un client de l&apos;UE : dans la facture, choisissez « Client entreprise dans un autre pays de l&apos;UE » (services ou biens), avec son numéro de TVA. La facture et ce relevé se remplissent tout seuls.</p>
+          <p className="mt-3 max-w-prose text-sm text-muted">Pour facturer un client de l&apos;UE : dans la facture, choisissez « Client entreprise dans un autre pays de l&apos;UE » (services ou biens), avec son numéro de TVA. La facture et ce relevé sont complétés automatiquement.</p>
         </Card>
       ) : (
         <>

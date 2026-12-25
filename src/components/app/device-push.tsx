@@ -37,7 +37,7 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
       const keys = await subscribeDevice(publicKey);
       if (!keys) return setState(Notification.permission === "denied" ? "blocked" : "off");
       const r = await saveDevicePush(keys);
-      if (r.ok) { setState("on"); setMsg("C'est activé : une notification d'essai vient de partir."); } else setMsg(r.error ?? "Impossible d'activer les notifications sur cet appareil.");
+      if (r.ok) { setState("on"); setMsg("Notifications activées : une notification d'essai vient d'être envoyée."); } else setMsg(r.error ?? "Impossible d'activer les notifications sur cet appareil.");
     } catch { setMsg("Impossible d'activer les notifications sur cet appareil."); }
   });
   const disable = () => start(async () => {
@@ -49,8 +49,8 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
 
   if (!publicKey || hidden || (card && state === "loading")) return null;
   const hint = {
-    loading: "Une notification quand on vous confie une tâche ou qu'on vous écrit, même quand Skydev est fermé.",
-    off: "Une notification quand on vous confie une tâche ou qu'on vous écrit, même quand Skydev est fermé.",
+    loading: "Recevez une notification lorsqu'une tâche vous est confiée ou qu'un message vous est envoyé, même lorsque Skydev est fermé.",
+    off: "Recevez une notification lorsqu'une tâche vous est confiée ou qu'un message vous est envoyé, même lorsque Skydev est fermé.",
     on: "Activées sur cet appareil. À activer aussi sur vos autres appareils.",
     unsupported: "Votre navigateur ne permet pas les notifications.",
     blocked: "Bloquées par cet appareil : autorisez les notifications de Skydev dans ses réglages, puis rechargez la page.",
@@ -74,8 +74,8 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
     <div className={cn("flex items-center gap-3 bg-surface py-2 pr-2 pl-4", inset ? "border-b border-border" : "mb-6 rounded-[22px]")}>
       <Bell className="size-6 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0 flex-1 py-1">
-        <p className="text-base leading-snug font-semibold">{t("Être prévenu sur cet appareil")}</p>
-        <p className={cn("text-base text-muted", !needed && "max-sm:hidden")} role="status">{t(msg ?? (state === "off" ? "Quand on vous confie une tâche ou qu'on vous écrit." : hint))}</p>
+        <p className="text-base leading-snug font-semibold">{t("Notifications sur cet appareil")}</p>
+        <p className={cn("text-base text-muted", !needed && "max-sm:hidden")} role="status">{t(msg ?? (state === "off" ? "Lorsqu'une tâche ou un message vous est adressé." : hint))}</p>
       </div>
       {button}
       <button type="button" onClick={later} aria-label={t("Fermer")} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><X className="size-5" aria-hidden="true" /></button>

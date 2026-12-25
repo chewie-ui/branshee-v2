@@ -18,7 +18,7 @@ export async function ensureReferralCode(userId: string, name: string) {
 }
 
 /**
- * Mention « propulsé par » des pages publiques d'un pro : le lien porte le code de parrainage du titulaire,
+ * Mention « propulsé par » des pages publiques d'un professionnel : le lien porte le code de parrainage du titulaire,
  * pour que le pro gagne un mois quand un de ses clients s'abonne depuis sa page.
  */
 export async function poweredByFor(businessId: string, brand: { id: string; name: string }) {

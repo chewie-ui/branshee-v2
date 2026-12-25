@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { absoluteUrl } from "@/lib/app-url";
 
 /**
- * Lien « annuler / reprogrammer » des emails de l'ancien Branshee : /cancel-booking/<id>?token=<jeton>.
+ * Lien « annuler / reprogrammer » des e-mails de l'ancien Branshee : /cancel-booking/<id>?token=<jeton>.
  * La migration a repris le jeton tel quel : on renvoie vers la page de gestion du RDV.
  */
 export function GET(req: NextRequest) {

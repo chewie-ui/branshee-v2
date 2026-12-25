@@ -1,5 +1,5 @@
 /**
- * Erreurs serveur de toutes les pages et actions : notées dans Admin › Santé (et alerte par email).
+ * Erreurs serveur de toutes les pages et actions : notées dans Admin › Santé (et alerte par e-mail).
  * https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation#onrequesterror-optional
  */
 export async function onRequestError(err: unknown, request: { path: string; method: string }, context: { routerKind: string; routePath: string; routeType: string }) {

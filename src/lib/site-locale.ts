@@ -21,7 +21,7 @@ export const localeOfPath = (path: string | null | undefined): SiteLocale => (pa
 
 /**
  * Lien vers une page du site dans une langue : `localize("/sur-mesure", "en")` → « /en/custom ».
- * Les liens vers l'espace pro (/app…), l'API ou des pages sans version anglaise restent tels quels.
+ * Les liens vers l'espace professionnel (/app…), l'API ou des pages sans version anglaise restent tels quels.
  */
 export function localize(href: string, locale: SiteLocale): string {
   if (locale === "fr" || !href.startsWith("/") || href.startsWith("/en")) return href;

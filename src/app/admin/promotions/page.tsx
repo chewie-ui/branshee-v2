@@ -20,7 +20,7 @@ export default async function AdminPromos() {
   const now = new Date();
   return (
     <>
-      <PageHeader title="Codes promo" description="Codes saisis par les pros à l'abonnement, offre affichée par défaut, et campagne à compte à rebours." />
+      <PageHeader title="Codes promo" description="Codes saisis par les professionnels à l'abonnement, offre affichée par défaut, et campagne à compte à rebours." />
       <div className="space-y-6">
         <Card>
           <CardHeader title="Campagne" description="Première période à prix cassé pour les nouveaux abonnés, jusqu'à la date de fin." />

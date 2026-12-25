@@ -178,7 +178,7 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
             case "shop": {
               // Boutique coupée : section masquée pour les visiteurs, message dans l'aperçu de l'éditeur.
               if (!shopOn) return preview ? (
-                <section key={sec.id} id={sec.id} className="py-12"><div className="mx-auto max-w-3xl rounded-[var(--s-radius-sm)] border border-dashed border-[var(--s-border)] p-6 text-center text-sm text-[var(--s-muted)]">Section Boutique : activez la boutique en ligne (app Boutique) pour l’afficher sur votre site.</div></section>
+                <section key={sec.id} id={sec.id} className="py-12"><div className="mx-auto max-w-3xl rounded-[var(--s-radius-sm)] border border-dashed border-[var(--s-border)] p-6 text-center text-sm text-[var(--s-muted)]">Section Boutique : activez la boutique en ligne (application Boutique) pour l’afficher sur votre site.</div></section>
               ) : null;
               const goods = (content.shop?.items ?? []).slice(0, Number(s(d.max) || 6));
               return (
@@ -359,7 +359,7 @@ export function MiniSite({ site, business, content, preview = false }: Props) {
                     </div>
                     {d.showForm !== false ? (
                       <div className="rounded-[var(--s-radius-sm)] border border-[var(--s-border)] bg-[var(--s-bg)] p-6">
-                        <p className="mb-4 font-semibold">{business.contact?.mode === "phone" ? "Appelez-nous" : business.contact?.mode === "callback" ? "On vous rappelle" : "Écrivez-nous"}</p>
+                        <p className="mb-4 font-semibold">{business.contact?.mode === "phone" ? "Appelez-nous" : business.contact?.mode === "callback" ? "Nous vous rappelons" : "Écrivez-nous"}</p>
                         <ContactBlock
                           mode={business.contact?.mode ?? "form"}
                           slug={business.slug}

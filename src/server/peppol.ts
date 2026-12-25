@@ -170,7 +170,7 @@ const STATUS_FR: Record<string, string> = {
   rejected: "refusée par le réseau",
 };
 
-/** Une alerte (une seule) à l'équipe quand un document ne peut pas partir tout seul. */
+/** Une alerte (une seule) à l'équipe quand un document ne peut pas partir automatiquement. */
 async function alertIfStuck(rowId: string, attempts: number) {
   const [r] = await db.select().from(peppolDocuments).where(eq(peppolDocuments.id, rowId));
   if (!r || r.alertedAt || r.test) return;

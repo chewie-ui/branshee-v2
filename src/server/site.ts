@@ -26,11 +26,11 @@ export async function allowedProfession(name: string, opts: { allActivities?: bo
 }
 
 /* Colonnes écrites en toutes lettres ("businesses"."id") : sans jointure, Drizzle retire le nom de la table et « id » désignerait celui de la prestation. */
-/** L'app est sur l'accueil de l'entreprise (ajoutée, pas retirée). */
+/** L'application est sur l'accueil de l'entreprise (ajoutée, pas retirée). */
 const appOn = (id: "rdv" | "boutique") => sql`not (coalesce("businesses"."onboarding"->'hiddenApps', '[]'::jsonb) @> ${JSON.stringify([id])}::jsonb)`;
 /** Prend des rendez-vous en ligne : app RDV ajoutée et au moins une prestation (sinon il n'y a rien à réserver). */
 export const hasBooking = sql<boolean>`(${appOn("rdv")} and exists (select 1 from services s where s.business_id = "businesses"."id" and s.is_active))`;
-/** Vend en ligne : app Boutique ajoutée, boutique ouverte et au moins un produit en ligne. */
+/** Vend en ligne : application Boutique ajoutée, boutique ouverte et au moins un produit en ligne. */
 export const hasShop = sql<boolean>`(${appOn("boutique")} and exists (select 1 from shop_settings ss where ss.business_id = "businesses"."id" and ss.enabled) and exists (select 1 from products p where p.business_id = "businesses"."id" and p.active and p.online_enabled))`;
 
 /**
@@ -94,7 +94,7 @@ function directoryWhere(q: DirectoryQuery) {
 
 export type DirectoryPoint = DirectoryEntry & { lat: number; lng: number };
 
-/** Les pros de la recherche qui ont un point sur la carte (ceux qui reçoivent quelque part et dont l'adresse a été trouvée). */
+/** Les professionnels de la recherche qui ont un point sur la carte (ceux qui reçoivent quelque part et dont l'adresse a été trouvée). */
 export async function directoryPoints(q: DirectoryQuery): Promise<DirectoryPoint[]> {
   const rows = await db
     .select({ ...entryCols, lat: businesses.latitude, lng: businesses.longitude })
@@ -126,7 +126,7 @@ export async function searchDirectory(q: DirectoryQuery & { page?: number; per?:
       .orderBy(
         sql`case when ${businesses.boostPosition} > 0 then ${businesses.boostPosition} else 1000 end`,
         sql`case coalesce(${businessPlans.plan}, 'free') when 'pro_plus' then 0 when 'pro' then 1 else 2 end`,
-        // Page complète d'abord : c'est ce qui donne envie de réserver (et pousse les pros à la remplir).
+        // Page complète d'abord : c'est ce qui donne envie de réserver (et pousse les professionnels à la remplir).
         sql`(${completeness}) desc`,
         sql`(select coalesce(avg(r.rating), 0) from reviews r where r.business_id = ${businesses.id}) desc`,
         sql`(select count(*) from reviews r where r.business_id = ${businesses.id}) desc`,
@@ -151,7 +151,7 @@ export async function directoryCategories(limit = 16) {
     .limit(limit);
 }
 
-/** Métiers et villes déclarés par les pros visibles (pages « métier à ville » au-delà de la liste fixe). */
+/** Métiers et villes déclarés par les professionnels visibles (pages « métier à ville » au-delà de la liste fixe). */
 export async function declaredTypesAndCities() {
   const rows = await db
     .select({ type: businesses.businessType, city: businesses.city })

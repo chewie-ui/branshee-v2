@@ -27,7 +27,7 @@ export function ReviewSettingsForm({ initial, defaultMessage }: { initial: S; de
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(() => saveReviewSettings(f)); }} className="space-y-4" noValidate>
       <Card className="space-y-4 p-5">
-        <Field label={t("Lien de votre fiche Google")} htmlFor="rs-url" hint={t("Sur Google Business Profile : « Demander des avis » → copiez le lien (g.page/r/…). L'identifiant de lieu (ChIJ…) marche aussi.")}>
+        <Field label={t("Lien de votre fiche Google")} htmlFor="rs-url" hint={t("Sur Google Business Profile : « Demander des avis » → copiez le lien (g.page/r/…). L'identifiant de lieu (ChIJ…) convient également.")}>
           <Input id="rs-url" value={f.googleUrl} onChange={(e) => setF({ ...f, googleUrl: e.target.value })} placeholder="https://g.page/r/…/review" maxLength={500} />
         </Field>
         {f.googleUrl ? <a href={f.googleUrl.startsWith("http") ? f.googleUrl : `https://${f.googleUrl}`} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Tester le lien")}</a> : null}
@@ -35,7 +35,7 @@ export function ReviewSettingsForm({ initial, defaultMessage }: { initial: S; de
       <Card className="space-y-4 p-5">
         <label className="flex items-start gap-3">
           <input type="checkbox" checked={f.autoSend} onChange={(e) => setF({ ...f, autoSend: e.target.checked })} className="mt-1 size-4" />
-          <span><span className="font-medium">{t("Demander un avis après chaque rendez-vous")}</span><span className="block text-sm text-muted">{t("Un email part automatiquement au client quand le rendez-vous est terminé (pas en cas d'absence ni d'annulation).")}</span></span>
+          <span><span className="font-medium">{t("Demander un avis après chaque rendez-vous")}</span><span className="block text-sm text-muted">{t("Un e-mail part automatiquement au client quand le rendez-vous est terminé (pas en cas d'absence ni d'annulation).")}</span></span>
         </label>
         <div className={cn("grid gap-4 sm:grid-cols-2", !f.autoSend && "opacity-60")}>
           <Field label={t("Délai après le rendez-vous")} htmlFor="rs-delay">

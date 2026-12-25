@@ -66,7 +66,7 @@ export default async function ReviewsPage() {
           <h2 className="mt-6 font-semibold">{t("QR code du comptoir")}</h2>
           <p className="mt-1 text-sm text-muted">{t("Une affiche à poser à l'accueil : vos clients scannent et laissent leur avis.")}</p>
           <a href="/imprimer/avis" target="_blank" rel="noopener" className="mt-3 inline-flex h-9 items-center rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted">{t("Imprimer l'affiche")}</a>
-          <p className="mt-6 text-xs text-muted">{t("Tous vos clients reçoivent le même lien vers Google : trier les clients pour n'envoyer que les contents est interdit par Google. Ceux qui ont un souci peuvent aussi vous écrire en privé.")}</p>
+          <p className="mt-6 text-xs text-muted">{t("Tous vos clients reçoivent le même lien vers Google : trier les clients pour n'envoyer que les contents est interdit par Google. Les clients mécontents peuvent également vous écrire en privé.")}</p>
         </Card>
       </div>
     </>

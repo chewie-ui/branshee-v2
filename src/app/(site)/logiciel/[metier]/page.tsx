@@ -15,8 +15,8 @@ type Params = Promise<{ metier: string }>;
 
 const T = {
   fr: {
-    crumb: "Fil d'Ariane", open: "Ouvrir mes apps", try: "Essayer gratuitement", talk: "Nous parler de votre activité",
-    useful: (un: string) => `Les apps utiles pour ${un}`, others: "Et toutes les autres, sans supplément", otherTrades: "Skydev pour d'autres métiers",
+    crumb: "Fil d'Ariane", open: "Ouvrir mes applications", try: "Essayer gratuitement", talk: "Nous parler de votre activité",
+    useful: (un: string) => `Les applications utiles pour ${un}`, others: "Et toutes les autres, sans supplément", otherTrades: "Skydev pour d'autres métiers",
     cta: (un: string) => `Skydev pour ${un}, essayez-le gratuitement`,
   },
   en: {
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: m.titre, description: m.description, alternates: { canonical: metierHrefL(m0, l), languages: { fr: metierHrefL(m0, "fr"), en: metierHrefL(m0, "en") } } };
 }
 
-/** Page « Skydev pour un garage / un kiné… » : les apps utiles pour ce métier, et le sur mesure. */
+/** Page « Skydev pour un garage / un kiné… » : les applications utiles pour ce métier, et le sur mesure. */
 export default async function MetierPage({ params }: { params: Params }) {
   if ((await currentBrand()).id !== "skydev") notFound();
   const l = await siteLocale();

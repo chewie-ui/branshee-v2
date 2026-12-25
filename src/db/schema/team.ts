@@ -66,7 +66,7 @@ export const members = pgTable(
     calendarFeedToken: text("calendar_feed_token").unique(),
 
     joinedAt: timestamp("joined_at", { withTimezone: true }),
-    /** Préférences personnelles : apps favorites (épinglées en tête de l'accueil et en raccourcis). */
+    /** Préférences personnelles : applications favorites (épinglées en tête de l'accueil et en raccourcis). */
     /** Code PIN de la borne de pointage (scrypt « sel:hash »), choisi par le membre dans son compte. */
     clockPinHash: text("clock_pin_hash"),
     clockPinFails: smallint("clock_pin_fails").notNull().default(0),
@@ -124,7 +124,7 @@ export const scheduleExceptions = pgTable(
     isClosed: boolean("is_closed").notNull().default(true),
     hours: jsonb("hours").$type<TimeRange[]>().notNull().default([]),
     reason: text("reason"),
-    /** Congé validé dans l'app Congés (Skydev) qui a créé ce jour fermé ; null = saisi à la main. */
+    /** Congé validé dans l'application Congés (Skydev) qui a créé ce jour fermé ; null = saisi à la main. */
     leaveRequestId: uuid("leave_request_id"),
     ...timestamps,
   },

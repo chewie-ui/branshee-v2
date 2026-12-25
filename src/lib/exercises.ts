@@ -31,7 +31,7 @@ export const planSchema = z.object({
   tipOk: text(300),
   tipMid: text(300),
   tipStop: text(300),
-}).refine((p) => p.stopMin > p.okMax, { message: "Le seuil « stop » doit être plus haut que le seuil « ça va ».", path: ["stopMin"] });
+}).refine((p) => p.stopMin > p.okMax, { message: "Le seuil « stop » doit être supérieur au seuil « ça va ».", path: ["stopMin"] });
 export type PlanContent = z.infer<typeof planSchema>;
 export type Exercise = PlanContent["stages"][number]["items"][number];
 
@@ -72,7 +72,7 @@ export const newItemId = () => Math.random().toString(36).slice(2, 10).padEnd(6,
 export const newItem = (): Exercise => ({ id: newItemId(), name: "", detail: "", video: "", freq: "daily" });
 export const blankPlan = (): PlanContent => ({
   title: "", goal: "", stages: [{ name: "", avoid: "", items: [newItem()] }], askMorning: true, askDuring: true, okMax: 3, stopMin: 6,
-  tipOk: "Continuez comme ça.", tipMid: "Allégez la prochaine séance et parlez-en à votre prochain rendez-vous.", tipStop: "Arrêtez les exercices et contactez-moi avant de reprendre.",
+  tipOk: "Continuez ainsi.", tipMid: "Allégez la prochaine séance et parlez-en à votre prochain rendez-vous.", tipStop: "Arrêtez les exercices et contactez-moi avant de reprendre.",
 });
 
 /** Métiers qui donnent des exercices : soignants, coachs, sport. */

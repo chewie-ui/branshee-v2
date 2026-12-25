@@ -11,7 +11,7 @@ import { externalSalesList, salesToCheck } from "@/server/sale-pieces";
 export const generateMetadata = appMetadata("Ventes faites ailleurs");
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
 
-/** Ventes hors de l'app Factures : factures faites ailleurs (photo/PDF) et ventes Stripe ; elles comptent une fois validées. */
+/** Ventes hors de l'application Factures : factures faites ailleurs (photo/PDF) et ventes Stripe ; elles comptent une fois validées. */
 export default async function Page() {
   const ctx = await requireContext("invoices.view", { app: "compta" });
   const [toCheck, done] = await Promise.all([salesToCheck(ctx.business.id), externalSalesList(ctx.business.id)]);
@@ -44,7 +44,7 @@ export default async function Page() {
               </tbody>
             </table>
           </div>
-        ) : <p className="p-5 text-sm text-muted">Rien pour l&apos;instant.</p>}
+        ) : <p className="p-5 text-sm text-muted">Aucun élément pour l&apos;instant.</p>}
       </Card>
     </>
   );

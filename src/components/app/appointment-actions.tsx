@@ -21,7 +21,7 @@ export function CancelAppointmentButton({ id, isBlock }: { id: string; isBlock: 
   }
   return (
     <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-3">
-      <p className="text-sm text-danger">{isBlock ? t("Libérer ce créneau ?") : t("Annuler ce rendez-vous ? Le client est prévenu par email.")}</p>
+      <p className="text-sm text-danger">{isBlock ? t("Libérer ce créneau ?") : t("Annuler ce rendez-vous ? Le client est prévenu par e-mail.")}</p>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" onClick={() => setConfirm(false)} disabled={pending}>Non</Button>
         <Button variant="danger" size="sm" loading={pending} onClick={() => start(async () => { const r = await cancelAppointment(id); if (!r.ok) setError(r.error ?? t("Erreur.")); })}>{t("Oui, annuler")}</Button>

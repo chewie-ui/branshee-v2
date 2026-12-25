@@ -36,7 +36,7 @@ function ago(date: Date, now: Date) {
   return d === 1 ? "hier" : `il y a ${d} jours`;
 }
 
-/** Accueil de l'app RDV (« Aujourd'hui ») : sur Branshee c'est /app, sur Skydev /app/rdv. */
+/** Accueil de l'application RDV (« Aujourd'hui ») : sur Branshee c'est /app, sur Skydev /app/rdv. */
 export async function TodayPage({ searchParams }: { searchParams: Promise<{ bienvenue?: string }> }) {
   const t = await appT();
   const ctx = await requireContext();

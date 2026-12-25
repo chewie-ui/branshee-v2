@@ -18,7 +18,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
   if ((await currentBrand()).id === "skydev")
     return (
       <AppLocaleProvider locale={locale}>
-        {/* Même style que l'espace pro. Avec le panneau d'apps (AuthAside) : formulaire à gauche, panneau à droite. */}
+        {/* Même style que l'espace pro. Avec le panneau d'applications (AuthAside) : formulaire à gauche, panneau à droite. */}
         <div lang={locale} data-look="sky" data-auth className="relative flex min-h-dvh flex-col lg:has-[[data-auth-aside]]:pr-[50%]">
           <LocaleGuard locale={locale} />
           <header className="px-5 pt-6 sm:px-8 lg:px-10 lg:pt-8">

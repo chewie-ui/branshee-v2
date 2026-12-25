@@ -21,12 +21,12 @@ export async function sendInvoiceByEmail(documentId: string, email: string): Pro
   const ctx = await requireContext("invoices.manage", { app: "factures" });
   if (ctx.impersonating) return SUPERVISION;
   const e = z.email().safeParse(email.trim().toLowerCase());
-  if (!e.success) return { ok: false, error: "Adresse email invalide." };
+  if (!e.success) return { ok: false, error: "Adresse e-mail invalide." };
   const d = await getDocument(ctx.business.id, documentId);
   if (!d || (d.docType !== "invoice" && d.docType !== "credit")) return { ok: false, error: "Facture introuvable." };
   if (d.status === "draft" || !d.number) return { ok: false, error: "Émettez d'abord la facture : un brouillon ne s'envoie pas." };
   if (d.status === "cancelled") return { ok: false, error: "Cette facture est annulée par une note de crédit : envoyez plutôt la note de crédit." };
-  // Plafond sur les emails réellement partis (un renvoi compte aussi), et pas de renvoi en rafale du même document.
+  // Plafond sur les e-mails réellement partis (un renvoi compte aussi), et pas de renvoi en rafale du même document.
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(emailLogs).where(and(eq(emailLogs.businessId, ctx.business.id), eq(emailLogs.template, "invoice_sent"), gte(emailLogs.createdAt, new Date(Date.now() - 86400_000))));
   if (n >= 100) return { ok: false, error: "100 envois de factures en 24 heures : réessayez demain." };
   const [prev] = await db.select({ at: invoiceMailings.sentAt }).from(invoiceMailings).where(and(eq(invoiceMailings.businessId, ctx.business.id), eq(invoiceMailings.documentId, d.id)));
@@ -47,7 +47,7 @@ export async function sendInvoiceByEmail(documentId: string, email: string): Pro
   });
   if (ok) await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "invoice.email", description: `${d.docType === "credit" ? "Note de crédit" : "Facture"} ${d.number} envoyée à ${e.data}` });
   revalidatePath(`/app/factures/${d.id}`);
-  return ok ? { ok: true, message: `Envoyée à ${e.data}.`, url } : { ok: false, error: "L'email n'a pas pu partir. Le lien reste utilisable : copiez-le." };
+  return ok ? { ok: true, message: `Envoyée à ${e.data}.`, url } : { ok: false, error: "L'e-mail n'a pas pu partir. Le lien reste utilisable : copiez-le." };
 }
 
 /** Coupe ou relance les rappels automatiques pour une facture. */
@@ -56,7 +56,7 @@ export async function setInvoiceReminders(documentId: string, on: boolean): Prom
   if (ctx.impersonating) return SUPERVISION;
   if (!z.uuid().safeParse(documentId).success) return { ok: false, error: "Facture introuvable." };
   const done = await db.update(invoiceMailings).set({ remindersOff: !on }).where(and(eq(invoiceMailings.businessId, ctx.business.id), eq(invoiceMailings.documentId, documentId))).returning({ id: invoiceMailings.id });
-  if (!done.length) return { ok: false, error: "Envoyez d'abord la facture par email." };
+  if (!done.length) return { ok: false, error: "Envoyez d'abord la facture par e-mail." };
   revalidatePath(`/app/factures/${documentId}`);
   return { ok: true, message: on ? "Rappels automatiques réactivés pour cette facture." : "Plus de rappel automatique pour cette facture." };
 }

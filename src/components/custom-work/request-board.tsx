@@ -35,7 +35,7 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">{t("Sur mesure")}</h1>
-        <p className="mt-1 max-w-4xl text-muted">{t("Une modif dans n'importe quelle app (« dans Rendez-vous, je voudrais… »), ou une app entièrement nouvelle pour votre métier : décrivez-la. Vous recevez un prix fixe ; une fois accepté, on le construit rien que pour vous, dans vos apps.")}</p>
+        <p className="mt-1 max-w-4xl text-muted">{t("Décrivez la modification souhaitée (« dans Rendez-vous, je voudrais… ») ou la nouvelle application dont vous avez besoin. Vous recevez un prix fixe ; une fois celui-ci accepté, nous la développons rien que pour vous, dans votre espace.")}</p>
       </div>
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
       <div className="space-y-6">
@@ -44,9 +44,9 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
           <CardHeader title={t("Nouvelle demande")} />
           <form className="grid gap-4 p-5" onSubmit={(e) => { e.preventDefault(); run(() => submitCustomRequest(f), () => setF((x) => ({ ...x, appId: "", title: "", description: "" }))); }}>
             <div className="grid gap-4 sm:grid-cols-[minmax(0,280px)_1fr]">
-              <Field label={t("Pour quelle app ?")} htmlFor="cr-app">
+              <Field label={t("Pour quelle application ?")} htmlFor="cr-app">
                 <Select id="cr-app" value={f.appId} onChange={(e) => setF({ ...f, appId: e.target.value })}>
-                  <option value="">{t("Une nouvelle app, de zéro")}</option>
+                  <option value="">{t("Une nouvelle application, de zéro")}</option>
                   {apps.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </Select>
               </Field>
@@ -54,10 +54,10 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
             </div>
             <Field label={t("Expliquez ce que vous voulez")} htmlFor="cr-desc" hint={t("Comment vous travaillez aujourd'hui, ce qui vous fait perdre du temps, ce que vous aimeriez voir à l'écran.")}><Textarea id="cr-desc" rows={6} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={5000} /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t("Votre email")} htmlFor="cr-email"><Input id="cr-email" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={200} /></Field>
+              <Field label={t("Votre e-mail")} htmlFor="cr-email"><Input id="cr-email" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={200} /></Field>
               <Field label={t("Votre téléphone")} htmlFor="cr-phone"><Input id="cr-phone" type="tel" autoComplete="tel" required value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={40} placeholder="0470 12 34 56" /></Field>
             </div>
-            <p className="text-sm text-muted">{t("On vous contacte pour bien comprendre ce que vous voulez, puis on vous envoie un prix fixe. Rien n'est lancé sans votre accord.")}</p>
+            <p className="text-sm text-muted">{t("Nous vous contactons pour bien comprendre votre besoin, puis nous vous envoyons un prix fixe. Rien n'est lancé sans votre accord.")}</p>
             <div><Button type="submit" loading={pending} icon={<Send className="size-4" aria-hidden="true" />}>{t("Envoyer la demande")}</Button></div>
           </form>
         </Card>
@@ -73,7 +73,7 @@ export function RequestBoard({ requests, apps, canRequest, features, defaultApp 
 
       <section aria-labelledby="cr-list" className="space-y-3">
         <h2 id="cr-list" className="text-lg font-semibold">{t("Vos demandes")}</h2>
-        {!requests.length ? <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">{t("Aucune demande pour l'instant. Envoyez la première : on vous répond avec un prix fixe.")}</p> : null}
+        {!requests.length ? <p className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">{t("Aucune demande pour l'instant. Envoyez la première : nous vous répondrons avec un prix fixe.")}</p> : null}
         {requests.map((r) => {
           const st = REQUEST_STATUS[r.status as RequestStatus] ?? REQUEST_STATUS.new;
           const price = [r.setupCents ? `${fmtEuros(r.setupCents)} une fois` : null, r.monthlyCents ? `${fmtEuros(r.monthlyCents)} par mois en plus` : null].filter(Boolean).join(" + ");

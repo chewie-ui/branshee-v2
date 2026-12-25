@@ -16,7 +16,7 @@ export default async function AdminHelp() {
       <PageHeader
         title="Centre d'aide"
         description="Sections de vidéos et de questions fréquentes affichées dans « Aide et support ». Tant qu'aucune section n'existe, un contenu par défaut est affiché."
-        action={<Link href="/app/aide" target="_blank" className="text-sm font-medium text-accent hover:text-accent-hover">Voir comme un pro</Link>}
+        action={<Link href="/app/aide" target="_blank" className="text-sm font-medium text-accent hover:text-accent-hover">Voir comme un professionnel</Link>}
       />
       <div className="space-y-4">
         {sections.map((s, i) => (

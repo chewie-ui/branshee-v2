@@ -8,7 +8,7 @@ import { getSessionUser } from "@/server/auth/session";
 /**
  * Espace client : un compte voit les RDV de ses fiches clients (tous établissements confondus).
  * Les fiches ne sont rattachées qu'à une adresse VÉRIFIÉE — sinon n'importe qui pourrait créer
- * un compte avec l'email d'un autre et lire ses rendez-vous (données de santé chez un kiné).
+ * un compte avec l'e-mail d'un autre et lire ses rendez-vous (données de santé chez un kiné).
  */
 export async function linkCustomerRecords(userId: string, email: string) {
   await db
@@ -18,7 +18,7 @@ export async function linkCustomerRecords(userId: string, email: string) {
 }
 
 /**
- * Compte dont l'adresse VÉRIFIÉE est cet email (pour relier une fiche client créée par un pro à un compte existant).
+ * Compte dont l'adresse VÉRIFIÉE est cet e-mail (pour relier une fiche client créée par un professionnel à un compte existant).
  * Comptes de démonstration et désactivés exclus.
  */
 export async function verifiedAccountFor(email: string | null | undefined): Promise<string | null> {
@@ -36,7 +36,7 @@ export async function requireClient(next = "/espace-client") {
   const s = await getSessionUser();
   if (!s) redirect(`/connexion?suite=${encodeURIComponent(next)}`);
   if (!s.user.emailVerifiedAt) redirect(`/verifier-email?suite=${encodeURIComponent(next)}`);
-  // Fiches créées depuis la dernière visite par un pro, avec cet email : rattachées au compte.
+  // Fiches créées depuis la dernière visite par un professionnel, avec cet e-mail : rattachées au compte.
   await linkCustomerRecords(s.user.id, s.user.email);
   return s.user;
 }
@@ -116,7 +116,7 @@ export async function listMyOrders(email: string) {
 
 
 /**
- * Factures et notes de crédit émises au client, chez tous les pros, depuis toujours.
+ * Factures et notes de crédit émises au client, chez tous les professionnels, depuis toujours.
  * Fiches rattachées à son compte (email vérifié) ; brouillons et devis exclus.
  */
 export async function listMyInvoices(userId: string) {
@@ -139,7 +139,7 @@ export async function myInvoice(userId: string, id: string) {
   return d?.d ?? null;
 }
 
-/** Notes et fichiers que les pros ont partagés avec le client (fiches rattachées à son compte). */
+/** Notes et fichiers que les professionnels ont partagés avec le client (fiches rattachées à son compte). */
 export async function listMyShares(userId: string) {
   return db
     .select({ s: clientShares, business: { name: businesses.name, photoUrl: businesses.photoUrl, timezone: businesses.timezone } })

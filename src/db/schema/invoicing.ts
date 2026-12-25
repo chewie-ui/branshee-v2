@@ -133,7 +133,7 @@ export const expenses = pgTable(
     proofType: text("proof_type"),
     /**
      * Pièce libellée en devise : le montant d'origine et le taux BCE retenu pour la convertir.
-     * Les colonnes `amount_cents` / `vat_cents` restent en euros — la compta belge se tient en euros.
+     * Les colonnes `amount_cents` / `vat_cents` restent en euros — la comptabilité belge se tient en euros.
      * On garde la trace pour pouvoir justifier le calcul en cas de contrôle.
      */
     currency: text("currency"),
@@ -141,7 +141,7 @@ export const expenses = pgTable(
     originalVatCents: integer("original_vat_cents"),
     fxRate: numeric("fx_rate", { precision: 18, scale: 8 }),
     fxRateDate: date("fx_rate_date"),
-    /** validated : compte dans la compta ; to_check : lue automatiquement, attend une vérification humaine. */
+    /** validated : compte dans la comptabilité ; to_check : lue automatiquement, attend une vérification humaine. */
     status: text("status").$type<"validated" | "to_check">().notNull().default("validated"),
     /** D'où vient la pièce : saisie à la main, photo/PDF lu par l'IA, facture Peppol reçue, mouvement bancaire. */
     source: text("source").$type<"manual" | "scan" | "peppol" | "bank">().notNull().default("manual"),
@@ -204,7 +204,7 @@ export const comptaReminders = pgTable(
 );
 
 /**
- * Ventes facturées hors de l'app Factures : factures faites ailleurs (photo/PDF lus et vérifiés) ou ventes Stripe
+ * Ventes facturées hors de l'application Factures : factures faites ailleurs (photo/PDF lus et vérifiés) ou ventes Stripe
  * de la plateforme. Table séparée : la numérotation des factures Skydev n'est jamais touchée. Seules les lignes
  * validées comptent (TVA, chiffre d'affaires, listing). Montants en centimes, négatifs pour une note de crédit.
  */

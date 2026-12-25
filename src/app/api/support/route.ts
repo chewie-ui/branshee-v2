@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /**
- * Chat de support du pro, rafraîchi en direct (toutes les 2–3 s quand il est ouvert).
+ * Chat de support du professionnel, rafraîchi en direct (toutes les 2–3 s quand il est ouvert).
  * `?peek=1` : seulement « discussion en cours ? » et le nombre de messages non lus (bouton flottant).
  * `?since=<date>` : messages depuis cette date ; `?read=1` : le pro a la discussion sous les yeux.
  */

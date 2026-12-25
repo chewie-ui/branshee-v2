@@ -65,7 +65,7 @@ export function Timesheet({ projects, entries, today, defaultDay }: { projects: 
             ))}
           </ul>
         </Card>
-      ) : <Card className="p-6 text-center text-sm text-muted">{t("Rien de noté cette semaine.")}</Card>}
+      ) : <Card className="p-6 text-center text-sm text-muted">{t("Aucun temps encodé cette semaine.")}</Card>}
     </div>
   );
 }

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: find((await params).id)?.name ?? "App" };
 }
 
-/** Page commune des apps à venir : ce qu'elles feront, et un moyen de dire qu'on en a besoin. */
+/** Page commune des applications à venir : ce qu'elles feront, et un moyen de dire qu'on en a besoin. */
 export default async function UpcomingApp({ params }: { params: Params }) {
   const t = await appT();
   await requireContext();
@@ -24,7 +24,7 @@ export default async function UpcomingApp({ params }: { params: Params }) {
     <AppPlaceholder
       app={app}
       title={t("Arrive bientôt, inclus dans votre abonnement")}
-      text={`${app.name} rejoindra vos autres apps, sans supplément. Vous en avez besoin maintenant ? Dites-le-nous : les apps les plus demandées sortent en premier, et on peut aussi la construire sur mesure pour vous.`}
+      text={`${app.name} rejoindra vos autres applications, sans supplément. Vous en avez besoin maintenant ? Dites-le-nous : les applications les plus demandées sortent en premier, et on peut aussi la construire sur mesure pour vous.`}
       action={<><ButtonLink href={`mailto:info@skydev.be?subject=${subject}`}>{t("J'en ai besoin")}</ButtonLink><ButtonLink href="/app/sur-mesure" variant="secondary">{t("Sur mesure")}</ButtonLink></>}
     />
   );

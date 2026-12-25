@@ -8,7 +8,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { leaveBalances, leaveMembers, leaveRights, listLeave } from "@/server/leave";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Congés (Skydev) : demandes, validation, annulation, calendrier, soldes. */
+/** API mobile de l'application Congés (Skydev) : demandes, validation, annulation, calendrier, soldes. */
 
 async function needConges(): Promise<AppContext> {
   const ctx = await currentContext();

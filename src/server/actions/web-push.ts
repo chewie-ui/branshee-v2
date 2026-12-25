@@ -32,7 +32,7 @@ export async function removeAdminPush(endpoint: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Espace pro : tâches et messages de l'équipe sur cet appareil, avec une notification d'essai. */
+/** Espace professionnel : tâches et messages de l'équipe sur cet appareil, avec une notification d'essai. */
 export async function saveDevicePush(input: z.input<typeof schema>): Promise<Result> {
   const s = await getSessionUser();
   if (!s) return { ok: false, error: "Session expirée : reconnectez-vous." };

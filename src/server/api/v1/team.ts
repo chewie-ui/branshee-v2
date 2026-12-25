@@ -84,7 +84,7 @@ async function member(ctx: AppContext, id: string) {
 async function invite(r: ApiRequest) {
   await needCtx("team.manage");
   const email = str(r.body.email, 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid("Adresse email invalide.", { field: "email" });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid("Adresse e-mail invalide.", { field: "email" });
   const [u] = await db.select({ name: users.fullName }).from(users).where(sql`lower(${users.email}) = ${email}`);
   const fullName = u?.name ?? email.split("@")[0]!;
   const gradeId = uuid(str(r.body.gradeId, 40)) ? str(r.body.gradeId, 40) : "";

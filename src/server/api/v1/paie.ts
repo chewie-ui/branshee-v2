@@ -9,7 +9,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 import { payrollMonth, payrollRights } from "@/server/payroll";
 
-/** API mobile de l'app Paie (Skydev) : prestations du mois, contrats, ajustements, validation, export. */
+/** API mobile de l'application Paie (Skydev) : prestations du mois, contrats, ajustements, validation, export. */
 
 async function needPaie(): Promise<AppContext> {
   const ctx = await currentContext();

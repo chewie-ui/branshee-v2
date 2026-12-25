@@ -6,7 +6,7 @@ import { chatOverview, chatRights } from "@/server/chat";
 import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Messagerie (Skydev) : salons, messages privés, non lus, envoi et suppression. */
+/** API mobile de l'application Messagerie (Skydev) : salons, messages privés, non lus, envoi et suppression. */
 
 async function needChat(): Promise<AppContext> {
   const ctx = await currentContext();

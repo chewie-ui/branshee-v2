@@ -29,7 +29,7 @@ export function StartCard({ services, hours, done, url, auto = false }: { servic
       <section aria-labelledby="start-h" className="relative mb-8 rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
         <Close card="share" label="Fermer" />
         <h2 id="start-h" className="pr-10 text-lg font-semibold">Partagez votre page pour recevoir vos rendez-vous</h2>
-        <p className="mt-1 text-sm text-muted">Votre page est en ligne. Envoyez ce lien à vos clients, mettez-le sur Facebook, Instagram ou votre carte de visite : ils réservent seuls.</p>
+        <p className="mt-1 text-sm text-muted">Votre page est en ligne. Envoyez ce lien à vos clients ou ajoutez-le sur Facebook, Instagram et votre carte de visite : ils pourront réserver en ligne.</p>
         <div className="mt-4"><CopyLink url={url} trackShare /></div>
         <div className="mt-3 flex flex-wrap gap-2">
           {share.map((s) => (
@@ -58,7 +58,7 @@ export function StartCard({ services, hours, done, url, auto = false }: { servic
         <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground sm:flex" aria-hidden="true"><CalendarCheck className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <h2 id="start-h" className="pr-10 text-lg font-semibold">{started ? "Encore un peu : votre page de rendez-vous est presque prête" : "Pour commencer : mettez votre page de rendez-vous en ligne"}</h2>
-          <p className="mt-1 text-sm text-muted">Environ 10 minutes, on vous guide pas à pas. Le reste peut attendre.</p>
+          <p className="mt-1 text-sm text-muted">Environ 10 minutes. Nous vous guidons pas à pas.</p>
           <ol className="mt-4 space-y-2">
             {steps.map((s, i) => (
               <li key={s.label} className="flex items-center gap-3 text-[15px]">
@@ -70,7 +70,7 @@ export function StartCard({ services, hours, done, url, auto = false }: { servic
           <Link href={`/app/demarrer/rdv?etape=${started ? next.n : 1}`} className="group mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto">
             {started ? "Continuer" : "Commencer"}<ArrowRight className="size-5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
-          {auto && !services ? <p className="mt-3 text-sm text-muted">Pas envie de tout taper ? <Link href="/app/demarrer/rdv/auto" className="font-medium text-accent underline-offset-2 hover:underline">Envoyez une photo de vos tarifs, on prépare tout pour vous</Link>.</p> : null}
+          {auto && !services ? <p className="mt-3 text-sm text-muted">Gagnez du temps <Link href="/app/demarrer/rdv/auto" className="font-medium text-accent underline-offset-2 hover:underline">Envoyez une photo de vos tarifs : nous préparons tout pour vous</Link>.</p> : null}
         </div>
       </div>
     </section>

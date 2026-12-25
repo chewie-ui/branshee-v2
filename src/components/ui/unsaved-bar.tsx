@@ -30,7 +30,7 @@ export function useLeaveGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
     const before = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    // Liens internes (navigation de l'app) : confirmation avant de perdre les changements.
+    // Liens internes (navigation de l'application) : confirmation avant de perdre les changements.
     const click = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.hasAttribute("download") || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey) return;

@@ -206,7 +206,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           </Card>
         ) : null}
 
-        {/* Skydev : facturer ce rendez-vous dans l'app Factures (client, prestation, prix et date repris). */}
+        {/* Skydev : facturer ce rendez-vous dans l'application Factures (client, prestation, prix et date repris). */}
         {(await currentBrand()).id === "skydev" && ctx.can("invoices.manage") ? (
           await (async () => {
             const [inv] = await db.select({ id: salesDocuments.id, number: salesDocuments.number }).from(salesDocuments).where(and(eq(salesDocuments.businessId, ctx.business.id), eq(salesDocuments.appointmentId, a.id))).limit(1);

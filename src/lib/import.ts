@@ -68,7 +68,7 @@ export const FIELDS: Record<ImportKind, { key: string; label: string; aliases: s
     { key: "fullName", label: "Nom complet", aliases: ["nom complet", "full name", "name", "nom et prenom", "client", "contact", "naam", "volledige naam", "display name", "nom du client"] },
     { key: "firstName", label: "Prénom", aliases: ["prenom", "first name", "firstname", "given name", "voornaam"] },
     { key: "lastName", label: "Nom", aliases: ["nom", "last name", "lastname", "surname", "family name", "achternaam", "nom de famille"] },
-    { key: "email", label: "Email", aliases: ["email", "e-mail", "mail", "courriel", "adresse email", "email address", "e-mailadres"] },
+    { key: "email", label: "Email", aliases: ["email", "e-mail", "mail", "courriel", "adresse e-mail", "email address", "e-mailadres"] },
     { key: "phone", label: "Téléphone", aliases: ["telephone", "tel", "phone", "gsm", "mobile", "portable", "telefoon", "phone number", "numero de telephone"] },
     { key: "companyName", label: "Société", aliases: ["societe", "entreprise", "company", "company name", "bedrijf", "organisation", "raison sociale", "firma"] },
     { key: "vatNumber", label: "N° de TVA", aliases: ["tva", "n de tva", "numero de tva", "vat", "vat number", "btw", "btw-nummer", "num tva"] },
@@ -81,7 +81,7 @@ export const FIELDS: Record<ImportKind, { key: string; label: string; aliases: s
     { key: "name", label: "Nom (personne ou entreprise)", aliases: ["nom", "name", "contact", "nom complet", "full name", "naam", "prospect", "client"] },
     { key: "company", label: "Entreprise", aliases: ["entreprise", "societe", "company", "bedrijf", "firma", "raison sociale", "commerce", "etablissement"] },
     { key: "phone", label: "Téléphone", aliases: ["telephone", "tel", "gsm", "mobile", "phone", "telefoon", "portable", "numero"] },
-    { key: "email", label: "Email", aliases: ["email", "e mail", "mail", "courriel", "adresse email"] },
+    { key: "email", label: "Email", aliases: ["email", "e mail", "mail", "courriel", "adresse e-mail"] },
     { key: "city", label: "Ville", aliases: ["ville", "localite", "city", "commune", "gemeente", "stad"] },
     { key: "trade", label: "Métier ou secteur", aliases: ["metier", "secteur", "activite", "categorie", "type", "sector", "beroep", "profession"] },
     { key: "note", label: "Note", aliases: ["note", "notes", "commentaire", "remarque", "info", "opmerking"] },
@@ -168,7 +168,7 @@ export function toProspects(rows: string[][], map: Record<string, number>) {
     const phone = g("phone", 40);
     if (!name) return errors.push({ line: k + 2, reason: "Pas de nom" });
     if (email && !isEmail(email)) return errors.push({ line: k + 2, reason: `Email invalide : ${email.slice(0, 60)}` });
-    if (!phone && !email) return errors.push({ line: k + 2, reason: "Ni téléphone ni email" });
+    if (!phone && !email) return errors.push({ line: k + 2, reason: "Ni téléphone ni e-mail" });
     ok.push({ name, company, phone, email: email || null, city: g("city", 80), trade: g("trade", 80), note: g("note", 2000) });
   });
   return { ok, errors };

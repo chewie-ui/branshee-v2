@@ -305,7 +305,7 @@ const rescheduleSchema = z.object({
   start: z.string(),
   durationMin: z.coerce.number().int().min(5).max(720),
   memberId: z.union([z.uuid(), z.literal("")]),
-  /** Mot au client, joint à l'email qui annonce le nouveau créneau. */
+  /** Mot au client, joint à l'e-mail qui annonce le nouveau créneau. */
   message: z.string().trim().max(500),
   notify: z.boolean(),
 });
@@ -346,7 +346,7 @@ export async function rescheduleAppointment(rawId: string, input: z.input<typeof
   return { ok: true };
 }
 
-/** Annulation par l'équipe (le client est prévenu par email s'il en a un). */
+/** Annulation par l'équipe (le client est prévenu par e-mail s'il en a un). */
 export async function cancelAppointment(id: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await requireContext("appointments.cancel", { app: "rdv" });
   const apptId = idSchema.parse(id);
@@ -395,7 +395,7 @@ export async function deleteAppointments(rawIds: string[]): Promise<{ ok: boolea
   return { ok: true, deleted: deleted.length };
 }
 
-/** Libère d'un coup toutes les demandes dont la date est passée (sans email). */
+/** Libère d'un coup toutes les demandes dont la date est passée (sans e-mail). */
 export async function releaseExpiredRequests(): Promise<{ ok: boolean; released: number }> {
   const ctx = await requireContext("appointments.manage", { app: "rdv" });
   const released = await db
@@ -408,7 +408,7 @@ export async function releaseExpiredRequests(): Promise<{ ok: boolean; released:
   return { ok: true, released: released.length };
 }
 
-/** Message libre au client (retard, consigne, changement…), envoyé par email avec le récapitulatif du RDV. */
+/** Message libre au client (retard, consigne, changement…), envoyé par e-mail avec le récapitulatif du RDV. */
 export async function sendClientMessage(rawId: string, message: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await requireContext("appointments.manage", { app: "rdv" });
   const id = idSchema.parse(rawId);
@@ -418,9 +418,9 @@ export async function sendClientMessage(rawId: string, message: string): Promise
   if (!rateLimit(`client-msg:${ctx.user.id}`, 30, 60 * 60 * 1000).ok) return { ok: false, error: "Trop de messages envoyés. Réessayez plus tard." };
   const [appt] = await db.select({ email: appointments.contactEmail, name: appointments.contactName, status: appointments.status }).from(appointments).where(and(eq(appointments.id, id), eq(appointments.businessId, ctx.business.id)));
   if (!appt) return { ok: false, error: "Rendez-vous introuvable." };
-  if (!appt.email) return { ok: false, error: "Ce client n'a pas d'adresse email." };
+  if (!appt.email) return { ok: false, error: "Ce client n'a pas d'adresse e-mail." };
   const ok = await sendCustomMessage(id, text);
-  if (!ok) return { ok: false, error: "L'email n'a pas pu partir. Réessayez plus tard." };
+  if (!ok) return { ok: false, error: "L'e-mail n'a pas pu partir. Réessayez plus tard." };
   await log(ctx, "appointment.message", `Message envoyé à ${appt.name ?? "client"}`);
   return { ok: true };
 }
@@ -429,10 +429,10 @@ export async function sendReminderNow(rawId: string): Promise<{ ok: boolean; err
   const ctx = await requireContext("appointments.manage", { app: "rdv" });
   const id = idSchema.parse(rawId);
   const [appt] = await db.select({ email: appointments.contactEmail, status: appointments.status, name: appointments.contactName }).from(appointments).where(and(eq(appointments.id, id), eq(appointments.businessId, ctx.business.id), isNotNull(appointments.contactEmail)));
-  if (!appt) return { ok: false, error: "Ce client n'a pas d'adresse email." };
+  if (!appt) return { ok: false, error: "Ce client n'a pas d'adresse e-mail." };
   if (appt.status === "cancelled") return { ok: false, error: "Ce rendez-vous est annulé." };
   const ok = await sendManualReminder(id);
-  if (!ok) return { ok: false, error: "L'email n'a pas pu partir. Réessayez plus tard." };
+  if (!ok) return { ok: false, error: "L'e-mail n'a pas pu partir. Réessayez plus tard." };
   await log(ctx, "appointment.reminder", `Rappel envoyé à ${appt.name ?? "client"}`);
   revalidatePath("/app", "layout");
   return { ok: true };

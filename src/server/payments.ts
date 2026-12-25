@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { appointmentPayments, appointments, paymentSettings, services } from "@/db/schema";
 
 /**
- * Paiements des clients aux pros (Stripe).
+ * Paiements des clients aux professionnels (Stripe).
  * - Compte Stripe Connect actif → paiement « destination » : l'argent va directement au pro.
  * - Sinon → encaissé par Branshee, reversé au pro selon son moyen de reversement (comme l'ancien).
  * Politique d'annulation : gratuite / 50 % sous 24 h / 50 % sous 24 h et 100 % sous 12 h,

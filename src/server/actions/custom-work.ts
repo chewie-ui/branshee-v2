@@ -22,8 +22,8 @@ const reqSchema = z.object({
   title: z.string().trim().min(3, "Donnez un titre court à votre demande.").max(120),
   description: z.string().trim().min(10, "Décrivez un peu plus ce que vous voulez.").max(5000),
   // Pour vous rappeler et clarifier la demande avant de chiffrer.
-  // (L'API publique peut les omettre : l'email du compte est alors utilisé.)
-  email: z.string().trim().toLowerCase().max(200).optional().default("").refine((v) => !v || z.string().email().safeParse(v).success, "Indiquez une adresse email valide."),
+  // (L'API publique peut les omettre : l'e-mail du compte est alors utilisé.)
+  email: z.string().trim().toLowerCase().max(200).optional().default("").refine((v) => !v || z.string().email().safeParse(v).success, "Indiquez une adresse e-mail valide."),
   phone: z.string().trim().max(40).optional().default("").refine((v) => !v || /^[+0-9 ./()-]{6,}$/.test(v), "Numéro de téléphone invalide."),
 });
 
@@ -34,9 +34,9 @@ export async function submitCustomRequest(input: z.input<typeof reqSchema>, opts
   if (!(ctx.member.isOwner || ctx.can("settings.manage"))) return { ok: false, error: "Seul le responsable peut faire une demande sur mesure." };
   const v = reqSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez la demande." };
-  // Depuis l'app : email et téléphone obligatoires (on rappelle pour clarifier la demande avant de chiffrer).
-  if (opts.requireContact !== false && !v.data.email) return { ok: false, error: "Indiquez votre email pour qu'on vous recontacte." };
-  if (opts.requireContact !== false && !v.data.phone) return { ok: false, error: "Indiquez votre numéro de téléphone pour qu'on vous rappelle." };
+  // Depuis l'application : email et téléphone obligatoires (on rappelle pour clarifier la demande avant de chiffrer).
+  if (opts.requireContact !== false && !v.data.email) return { ok: false, error: "Indiquez votre adresse e-mail afin que nous puissions vous recontacter." };
+  if (opts.requireContact !== false && !v.data.phone) return { ok: false, error: "Indiquez votre numéro de téléphone afin que nous puissions vous rappeler." };
   const email = v.data.email || ctx.user.email;
   const appId = APPS.some((a) => a.id === v.data.appId) ? v.data.appId : null;
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(customRequests).where(and(eq(customRequests.businessId, ctx.business.id), gte(customRequests.createdAt, new Date(Date.now() - 86400_000))));
@@ -45,7 +45,7 @@ export async function submitCustomRequest(input: z.input<typeof reqSchema>, opts
   const [r] = await db.insert(customRequests).values({ businessId: ctx.business.id, userId: ctx.user.id, appId, title: v.data.title, description }).returning({ id: customRequests.id });
   await sendEmail({ to: adminTo(), ...emails.customRequestAdmin({ business: ctx.business.name, title: v.data.title, text: `${description}\n\n${ctx.user.name} · ${ctx.user.email}`, event: "Nouvelle demande", url: `${origin()}/admin/sur-mesure/${r!.id}` }), template: "custom_request_admin", replyTo: email }).catch(() => {});
   revalidatePath("/app/sur-mesure");
-  return { ok: true, message: "Demande envoyée. On vous contacte très vite par téléphone ou par email pour bien comprendre ce que vous voulez, puis on vous envoie un prix fixe.", id: r!.id };
+  return { ok: true, message: "Demande envoyée. Nous vous contacterons très prochainement par téléphone ou par e-mail pour bien comprendre votre besoin, puis nous vous enverrons un prix fixe.", id: r!.id };
 }
 
 /** Le client accepte ou refuse le prix proposé, ou annule sa demande. */
@@ -85,7 +85,7 @@ export async function adminUpdateCustomRequest(id: string, input: z.input<typeof
   if (r.r.acceptedAt && (d.setupCents !== r.r.setupCents || d.monthlyCents !== r.r.monthlyCents)) return { ok: false, error: "Le client a déjà accepté ce prix : il ne peut plus changer. Faites une nouvelle proposition dans une autre demande." };
   await db.update(customRequests).set({ status: d.status, setupCents: d.setupCents, monthlyCents: d.monthlyCents, reply: d.reply || null, ...(d.status === "quoted" && r.r.status !== "quoted" ? { quotedAt: new Date() } : {}), updatedAt: new Date() }).where(eq(customRequests.id, id));
   if (d.notify) {
-    // Le responsable de l'entreprise (et la personne qui a demandé) est prévenu par email.
+    // Le responsable de l'entreprise (et la personne qui a demandé) est prévenu par e-mail.
     const owners = await db.select({ email: users.email }).from(members).innerJoin(users, eq(users.id, members.userId)).where(and(eq(members.businessId, r.businessId), eq(members.isOwner, true)));
     const to = [...new Set([r.email, ...owners.map((o) => o.email)].filter(Boolean) as string[])];
     const price = [d.setupCents ? `${fmtEuros(d.setupCents)} une fois` : null, d.monthlyCents ? `${fmtEuros(d.monthlyCents)} par mois` : null].filter(Boolean).join(" + ") || null;

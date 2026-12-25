@@ -6,7 +6,7 @@ import { appNotifications, businesses } from "@/db/schema";
 export type AppNotification = { id: string; kind: string; title: string; body: string; url: string | null; read: boolean; at: string };
 
 /**
- * Enregistre une notification pour l'espace pro de chaque utilisateur (cloche, bulle, notification de l'ordinateur, son).
+ * Enregistre une notification pour l'espace professionnel de chaque utilisateur (cloche, bulle, notification de l'ordinateur, son).
  * Ne fait jamais échouer l'action qui l'a déclenchée.
  */
 export async function recordAppNotifications(userIds: string[], n: { kind: string; title: string; body: string; url?: string | null; businessId?: string | null }) {

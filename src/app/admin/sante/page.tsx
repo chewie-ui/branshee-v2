@@ -28,7 +28,7 @@ export default async function HealthPage() {
   const failedJobs = h.jobs.filter((j) => !j.ok);
   const mailFailed = h.mailStats.failed ?? 0;
   const mailTotal = Object.values(h.mailStats).reduce((a, b) => a + b, 0);
-  const missingConfig = Object.entries({ "Paiements Stripe": h.config.stripe, "Envoi d'emails (SMTP)": h.config.smtp, "Clé de chiffrement": h.config.encryption }).filter(([, ok]) => !ok).map(([k]) => k);
+  const missingConfig = Object.entries({ "Paiements Stripe": h.config.stripe, "Envoi d'e-mails (SMTP)": h.config.smtp, "Clé de chiffrement": h.config.encryption }).filter(([, ok]) => !ok).map(([k]) => k);
   const problems = h.errors.length + lateJobs.length + failedJobs.length + (mailFailed ? 1 : 0) + h.pastDue.length + missingConfig.length;
   const tiles = [
     { icon: AlertTriangle, label: "Erreurs ouvertes", value: h.errors.length, bad: h.errors.length > 0 },
@@ -39,7 +39,7 @@ export default async function HealthPage() {
 
   return (
     <>
-      <PageHeader title="Santé et problèmes" description="Erreurs, emails, paiements, tâches automatiques et serveur. Vous recevez un email à chaque nouvelle erreur." />
+      <PageHeader title="Santé et problèmes" description="Erreurs, emails, paiements, tâches automatiques et serveur. Vous recevez un e-mail à chaque nouvelle erreur." />
       <div className={`mb-6 flex items-center gap-3 rounded-xl border p-4 ${problems ? "border-danger/30 bg-danger-soft text-danger" : "border-success/30 bg-success-soft text-success"}`} role="status">
         {problems ? <XCircle className="size-6 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="size-6 shrink-0" aria-hidden="true" />}
         <p className="font-semibold">{problems ? `${problems} point${problems > 1 ? "s" : ""} à regarder` : "Tout fonctionne normalement"}</p>
@@ -105,7 +105,7 @@ export default async function HealthPage() {
               <div><dt className="flex items-center gap-1.5 text-muted"><HardDrive className="size-4" aria-hidden="true" />Disque libre</dt><dd className={`font-medium ${h.system.disk && h.system.disk.freeGb < 5 ? "text-danger" : ""}`}>{h.system.disk ? `${h.system.disk.freeGb} Go / ${h.system.disk.totalGb} Go` : "—"}</dd></div>
             </dl>
             <ul className="space-y-1 border-t border-border px-5 py-4 text-sm">
-              {Object.entries({ "Paiements Stripe": h.config.stripe, "Envoi d'emails": h.config.smtp, "Chiffrement des dossiers": h.config.encryption, "Connexion Google": h.config.google, "Assistant IA": h.config.ai }).map(([k, ok]) => (
+              {Object.entries({ "Paiements Stripe": h.config.stripe, "Envoi d'e-mails": h.config.smtp, "Chiffrement des dossiers": h.config.encryption, "Connexion Google": h.config.google, "Assistant IA": h.config.ai }).map(([k, ok]) => (
                 <li key={k} className="flex items-center gap-2">{ok ? <CheckCircle2 className="size-4 text-success" aria-hidden="true" /> : <XCircle className="size-4 text-muted" aria-hidden="true" />}{k}<span className="text-xs text-muted">{ok ? "configuré" : "non configuré"}</span></li>
               ))}
             </ul>
@@ -127,7 +127,7 @@ export default async function HealthPage() {
             <ul className="divide-y divide-border">
               {h.mails.map((m, i) => <li key={i} className="px-5 py-3 text-sm"><p className="font-medium">{m.subject}</p><p className="text-xs text-muted">{m.template} · vers @{m.to.split("@")[1] ?? "?"} · {ago(m.at)}{m.error ? ` · ${m.error.slice(0, 160)}` : ""}</p></li>)}
             </ul>
-          ) : <p className="px-5 py-4 text-sm text-muted">Tous les emails sont partis.</p>}
+          ) : <p className="px-5 py-4 text-sm text-muted">Tous les e-mails sont partis.</p>}
         </Card>
       </div>
     </>

@@ -138,7 +138,7 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
         <CardHeader title={t("Notifications")} description={t("Nouveaux rendez-vous, demandes, annulations, commandes de la boutique et messages de votre site. Elles arrivent aussi dans la cloche, en haut de l'écran.")} />
         <div className="divide-y divide-border px-5">
           <DevicePush publicKey={pushKey} />
-          <Switch id="notif-site" checked={prefs.notifSite} onChange={(v) => set({ notifSite: v })} label={t("Bulle dans le site")} hint={t("Un petit message en bas de l'écran quand quelque chose arrive.")} />
+          <Switch id="notif-site" checked={prefs.notifSite} onChange={(v) => set({ notifSite: v })} label={t("Bulle dans le site")} hint={t("Un message en bas de l'écran à chaque événement.")} />
           <Switch
             id="notif-desktop"
             checked={prefs.notifDesktop && perm === "granted"}
@@ -181,7 +181,7 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
       <Card>
         <CardHeader title={t("Confort")} />
         <div className="divide-y divide-border px-5">
-          <Switch id="text-large" checked={prefs.textSize === "large"} onChange={(v) => set({ textSize: v ? "large" : "normal" })} label={t("Texte plus grand")} hint={t("Tout l'espace un peu plus grand, plus facile à lire.")} />
+          <Switch id="text-large" checked={prefs.textSize === "large"} onChange={(v) => set({ textSize: v ? "large" : "normal" })} label={t("Texte plus grand")} hint={t("Affichage agrandi, plus facile à lire.")} />
           <Switch id="reduce-motion" checked={prefs.reduceMotion} onChange={(v) => set({ reduceMotion: v })} label={t("Réduire les animations")} hint={t("Moins de mouvements à l'écran.")} />
         </div>
       </Card>

@@ -50,7 +50,7 @@ function CallbackForm({ slug, phone, note, about, pageUrl, style }: { slug: stri
         });
       }}
     >
-      <p className={style.muted}>Laissez votre numéro : on vous rappelle.{note ? ` ${note}` : ""}</p>
+      <p className={style.muted}>Laissez votre numéro : nous vous rappellerons.{note ? ` ${note}` : ""}</p>
       <label className="block"><span className="mb-1 block text-sm font-medium">Nom</span><input required autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} className={style.input} /></label>
       <label className="block"><span className="mb-1 block text-sm font-medium">Téléphone</span><input required type="tel" autoComplete="tel" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} className={style.input} /></label>
       <label className="block"><span className="mb-1 block text-sm font-medium">Quand vous rappeler ?</span>

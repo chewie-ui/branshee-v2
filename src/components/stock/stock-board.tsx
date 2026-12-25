@@ -86,7 +86,7 @@ export function StockBoard({ products, canManage }: { products: ProductView[]; c
         <Card className="p-8 text-center">
           <Package className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("Aucun produit")}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Ajoutez vos produits avec leur prix et leur quantité. Ils sont aussitôt disponibles dans l'app Caisse, et le stock baisse à chaque vente.")}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Ajoutez vos produits avec leur prix et leur quantité. Ils sont aussitôt disponibles dans l'application Caisse, et le stock baisse à chaque vente.")}</p>
           {canManage ? <Button className="mt-4" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEdit("new")}>{t("Ajouter un produit")}</Button> : null}
         </Card>
       ) : (
@@ -139,7 +139,7 @@ export function StockBoard({ products, canManage }: { products: ProductView[]; c
                       <div className="flex shrink-0 gap-1">
                         <button type="button" onClick={() => setMove({ p, reason: "in" })} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground hover:bg-accent-hover" aria-label={t("Ajouter du stock : {name}", { name: p.name })} title={t("Ajouter du stock (livraison, réception)")}><Plus className="size-4" aria-hidden="true" />{t("Stock")}</button>
                         <button type="button" onClick={() => setMove({ p, reason: "out" })} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm hover:bg-surface-muted" aria-label={t("Retirer du stock : {name}", { name: p.name })} title={t("Retirer du stock (casse, usage…)")}><ArrowUpFromLine className="size-4" aria-hidden="true" /><span className="hidden lg:inline">{t("Retirer")}</span></button>
-                        <button type="button" onClick={() => setMove({ p, reason: "count" })} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm hover:bg-surface-muted" aria-label={t("Corriger le stock (inventaire) : {name}", { name: p.name })} title={t("Corriger le stock : indiquer combien il en reste vraiment")}><ClipboardCheck className="size-4" aria-hidden="true" /><span className="hidden lg:inline">{t("Corriger")}</span></button>
+                        <button type="button" onClick={() => setMove({ p, reason: "count" })} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm hover:bg-surface-muted" aria-label={t("Corriger le stock (inventaire) : {name}", { name: p.name })} title={t("Corriger le stock : indiquer la quantité réellement disponible")}><ClipboardCheck className="size-4" aria-hidden="true" /><span className="hidden lg:inline">{t("Corriger")}</span></button>
                       </div>
                     ) : !p.active && canManage ? <RestoreButton id={p.id} onDone={(tp) => { setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
                   </li>
@@ -284,7 +284,7 @@ function ProductDialog({ product, variants, barcode, categories, onClose, onDone
           {track ? (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {!product && !multi ? <Field label={t("Quantité en stock")} htmlFor="pr-qty"><Input id="pr-qty" name="stockQty" inputMode="numeric" defaultValue="0" /></Field> : null}
-              <Field label={multi ? t("Alerte sous (par taille)") : t("Alerte sous")} htmlFor="pr-min" hint={t("Vous êtes prévenu par email")}><Input id="pr-min" name="minQty" inputMode="numeric" defaultValue={product?.minQty ?? ""} /></Field>
+              <Field label={multi ? t("Alerte sous (par taille)") : t("Alerte sous")} htmlFor="pr-min" hint={t("Vous êtes prévenu par e-mail")}><Input id="pr-min" name="minQty" inputMode="numeric" defaultValue={product?.minQty ?? ""} /></Field>
             </div>
           ) : <p className="mt-2 text-xs text-muted">{t("Pour un service ou un produit sans stock (ex. : carte cadeau, prestation).")}</p>}
         </fieldset>

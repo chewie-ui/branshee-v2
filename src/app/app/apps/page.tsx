@@ -16,13 +16,13 @@ import { appMetadata } from "@/server/app-locale";
 export const generateMetadata = appMetadata("App store");
 
 /**
- * App store de l'espace pro : l'entreprise prend les apps dont elle a besoin (elles arrivent sur l'accueil),
- * retire les autres, et peut demander une modif d'app ou une app créée de zéro (Sur mesure).
+ * App store de l'espace professionnel : l'entreprise prend les applications dont elle a besoin (elles arrivent sur l'accueil),
+ * retire les autres, et peut demander une modif d'application ou une application créée de zéro (Sur mesure).
  */
 export default async function Page() {
   const ctx = await requireContext(undefined, { allowLocked: true });
   const canEdit = ctx.member.isOwner || ctx.can("settings.manage");
-  // Les apps de l'entreprise sont choisies par le responsable : l'équipe n'a pas d'App store.
+  // Les applications de l'entreprise sont choisies par le responsable : l'équipe n'a pas d'App store.
   if (!canEdit) redirect("/app");
   const locale = ctx.user.locale ?? "fr";
   const [apps, mods] = await Promise.all([visibleApps(ctx, { withUnavailable: true }), db.select({ key: businessModules.moduleKey }).from(businessModules).where(eq(businessModules.businessId, ctx.business.id))]);

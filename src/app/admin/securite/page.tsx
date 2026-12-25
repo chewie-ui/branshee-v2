@@ -47,7 +47,7 @@ export default async function SecurityPage() {
           ))}</ul>
         </Card>
         <Card>
-          <CardHeader title="Adresses autorisées" description="Ailleurs, un code est envoyé par email avant d'ouvrir l'administration." />
+          <CardHeader title="Adresses autorisées" description="Ailleurs, un code est envoyé par e-mail avant d'ouvrir l'administration." />
           <ul className="divide-y divide-border">{ips.map((i) => <li key={i.id} className={row}><span className="min-w-0 flex-1"><span className="font-medium break-all">{i.ipKey}</span><span className="block text-muted">{i.device ?? "Appareil inconnu"} · vue {when(i.lastSeenAt)}</span></span>{i.ipKey === here ? <Badge tone="success">Ici</Badge> : null}<SecurityButton kind="ip" id={i.id} label="Retirer" /></li>)}</ul>
         </Card>
         <Card>
@@ -60,7 +60,7 @@ export default async function SecurityPage() {
         </Card> : null}
         <Card>
           <CardHeader title="Derniers événements" description="Gardés 3 mois. Aucun mot de passe n'est enregistré." />
-          {events.length ? <ul className="divide-y divide-border">{events.map(({ e, name }) => <li key={e.id} className={row}><span className="w-28 shrink-0 text-muted tabular-nums">{when(e.createdAt)}</span><Badge tone={TONE[e.kind]}>{LABEL[e.kind]}</Badge><span className="min-w-0 flex-1 break-all">{name ?? e.emailHint ?? "—"}</span><span className="break-all text-muted">{[e.ip, e.device].filter(Boolean).join(" · ")}</span></li>)}</ul> : <p className="px-5 py-4 text-sm text-muted">Rien pour l&apos;instant.</p>}
+          {events.length ? <ul className="divide-y divide-border">{events.map(({ e, name }) => <li key={e.id} className={row}><span className="w-28 shrink-0 text-muted tabular-nums">{when(e.createdAt)}</span><Badge tone={TONE[e.kind]}>{LABEL[e.kind]}</Badge><span className="min-w-0 flex-1 break-all">{name ?? e.emailHint ?? "—"}</span><span className="break-all text-muted">{[e.ip, e.device].filter(Boolean).join(" · ")}</span></li>)}</ul> : <p className="px-5 py-4 text-sm text-muted">Aucun élément pour l&apos;instant.</p>}
         </Card>
       </div>
     </>

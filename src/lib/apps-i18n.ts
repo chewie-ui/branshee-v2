@@ -21,7 +21,7 @@ export const REACH_LABEL: Record<SiteLocale, Record<Exclude<AppReach, "world">, 
   en: { be: "Belgium only", eu: "Eurozone" },
 };
 
-/** L'app est-elle utilisable dans ce pays (code ISO 2 lettres) ? */
+/** L'application est-elle utilisable dans ce pays (code ISO 2 lettres) ? */
 export function appAvailableIn(id: AppId, country: string | null | undefined): boolean {
   const reach = APP_REACH[id];
   const c = (country || "BE").toUpperCase();
@@ -69,7 +69,7 @@ const EN: Record<AppId, { name: string; tagline: string; features: string[] }> =
   reglages: { name: "Settings", tagline: "Business, subscription, account and help.", features: [] },
 };
 
-/** Nom, accroche et fonctions d'une app dans une langue. */
+/** Nom, accroche et fonctions d'une application dans une langue. */
 export function appText(app: Pick<SkyApp, "id" | "name" | "tagline" | "features">, locale: SiteLocale) {
   if (locale === "fr") return { name: app.name, tagline: app.tagline, features: app.features };
   return EN[app.id] ?? { name: app.name, tagline: app.tagline, features: app.features };

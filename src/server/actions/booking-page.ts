@@ -120,7 +120,7 @@ const locationSchema = z.object({
 });
 
 export async function saveLocation(input: unknown): Promise<Result> {
-  // L'adresse appartient à l'entreprise : modifiable depuis Réglages › Établissement (même sans l'app RDV) ou depuis la page de réservation.
+  // L'adresse appartient à l'entreprise : modifiable depuis Réglages › Établissement (même sans l'application RDV) ou depuis la page de réservation.
   const ctx = await requireContext();
   if (!ctx.can("business.manage") && !(ctx.can("customization.manage") && ctx.canApp("rdv"))) return { ok: false, error: "Vous n'avez pas le droit de modifier l'adresse." };
   const parsed = locationSchema.safeParse(input);
@@ -254,7 +254,7 @@ const embedSchema = z.object({
   fontFamily: z.string().trim().max(60).regex(/^[\p{L}\p{N} _-]*$/u, "Nom de police invalide."),
 });
 
-/** Réglages du calendrier intégré sur le site du pro (titre, police). */
+/** Réglages du calendrier intégré sur le site du professionnel (titre, police). */
 export async function saveEmbed(input: unknown): Promise<Result> {
   const ctx = await requireContext("customization.manage", { app: "rdv" });
   const parsed = embedSchema.safeParse(input);

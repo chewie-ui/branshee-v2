@@ -28,7 +28,7 @@ export async function verifyPassword(password: string, stored: string | null | u
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-/** Hash factice utilisé quand l'email n'existe pas : le temps de réponse reste le même (pas d'énumération). */
+/** Hash factice utilisé quand l'e-mail n'existe pas : le temps de réponse reste le même (pas d'énumération). */
 let dummy: string | null = null;
 export async function burnPasswordCheck(password: string) {
   dummy ??= await hashPassword("branshee-timing-equalizer");

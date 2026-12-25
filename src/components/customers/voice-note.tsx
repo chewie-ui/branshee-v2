@@ -63,7 +63,7 @@ export function VoiceNote({ customerId, today, aiAvailable, health }: { customer
 
   return (
     <Card>
-      <CardHeader title="Dicter une note" description="Parlez : le texte s'écrit tout seul, l'IA peut le mettre au propre, vous relisez puis l'ajoutez aux notes." />
+      <CardHeader title="Dicter une note" description="Parlez : le texte s'écrit automatiquement, l'IA peut le mettre au propre, vous relisez puis l'ajoutez aux notes." />
       <div className="space-y-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
           {recorder.recording ? (

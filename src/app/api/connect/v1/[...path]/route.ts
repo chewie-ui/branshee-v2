@@ -15,7 +15,7 @@ import { getPublicBusiness } from "@/server/public";
 import { shopOrigin } from "@/server/shop";
 
 /**
- * API des sites connectés (sites sur mesure) : appelée par le serveur du site du pro avec sa clé secrète.
+ * API des sites connectés (sites sur mesure) : appelée par le serveur du site du professionnel avec sa clé secrète.
  * Documentation : /developpeurs. Réponses : `{ data }` ou `{ error: { code, message } }`.
  */
 export const dynamic = "force-dynamic";
@@ -101,7 +101,7 @@ async function handle(req: Request, { params }: Ctx) {
         const k = await authenticate(req, "contacts");
         const v = contactSchema.safeParse(await body(req));
         if (!v.success) throw new ConnectError(400, "invalid", `Champ invalide : ${v.error.issues[0]?.path.join(".")} (${v.error.issues[0]?.message}).`);
-        if (!v.data.email && !v.data.phone) throw new ConnectError(400, "invalid", "Indiquez un email ou un téléphone pour pouvoir répondre.");
+        if (!v.data.email && !v.data.phone) throw new ConnectError(400, "invalid", "Indiquez un e-mail ou un téléphone pour pouvoir répondre.");
         // Réglage « comment vous joindre » de l'entreprise : appel uniquement → refusé ; « rappelez-moi » → téléphone obligatoire.
         const cs = await contactSettingsById(k.businessId);
         if (cs?.mode === "phone") throw new ConnectError(409, "contact_disabled", blockedMessage("phone", cs.phone));

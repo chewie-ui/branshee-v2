@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Gift } from "lucide-react";
 import { joinLoyaltyAsClient, joinLoyaltyFromOrder } from "@/server/actions/loyalty-scan";
 
-/** Rejoindre la carte de fidélité d'un commerce (depuis une commande ou l'espace client), puis ouvrir la carte (ou l'envoyer par email). */
+/** Rejoindre la carte de fidélité d'un commerce (depuis une commande ou l'espace client), puis ouvrir la carte (ou l'envoyer par e-mail). */
 export function JoinLoyalty({ orderToken, businessId, label, busy, emailed, className }: { orderToken?: string; businessId?: string; label: string; busy: string; emailed?: string; className?: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -14,7 +14,7 @@ export function JoinLoyalty({ orderToken, businessId, label, busy, emailed, clas
     const r = orderToken ? await joinLoyaltyFromOrder(orderToken).catch(() => null) : await joinLoyaltyAsClient(businessId!).catch(() => null);
     if (!r) return setErr("Action impossible. Réessayez.");
     if (!r.ok) return setErr(r.error);
-    // Carte ouverte depuis une commande sans compte vérifié : son lien part par email, il n'est pas affiché ici.
+    // Carte ouverte depuis une commande sans compte vérifié : son lien part par e-mail, il n'est pas affiché ici.
     if (!r.token) return setSent(true);
     window.location.href = `/fidelite/${r.token}`;
   });

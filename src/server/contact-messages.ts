@@ -10,7 +10,7 @@ import { emitWebhook } from "@/server/connect";
 export type ContactInput = { name: string; email: string | null; phone: string | null; subject: string | null; message: string; pageUrl: string | null };
 
 /**
- * Message reçu depuis le site du pro (widget, mini-site ou API) : rangé dans « Messages » (app Clients),
+ * Message reçu depuis le site du professionnel (widget, mini-site ou API) : rangé dans « Messages » (application Clients),
  * fiche client créée ou complétée, email au responsable, webhook « contact.created ».
  */
 export async function recordContact(businessId: string, input: ContactInput, source: "widget" | "api" | "site") {
@@ -31,7 +31,7 @@ export async function recordContact(businessId: string, input: ContactInput, sou
   }
   const [msg] = await db.insert(contactMessages).values({ businessId, customerId, name: input.name.trim(), email, phone: input.phone, subject: input.subject, message: input.message, source: source === "site" ? "widget" : source, pageUrl: input.pageUrl }).returning({ id: contactMessages.id, createdAt: contactMessages.createdAt });
   if (!biz.demo) {
-    const mail = emails.siteContact({ businessName: biz.name, name: input.name, email: email ?? (input.phone ? `tél. ${input.phone}` : "sans email"), message: [input.subject ? `Sujet : ${input.subject}` : null, input.message, input.phone ? `Téléphone : ${input.phone}` : null].filter(Boolean).join("\n\n") });
+    const mail = emails.siteContact({ businessName: biz.name, name: input.name, email: email ?? (input.phone ? `tél. ${input.phone}` : "sans e-mail"), message: [input.subject ? `Sujet : ${input.subject}` : null, input.message, input.phone ? `Téléphone : ${input.phone}` : null].filter(Boolean).join("\n\n") });
     await sendEmail({ to: biz.ownerEmail, ...mail, template: "site_contact", replyTo: email, businessId }).catch(() => false);
     const ownerId = await ownerOf(businessId);
     if (ownerId) await recordAppNotifications([ownerId], { kind: "message", title: "Nouveau message depuis votre site", body: `${input.name.trim()} · ${input.message.slice(0, 80)}`, url: "/app/clients/messages", businessId });

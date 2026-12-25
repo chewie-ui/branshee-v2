@@ -9,7 +9,7 @@ import { isLocked } from "@/server/plan";
 import { callQueueOf, listProspects, prospectCounts, prospectHistory, prospectScript, prospectStats, upcomingCallbacks } from "@/server/prospects";
 import { dealDetailFor, listDeals, salesMembers, salesRights } from "@/server/sales";
 
-/** API mobile de l'app Ventes (Skydev) : pistes (tunnel), historique, relances, résultats, prospection et appels. */
+/** API mobile de l'application Ventes (Skydev) : pistes (tunnel), historique, relances, résultats, prospection et appels. */
 
 async function needSales(): Promise<AppContext> {
   const ctx = await currentContext();

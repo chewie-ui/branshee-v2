@@ -18,18 +18,18 @@ const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stoc
 /** Apps retirées du catalogue que cette entreprise utilise déjà (elle a des données dedans). */
 export const pausedInUse = cache(async (businessId: string): Promise<Set<string>> => {
   const has = (t: typeof vehicles | typeof interventions | typeof documents) => db.select({ x: sql`1` }).from(t).where(eq(t.businessId, businessId)).limit(1).then((r) => r.length > 0);
-  // Site : en ligne maintenant, ou déjà mis en ligne un jour (le couper ne doit pas faire disparaître l'app).
+  // Site : en ligne maintenant, ou déjà mis en ligne un jour (le couper ne doit pas faire disparaître l'application).
   const site = () => db.select({ x: sql`1` }).from(sites).where(and(eq(sites.businessId, businessId), or(isNotNull(sites.publishedAt), exists(db.select({ x: sql`1` }).from(activityLogs).where(and(eq(activityLogs.businessId, businessId), eq(activityLogs.action, "site.published"))))))).limit(1).then((r) => r.length > 0);
   const [w, v, i, d, m] = await Promise.all([site(), has(vehicles), has(interventions), has(documents), db.select({ x: sql`1` }).from(businessModules).where(and(eq(businessModules.businessId, businessId), eq(businessModules.moduleKey, "tel_ia"))).limit(1).then((r) => r.length > 0)]);
   return new Set([w && "site", v && "vehicules", i && "interventions", d && "documents", m && "tel-ia"].filter((x): x is string => !!x));
 });
 
-export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette app (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
+export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette application (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
 
 /**
- * Apps visibles pour ce membre : chaque app ne garde que les menus permis (permissions, menus masqués
- * par l'équipe) ; une app sans menu accessible disparaît. « Clients » devient « Patients » en santé.
- * Noms et menus dans la langue du compte ; les apps qui ne fonctionnent pas dans le pays de l'entreprise
+ * Apps visibles pour ce membre : chaque application ne garde que les menus permis (permissions, menus masqués
+ * par l'équipe) ; une application sans menu accessible disparaît. « Clients » devient « Patients » en santé.
+ * Noms et menus dans la langue du compte ; les applications qui ne fonctionnent pas dans le pays de l'entreprise
  * (règles belges, zone euro) sont retirées, sauf `withUnavailable` (App store : affichées, non activables).
  */
 export async function visibleApps(ctx: AppContext, opts: { pending?: number; withUnavailable?: boolean } = {}): Promise<VisibleApp[]> {
@@ -39,14 +39,14 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   const soon = await soonApps();
   const [hidden, [biz], [me]] = await Promise.all([hiddenNavHrefs(), db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)), db.select({ p: members.prefs }).from(members).where(eq(members.id, ctx.member.id))]);
   // Apps favorites de ce membre : en tête, dans l'ordre où il les a épinglées.
-  // Une app regroupée (Factures, Dépenses) épinglée ou rangée compte pour l'app qui la contient (Comptabilité).
+  // Une application regroupée (Factures, Dépenses) épinglée ou rangée compte pour l'application qui la contient (Comptabilité).
   const merged = (id: string) => APPS.find((a) => a.id === id)?.mergedInto ?? id;
   const favs = [...new Set((me?.p.favApps ?? []).filter((x): x is string => typeof x === "string").map(merged))];
-  // Ordre choisi par glisser-déposer sur l'accueil (prioritaire) ; les apps absentes de la liste suivent.
+  // Ordre choisi par glisser-déposer sur l'accueil (prioritaire) ; les applications absentes de la liste suivent.
   const order = [...new Set((me?.p.appOrder ?? []).filter((x): x is string => typeof x === "string").map(merged))];
   // Apps rangées hors de l'accueil (questionnaire de départ ou choix du responsable).
   const off = new Set(biz?.o.hiddenApps ?? []);
-  // Comptabilité reste visible si au moins une des apps qu'elle regroupe l'était.
+  // Comptabilité reste visible si au moins une des applications qu'elle regroupe l'était.
   for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const clients = t(clientWord(ctx.business.businessType, { plural: true, capitalize: true }));
   // Apps retirées pour l'instant : gardées seulement là où elles servent déjà.
@@ -73,7 +73,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
       .filter((i) => i.href !== "/app/clients/exercices" || givesExercises(ctx.business.businessType))
       .filter((i) => i.href !== "/app/clients/reception" || isPatientProfession(ctx.business.businessType))
       .filter((i) => i.href !== "/app/demandes" || (opts.pending ?? 0) > 0)
-      // Raccourci vers une autre app (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
+      // Raccourci vers une autre application (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
       // Boutique › Produits et stock reste toujours là : la boutique ne marche pas sans le Stock, même rangé hors de l'accueil.
       .filter((i) => { const other = APPS.find((o) => o.id !== a.id && o.href === i.href); return !other || (ctx.canApp(other.id) && (!off.has(other.id) || NAV_NEEDS[a.id] === other.id)); })
       .map((i) => ({ ...i, tabs: i.tabs?.filter((x) => !x.permission || ctx.can(x.permission)).map((x) => ({ ...x, label: t(x.label) })) }))
@@ -90,7 +90,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
     });
 }
 
-/** Un grade (droits + apps choisies) donne-t-il accès à cette app ? */
+/** Un grade (droits + apps choisies) donne-t-il accès à cette application ? */
 export function gradeOpens(permissions: Permissions | null, appAccess: string[] | null, id: string) {
   const app = APPS.find((a) => a.id === id);
   if (!app) return true;
@@ -99,8 +99,8 @@ export function gradeOpens(permissions: Permissions | null, appAccess: string[] 
 }
 
 /**
- * Pour l'accueil du responsable : quelles apps ne sont pas ouvertes à toute l'équipe ?
- * Un grade voit une app si elle fait partie de ses apps (ou « toutes ») ET qu'au moins un de ses menus lui est permis.
+ * Pour l'accueil du responsable : quelles applications ne sont pas ouvertes à toute l'équipe ?
+ * Un grade voit une application si elle fait partie de ses applications (ou « toutes ») ET qu'au moins un de ses menus lui est permis.
  */
 export async function markRestricted(businessId: string, apps: VisibleApp[]): Promise<VisibleApp[]> {
   // Seulement les grades vraiment portés par quelqu'un de l'équipe : seul, on ne voit aucun bouclier.
@@ -109,7 +109,7 @@ export async function markRestricted(businessId: string, apps: VisibleApp[]): Pr
   const gs = ids.length ? await db.select({ name: grades.name, permissions: grades.permissions, appAccess: grades.appAccess }).from(grades).where(and(eq(grades.businessId, businessId), inArray(grades.id, ids))) : [];
   if (!gs.length) return apps;
   const opens = (g: (typeof gs)[number], id: string) => gradeOpens(g.permissions, g.appAccess, id);
-  // Personnes à qui l'app est ouverte en plus de leur grade.
+  // Personnes à qui l'application est ouverte en plus de leur grade.
   const extras = await db.select({ name: members.displayName, apps: members.extraApps }).from(members).where(and(eq(members.businessId, businessId), eq(members.isOwner, false), isNotNull(members.extraApps)));
   return apps.map((a) => {
     if (a.id === "reglages") return a;

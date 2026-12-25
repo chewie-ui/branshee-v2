@@ -60,7 +60,7 @@ async function ownIbans(businessId: string) {
   return new Set([...accs.map((a) => a.h!), ...(mine ? [ibanHash(mine)] : [])]);
 }
 
-/** Virements entre ses propres comptes (IBAN reconnu) : rangés tout seuls, ce n'est ni une recette ni une dépense. */
+/** Virements entre ses propres comptes (IBAN reconnu) : rangés automatiquement, ce n'est ni une recette ni une dépense. */
 export async function settleTransfers(businessId: string): Promise<number> {
   const own = [...(await ownIbans(businessId))];
   if (!own.length) return 0;

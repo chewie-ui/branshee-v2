@@ -43,7 +43,7 @@ function useSuggestions(q: string, apps: SearchApp[], create: CreateItem[]) {
   }, [apps, t]);
   return useMemo<{ groups: Group[]; waiting: boolean }>(() => {
     const doing = (c: CreateItem): Row => ({ key: `+${c.href}`, href: c.href, label: c.label, sub: null, app: c.app, icon: c.icon });
-    if (!k) return { waiting: false, groups: [{ title: t("Créer"), rows: create.slice(0, 3).map(doing) }, { title: t("Vos apps"), rows: pages.filter((p) => !p.sub && p.key !== "menu").slice(0, 5) }].filter((g) => g.rows.length) };
+    if (!k) return { waiting: false, groups: [{ title: t("Créer"), rows: create.slice(0, 3).map(doing) }, { title: t("Vos applications"), rows: pages.filter((p) => !p.sub && p.key !== "menu").slice(0, 5) }].filter((g) => g.rows.length) };
     const n = norm(k), at = (s: string) => { const v = norm(s); return v.startsWith(n) ? 0 : v.includes(` ${n}`) ? 1 : v.includes(n) ? 2 : 9; };
     const found = pages.map((p) => ({ p, r: Math.min(at(p.label), p.sub ? at(p.sub) + 3 : 9) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).slice(0, 5).map((x) => x.p);
     const rows = hits.q === k ? hits.rows : hits.rows.filter((h) => norm(`${h.label} ${h.sub}`).includes(n));
@@ -97,7 +97,7 @@ function SearchBox({ apps, create, full, onClose, inputRef }: { apps: SearchApp[
           })}
         </div>
       ))}
-      {!flat.length ? <p role="status" className="px-3 py-8 text-center text-base text-muted">{waiting ? t("Recherche…") : t("Rien trouvé pour « {q} ».", { q: q.trim() })}</p> : null}
+      {!flat.length ? <p role="status" className="px-3 py-8 text-center text-base text-muted">{waiting ? t("Recherche…") : t("Aucun résultat pour « {q} ».", { q: q.trim() })}</p> : null}
     </div>
   );
   return (

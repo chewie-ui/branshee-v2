@@ -59,11 +59,11 @@ export function HelpCenter({ sections, toursTitle: tt, showTours = true }: { sec
         </nav>
       ) : null}
 
-      {nothing ? <p className="rounded-lg bg-surface-muted px-4 py-3 text-sm text-muted">Aucun résultat pour « {q} ». Écrivez-nous ci-dessous : on vous répond.</p> : null}
+      {nothing ? <p className="rounded-lg bg-surface-muted px-4 py-3 text-sm text-muted">Aucun résultat pour « {q} ». Écrivez-nous ci-dessous : nous vous répondrons.</p> : null}
 
       {tours.length ? (
         <Card id="visites" className="scroll-mt-6">
-          <CardHeader title={toursTitle} description={t("On vous montre exactement où cliquer, en direct sur la page.")} />
+          <CardHeader title={toursTitle} description={t("Nous vous montrons où cliquer, directement sur la page.")} />
           <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
             {tours.map((tp) => (
               <button key={tp.key} type="button" onClick={() => startTour(tp.key)} className="group flex items-start gap-3 rounded-xl border border-border p-3 text-left hover:border-accent hover:bg-accent-soft/40">

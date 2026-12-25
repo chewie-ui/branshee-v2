@@ -168,7 +168,7 @@ function SectionFields({ sec, set }: { sec: SiteSection; set: (data: Record<stri
           {T("title", "Titre")}
           {T("address", t("Adresse"), 240)}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{T("phone", t("Téléphone"), 40)}{T("email", "Email", 160)}</div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.showForm !== false} onChange={(e) => set({ ...d, showForm: e.target.checked })} className="size-4 accent-[var(--accent)]" />{t("Formulaire de contact (les messages arrivent dans votre boîte email)")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={d.showForm !== false} onChange={(e) => set({ ...d, showForm: e.target.checked })} className="size-4 accent-[var(--accent)]" />{t("Formulaire de contact (les messages arrivent dans votre boîte e-mail)")}</label>
         </>
       );
     default:

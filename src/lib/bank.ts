@@ -4,7 +4,7 @@
  */
 import { EXPENSE_CATEGORIES } from "./expenses";
 
-/** expense : dépense pro · transfer : entre ses comptes · private : privé · tax : impôt ou TVA payés (pas une charge) · income : encaissement. */
+/** expense : dépense professionnel · transfer : entre ses comptes · private : privé · tax : impôt ou TVA payés (pas une charge) · income : encaissement. */
 export const BANK_KINDS = ["expense", "transfer", "private", "tax", "income"] as const;
 export type BankKind = (typeof BANK_KINDS)[number];
 export type Suggestion = {

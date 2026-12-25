@@ -47,16 +47,16 @@ export function ReferralPanel({ brand, code, link, paying, claimable, claimed, i
         <div className="flex items-start gap-4">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"><Gift className="size-6" aria-hidden="true" /></span>
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-accent-soft-foreground sm:text-2xl">{t("1 mois offert pour chaque pro que vous invitez")}</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-accent-soft-foreground sm:text-2xl">{t("1 mois offert pour chaque professionnel que vous invitez")}</h2>
             <p className="mt-1 max-w-prose text-sm text-accent-soft-foreground">Un collègue, un ami indépendant, votre comptable… Chaque personne qui s&apos;abonne à {brand} grâce à votre lien vous fait gagner 1 mois d&apos;abonnement offert (29 €). Sans limite de métier.</p>
           </div>
         </div>
 
         <ol className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            { n: 1, t: t("Partagez votre lien"), d: t("Par WhatsApp ou email, en un clic.") },
+            { n: 1, t: t("Partagez votre lien"), d: t("Par WhatsApp ou e-mail, en un clic.") },
             { n: 2, t: t("Il essaie gratuitement"), d: t("Puis il s'abonne s'il est convaincu.") },
-            { n: 3, t: t("Vous gagnez 29 €"), d: "1 mois offert dès son 2e paiement. Vous êtes prévenu par email." },
+            { n: 3, t: t("Vous gagnez 29 €"), d: "1 mois offert dès son 2e paiement. Vous êtes prévenu par e-mail." },
           ].map((s) => (
             <li key={s.n} className="rounded-xl bg-surface p-4">
               <span className="flex size-7 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground" aria-hidden="true">{s.n}</span>
@@ -112,7 +112,7 @@ export function ReferralPanel({ brand, code, link, paying, claimable, claimed, i
             ))}
           </ul>
         ) : (
-          <p className="px-5 py-4 text-sm text-muted">{t("Personne pour l'instant. Pensez aux pros que vous croisez : collègues, voisins de cabinet, fournisseurs, amis indépendants.")}</p>
+          <p className="px-5 py-4 text-sm text-muted">{t("Aucun invité pour l'instant. Pensez aux professionnels que vous côtoyez : collègues, voisins de cabinet, fournisseurs, amis indépendants.")}</p>
         )}
       </Card>
 

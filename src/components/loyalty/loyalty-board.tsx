@@ -44,7 +44,7 @@ export function LoyaltyBoard({ settings, cards, clients, canManage }: { settings
           <label htmlFor="ly-q" className="text-sm font-medium">{t("Donner un tampon à la main")}</label>
           <div className="relative mt-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <Input id="ly-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom, email ou téléphone du client")} className="pl-9" autoComplete="off" />
+            <Input id="ly-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom, e-mail ou téléphone du client")} className="pl-9" autoComplete="off" />
           </div>
           {found.length ? (
             <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
@@ -79,7 +79,7 @@ export function LoyaltyBoard({ settings, cards, clients, canManage }: { settings
 
         <Card className="overflow-hidden">
           <h2 className="border-b border-border px-5 py-3 font-semibold">Cartes <span className="font-normal text-muted">· {cards.length}</span></h2>
-          {cards.length === 0 ? <p className="px-5 py-8 text-center text-sm text-muted">{t("Aucune carte pour l'instant : elle se crée au premier tampon (le client la reçoit par email s'il en a un).")}</p> : (
+          {cards.length === 0 ? <p className="px-5 py-8 text-center text-sm text-muted">{t("Aucune carte pour l'instant : elle se crée au premier tampon (le client la reçoit par e-mail s'il en a un).")}</p> : (
             <ul className="divide-y divide-border">
               {cards.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-2.5">

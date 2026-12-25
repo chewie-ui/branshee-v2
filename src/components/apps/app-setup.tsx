@@ -12,7 +12,7 @@ import { saveAppSetup } from "@/server/actions/apps";
 
 /**
  * Questionnaire de départ Skydev (2 questions) : taille de l'équipe et besoins.
- * Les apps utiles vont sur l'accueil, les autres restent disponibles dans « Ajouter des apps ».
+ * Les applications utiles vont sur l'accueil, les autres restent disponibles dans « Ajouter des applications ».
  */
 export function AppSetup({ firstName, initial }: { firstName: string; initial?: { teamSize?: string; needs?: string[] } }) {
   const t = useT();
@@ -36,11 +36,13 @@ export function AppSetup({ firstName, initial }: { firstName: string; initial?: 
   return (
     <div className="mx-auto max-w-2xl">
       <p className="text-sm font-medium text-accent">{t("Question {n} sur 2", { n: step + 1 })}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{step === 0 ? t("Bienvenue {name} ! Vous travaillez…", { name: firstName }) : t("Qu'est-ce que Skydev doit faire pour vous ?")}</h1>
-      <p className="mt-1 text-sm text-muted">{step === 0 ? t("On prépare votre accueil avec les bonnes apps. Vous pourrez tout changer ensuite.") : t("Cochez tout ce qui vous intéresse. Les autres apps restent disponibles à tout moment.")}</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{step === 0 ? t("Bienvenue {name} !", { name: firstName }) : t("De quoi avez-vous besoin pour gérer votre activité ?")}</h1>
+      <p className="mt-1 text-sm text-muted">{step === 0 ? t("Nous allons préparer votre espace professionnel avec les applications nécessaires. Vous pourrez toujours les adapter par la suite.") : t("Sélectionnez les fonctionnalités qui vous intéressent. Vous pourrez activer ou désactiver chaque module à tout moment.")}</p>
 
       {step === 0 ? (
-        <div role="radiogroup" aria-label={t("Taille de l'équipe")} className="mt-6 grid gap-3 sm:grid-cols-3">
+        <>
+        <h2 id="team-size" className="mt-8 text-lg font-semibold">{t("Faites un choix :")}</h2>
+        <div role="radiogroup" aria-labelledby="team-size" className="mt-3 grid gap-3 sm:grid-cols-3">
           {TEAM_SIZES.map((ts) => (
             <button
               key={ts.value}
@@ -55,6 +57,7 @@ export function AppSetup({ firstName, initial }: { firstName: string; initial?: 
             </button>
           ))}
         </div>
+        </>
       ) : (
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {NEEDS.map((n) => {
@@ -85,13 +88,13 @@ export function AppSetup({ firstName, initial }: { firstName: string; initial?: 
 
       <Card className="mt-6 flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-center">
         {step === 1 ? (
-          <Button variant="secondary" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={() => setStep(0)} disabled={pending}>Retour</Button>
+          <Button variant="secondary" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={() => setStep(0)} disabled={pending}>{t("Retour")}</Button>
         ) : null}
-        <p className="flex-1 text-sm text-muted">{step === 1 ? (needs.length ? t(needs.length > 1 ? "{n} besoins choisis" : "{n} besoin choisi", { n: needs.length }) : t("Rien de coché : on installe les apps de votre métier, le reste est dans l'App store.")) : t("Toutes les apps restent incluses dans votre abonnement.")}</p>
+        <p className="flex-1 text-sm text-muted">{step === 1 && needs.length ? t(needs.length > 1 ? "{n} fonctionnalités sélectionnées" : "{n} fonctionnalité sélectionnée", { n: needs.length }) : null}</p>
         {step === 0 ? (
           <Button onClick={() => setStep(1)} disabled={!size}>{t("Continuer")} <ArrowRight className="size-4" aria-hidden="true" /></Button>
         ) : (
-          <Button onClick={finish} loading={pending}>Préparer mon espace</Button>
+          <Button onClick={finish} loading={pending}>{t("Créer mon espace")}</Button>
         )}
       </Card>
     </div>

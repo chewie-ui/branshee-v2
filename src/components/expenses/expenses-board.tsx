@@ -40,7 +40,7 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today, 
           ))}
         </div>
         <div className="ml-auto flex gap-2 sky:max-sm:w-full sky:max-sm:flex-wrap sky:max-sm:[&>*]:whitespace-nowrap sky:max-sm:[&>*]:grow">
-          {/* Téléchargement : lien classique (pas de navigation de l'app vers la route d'export). */}
+          {/* Téléchargement : lien classique (pas de navigation de l'application vers la route d'export). */}
           <a href={`/app/depenses/export?annee=${year}`} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Download className="size-4" aria-hidden="true" />{t("Exporter (CSV)")}</a>
           {canManage ? <Button icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => { setMsg(null); setEdit("new"); }}>{t("Nouvelle dépense")}</Button> : null}
         </div>
@@ -82,7 +82,7 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today, 
           ) : (
             <div className="p-8 text-center">
               <p className="font-medium">Aucune dépense en {year}</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Notez chaque achat pro avec son justificatif (photo du ticket ou PDF) : c&apos;est ce qui réduit votre bénéfice imposable.</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Notez chaque achat professionnel avec son justificatif (photo du ticket ou PDF) : c&apos;est ce qui réduit votre bénéfice imposable.</p>
               {canManage ? <Button className="mt-4" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setEdit("new")}>{t("Ajouter une dépense")}</Button> : null}
             </div>
           )}

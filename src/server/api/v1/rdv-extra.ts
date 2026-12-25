@@ -10,7 +10,7 @@ import { bool, ensureOk, fail, formData, has, invalid, str, type ApiRequest, typ
 import { bookingById, needCtx } from "@/server/api/v1/shared";
 
 /**
- * Compléments de l'API mobile pour l'app RDV de Skydev : les mêmes actions que les pages du site
+ * Compléments de l'API mobile pour l'application RDV de Skydev : les mêmes actions que les pages du site
  * (fiche RDV, catégories, ordre des prestations, page de réservation, règles de réservation).
  */
 

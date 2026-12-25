@@ -18,7 +18,7 @@ const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/
 
 // ─── Support ─────────────────────────────────────────────────────────────────
 
-/** Réponse de l'équipe (texte et / ou image) : instantanée dans le chat du pro ; email seulement s'il n'est pas devant. */
+/** Réponse de l'équipe (texte et / ou image) : instantanée dans le chat du professionnel ; email seulement s'il n'est pas devant. */
 export async function replySupport(userId: string, fd: FormData): Promise<Result & { id?: string }> {
   await requireSuperadmin();
   const id = z.uuid().parse(userId);
@@ -68,7 +68,7 @@ export async function deleteSupportThread(userId: string): Promise<Result> {
   return { ok: true };
 }
 
-// ─── Messages aux pros ───────────────────────────────────────────────────────
+// ─── Messages aux professionnels ───────────────────────────────────────────────────────
 
 const messageSchema = z.object({
   audience: z.enum(["all", "some"]),
@@ -80,7 +80,7 @@ const messageSchema = z.object({
   ctaUrl: z.string().trim().max(500).refine((v) => !v || /^(\/|https:\/\/)/.test(v), "Lien : une page (/app/…) ou une adresse https://"),
 });
 
-/** Message affiché en bannière dans l'espace pro : à tous, ou à une liste d'emails. */
+/** Message affiché en bannière dans l'espace professionnel : à tous, ou à une liste d'emails. */
 export async function sendAdminMessage(input: z.input<typeof messageSchema>): Promise<Result> {
   await requireSuperadmin();
   const parsed = messageSchema.safeParse(input);
@@ -90,12 +90,12 @@ export async function sendAdminMessage(input: z.input<typeof messageSchema>): Pr
   if (d.audience === "all") {
     await db.insert(adminMessages).values({ ...base, recipientId: null });
     revalidatePath("/admin/messages");
-    return { ok: true, message: "Message publié pour tous les pros." };
+    return { ok: true, message: "Message publié pour tous les professionnels." };
   }
   const list = [...new Set(d.emails.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];
-  if (!list.length) return { ok: false, error: "Indiquez au moins un email." };
+  if (!list.length) return { ok: false, error: "Indiquez au moins un e-mail." };
   const found = await db.select({ id: users.id, email: users.email }).from(users).where(inArray(sql`lower(${users.email})`, list));
-  if (!found.length) return { ok: false, error: "Aucun compte trouvé pour ces emails." };
+  if (!found.length) return { ok: false, error: "Aucun compte trouvé pour ces e-mails." };
   await db.insert(adminMessages).values(found.map((u) => ({ ...base, recipientId: u.id })));
   const missing = list.filter((e) => !found.some((f) => f.email.toLowerCase() === e));
   revalidatePath("/admin/messages");

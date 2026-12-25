@@ -16,7 +16,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
  * Choix obligatoire d'un métier dans la liste : champ de recherche (accents et majuscules ignorés, « kine » trouve
  * « Kinésithérapeute ») et liste déroulante. La valeur envoyée (champ caché `name`) est toujours un métier de la liste.
  */
-export function ProfessionPicker({ id, name, options, defaultValue = "", value: controlled, onChange, invalid, placeholder = "Tapez pour chercher : kiné, coiffeur, plombier…", onEnter }: { id: string; name: string; options: string[]; defaultValue?: string; value?: string; onChange?: (v: string) => void; invalid?: boolean; placeholder?: string; onEnter?: () => void }) {
+export function ProfessionPicker({ id, name, options, defaultValue = "", value: controlled, onChange, invalid, placeholder = "Recherchez votre métier : kiné, coiffeur, plombier…", onEnter }: { id: string; name: string; options: string[]; defaultValue?: string; value?: string; onChange?: (v: string) => void; invalid?: boolean; placeholder?: string; onEnter?: () => void }) {
   const listId = useId();
   const initial = options.find((o) => norm(o) === norm(controlled ?? defaultValue)) ?? "";
   const [selected, setSelected] = useState(initial);

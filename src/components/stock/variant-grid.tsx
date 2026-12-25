@@ -78,7 +78,7 @@ export function VariantGrid({ model, variants, onPick, onDone }: { model: Produc
             <>
               <Button size="sm" loading={pending} onClick={save}>{t("Enregistrer l'inventaire")}</Button>
               <Button size="sm" variant="ghost" disabled={pending} onClick={() => { setCounting(false); setCounts({}); }}>{t("Annuler")}</Button>
-              <span className="text-xs text-muted">{t("Tapez la quantité comptée pour chaque case.")}</span>
+              <span className="text-xs text-muted">{t("Saisissez la quantité comptée dans chaque case.")}</span>
             </>
           ) : (
             <>

@@ -68,7 +68,7 @@ export async function testCampaign(id: string): Promise<Result> {
   const seller = await getSellerSettings(ctx.business.id);
   const mail = emails.campaign({ businessName: seller.tradeName || ctx.business.name, subject: `[Test] ${c.subject.replaceAll("{prenom}", ctx.user.name.split(" ")[0] ?? "")}`, body: c.body.replaceAll("{prenom}", ctx.user.name.split(" ")[0] ?? ""), unsubscribeUrl: `${mkOrigin()}/app/marketing` });
   const ok = await sendEmail({ to: ctx.user.email, ...mail, template: "campaign_test", businessId: ctx.business.id });
-  return ok ? { ok: true, message: `Test envoyé à ${ctx.user.email}.` } : { ok: false, error: "L'email de test n'a pas pu partir." };
+  return ok ? { ok: true, message: `Test envoyé à ${ctx.user.email}.` } : { ok: false, error: "L'e-mail de test n'a pas pu partir." };
 }
 
 /** Lancer l'envoi : la liste des destinataires est figée maintenant, l'envoi se fait par vagues (plafond quotidien). */
@@ -88,7 +88,7 @@ export async function sendCampaign(id: string): Promise<Result> {
     await tx.update(campaigns).set({ status: "sending", recipients: rows.length, queuedAt: new Date(), updatedAt: new Date() }).where(eq(campaigns.id, c.id));
     refresh();
     const left = Math.max(0, (await dailyCap(ctx.business.id)) - (await sentToday(ctx.business.id)));
-    return { ok: true as const, message: rows.length > left ? `Envoi lancé pour ${rows.length} clients : ${left} aujourd'hui, la suite les jours suivants (plafond quotidien).` : `Envoi lancé pour ${rows.length} client${rows.length > 1 ? "s" : ""}. Les emails partent dans les minutes qui viennent.` };
+    return { ok: true as const, message: rows.length > left ? `Envoi lancé pour ${rows.length} clients : ${left} aujourd'hui, la suite les jours suivants (plafond quotidien).` : `Envoi lancé pour ${rows.length} client${rows.length > 1 ? "s" : ""}. Les e-mails partent dans les minutes qui viennent.` };
   });
 }
 
@@ -102,7 +102,7 @@ export async function deleteCampaign(id: string): Promise<Result> {
   return { ok: true, message: "Brouillon supprimé." };
 }
 
-/** Arrêter une campagne en cours : les emails pas encore partis sont annulés. */
+/** Arrêter une campagne en cours : les e-mails pas encore partis sont annulés. */
 export async function stopCampaign(id: string): Promise<Result> {
   const { ctx, error } = await manager();
   if (error) return error;
@@ -123,5 +123,5 @@ export async function unsubscribe(token: string): Promise<Result> {
   if (!r) return { ok: false, error: "Lien invalide." };
   await db.update(campaignRecipients).set({ unsubscribedAt: sql`coalesce(${campaignRecipients.unsubscribedAt}, now())` }).where(eq(campaignRecipients.id, r.id));
   if (r.customerId) await db.update(customers).set({ marketingOptOutAt: new Date() }).where(and(eq(customers.id, r.customerId), isNull(customers.marketingOptOutAt)));
-  return { ok: true, message: "C'est fait : vous ne recevrez plus ces emails." };
+  return { ok: true, message: "C'est fait : vous ne recevrez plus ces e-mails." };
 }

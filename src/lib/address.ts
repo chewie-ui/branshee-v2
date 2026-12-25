@@ -11,7 +11,7 @@ export function splitBeAddress(text: string | null | undefined): { street: strin
 
 /**
  * Première lettre en majuscule, le reste intact : « huy » → « Huy », « rue de Namur 10 » → « Rue de Namur 10 ».
- * Pour les adresses et les villes saisies par les pros, qui s'affichent dans l'annuaire et sur les pages publiques.
+ * Pour les adresses et les villes saisies par les professionnels, qui s'affichent dans l'annuaire et sur les pages publiques.
  * Ne touche ni aux accents ni aux majuscules déjà présentes : « HUY » reste « HUY », « d'Ans » reste « d'Ans » → « D'Ans ».
  */
 export function capitalizeFirst(text: string | null | undefined): string {

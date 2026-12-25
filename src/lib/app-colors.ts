@@ -1,5 +1,5 @@
 /**
- * Une couleur par app, toujours la même partout (accueil, menus, recherche, « À faire ») : on la reconnaît sans lire.
+ * Une couleur par application, toujours la même partout (accueil, menus, recherche, « À faire ») : on la reconnaît sans lire.
  * Toutes assez foncées pour une icône blanche.
  */
 const COLORS: Record<string, string> = {

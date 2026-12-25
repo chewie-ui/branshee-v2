@@ -58,7 +58,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {canManage ? (
           <Link href="/app/parrainage" className="flex items-center gap-3 rounded-xl border border-accent/20 bg-accent-soft p-4 text-sm text-accent-soft-foreground transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent">
             <Gift className="size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1"><b>{t("Payez moins en invitant :")}</b> {t("1 mois offert pour chaque pro qui s'abonne grâce à vous.")}</span>
+            <span className="min-w-0 flex-1"><b>{t("Payez moins en invitant :")}</b> {t("1 mois offert pour chaque professionnel qui s'abonne grâce à vous.")}</span>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>
         ) : null}

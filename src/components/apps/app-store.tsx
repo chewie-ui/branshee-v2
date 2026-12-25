@@ -20,7 +20,7 @@ const PILL = "inline-flex h-11 shrink-0 cursor-pointer items-center justify-cent
 const ADD = "bg-accent text-accent-foreground hover:bg-accent-hover";
 const OPEN = "bg-surface-muted text-text group-hover:bg-border hover:bg-border-strong";
 
-/** App store de l'espace pro, dans le style de l'accueil : une ligne par app (icône, nom, bouton), le détail s'ouvre au clic. */
+/** App store de l'espace professionnel, dans le style de l'accueil : une ligne par application (icône, nom, bouton), le détail s'ouvre au clic. */
 export function AppStore({ items, canEdit, activeAddons, metiers, mine, country }: { items: Item[]; canEdit: boolean; activeAddons: string[]; metiers: { slug: string; nom: string }[]; mine: { slug: string; nom: string } | null; country: { name: string; canChange: boolean } }) {
   const router = useRouter();
   const t = useT();
@@ -52,7 +52,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
     start(async () => {
       const r = await setAppPinned(a.id, add);
       setBusy(null);
-      setMsg(r.ok ? { ok: true, text: add ? (r.added?.length ? t("{app} est ajoutée à votre accueil, avec {needs} : indispensable, c'est là que vous créez vos produits et suivez le stock.", { app: a.name, needs: r.added.join(", ") }) : t("{app} est ajoutée à votre accueil.", { app: a.name })) : t("{app} est retirée de votre accueil.", { app: a.name }) } : { ok: false, text: r.error });
+      setMsg(r.ok ? { ok: true, text: add ? (r.added?.length ? t("{app} est ajoutée à votre accueil, avec {needs} : indispensable, vous y créez vos produits et y suivez votre stock.", { app: a.name, needs: r.added.join(", ") }) : t("{app} est ajoutée à votre accueil.", { app: a.name })) : t("{app} est retirée de votre accueil.", { app: a.name }) } : { ok: false, text: r.error });
       router.refresh();
     });
   };
@@ -87,13 +87,13 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
   return (
     <div>
       <h1 className="text-[34px] leading-tight font-bold tracking-[-0.03em] lg:text-[48px]">{t("App store")}</h1>
-      <p className="mt-1 text-[17px] text-muted lg:text-xl">{t("Ajoutez une app, elle arrive sur votre accueil.")}</p>
+      <p className="mt-1 text-[17px] text-muted lg:text-xl">{t("Ajoutez une application : elle apparaîtra sur votre accueil.")}</p>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <label htmlFor="as-q" className="sr-only">{t("Rechercher une app ou un métier")}</label>
-          <input id="as-q" type="text" inputMode="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher une app")} autoComplete="off" className="h-13 w-full rounded-full border border-transparent bg-surface pr-14 pl-13 text-[17px] placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30" />
+          <label htmlFor="as-q" className="sr-only">{t("Rechercher une application ou un métier")}</label>
+          <input id="as-q" type="text" inputMode="search" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Chercher une application")} autoComplete="off" className="h-13 w-full rounded-full border border-transparent bg-surface pr-14 pl-13 text-[17px] placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30" />
           {q ? <button type="button" onClick={() => setQ("")} className="absolute top-1/2 right-1 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:text-text" aria-label={t("Effacer la recherche")}><X className="size-5" aria-hidden="true" /></button> : null}
         </div>
         <div className="relative sm:w-72">
@@ -108,7 +108,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
 
       {filtering ? (
         <section className="mt-9" aria-live="polite" aria-labelledby="as-res">
-          <h2 id="as-res" className={heading}>{shown.length ? t("{n} app(s)", { n: shown.length }).replace("(s)", shown.length > 1 ? "s" : "") : t("Aucune app trouvée")}</h2>
+          <h2 id="as-res" className={heading}>{shown.length ? t("{n} application(s)", { n: shown.length }).replace("(s)", shown.length > 1 ? "s" : "") : t("Aucune application trouvée")}</h2>
           <ul className={grid}>{shown.map(card)}</ul>
         </section>
       ) : (
@@ -127,9 +127,9 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
       <section className="mt-9 flex flex-col gap-4 rounded-[20px] bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
           <h2 className="text-lg font-semibold">{t("Il vous manque quelque chose ?")}</h2>
-          <p className="text-base text-muted">{t("On adapte une app à votre façon de travailler, ou on en crée une pour vous.")}</p>
+          <p className="text-base text-muted">{t("Nous adaptons une application à votre façon de travailler ou en créons une pour vous.")}</p>
         </div>
-        <Link href="/app/sur-mesure" className={cn(PILL, OPEN)}>{t("Demander une app")}</Link>
+        <Link href="/app/sur-mesure" className={cn(PILL, OPEN)}>{t("Demander une application")}</Link>
       </section>
       <p className="mt-6 text-center text-base text-muted">{t("Pays de l'entreprise : {country}.", { country: country.name })}{country.canChange ? <> <Link href="/app/reglages/etablissement#pays" className="inline-flex min-h-11 items-center font-medium text-accent hover:text-accent-hover">{t("Changer")}</Link></> : null}</p>
 
@@ -145,10 +145,10 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
               </div>
             </div>
           ) : opened.available ? (
-            <p className="mt-6 rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Bientôt")}</strong>{opened.soonNote || t("Cette app est en construction. Elle sera comprise dans votre abonnement dès sa sortie.")}</p>
+            <p className="mt-6 rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Bientôt")}</strong>{opened.soonNote || t("Cette application est en construction. Elle sera comprise dans votre abonnement dès sa sortie.")}</p>
           ) : (
             <div className="mt-6">
-              <p className="rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Pas disponible dans votre pays")}</strong>{opened.reach === "be" ? t("Cette app suit des règles propres à la Belgique (TVA, mentions légales, organismes belges). Une version pour votre pays peut être créée sur mesure.") : t("Cette app fonctionne avec des paiements en euros (zone euro). Une version pour votre pays peut être créée sur mesure.")}</p>
+              <p className="rounded-2xl bg-surface-muted p-4 text-base"><strong className="block font-semibold">{t("Pas disponible dans votre pays")}</strong>{opened.reach === "be" ? t("Cette application suit des règles propres à la Belgique (TVA, mentions légales, organismes belges). Une version pour votre pays peut être créée sur mesure.") : t("Cette application fonctionne avec des paiements en euros (zone euro). Une version pour votre pays peut être créée sur mesure.")}</p>
               <Link href={`/app/sur-mesure?app=${opened.id}`} className={cn(PILL, ADD, "mt-3 w-full")}>{t("La demander pour mon pays")}</Link>
             </div>
           )}
@@ -162,7 +162,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
 
 const LINK = "inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-base font-medium text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 
-/** Le détail d'une app : ce qu'elle fait, pour qui, et les choix. Au centre sur ordinateur, en bas de l'écran sur téléphone. */
+/** Le détail d'une application : ce qu'elle fait, pour qui, et les choix. Au centre sur ordinateur, en bas de l'écran sur téléphone. */
 function Detail({ app, badge, onClose, children }: { app: Item; badge: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);

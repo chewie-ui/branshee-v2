@@ -31,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!d) notFound();
   const today = todayIso(ctx.business.timezone);
   const [settings, customers, rel, qr] = await Promise.all([getSellerSettings(ctx.business.id), customerOptions(ctx.business.id), relatedDocuments(ctx.business.id, d), paymentQr(d)]);
-  // Document émis : les copies figées font foi. Brouillon : les infos actuelles.
+  // Document émis : les copies figées font foi. Brouillon : les informations actuelles.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { saved: _saved, ...current } = settings;
   const seller: DocParty = docSeller(d, current);
@@ -43,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const days = d.dueDate ? daysBetween(today, d.dueDate) : 0;
   const isQuote = d.docType === "quote";
   const sigs = isQuote ? await signaturesOfDoc(ctx.business.id, d.id) : [];
-  // Skydev : envoi de la facture par email depuis la plateforme, avec rappels automatiques.
+  // Skydev : envoi de la facture par e-mail depuis la plateforme, avec rappels automatiques.
   const peppol = !isQuote && d.number && d.seller && d.client
     ? await (async () => {
         const client = d.client!;

@@ -22,16 +22,16 @@ export default async function MarketingPage() {
   const fmt = new Intl.DateTimeFormat(intlLocale(t.locale), { timeZone: ctx.business.timezone || "Europe/Brussels", day: "numeric", month: "short", year: "numeric" });
   return (
     <>
-      <PageHeader title={t("Marketing")} description={t("Des emails à vos clients : nouveautés, offres, relance de ceux qu'on n'a pas vus depuis longtemps.")} />
+      <PageHeader title={t("Marketing")} description={t("Des e-mails à vos clients : nouveautés, offres et relance des clients absents depuis longtemps.")} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="text-sm text-muted"><span className="font-semibold text-text tabular-nums">{reach}</span> client{reach > 1 ? "s" : ""} joignable{reach > 1 ? "s" : ""} par email · jusqu&apos;à {cap.toLocaleString(intlLocale(t.locale))} emails par jour{cap <= 50 ? " pendant l'essai" : ""}</p>
+        <p className="text-sm text-muted"><span className="font-semibold text-text tabular-nums">{reach}</span> client{reach > 1 ? "s" : ""} joignable{reach > 1 ? "s" : ""} par e-mail · jusqu&apos;à {cap.toLocaleString(intlLocale(t.locale))} e-mails par jour{cap <= 50 ? " pendant l'essai" : ""}</p>
         <Link href="/app/marketing/nouvelle" className="ml-auto inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover"><Plus className="size-4" aria-hidden="true" />{t("Nouvelle campagne")}</Link>
       </div>
       {list.length === 0 ? (
         <Card className="p-8 text-center">
           <Megaphone className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("Aucune campagne")}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Annoncez une nouveauté, une offre ou vos congés, ou relancez les clients pas revus depuis 6 mois. Chaque email contient un lien de désabonnement, comme la loi l'exige.")}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Annoncez une nouveauté, une offre ou vos congés, ou relancez les clients pas revus depuis 6 mois. Chaque e-mail contient un lien de désabonnement, comme la loi l'exige.")}</p>
         </Card>
       ) : (
         <Card className="overflow-hidden">

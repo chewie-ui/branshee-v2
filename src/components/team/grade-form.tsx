@@ -19,10 +19,10 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps }: { id: stri
   const [deleting, startDelete] = useTransition();
   const perms = permissions as Record<string, Record<string, boolean>>;
   const formRef = useRef<HTMLFormElement>(null);
-  // Les apps de ce grade : un interrupteur par app installée. Allumer une app donne aussi les droits pour s'en servir.
+  // Les applications de ce grade : un interrupteur par application installée. Allumer une application donne aussi les droits pour s'en servir.
   const [on, setOn] = useState<Set<string>>(() => new Set((apps ?? []).filter((a) => a.on).map((a) => a.id)));
   const toggle = (id: string) => setOn((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  /** « Tout gérer comme le patron » : toutes les permissions et toutes les apps. */
+  /** « Tout gérer comme le patron » : toutes les permissions et toutes les applications. */
   const everything = () => {
     formRef.current?.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-perm]').forEach((i) => (i.checked = true));
     setOn(new Set((apps ?? []).map((a) => a.id)));
@@ -41,8 +41,8 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps }: { id: stri
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-start gap-3 border-b border-border px-5 py-4">
             <div className="flex-1">
-              <h2 className="text-base font-semibold">{t("Les apps de ce grade")}</h2>
-              <p className="mt-0.5 text-sm text-muted">{t("Allumez les apps que ce grade peut ouvrir, éteignez les autres. Seules les apps de votre entreprise sont listées.")}</p>
+              <h2 className="text-base font-semibold">{t("Les applications de ce grade")}</h2>
+              <p className="mt-0.5 text-sm text-muted">{t("Activez les applications accessibles à ce grade et désactivez les autres. Seules les applications de votre entreprise sont listées.")}</p>
             </div>
             <Button type="button" size="sm" variant="secondary" icon={<Crown className="size-4" aria-hidden="true" />} onClick={everything}>{t("Tout gérer comme le patron")}</Button>
           </div>
@@ -66,13 +66,13 @@ export function GradeForm({ id, name, permissions, isBuiltIn, apps }: { id: stri
                 );
               })}
             </ul>
-            <p className="mt-3 text-xs text-muted">{t("Une app allumée apparaît chez ce grade, avec les droits pour s'en servir. Pour une seule personne : ouvrez sa fiche dans Employés.")}</p>
+            <p className="mt-3 text-xs text-muted">{t("Une application activée est visible par ce grade, avec les droits nécessaires pour l'utiliser. Pour une seule personne : ouvrez sa fiche dans Employés.")}</p>
           </fieldset>
         </Card>
       ) : null}
 
       <details className="group" open={!apps}>
-      <summary className="mb-3 cursor-pointer list-none text-sm font-medium text-accent hover:underline [&::-webkit-details-marker]:hidden">{apps ? t("Réglages avancés : ce que ce grade peut faire dans chaque app") : null}</summary>
+      <summary className="mb-3 cursor-pointer list-none text-sm font-medium text-accent hover:underline [&::-webkit-details-marker]:hidden">{apps ? t("Réglages avancés : ce que ce grade peut faire dans chaque application") : null}</summary>
       <Card className="overflow-hidden">
         <div className="border-b border-border px-5 py-4">
           <h2 className="text-base font-semibold">Permissions</h2>

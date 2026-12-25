@@ -27,7 +27,7 @@ function reviewAskDue(since: Date, r: { done?: boolean; later?: string } | undef
 /** Entreprise créée il y a moins de 30 jours. */
 const isRecent = (since: Date) => Date.now() - since.getTime() < 30 * 86400_000;
 
-/** Apps rangées dans « Administration » (patron et admins), pas dans la grille des apps. */
+/** Apps rangées dans « Administration » (patron et admins), pas dans la grille des applications. */
 import { startFocus } from "@/lib/apps";
 const ADMIN_APPS = new Set(["employes", "reglages"]);
 
@@ -38,11 +38,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: `${brand.id === "skydev" ? (en ? "Home" : "Accueil") : "Aujourd'hui"} · ${brand.name}` } };
 }
 
-/** Branshee : l'accueil reste « Aujourd'hui » (app RDV). Skydev : l'accueil est le lanceur de toutes les apps. */
+/** Branshee : l'accueil reste « Aujourd'hui » (app RDV). Skydev : l'accueil est le lanceur de toutes les applications. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ bienvenue?: string; pret?: string }> }) {
   const brand = await currentBrand();
   if (brand.id !== "skydev") {
-    // Accueil RDV : refusé à un grade Skydev qui n'a pas l'app RDV (même en passant par l'autre adresse).
+    // Accueil RDV : refusé à un grade Skydev qui n'a pas l'application RDV (même en passant par l'autre adresse).
     const c = await requireContext();
     if (!c.canApp("rdv")) return <AccessDeniedPage />;
     return TodayPage({ searchParams });
@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const ctx = await requireContext();
   const t = makeT(ctx.user.locale ?? "fr");
   const canEdit = ctx.member.isOwner || ctx.can("settings.manage");
-  // Première visite du responsable : questionnaire de départ pour choisir les apps de l'accueil.
+  // Première visite du responsable : questionnaire de départ pour choisir les applications de l'accueil.
   if (canEdit && !(await appsSetupDone(ctx.business.id))) redirect("/app/demarrer");
   const [apps, [ask]] = await Promise.all([
     visibleApps(ctx).then((a) => (canEdit ? markRestricted(ctx.business.id, a) : a)),
@@ -65,13 +65,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     firstSteps(ctx, on),
     rdvTodo ? db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, ctx.business.id), eq(appointments.kind, "appointment"))) : Promise.resolve([undefined]),
   ]);
-  const start = rdvTodo && !ap?.n ? [{ app: "rdv", title: t("Mettez vos rendez-vous en ligne"), sub: t("Deux minutes, on vous guide"), href: "/app/demarrer/rdv" }, ...steps] : steps;
+  const start = rdvTodo && !ap?.n ? [{ app: "rdv", title: t("Mettez vos rendez-vous en ligne"), sub: t("Deux minutes, avec un guide pas à pas"), href: "/app/demarrer/rdv" }, ...steps] : steps;
   const { todo, badges } = await homeBrief(ctx, on, start);
   // Avis Google sur Skydev : demandé au responsable après 2 semaines d'utilisation, jamais deux fois (« plus tard » = 30 jours).
   const askReview = canEdit && !!ask && reviewAskDue(ask.since, ask.prefs.reviewAsk);
-  // Nouveau venu : seulement les apps de ce qu'il a coché, le reste derrière « Afficher tout ».
+  // Nouveau venu : seulement les applications de ce qu'il a coché, le reste derrière « Afficher tout ».
   const focus = rdvTodo && !ap?.n && isRecent(ask!.since) ? startFocus(ob?.needs) : undefined;
-  // Ordinateur : ce qui concerne toute l'entreprise, en petit sous les apps. Téléphone : dans « Menu ».
+  // Ordinateur : ce qui concerne toute l'entreprise, en petit sous les applications. Téléphone : dans « Menu ».
   const links = (await menuGroups(ctx)).flatMap((g) => g.items).filter((i) => i.home);
   return (
     <>

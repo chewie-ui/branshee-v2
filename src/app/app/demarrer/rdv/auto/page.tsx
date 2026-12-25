@@ -7,7 +7,7 @@ import { AutoSetup } from "@/components/onboarding/auto-setup";
 import { assistantConfigured } from "@/server/assistant";
 import { requireContext } from "@/server/context";
 
-export const metadata: Metadata = { title: "On prépare votre page pour vous" };
+export const metadata: Metadata = { title: "Nous préparons votre page pour vous" };
 
 /** « Faites-le pour moi » : photos des tarifs et/ou site → brouillon complet à relire, puis retour dans le guide. */
 export default async function AutoSetupPage() {

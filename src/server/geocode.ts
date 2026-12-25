@@ -6,8 +6,8 @@ import { geoKey, parseGeocode } from "@/lib/geo";
 import { visible } from "@/server/site";
 
 /**
- * Coordonnées des pros pour la carte de l'annuaire, via Nominatim (OpenStreetMap) : gratuit, une requête par seconde
- * au plus, et seulement quand une adresse est nouvelle ou a changé. Seule l'adresse publique du pro est envoyée.
+ * Coordonnées des professionnels pour la carte de l'annuaire, via Nominatim (OpenStreetMap) : gratuit, une requête par seconde
+ * au plus, et seulement quand une adresse est nouvelle ou a changé. Seule l'adresse publique du professionnel est envoyée.
  */
 const URL_ = () => (process.env.GEOCODER_URL || "https://nominatim.openstreetmap.org/search").replace(/\/$/, "");
 let chain: Promise<unknown> = Promise.resolve();
@@ -28,7 +28,7 @@ async function lookup(q: string): Promise<{ lat: number; lng: number } | null | 
 
 /**
  * Place quelques pros visibles dont l'adresse n'a pas encore été cherchée (ou a changé). Appelé en arrière-plan
- * quand l'annuaire est consulté : la carte se remplit toute seule, sans tâche planifiée.
+ * quand l'annuaire est consulté : la carte se remplit automatiquement, sans tâche planifiée.
  */
 export function geocodeMissing(limit = 3) {
   if (Date.now() < pausedUntil) return chain;

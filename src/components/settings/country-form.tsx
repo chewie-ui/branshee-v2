@@ -8,7 +8,7 @@ import { Field, Select } from "@/components/ui/field";
 import { useT } from "@/components/app-locale";
 import { saveBusinessCountry } from "@/server/actions/country";
 
-/** Réglages › Entreprise : pays de l'entreprise. Les apps liées aux règles belges ou à l'euro suivent ce choix. */
+/** Réglages › Entreprise : pays de l'entreprise. Les applications liées aux règles belges ou à l'euro suivent ce choix. */
 export function CountryForm({ country, options }: { country: string; options: { code: string; name: string }[] }) {
   const t = useT();
   const [c, setC] = useState(country);
@@ -16,7 +16,7 @@ export function CountryForm({ country, options }: { country: string; options: { 
   const [pending, start] = useTransition();
   return (
     <Card className="mt-6" id="pays">
-      <CardHeader title={t("Pays de l'entreprise")} description={t("Certaines apps suivent les règles d'un pays (factures, paie, comptabilité belges) : seules celles qui fonctionnent dans votre pays vous sont proposées.")} />
+      <CardHeader title={t("Pays de l'entreprise")} description={t("Certaines applications suivent les règles d'un pays (factures, paie, comptabilité belges) : seules celles qui fonctionnent dans votre pays vous sont proposées.")} />
       <form className="space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); setMsg(null); start(async () => { const r = await saveBusinessCountry(c); setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); }); }}>
         <Field label={t("Pays")} htmlFor="country">
           <Select id="country" value={c} onChange={(e) => setC(e.target.value)} className="sm:w-72">

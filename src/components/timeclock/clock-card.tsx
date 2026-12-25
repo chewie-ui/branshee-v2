@@ -40,7 +40,7 @@ export function ClockCard({ open, entries, shift, tz }: { open: ClockEntry | nul
           <p className="text-sm text-muted">{t("Mon pointage")}</p>
           <p className="mt-1 text-3xl font-semibold tabular-nums" aria-live="polite">{fmtDuration(total)}</p>
           <p className="mt-1 text-sm text-muted">
-            {shift ? `${t("Prévu aujourd'hui")} : ${shift.start}–${shift.end}${shift.label ? ` · ${shift.label}` : ""}` : t("Rien de prévu au planning aujourd'hui.")}
+            {shift ? `${t("Prévu aujourd'hui")} : ${shift.start}–${shift.end}${shift.label ? ` · ${shift.label}` : ""}` : t("Aucun horaire prévu aujourd'hui.")}
           </p>
         </div>
         {state === "working" ? <Badge tone="success">{t("En service")}</Badge> : state === "break" ? <Badge tone="warning">{t("En pause")}</Badge> : doneToday.length ? <Badge>{t("Service terminé")}</Badge> : <Badge>{t("Pas encore pointé")}</Badge>}

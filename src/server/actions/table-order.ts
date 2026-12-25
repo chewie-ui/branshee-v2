@@ -28,7 +28,7 @@ export async function placeTableOrder(input: z.input<typeof schema>): Promise<Re
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Commande invalide." };
   const ip = clientIp(await headers()) ?? "inconnue";
-  if (!rateLimit(`order:${ip}`, 12, 10 * 60_000).ok || !rateLimit(`order-table:${v.data.token}`, 30, 10 * 60_000).ok) return { ok: false, error: "Trop de commandes d'un coup. Patientez un instant ou appelez le personnel." };
+  if (!rateLimit(`order:${ip}`, 12, 10 * 60_000).ok || !rateLimit(`order-table:${v.data.token}`, 30, 10 * 60_000).ok) return { ok: false, error: "Trop de commandes en peu de temps. Patientez un instant ou appelez le personnel." };
   const t = await tableByToken(v.data.token);
   if (!t) return { ok: false, error: "Ce QR code n'est plus valable. Demandez-en un autre au personnel." };
   const ids = [...new Set(v.data.lines.map((l) => l.itemId))];

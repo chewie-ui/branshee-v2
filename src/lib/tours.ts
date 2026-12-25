@@ -71,9 +71,9 @@ export const TOURS: Tour[] = [
     key: "clientView",
     icon: "user",
     title: "Voir la fiche d'un client",
-    desc: "Toutes les infos d'un client : aperçu, rendez-vous et dossier de suivi.",
+    desc: "Toutes les informations d'un client : aperçu, rendez-vous et dossier de suivi.",
     steps: [
-      { path: "^/app/clients$", go: "/app/clients", target: "main input[name=q]", title: "Retrouvez un client", body: "Cherchez par nom, email ou téléphone." },
+      { path: "^/app/clients$", go: "/app/clients", target: "main input[name=q]", title: "Retrouvez un client", body: "Cherchez par nom, e-mail ou téléphone." },
       { path: "^/app/clients$", go: "/app/clients", target: "main table a[href^='/app/clients/']", title: "Ouvrez sa fiche", body: "Cliquez sur le nom d'un client.", advanceOnClick: true },
       { path: "^/app/clients/[^/]+$", target: "[data-tour=customer-tabs]", title: "Toutes ses informations", body: "Aperçu, historique des rendez-vous et dossier de suivi, chacun dans son onglet." },
       { path: "^/app/clients/[^/]+$", target: "[data-tour=customer-general], [data-tour=customer-tabs]", title: "Notes générales", body: "Allergies, préférences… visibles en haut de la fiche à chaque visite." },
@@ -119,7 +119,7 @@ export const TOURS: Tour[] = [
     desc: "Changer votre nom, votre photo et vos informations de compte.",
     steps: [
       { path: "^/app/compte$", go: "/app/compte", target: "#pf-name", title: "Votre profil personnel", body: "Nom, téléphone et photo : ils servent à votre équipe et sur votre profil public." },
-      { path: "^/app/compte$", go: "/app/compte", target: SAVE, title: "Enregistrez", body: "Sur la même page : email, mot de passe et double authentification." },
+      { path: "^/app/compte$", go: "/app/compte", target: SAVE, title: "Enregistrez", body: "Sur la même page : e-mail, mot de passe et double authentification." },
     ],
   },
   {
@@ -129,7 +129,7 @@ export const TOURS: Tour[] = [
     desc: "Ajouter un membre à votre équipe et lui attribuer un grade.",
     steps: [
       { path: "^/app/equipe$", go: "/app/equipe", target: "[data-tour=add-member]", title: "Ajoutez un membre", body: "Cliquez sur « Ajouter un membre ».", advanceOnClick: true },
-      { path: "^/app/equipe/ajouter$", go: "/app/equipe/ajouter", target: "#email", title: "Son adresse email", body: "Il reçoit une invitation et rejoint l'équipe avec son propre compte." },
+      { path: "^/app/equipe/ajouter$", go: "/app/equipe/ajouter", target: "#email", title: "Son adresse e-mail", body: "Il reçoit une invitation et rejoint l'équipe avec son propre compte." },
       { path: "^/app/equipe/ajouter$", go: "/app/equipe/ajouter", target: "#gradeId", title: "Choisissez son grade", body: "Le grade définit ce qu'il peut voir et faire (agenda, clients, réglages…)." },
       { path: "^/app/equipe/ajouter$", go: "/app/equipe/ajouter", target: SAVE, title: "Envoyez l'invitation", body: "Il apparaît dans l'équipe dès qu'il accepte." },
     ],

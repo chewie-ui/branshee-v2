@@ -12,7 +12,7 @@ import { requireContext } from "@/server/context";
 export type HelpStatus = { allowed: string[]; checks: Partial<Record<HelpCheck, boolean>> };
 
 /**
- * Bouton d'aide : les guides que ce membre peut suivre (selon ses apps et ses droits)
+ * Bouton d'aide : les guides que ce membre peut suivre (selon ses applications et ses droits)
  * et l'avancement de chaque étape (oui / non seulement, aucune donnée client).
  */
 export async function helpStatus(): Promise<HelpStatus> {

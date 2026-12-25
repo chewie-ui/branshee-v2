@@ -99,7 +99,7 @@ export async function scanSale(fd: FormData): Promise<ScanResult> {
   }
 }
 
-/** Facture faite ailleurs, sans lecture automatique : on garde le PDF, la personne recopie les infos elle-même. */
+/** Facture faite ailleurs, sans lecture automatique : on garde le PDF, la personne recopie les informations elle-même. */
 export async function addSaleByHand(fd: FormData): Promise<ScanResult> {
   const ctx = await requireContext("invoices.manage", { app: "compta" });
   if (ctx.impersonating) return SUPERVISION;

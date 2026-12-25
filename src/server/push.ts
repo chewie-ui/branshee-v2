@@ -13,7 +13,7 @@ const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const EXPO_TOKEN = /^Expo(nent)?PushToken\[[^\]]+\]$/;
 
 export async function sendPush(userIds: string | string[], msg: { title: string; body: string; data?: Record<string, unknown> }): Promise<{ sent: number }> {
-  // Même événement dans l'espace pro (cloche, bulle, notification de l'ordinateur, son).
+  // Même événement dans l'espace professionnel (cloche, bulle, notification de l'ordinateur, son).
   const d = msg.data ?? {};
   const kind = typeof d.type === "string" ? d.type : "info";
   if (kind !== "test") await recordAppNotifications(Array.isArray(userIds) ? userIds : [userIds], { kind, title: msg.title, body: msg.body, url: typeof d.bookingId === "string" ? `/app/agenda/rdv/${d.bookingId}` : null, businessId: typeof d.companyId === "string" ? d.companyId : null });

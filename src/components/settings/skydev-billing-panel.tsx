@@ -34,7 +34,7 @@ const fmtDate = (iso: string | null) => (iso ? new Intl.DateTimeFormat("fr-BE", 
 const daysLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
 
 /**
- * Abonnement Skydev : un seul abonnement pour toutes les apps, payé par utilisateur (prix dégressif), et des options
+ * Abonnement Skydev : un seul abonnement pour toutes les applications, payé par utilisateur (prix dégressif), et des options
  * sur le même abonnement. `teamUsers` = personnes de l'équipe aujourd'hui (base de l'abonnement).
  */
 export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pricing = PUBLIC_PRICING, savedCard = null, aiTestLeft = null }: { current: SkydevCurrent; enabled: boolean; canManage: boolean; teamUsers: number; pricing?: UserPricing; savedCard?: { id: string; label: string } | null; aiTestLeft?: number | null }) {
@@ -90,18 +90,18 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             </div>
             <p className="mt-1 text-sm text-muted">
               {trial
-                ? `Toutes les apps sont ouvertes jusqu'au ${fmtDate(current.grantedUntil)}. Choisissez un abonnement pour continuer ensuite : le paiement commence le jour où vous vous abonnez.`
+                ? `Toutes les applications sont ouvertes jusqu'au ${fmtDate(current.grantedUntil)}. Choisissez un abonnement pour continuer ensuite : le paiement commence le jour où vous vous abonnez.`
                 : paid
                   ? current.cancelAtPeriodEnd
                     ? `Votre abonnement reste actif jusqu'au ${fmtDate(current.periodEnd)}, puis s'arrête.`
                     : current.status === "past_due"
-                      ? t("Le dernier paiement n'est pas passé : mettez à jour votre carte pour garder vos apps.")
+                      ? t("Le dernier paiement a échoué : mettez votre carte à jour pour conserver l'accès à vos applications.")
                       : `${current.billedUsers ? `${current.billedUsers} utilisateur${current.billedUsers > 1 ? "s" : ""} facturé${current.billedUsers > 1 ? "s" : ""}${pricing.offered ? ` (+ ${pricing.offered} offert${pricing.offered > 1 ? "s" : ""})` : ""} · ${eur(teamQuote(current.billedUsers, { ...pricing, offered: 0 })[current.interval === "year" ? "yearly" : "monthly"])} TVAC ${current.interval === "year" ? t("par an") : t("par mois")}` : current.interval === "year" ? t("Annuel") : t("Mensuel")}${current.periodEnd ? `, prochain renouvellement le ${fmtDate(current.periodEnd)}` : ""}.`
                   : current.source === "granted"
                     ? current.grantedUntil
                       ? `Accès offert jusqu'au ${fmtDate(current.grantedUntil)}.`
                       : t("Accès offert par l'équipe Skydev.")
-                    : t("Vos apps sont en pause : votre réservation en ligne est fermée. Vos données restent là. Choisissez un abonnement pour tout rouvrir.")}
+                    : t("Vos applications sont en pause : votre réservation en ligne est fermée. Vos données sont conservées. Choisissez un abonnement pour tout rouvrir.")}
             </p>
           </div>
           {paid && canManage ? (
@@ -121,7 +121,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
       {/* Abonnement unique, prix par utilisateur dégressif */}
       <Card>
         <CardHeader
-          title={paid ? t("Votre tarif") : t("Un abonnement pour toutes les apps")}
+          title={paid ? t("Votre tarif") : t("Un abonnement pour toutes les applications")}
           description={custom ? t("Vous payez par personne de l'équipe, à votre tarif personnalisé. Sans engagement, résiliable en un clic.") : t("Vous payez par personne de l'équipe, et chaque personne ajoutée coûte moins cher que la précédente. Sans engagement, résiliable en un clic.")}
         />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5 lg:grid-cols-[1fr_minmax(0,320px)]">
@@ -146,7 +146,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
                 {users !== teamUsers ? (
                   <span className="text-sm text-muted">Simulation. Vous payez pour les {teamUsers} personne{teamUsers > 1 ? "s" : ""} de votre équipe ; le prix suit quand vous en ajoutez dans Employés. <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => setUsers(teamUsers)}>Revenir à {teamUsers}</button></span>
                 ) : (
-                  <span className="text-sm text-muted">{teamUsers === 1 ? t("Vous seul pour l'instant") : t("Votre équipe actuelle")}</span>
+                  <span className="text-sm text-muted">{teamUsers === 1 ? t("Aucun collaborateur pour l'instant") : t("Votre équipe actuelle")}</span>
                 )}
               </div>
             </div>
@@ -220,12 +220,12 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
               )}
               {canManage && !paid ? (
                 <p className="mt-3 text-xs text-muted">
-                  {t("Nom, adresse et n° de TVA pour la facture : on vous les demande au moment de payer.")}
+                  {t("Le nom, l'adresse et le n° de TVA pour la facture vous seront demandés au moment du paiement.")}
                 </p>
               ) : null}
               <p className="mt-3 text-xs text-muted">
                 {paid
-                  ? t("Quand vous ajoutez ou retirez quelqu'un dans Employés, l'abonnement s'adapte tout seul, au prorata.")
+                  ? t("Lorsque vous ajoutez ou retirez une personne dans Employés, l'abonnement est adapté automatiquement, au prorata.")
                   : `L'abonnement se base sur votre équipe actuelle (${teamUsers} personne${teamUsers > 1 ? "s" : ""}). Ensuite, il suit les ajouts et retraits dans Employés, au prorata.`}
               </p>
             </div>
@@ -272,7 +272,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent [&_svg]:size-5" aria-hidden="true"><WandSparkles /></div>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{t("Besoin de plus ? Tout est possible sur mesure.")}</p>
-          <p className="text-sm text-muted">{t("Site unique, app mobile, logiciel métier, automatisation : prix fixe annoncé avant de commencer.")}</p>
+          <p className="text-sm text-muted">{t("Site unique, application mobile, logiciel métier, automatisation : prix fixe annoncé avant de commencer.")}</p>
         </div>
         <Link href="/app/sur-mesure" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Décrire mon projet")}</Link>
       </Card>

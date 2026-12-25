@@ -14,7 +14,7 @@ type Msg = { tone: "success" | "danger" | "warning"; text: string } | null;
 
 /**
  * Factures › Paramètres › Peppol : l'entreprise relie son propre compte Peppyrus (gratuit), puis ses factures
- * aux entreprises partent et arrivent toutes seules.
+ * aux entreprises partent et arrivent automatiquement.
  */
 export function PeppolSettings({ conn, canManage, enterpriseNumber }: { conn: Conn; canManage: boolean; enterpriseNumber: string | null }) {
   const router = useRouter();
@@ -77,7 +77,7 @@ export function PeppolSettings({ conn, canManage, enterpriseNumber }: { conn: Co
                     <>
                       Allez sur{" "}
                       <a href="https://customer.peppyrus.be" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover">customer.peppyrus.be <ExternalLink className="size-3.5" aria-hidden="true" /></a>
-                      , créez un compte gratuit et remplissez les infos de votre entreprise : nom, adresse et numéro de TVA. Vous pouvez mettre le site en français en bas de la page (FR).
+                      , créez un compte gratuit et complétez les informations de votre entreprise : nom, adresse et numéro de TVA. Vous pouvez mettre le site en français en bas de la page (FR).
                     </>
                   ),
                 },

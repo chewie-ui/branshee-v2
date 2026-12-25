@@ -15,7 +15,7 @@ export function AuthBox({ children }: { children: ReactNode }) {
 const PRO: AppId[] = ["rdv", "clients", "compta", "caisse", "boutique", "stock", "horaires", "taches", "fidelite", "messagerie", "commandes", "marketing"];
 const T: Record<SiteLocale, { pro: [string, string]; client: [string, string]; clientApps: [AppId, string][]; rating: string }> = {
   fr: {
-    pro: ["Rendez-vous, factures et caisse.", "Au même endroit."],
+    pro: ["Toute la gestion de votre entreprise.", "Au même endroit."],
     client: ["Vos rendez-vous et vos commandes.", "Au même endroit."],
     clientApps: [["rdv", "Rendez-vous"], ["boutique", "Commandes"], ["fidelite", "Fidélité"]],
     rating: "sur 5",

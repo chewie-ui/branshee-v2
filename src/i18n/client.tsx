@@ -14,6 +14,6 @@ export function I18nProvider({ locale, children }: { locale: Locale; children: R
   return <I18n.Provider value={value}>{children}</I18n.Provider>;
 }
 
-/** Hors fournisseur (espace pro…), on reste en français. */
+/** Hors fournisseur (espace professionnel…), on reste en français. */
 const fallback: Ctx = { locale: "fr", t: createT(getMessages("fr")), tr: (m) => m ?? "" };
 export const useI18n = () => useContext(I18n) ?? fallback;

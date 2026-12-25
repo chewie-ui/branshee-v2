@@ -6,7 +6,7 @@ import { members } from "./team";
 
 export type CampaignAudience = { type: "all" | "recent" | "inactive"; days: number };
 
-/** App Marketing (Skydev) : campagne email envoyée aux clients. */
+/** App Marketing (Skydev) : campagne e-mail envoyée aux clients. */
 export const campaigns = pgTable(
   "campaigns",
   {

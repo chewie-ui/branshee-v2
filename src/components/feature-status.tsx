@@ -6,7 +6,7 @@ import { currentBrand } from "@/server/brand";
 
 const COPY: Record<Exclude<FeatureStatus, "active">, { title: string; text: string; icon: typeof Construction }> = {
   maintenance: { title: "En cours d'amélioration", text: "Cette page est en maintenance pour quelques instants. Merci de réessayer un peu plus tard.", icon: Construction },
-  error: { title: "Erreur temporaire", text: "Un souci technique nous empêche d'afficher cette page. Notre équipe est dessus.", icon: TriangleAlert },
+  error: { title: "Erreur temporaire", text: "Un problème technique nous empêche d'afficher cette page. Notre équipe s'en occupe.", icon: TriangleAlert },
   disabled: { title: "Page indisponible", text: "Cette page n'est pas disponible pour le moment.", icon: PowerOff },
 };
 

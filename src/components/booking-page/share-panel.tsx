@@ -42,7 +42,7 @@ export function SlugCard({ origin, slug, prefix = "", open = false }: { origin: 
               <span className="flex items-center bg-surface-muted px-4 py-2 text-base whitespace-nowrap text-muted">{base}</span>
               <input id="slug" value={value} onChange={(e) => { setValue(e.target.value); setStatus(null); }} maxLength={60} autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="slug-note" className="h-12 w-full min-w-0 shrink-0 border-0! bg-surface px-4 text-base outline-none! sm:w-auto sm:flex-1" />
             </div>
-            <p id="slug-note" className="mt-2 text-base text-muted">{t("L'ancien lien ne marchera plus : changez-le partout où vous l'avez partagé.")}</p>
+            <p id="slug-note" className="mt-2 text-base text-muted">{t("L'ancien lien ne fonctionnera plus : changez-le partout où vous l'avez partagé.")}</p>
             {status ? <p className="mt-2 text-base font-medium text-danger" role="alert">{status.msg}</p> : null}
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="ghost" onClick={stop} type="button" disabled={pending}>{t("Annuler")}</Button>

@@ -42,8 +42,8 @@ export async function GET(req: NextRequest) {
     [user] = await db.select().from(users).where(sql`lower(${users.email}) = ${email}`);
     if (user) await db.update(users).set({ googleId: info.sub, emailVerifiedAt: user.emailVerifiedAt ?? new Date() }).where(eq(users.id, user.id));
   }
-  // Nouveau compte sans page de retour précise (bouton Google de l'inscription ou de la connexion) : c'est un pro
-  // qui veut ses apps. Un client qui réserve chez un pro arrive avec une page de retour (son espace ou la page du pro).
+  // Nouveau compte sans page de retour précise (bouton Google de l'inscription ou de la connexion) : c'est un professionnel
+  // qui veut ses applications. Un client qui réserve chez un professionnel arrive avec une page de retour (son espace ou la page du professionnel).
   const created = !user;
   // Parrainage : code du parrain transmis par le bouton Google de l'inscription (?ref=).
   const [referrer] = !user && state.r ? await db.select({ id: users.id }).from(users).where(eq(users.referralCode, String(state.r))) : [];

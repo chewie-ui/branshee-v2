@@ -21,7 +21,7 @@ export type DemoProfile = { name: string; sector: string | null; city: string | 
 
 /**
  * Démo publique de Skydev (skydev.be/demo) : chaque visiteur reçoit sa propre copie d'un cabinet fictif,
- * qu'il peut modifier librement (créer une facture, un rendez-vous…). Rien ne sort : aucun email ni SMS
+ * qu'il peut modifier librement (créer une facture, un rendez-vous…). Rien ne sort : aucun e-mail ni SMS
  * n'est envoyé par une entreprise de démo. Chaque copie est effacée après quelques heures.
  */
 const DEMO_DOMAIN = "demo.skydev.be";
@@ -82,7 +82,7 @@ async function seed(userId: string, profile?: DemoProfile) {
   await db.insert(serviceMembers).values(svc.map((s) => ({ serviceId: s.id, memberId: mid })));
   if (!p && svc[2]) await db.insert(serviceHours).values({ serviceId: svc[2].id, weekday: 4, startTime: "14:00", endTime: "17:00" });
 
-  // Clients fictifs, sans email ni téléphone.
+  // Clients fictifs, sans e-mail ni téléphone.
   const names = ["Léa Dumont", "Thomas Lambert", "Sarah Peeters", "Lucas Dubois", "Emma Jacobs", "Hugo Maes", "Chloé Willems", "Nathan Claes"];
   const cust = await db.insert(customers).values(names.map((n) => ({ businessId: bid, fullName: n, firstName: n.split(" ")[0], lastName: n.split(" ")[1], street: "Rue de l'Exemple 12", postalCode: "1300", city, createdManually: true }))).returning({ id: customers.id, name: customers.fullName });
 

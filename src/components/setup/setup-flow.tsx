@@ -19,7 +19,7 @@ const HEADS: Record<SetupStep, [string, string]> = {
   company: ["Votre entreprise", "Ces informations sont obligatoires sur une facture belge."],
   activity: ["Votre activité", "Pour savoir ce que vous devez déclarer, et quand."],
   vat: ["Votre TVA", "Regardez une de vos factures, ou l'attestation reçue à votre inscription."],
-  bank: ["Votre compte", "Là où vos clients vous paient. Il apparaît sur vos factures."],
+  bank: ["Votre compte", "Le compte sur lequel vos clients vous paient. Il figure sur vos factures."],
 };
 
 /** « Configurez votre activité » : un message, quatre étapes, puis plus jamais. */
@@ -34,7 +34,7 @@ export function SetupFlow({ initial, canManage, children }: { initial: SetupInpu
       <div className="flex flex-col items-center px-6 py-10 text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent" aria-hidden="true"><Settings2 className="size-6" /></span>
         <h1 className="mt-4 text-xl font-semibold">{t("Configurez votre activité pour commencer")}</h1>
-        <p className="mt-2 max-w-sm text-sm text-muted">{canManage ? t("4 étapes, 3 minutes. Ensuite vous pouvez facturer et noter vos dépenses.") : t("Le responsable de l'entreprise doit d'abord compléter ces informations.")}</p>
+        <p className="mt-2 max-w-sm text-sm text-muted">{canManage ? t("Quatre étapes et trois minutes suffisent. Vous pourrez ensuite facturer et encoder vos dépenses.") : t("Le responsable de l'entreprise doit d'abord compléter ces informations.")}</p>
         {canManage ? <Button className="mt-6 h-11 px-6" onClick={() => setOpen(true)}>{t("Commencer")}</Button> : null}
         {children ? <button type="button" onClick={() => setSkip(true)} className="mt-3 min-h-10 text-sm text-muted underline-offset-4 hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-accent">{t("Voir mes pièces existantes")}</button> : null}
       </div>
@@ -58,7 +58,7 @@ function Steps({ initial, onClose }: { initial: SetupInput; onClose: () => void 
   const set = (patch: Partial<SetupInput>) => { setV((o) => ({ ...o, ...patch })); setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in patch)))); };
   const answer = (patch: Answers) => { setV((o) => ({ ...o, answers: { ...o.answers, ...patch } })); setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in patch)))); };
 
-  // Numéro complet : le nom et l'adresse officiels arrivent tout seuls.
+  // Numéro complet : le nom et l'adresse officiels arrivent automatiquement.
   const digits = v.bce.replace(/\D/g, "");
   const seen = useRef(initial.bce.replace(/\D/g, ""));
   useEffect(() => {
@@ -136,9 +136,9 @@ function Steps({ initial, onClose }: { initial: SetupInput; onClose: () => void 
               <>
                 {pick("form", "Vous travaillez", [["personne_physique", "En mon nom"], ["societe", "Via une société"]], "grid-cols-2")}
                 <div>
-                  {input("bce", "Numéro d'entreprise", { placeholder: "1234.567.890", inputMode: "numeric", autoComplete: "off", hint: "Le même que votre numéro de TVA, sans « BE »." })}
+                  {input("bce", "Numéro d'entreprise", { placeholder: "1234.567.890", inputMode: "numeric", autoComplete: "off", hint: "Il est identique à votre numéro de TVA, sans « BE »." })}
                   <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
-                    {found === "loading" ? <><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Recherche de votre entreprise…")}</> : found === "found" ? <span className="inline-flex items-center gap-1.5 text-success"><Check className="size-4" aria-hidden="true" />{t("Trouvée : vérifiez les champs ci-dessous.")}</span> : found === "manual" ? t("Pas trouvée automatiquement : complétez vous-même.") : null}
+                    {found === "loading" ? <><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Recherche de votre entreprise…")}</> : found === "found" ? <span className="inline-flex items-center gap-1.5 text-success"><Check className="size-4" aria-hidden="true" />{t("Entreprise trouvée : vérifiez les informations ci-dessous.")}</span> : found === "manual" ? t("Entreprise introuvable : veuillez compléter les informations ci-dessous.") : null}
                   </p>
                 </div>
                 {company ? (
@@ -162,7 +162,7 @@ function Steps({ initial, onClose }: { initial: SetupInput; onClose: () => void 
                 {pick("invoiceVat", "Sur vos factures", [["oui", "J'ajoute la TVA", "6, 12 ou 21 %"], ["franchise", "Franchise des petites entreprises", "Pas de TVA, moins de 25 000 € par an"], ["article44", "Exempté, article 44", "Kiné, médecin, psychologue, enseignement…"], ["mixte", "Les deux", "Une partie avec TVA, une partie exemptée"]], "")}
                 {v.answers.invoiceVat === "oui" || v.answers.invoiceVat === "mixte" ? pick("periodicity", "Vous la déclarez", [["trimestrielle", "Tous les 3 mois"], ["mensuelle", "Tous les mois"], ["ne_sais_pas", "Je ne sais pas"]]) : null}
                 {v.answers.invoiceVat === "franchise" ? pick("turnover", "Vos ventes sur un an", [["moins_25k", "Moins de 25 000 €"], ["plus_25k", "Plus de 25 000 €"]], "sm:grid-cols-2") : null}
-                {!v.answers.invoiceVat || v.answers.invoiceVat === "ne_sais_pas" ? <p className="text-sm text-muted">{t("Vous ne savez pas ? Votre guichet d'entreprises (Partena, Xerius, Liantis…) vous répond en un appel.")}</p> : null}
+                {!v.answers.invoiceVat || v.answers.invoiceVat === "ne_sais_pas" ? <p className="text-sm text-muted">{t("Vous ne savez pas ? Votre guichet d'entreprises (Partena, Xerius, Liantis…) pourra vous renseigner par téléphone.")}</p> : null}
               </>
             ) : null}
             {id === "bank" ? (

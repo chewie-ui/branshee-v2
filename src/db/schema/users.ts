@@ -6,7 +6,7 @@ export const loginMethodEnum = pgEnum("login_method", ["password", "two_factor",
 
 /**
  * Compte utilisateur unique.
- * L'ancien Branshee séparait les pros (`User`) et les clients finaux (`Client`).
+ * L'ancien Branshee séparait les professionnels (`User`) et les clients finaux (`Client`).
  * En v2 il n'y a qu'un compte : une même personne peut gérer un établissement
  * ET prendre rendez-vous ailleurs.
  */
@@ -51,7 +51,7 @@ export const users = pgTable(
     signupIntent: text("signup_intent", { enum: ["pro", "client"] }),
     /** Relances déjà envoyées : palier « bien démarrer » (J+1 = 1, J+3 = 2) et « créez votre établissement ». */
     nudges: jsonb("nudges").$type<{ onboardingStage?: number; createBusinessAt?: string; ui?: import("@/lib/ui-version").UiChoice }>().notNull().default({}),
-    /** Personnalisation de l'espace pro (thème, curseur, notifications, sons) : voir src/lib/ui-prefs.ts. */
+    /** Personnalisation de l'espace professionnel (thème, curseur, notifications, sons) : voir src/lib/ui-prefs.ts. */
     uiPrefs: jsonb("ui_prefs").$type<Record<string, unknown>>().notNull().default({}),
 
     /** Origine de l'inscription (UTM, gclid, page d'atterrissage…). */
@@ -96,7 +96,7 @@ export const sessions = pgTable(
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
-/** Codes à usage unique : mot de passe oublié, changement d'email, suppression de compte. */
+/** Codes à usage unique : mot de passe oublié, changement d'e-mail, suppression de compte. */
 export const verificationCodes = pgTable(
   "verification_codes",
   {
@@ -113,7 +113,7 @@ export const verificationCodes = pgTable(
   (t) => [index("verification_codes_email_idx").on(t.email, t.purpose)],
 );
 
-/** Adresses d'où l'administration s'ouvre : chacune est confirmée par un code envoyé par email. */
+/** Adresses d'où l'administration s'ouvre : chacune est confirmée par un code envoyé par e-mail. */
 export const adminIps = pgTable("admin_ips", {
   id: id(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -161,7 +161,7 @@ export const pushTokens = pgTable("push_tokens", {
   ...timestamps,
 });
 
-/** Notifications du navigateur (Web Push) : un abonnement par appareil, pour l'app web installée sur le téléphone. */
+/** Notifications du navigateur (Web Push) : un abonnement par appareil, pour l'application web installée sur le téléphone. */
 export const webPushSubscriptions = pgTable("web_push_subscriptions", {
   id: id(),
   userId: uuid("user_id")
@@ -186,7 +186,7 @@ export const googleCalendarConnections = pgTable("google_calendar_connections", 
 });
 
 /**
- * Notifications dans l'espace pro (cloche, bulle, notification de l'ordinateur, son) : mêmes événements que
+ * Notifications dans l'espace professionnel (cloche, bulle, notification de l'ordinateur, son) : mêmes événements que
  * les notifications de l'application mobile (nouveau rendez-vous, annulation, demande…).
  */
 export const appNotifications = pgTable(

@@ -1,6 +1,6 @@
 import type { DirMetier, DirVille } from "@/lib/directory";
 
-/** Questions de clients (texte vrai pour tous les pros de l'annuaire), aussi en données structurées. */
+/** Questions de clients (texte vrai pour tous les professionnels de l'annuaire), aussi en données structurées. */
 export function faqFor(metier: DirMetier, ville?: DirVille) {
   const lieu = ville ? ` à ${ville.nom}` : "";
   return [

@@ -71,10 +71,10 @@ export async function syncBanks(): Promise<Result> {
     return { ok: false, error: "Votre banque ne répond pas pour le moment. Vos mouvements déjà reçus sont intacts : réessayez plus tard." };
   }
   refresh();
-  return { ok: true, message: added ? `${plural(added, "nouveau mouvement", "nouveaux mouvements")}.` : "C'est à jour, rien de nouveau." };
+  return { ok: true, message: added ? `${plural(added, "nouveau mouvement", "nouveaux mouvements")}.` : "Tout est à jour, aucune nouveauté." };
 }
 
-/** Demande à l'IA de ranger ce que les règles n'ont pas reconnu. Appelée toute seule à l'ouverture de la page. */
+/** Demande à l'IA de ranger ce que les règles n'ont pas reconnu. Appelée automatiquement à l'ouverture de la page. */
 export async function proposeWithAi(): Promise<{ ok: true; found: number } | { ok: false; error: string }> {
   const ctx = await access();
   if (ctx.impersonating) return SUPERVISION;
@@ -88,7 +88,7 @@ export async function proposeWithAi(): Promise<{ ok: true; found: number } | { o
     return { ok: true, found };
   } catch (e) {
     console.error("[banque] IA :", e instanceof Error ? e.message : e);
-    return { ok: false, error: "L'IA ne répond pas pour le moment. Vous pouvez ranger ces mouvements vous-même." };
+    return { ok: false, error: "L'IA ne répond pas pour le moment. Vous pouvez classer ces mouvements vous-même." };
   }
 }
 
@@ -104,7 +104,7 @@ async function apply(ctx: Ctx, l: Line, c: Choice): Promise<string | null> {
   const biz = ctx.business.id;
   return db.transaction(async (tx) => {
     const [mine] = await tx.update(bankTransactions).set({ status: "done", kind: c.kind, category: c.kind === "expense" ? c.category ?? null : null, decidedById: ctx.user.id, updatedAt: new Date() }).where(and(eq(bankTransactions.id, l.id), eq(bankTransactions.businessId, biz), eq(bankTransactions.status, "todo"))).returning({ id: bankTransactions.id });
-    if (!mine) return "Ce mouvement est déjà rangé.";
+    if (!mine) return "Ce mouvement est déjà classé.";
     if (c.kind === "expense") {
       let expenseId = c.expenseId, category = c.category;
       if (expenseId) {
@@ -137,7 +137,7 @@ export async function sortLine(id: string, input: Choice): Promise<Result> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Mouvement introuvable." };
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez les champs." };
   const [l] = await listLines(ctx.business.id, { status: "todo", ids: [id] });
-  if (!l) return { ok: false, error: "Ce mouvement est déjà rangé." };
+  if (!l) return { ok: false, error: "Ce mouvement est déjà classé." };
   const error = await apply(ctx, l, v.data);
   if (error) return { ok: false, error };
   refresh();
@@ -154,7 +154,7 @@ export async function acceptSure(): Promise<Result> {
     if (s?.sure && !(await apply(ctx, l, { kind: s.kind, category: s.category as Choice["category"], supplier: s.supplier, expenseId: s.expenseId, documentId: s.documentId }))) n++;
   }
   refresh();
-  return { ok: true, message: `${plural(n, "mouvement rangé", "mouvements rangés")}.` };
+  return { ok: true, message: `${plural(n, "mouvement classé", "mouvements classés")}.` };
 }
 
 /** Annule : la dépense créée depuis la banque est retirée, sauf si un justificatif y a été ajouté depuis. */
@@ -193,5 +193,5 @@ export async function removeAccount(id: string): Promise<Result> {
   }
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "bank.remove", description: "Compte bancaire retiré" });
   refresh();
-  return { ok: true, message: "Compte retiré. Vos dépenses et factures déjà rangées restent en place." };
+  return { ok: true, message: "Compte retiré. Vos dépenses et factures déjà classées restent en place." };
 }

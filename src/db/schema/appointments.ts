@@ -34,7 +34,7 @@ export const customers = pgTable(
     altName: text("alt_name"),
     altEmail: text("alt_email"),
     altPhone: text("alt_phone"),
-    /** Coordonnées de facturation (app Factures) : société, TVA / n° d'entreprise, adresse. */
+    /** Coordonnées de facturation (application Factures) : société, TVA / n° d'entreprise, adresse. */
     companyName: text("company_name"),
     vatNumber: text("vat_number"),
     street: text("street"),

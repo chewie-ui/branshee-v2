@@ -2,12 +2,12 @@ import type { NavItem } from "@/lib/navigation";
 import { NO_PERMISSIONS, type PermissionKey, type Permissions } from "@/lib/permissions";
 
 /**
- * Catalogue des apps de la plateforme Skydev. Ajouter une app = une entrée ici + ses pages sous /app.
- * Sur Skydev, l'accueil affiche toutes les apps ; dans une app, seuls ses menus (`nav`) sont visibles.
+ * Catalogue des applications de la plateforme Skydev. Ajouter une application = une entrée ici + ses pages sous /app.
+ * Sur Skydev, l'accueil affiche toutes les applications ; dans une application, seuls ses menus (`nav`) sont visibles.
  *
  * - `included` : comprise dans l'abonnement unique Skydev (prix par utilisateur).
  * - `addon`    : option payante en plus de l'abonnement (coûts à l'usage : minutes de téléphone…).
- * - `quote`    : sur devis (sites et apps sur mesure).
+ * - `quote`    : sur devis (sites et applications sur mesure).
  * - `system`   : app de la plateforme (Réglages), sans prix.
  */
 export type AppId =
@@ -18,7 +18,7 @@ export type AppId =
 
 export type AppIcon = NavItem["icon"];
 
-/** Rangement des apps sur l'accueil et dans « Ajouter des apps ». */
+/** Rangement des applications sur l'accueil et dans « Ajouter des applications ». */
 export type AppCategory = "clients" | "finance" | "equipe" | "operations" | "marketing" | "services" | "systeme";
 export const CATEGORY_LABEL: Record<AppCategory, string> = {
   clients: "Clients et ventes",
@@ -39,17 +39,17 @@ export type SkyApp = {
   name: string;
   tagline: string;
   icon: AppIcon;
-  /** Page d'entrée de l'app dans l'espace pro. */
+  /** Page d'entrée de l'application dans l'espace professionnel. */
   href: string;
   status: "active" | "soon";
   billing: "included" | "addon" | "quote" | "system";
   category: AppCategory;
   features: string[];
-  /** Menus de l'app (onglets en haut de l'écran). */
+  /** Menus de l'application (onglets en haut de l'écran). */
   nav: AppNavItem[];
-  /** Débuts d'adresse qui appartiennent à l'app (en plus de ceux de `nav`). */
+  /** Débuts d'adresse qui appartiennent à l'application (en plus de ceux de `nav`). */
   match?: string[];
-  /** Regroupée dans une autre app (ex. Factures et Dépenses dans Comptabilité) : plus affichée seule. */
+  /** Regroupée dans une autre application (ex. Factures et Dépenses dans Comptabilité) : plus affichée seule. */
   mergedInto?: AppId;
   /** Retirée pour l'instant : plus proposée nulle part, mais ceux qui s'en servent déjà la gardent (rien n'est effacé). */
   paused?: boolean;
@@ -144,7 +144,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/ventes",
     status: "active",
     billing: "included",
-    features: ["Prospection : liste d'appels, résultat en un clic, script et statistiques", "Pistes en colonnes, à glisser d'une étape à l'autre", "Relances du jour : plus aucun oubli", "Devis en un clic depuis la piste (app Factures)", "Prévision du chiffre d'affaires et taux de réussite"],
+    features: ["Prospection : liste d'appels, résultat en un clic, script et statistiques", "Pistes en colonnes, à glisser d'une étape à l'autre", "Relances du jour : plus aucun oubli", "Devis en un clic depuis la piste (application Factures)", "Prévision du chiffre d'affaires et taux de réussite"],
     nav: [
       { href: "/app/ventes", label: "Pistes", icon: "target", permission: "customers.view" },
       { href: "/app/ventes/prospection", label: "Prospection", icon: "phone", permission: "customers.view" },
@@ -190,7 +190,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/stock",
     status: "active",
     billing: "included",
-    features: ["Inventaire et alerte email de stock bas", "Réceptions, sorties et historique", "Code-barres avec la caméra du téléphone", "Lié à la Caisse : le stock baisse à chaque vente"],
+    features: ["Inventaire et alerte e-mail de stock bas", "Réceptions, sorties et historique", "Code-barres avec la caméra du téléphone", "Lié à la Caisse : le stock baisse à chaque vente"],
     nav: [
       { href: "/app/stock", label: "Produits", icon: "boxes" },
       { href: "/app/stock/mouvements", label: "Mouvements", icon: "history" },
@@ -217,7 +217,7 @@ const UPCOMING: SkyApp[] = [
     id: "depenses",
     category: "finance",
     name: "Dépenses",
-    tagline: "Vos tickets et factures d'achat, rangés.",
+    tagline: "Vos tickets et factures d'achat, classés.",
     icon: "receipt",
     href: "/app/depenses",
     status: "active",
@@ -235,7 +235,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/compta",
     status: "active",
     billing: "included",
-    features: ["Devis signés en ligne et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses en photo : lues, vérifiées et rangées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
+    features: ["Devis signés en ligne et factures conformes (PDF, QR de paiement, Peppol)", "Dépenses photographiées : analysées, vérifiées et classées", "Aide à la déclaration TVA et listing clients prêts", "Guide pas à pas pour savoir quoi faire et quand"],
     nav: [
       { href: "/app/compta", label: "Accueil", icon: "checklist", permission: "invoices.view", tabs: [
         { href: "/app/compta", label: "Accueil" },
@@ -269,12 +269,12 @@ const UPCOMING: SkyApp[] = [
     id: "marketing",
     category: "marketing",
     name: "Marketing",
-    tagline: "Des emails à vos clients, en quelques clics.",
+    tagline: "Des e-mails à vos clients, en quelques clics.",
     icon: "megaphone",
     href: "/app/marketing",
     status: "active",
     billing: "included",
-    features: ["Campagnes email à tous vos clients ou à une partie", "Relance des clients pas revus depuis longtemps", "Modèles prêts à l'emploi, prénom automatique", "Désabonnement en un clic, conforme à la loi"],
+    features: ["Campagnes e-mail à tous vos clients ou à une partie", "Relance des clients pas revus depuis longtemps", "Modèles prêts à l'emploi, prénom automatique", "Désabonnement en un clic, conforme à la loi"],
     nav: [{ href: "/app/marketing", label: "Campagnes", icon: "megaphone", permission: "settings.manage" }],
   },
   {
@@ -321,7 +321,7 @@ const UPCOMING: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Le client signe sur son téléphone, sans compte", "Preuve : nom, tracé, date, IP et empreinte du devis", "Devis signé = accepté, prêt à facturer", "Suivi : envoyé, ouvert, signé ou refusé"],
-    // Un devis se signe là où il se fait : l'app vit dans Comptabilité (Vendre › Signatures).
+    // Un devis se signe là où il se fait : l'application vit dans Comptabilité (Vendre › Signatures).
     nav: [],
     mergedInto: "compta",
   },
@@ -342,12 +342,12 @@ const UPCOMING: SkyApp[] = [
     id: "taches",
     category: "equipe",
     name: "Tâches",
-    tagline: "Vos to-do et celles de l'équipe, au même endroit.",
+    tagline: "Vos tâches et celles de l'équipe, au même endroit.",
     icon: "checklist",
     href: "/app/taches",
     status: "active",
     billing: "included",
-    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Listes communes ou privées, sous-tâches, priorités", "Tâches confiées à un collègue, prévenu par email", "Discussion et historique sur chaque tâche", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
+    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Listes communes ou privées, sous-tâches, priorités", "Tâches confiées à un collègue, prévenu par e-mail", "Discussion et historique sur chaque tâche", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
     nav: [
       { href: "/app/taches", label: "Mes tâches", icon: "today" },
       { href: "/app/taches/equipe", label: "Qui fait quoi", icon: "team" },
@@ -368,7 +368,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/formation",
     status: "active",
     billing: "included",
-    features: ["Une fiche par recette ou technique : vidéo, quantités, étapes", "Quantités recalculées selon le nombre à préparer", "QR code à coller au poste de travail, à la place des pancartes", "Suivi : qui a appris quoi dans l'équipe"],
+    features: ["Une fiche par recette ou technique : vidéo, quantités, étapes", "Quantités recalculées selon le nombre à préparer", "QR code à coller au poste de travail, à la place des pancartes", "Suivi des acquis de chaque membre de l'équipe"],
     nav: [
       { href: "/app/formation", label: "Fiches", icon: "training" },
       { href: "/app/formation/equipe", label: "Suivi de l'équipe", icon: "team", permission: "team.manage" },
@@ -399,7 +399,7 @@ export const APPS: SkyApp[] = [
     status: "active",
     billing: "included",
     features: ["Agenda et page de réservation", "Rappels automatiques", "Carte en garantie et acomptes", "Fichier clients"],
-    // « Demandes » n'apparaît dans le menu que s'il y en a, mais la page reste dans l'app RDV.
+    // « Demandes » n'apparaît dans le menu que s'il y en a, mais la page reste dans l'application RDV.
     match: ["/app/demandes"],
     nav: [
       { href: "/app/rdv", label: "Aujourd'hui", icon: "today" },
@@ -416,7 +416,7 @@ export const APPS: SkyApp[] = [
     id: "clients",
     category: "clients",
     name: "Clients",
-    tagline: "Votre fichier clients, partagé par toutes les apps.",
+    tagline: "Votre fichier clients, partagé par toutes les applications.",
     icon: "contacts",
     href: "/app/clients",
     status: "active",
@@ -437,12 +437,12 @@ export const APPS: SkyApp[] = [
     paused: true,
     category: "marketing",
     name: "Site web",
-    tagline: "Votre site, relié à vos rendez-vous.",
+    tagline: "Votre site internet, relié à vos rendez-vous.",
     icon: "globe",
     href: "/app/site",
     status: "active",
     billing: "included",
-    features: ["Site généré à partir de vos infos", "Votre nom de domaine (option)", "Bouton de réservation intégré", "Optimisé pour Google"],
+    features: ["Site généré à partir de vos informations", "Votre nom de domaine (option)", "Bouton de réservation intégré", "Optimisé pour Google"],
     nav: [{ href: "/app/site", label: "Site web", icon: "layout", permission: "customization.manage" }],
   },
   {
@@ -467,7 +467,7 @@ export const APPS: SkyApp[] = [
     href: "/app/equipe",
     status: "active",
     billing: "included",
-    features: ["Collaborateurs, invitations et accès", "Grades et permissions", "Fiches employés et contrats (bientôt)", "Lié aux apps Planning, Congés et Paie"],
+    features: ["Collaborateurs, invitations et accès", "Grades et permissions", "Fiches employés et contrats (bientôt)", "Lié aux applications Planning, Congés et Paie"],
     nav: [{ href: "/app/equipe", label: "Équipe", icon: "team", permission: "team.view" }],
   },
   {
@@ -479,7 +479,7 @@ export const APPS: SkyApp[] = [
     href: "/app/boutique",
     status: "active",
     billing: "included",
-    features: ["Avec l'app Stock (ajoutée automatiquement, indispensable) : vos produits en vente en ligne", "Options et suppléments (ex. composer son sandwich), promos", "Apparence à votre image : couleurs, police, bannière", "Retrait ou livraison, paiement Bancontact et carte, virement ou sur place"],
+    features: ["Avec l'application Stock (ajoutée automatiquement, indispensable) : vos produits en vente en ligne", "Options et suppléments (ex. composer son sandwich), promos", "Apparence à votre image : couleurs, police, bannière", "Retrait ou livraison, paiement Bancontact et carte, virement ou sur place"],
     nav: [
       { href: "/app/boutique", label: "Commandes", icon: "bag" },
       { href: "/app/stock", label: "Produits et stock", icon: "boxes" },
@@ -498,7 +498,7 @@ export const APPS: SkyApp[] = [
     href: "/app/vehicules",
     status: "active",
     billing: "included",
-    features: ["Fiche complète : kilométrage, puissance, options, Car-Pass", "Jusqu'à 30 photos par véhicule", "Vitrine en ligne et fiche par voiture, prête pour Google", "Demandes d'info reçues dans les messages"],
+    features: ["Fiche complète : kilométrage, puissance, options, Car-Pass", "Jusqu'à 30 photos par véhicule", "Vitrine en ligne et fiche par voiture, prête pour Google", "Demandes d'information reçues dans les messages"],
     nav: [{ href: "/app/vehicules", label: "Véhicules", icon: "car" }],
   },
   {
@@ -511,14 +511,14 @@ export const APPS: SkyApp[] = [
     href: "/app/tel-ia",
     status: "active",
     billing: "addon",
-    features: ["Répond à vos appels manqués", "Résumé de chaque appel par email", "Vous gardez votre numéro", "100 minutes incluses par mois"],
+    features: ["Répond à vos appels manqués", "Résumé de chaque appel par e-mail", "Vous gardez votre numéro", "100 minutes incluses par mois"],
     nav: [{ href: "/app/tel-ia", label: "Tél IA", icon: "phone" }],
   },
   {
     id: "sur-mesure",
     category: "services",
     name: "Sur mesure",
-    tagline: "Tout ce dont vous avez besoin, construit pour vous.",
+    tagline: "Tout ce dont vous avez besoin, développé pour vous.",
     icon: "wand",
     href: "/app/sur-mesure",
     status: "active",
@@ -568,7 +568,7 @@ export function appForPath<T extends Pick<SkyApp, "nav" | "match">>(apps: T[], p
   let len = 0;
   for (const app of apps)
     for (const prefix of [...app.nav.flatMap((n) => [n.href, ...((n as AppNavItem).tabs ?? []).map((t) => t.href)]), ...(app.match ?? [])])
-      // À longueur égale (ex. /app/factures/devis, partagé avec Signature), l'app dont c'est le dossier gagne.
+      // À longueur égale (ex. /app/factures/devis, partagé avec Signature), l'application dont c'est le dossier gagne.
       if (starts(path, prefix) && (prefix.length > len || (prefix.length === len && (starts(prefix, app.nav[0]?.href.split("/").slice(0, 3).join("/") ?? "") || (app.match ?? []).some((m) => starts(path, m)))))) {
         best = app;
         len = prefix.length;
@@ -576,7 +576,7 @@ export function appForPath<T extends Pick<SkyApp, "nav" | "match">>(apps: T[], p
   return best;
 }
 
-/** Menu actif dans une app : le plus long début d'adresse qui correspond. */
+/** Menu actif dans une application : le plus long début d'adresse qui correspond. */
 export function activeNavHref(nav: { href: string; tabs?: { href: string }[]; also?: string[] }[], path: string) {
   let best: string | null = null;
   let len = -1;
@@ -597,24 +597,24 @@ export const TEAM_SIZES: { value: TeamSize; label: string; hint: string }[] = [
 
 export type NeedId = "rdv" | "factures" | "site" | "vendre" | "equipe" | "telephone" | "projets" | "marketing";
 /**
- * Ce qu'un besoin coché installe vraiment. Une seule app par besoin, celle sans laquelle le besoin
+ * Ce qu'un besoin coché installe vraiment. Une seule application par besoin, celle sans laquelle le besoin
  * n'est pas couvert : cocher « vendre des produits » installait quatre apps d'un coup, dont la
  * commande à table, que presque personne ne veut. Le reste s'ajoute depuis l'App store, quand on en
  * a besoin et qu'on sait pourquoi — un espace à six apps se comprend, un espace à vingt ne se
  * comprend pas.
  */
 export const NEEDS: { id: NeedId; label: string; hint: string; apps: AppId[] }[] = [
-  { id: "rdv", label: "Prendre des rendez-vous", hint: "Réservation en ligne, agenda, rappels", apps: ["rdv"] },
-  { id: "factures", label: "Faire des devis et des factures", hint: "Et suivre les paiements et les dépenses", apps: ["factures", "depenses"] },
-  { id: "vendre", label: "Vendre des produits", hint: "En ligne, avec le stock", apps: ["boutique"] },
-  { id: "equipe", label: "Gérer mon équipe", hint: "Accès, horaires, congés", apps: ["employes"] },
-  { id: "projets", label: "Suivre des projets ou chantiers", hint: "Étapes, tâches, temps passé", apps: ["projets"] },
-  { id: "marketing", label: "Trouver plus de clients", hint: "Prospects, emails, avis Google, fidélité", apps: ["marketing"] },
+  { id: "rdv", label: "Gérer les rendez-vous", hint: "Réservations en ligne, agenda et rappels automatiques", apps: ["rdv"] },
+  { id: "factures", label: "Créer des devis et factures", hint: "Facturation, suivi des paiements et gestion des dépenses", apps: ["factures", "depenses"] },
+  { id: "vendre", label: "Commercialiser des produits", hint: "Boutique en ligne, catalogue et gestion des stocks", apps: ["boutique"] },
+  { id: "equipe", label: "Gérer mon équipe", hint: "Collaborateurs, accès, horaires et congés", apps: ["employes"] },
+  { id: "projets", label: "Piloter mes projets et chantiers", hint: "Étapes, tâches, planning et suivi du temps passé", apps: ["projets"] },
+  { id: "marketing", label: "Développer mon activité", hint: "Prospects, campagnes e-mail, avis Google et fidélisation des clients", apps: ["marketing"] },
 ];
 
 /**
  * Apps montrées sur l'accueil « simple » d'un nouveau venu : rendez-vous, clients, et toutes celles des besoins cochés
- * (une app regroupée, comme Factures, compte pour celle qui l'accueille).
+ * (une application regroupée, comme Factures, compte pour celle qui l'accueille).
  */
 export function startFocus(needs: string[] | undefined): AppId[] {
   const asked = NEEDS.filter((n) => needs?.includes(n.id)).flatMap((n) => n.apps);
@@ -625,9 +625,9 @@ export function startFocus(needs: string[] | undefined): AppId[] {
 /** Apps toujours sur l'accueil, quelles que soient les réponses. */
 export const ALWAYS_SHOWN: AppId[] = ["clients", "sur-mesure", "reglages"];
 
-/** Apps à ranger hors de l'accueil selon les réponses (seul : pas d'apps d'équipe sauf si demandées). */
+/** Apps à ranger hors de l'accueil selon les réponses (seul : pas d'applications d'équipe sauf si demandées). */
 export function hiddenAppsFor(teamSize: TeamSize, needs: NeedId[]): AppId[] {
-  // Rien de coché : tout reste sur l'accueil (sauf les apps d'équipe pour un indépendant seul).
+  // Rien de coché : tout reste sur l'accueil (sauf les applications d'équipe pour un indépendant seul).
   if (needs.length === 0) return teamSize === "solo" ? [...NEEDS.find((n) => n.id === "equipe")!.apps] : [];
   const shown = new Set<AppId>(ALWAYS_SHOWN);
   for (const n of NEEDS) if (needs.includes(n.id)) n.apps.forEach((a) => shown.add(a));
@@ -635,12 +635,12 @@ export function hiddenAppsFor(teamSize: TeamSize, needs: NeedId[]): AppId[] {
   return APPS.map((a) => a.id).filter((id) => !shown.has(id));
 }
 
-/** Droits trop larges pour être donnés en ouvrant une app : ils restent réglés dans le grade. */
+/** Droits trop larges pour être donnés en ouvrant une application : ils restent réglés dans le grade. */
 const NOT_GRANTED_BY_APP = new Set<string>(["settings.manage", "billing.manage", "business.manage", "business.delete", "team.manage", "grades.manage"]);
 
 /**
- * Droits qu'il faut pour se servir d'une app (ses menus et onglets), hors droits d'administration.
- * Ouvrir une app à un grade ou à une personne lui donne ces droits ; sinon l'app resterait vide.
+ * Droits qu'il faut pour se servir d'une application (ses menus et onglets), hors droits d'administration.
+ * Ouvrir une application à un grade ou à une personne lui donne ces droits ; sinon l'application resterait vide.
  */
 export function appGrants(appId: string): PermissionKey[] {
   const app = APPS.find((a) => a.id === appId);
@@ -654,13 +654,13 @@ export function appGrants(appId: string): PermissionKey[] {
   return [...keys].filter((k) => !NOT_GRANTED_BY_APP.has(k) && !(appId === "horaires" && k === "availability.manageOthersTimeOff"));
 }
 
-/** Une app ne s'ouvre qu'avec un droit d'administration (ex. Marketing : réglages) : à donner dans le grade. */
+/** Une application ne s'ouvre qu'avec un droit d'administration (ex. Marketing : réglages) : à donner dans le grade. */
 export function appNeedsAdmin(appId: string) {
   const app = APPS.find((a) => a.id === appId);
   return !!app && app.nav.every((n) => n.permission && NOT_GRANTED_BY_APP.has(n.permission));
 }
 
-/** Ajoute aux droits ceux des apps ouvertes en plus. */
+/** Ajoute aux droits ceux des applications ouvertes en plus. */
 export function withAppGrants(perms: Permissions | null, appIds: readonly string[] | null | undefined): Permissions | null {
   if (!appIds?.length) return perms;
   const out = JSON.parse(JSON.stringify(perms ?? NO_PERMISSIONS)) as Record<string, Record<string, boolean>>;
@@ -668,5 +668,5 @@ export function withAppGrants(perms: Permissions | null, appIds: readonly string
   return out as Permissions;
 }
 
-/** Une app qui a besoin d'une autre pour fonctionner (Boutique vend les produits du Stock). */
+/** Une application qui a besoin d'une autre pour fonctionner (Boutique vend les produits du Stock). */
 export const APP_NEEDS: Record<string, readonly string[]> = { boutique: ["stock"] };

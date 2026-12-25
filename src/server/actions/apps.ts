@@ -18,18 +18,18 @@ const setupSchema = z.object({
   needs: z.array(z.enum(NEEDS.map((n) => n.id) as [NeedId, ...NeedId[]])).max(NEEDS.length),
 });
 
-/** Questionnaire de départ : range hors de l'accueil les apps dont l'entreprise n'a pas besoin. */
+/** Questionnaire de départ : range hors de l'accueil les applications dont l'entreprise n'a pas besoin. */
 export async function saveAppSetup(input: { teamSize: string; needs: string[] }): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
-  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut choisir les apps de l'entreprise." };
+  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut choisir les applications de l'entreprise." };
   const v = setupSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Réponses invalides." };
-  // Les apps du métier (« Plombier » → Interventions, Factures…) sont installées d'office ; le reste se prend dans l'App store.
+  // Les applications du métier (« Plombier » → Interventions, Factures…) sont installées d'office ; le reste se prend dans l'App store.
   const rec = new Set<AppId>(recommendedApps(ctx.business.businessType));
   const hiddenApps = v.data.needs.length
     ? hiddenAppsFor(v.data.teamSize, v.data.needs).filter((id) => !rec.has(id))
     : APPS.map((a) => a.id).filter((id) => !rec.has(id) && !ALWAYS_SHOWN.includes(id) && !(id === "employes" && v.data.teamSize !== "solo"));
-  // Les apps « à venir » ne s'installent pas encore, même si le besoin coché y mène.
+  // Les applications « à venir » ne s'installent pas encore, même si le besoin coché y mène.
   if (!ctx.user.isSuperadmin) for (const id of (await soonApps()).keys()) if (!hiddenApps.includes(id as AppId)) hiddenApps.push(id as AppId);
   const patch = { appsSetupAt: new Date().toISOString(), teamSize: v.data.teamSize, needs: v.data.needs, hiddenApps };
   await db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify(patch)}::jsonb` }).where(eq(businesses.id, ctx.business.id));
@@ -37,15 +37,15 @@ export async function saveAppSetup(input: { teamSize: string; needs: string[] })
   return { ok: true };
 }
 
-/** Ajouter une app à l'entreprise (App store), ou la retirer : elle reste disponible dans l'App store. */
+/** Ajouter une application à l'entreprise (App store), ou la retirer : elle reste disponible dans l'App store. */
 export async function setAppPinned(appId: string, pinned: boolean, withDependents = false): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
-  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les apps de l'accueil." };
+  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les applications de l'accueil." };
   if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
-  if (pinned && APPS.find((a) => a.id === appId)?.paused && !(await pausedInUse(ctx.business.id)).has(appId)) return { ok: false, error: "Cette app n'est pas disponible pour l'instant." };
-  if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette app arrive bientôt : elle n'est pas encore disponible." };
+  if (pinned && APPS.find((a) => a.id === appId)?.paused && !(await pausedInUse(ctx.business.id)).has(appId)) return { ok: false, error: "Cette application n'est pas disponible pour l'instant." };
+  if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette application sera bientôt disponible." };
   const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
-  // Une app qui en regroupe d'autres (Comptabilité, Planning et congés) s'ajoute et se retire avec elles.
+  // Une application qui en regroupe d'autres (Comptabilité, Planning et congés) s'ajoute et se retire avec elles.
   const family = (id: string): string[] => APP_GROUPS.find((g) => g.includes(id as AppId)) ?? [id];
   // Ligne verrouillée le temps du changement : plusieurs retraits à la suite ne s'écrasent plus l'un l'autre.
   const r = await db.transaction(async (tx): Promise<Result> => {
@@ -54,7 +54,7 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
     // Apps indispensables à une autre (Boutique vend les produits du Stock) : ajoutées avec elle, et retirées seulement avec elle.
     const needs = APP_NEEDS[appId] ?? [];
     const dependents = Object.keys(APP_NEEDS).filter((k) => APP_NEEDS[k]!.includes(appId) && !hidden.has(k));
-    if (!pinned && dependents.length && !withDependents) return { ok: false, error: `${nameOf(appId)} est indispensable à ${dependents.map(nameOf).join(", ")} : retirez d'abord ${dependents.length > 1 ? "ces apps" : "cette app"}.` };
+    if (!pinned && dependents.length && !withDependents) return { ok: false, error: `${nameOf(appId)} est indispensable à ${dependents.map(nameOf).join(", ")} : retirez d'abord ${dependents.length > 1 ? "ces applications" : "cette application"}.` };
     const added = pinned ? needs.filter((n) => hidden.has(n)) : [];
     if (pinned) for (const x of [appId, ...needs].flatMap(family)) hidden.delete(x);
     else for (const x of [appId, ...dependents].flatMap(family)) hidden.add(x);
@@ -65,8 +65,8 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
   return r;
 }
 
-/** Épingler une app en favori (préférence personnelle) : elle passe en tête de l'accueil et dans les raccourcis. */
-/** Ordre des apps de l'accueil, choisi par glisser-déposer (propre à chaque membre). */
+/** Épingler une application en favori (préférence personnelle) : elle passe en tête de l'accueil et dans les raccourcis. */
+/** Ordre des applications de l'accueil, choisi par glisser-déposer (propre à chaque membre). */
 export async function setAppOrder(ids: unknown): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!Array.isArray(ids)) return { ok: false, error: "Ordre invalide." };
@@ -82,7 +82,7 @@ export async function setFavoriteApp(appId: string, fav: boolean): Promise<Resul
   const [m] = await db.select({ p: members.prefs }).from(members).where(eq(members.id, ctx.member.id));
   const list = (m?.p.favApps ?? []).filter((x) => x !== appId && APPS.some((a) => a.id === x));
   if (fav) list.push(appId);
-  // Ordre libre déjà choisi : une app épinglée passe en tête de cet ordre.
+  // Ordre libre déjà choisi : une application épinglée passe en tête de cet ordre.
   const order = m?.p.appOrder?.length ? [...(fav ? [appId] : []), ...m.p.appOrder.filter((x) => x !== appId || !fav)] : undefined;
   await db.update(members).set({ prefs: sql`${members.prefs} || ${JSON.stringify({ favApps: list.slice(0, 12), ...(order ? { appOrder: order } : {}) })}::jsonb` }).where(eq(members.id, ctx.member.id));
   revalidatePath("/app", "layout");

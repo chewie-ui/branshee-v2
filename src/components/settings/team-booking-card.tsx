@@ -50,7 +50,7 @@ export function TeamBookingCard({ team, choice, pageUrl }: { team: Person[]; cho
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-muted">{t("Les personnes décochées ne sont plus proposées aux clients. Leurs rendez-vous déjà pris restent dans l'agenda, et elles gardent leur accès aux autres apps.")}</p>
+          <p className="mt-2 text-sm text-muted">{t("Les personnes décochées ne sont plus proposées aux clients. Leurs rendez-vous déjà pris restent dans l'agenda, et elles conservent leur accès aux autres applications.")}</p>
         </fieldset>
 
         {team.length > 1 ? (

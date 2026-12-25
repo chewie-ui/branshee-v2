@@ -207,7 +207,7 @@ export function ExpenseDialog({ row, copy = false, franchise, today, scan, onClo
                 <label className={cn("flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border-strong p-5 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 has-focus-visible:outline-2 has-focus-visible:outline-accent", reading && "pointer-events-none")}>
                   {reading ? <Loader2 className="size-9 animate-spin text-accent" aria-hidden="true" /> : <Upload className="size-9 text-accent" strokeWidth={1.75} aria-hidden="true" />}
                   <span className="text-lg font-semibold" role={reading ? "status" : undefined}>{reading ? t("Lecture du justificatif…") : preview ? t("Remplacer le justificatif") : t("Photo du ticket ou PDF")}</span>
-                  <span className="max-w-full text-sm break-words text-muted">{preview ? preview.name : scan ? t("Les cases se remplissent toutes seules.") : t("10 Mo maximum.")}</span>
+                  <span className="max-w-full text-sm break-words text-muted">{preview ? preview.name : scan ? t("Les cases sont remplies automatiquement.") : t("10 Mo maximum.")}</span>
                   <input id="ex-file" type="file" accept="image/*,application/pdf" className="sr-only" onChange={onPick} disabled={reading} />
                 </label>
                 {stored ? (
@@ -217,7 +217,7 @@ export function ExpenseDialog({ row, copy = false, franchise, today, scan, onClo
                   </div>
                 ) : null}
                 {/* Le champ vit dans la page (pieces-inbox) : les pièces y sont lues deux fois et contrôlées une par une. */}
-                {!row && scan && !picked ? <label htmlFor="pieces-file" onClick={() => setTimeout(onClose, 300)} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-surface-muted px-4 text-sm font-medium transition-colors hover:bg-accent-soft hover:text-accent-soft-foreground"><Files className="size-5" aria-hidden="true" />{t("Plusieurs tickets d'un coup")}</label> : null}
+                {!row && scan && !picked ? <label htmlFor="pieces-file" onClick={() => setTimeout(onClose, 300)} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-surface-muted px-4 text-sm font-medium transition-colors hover:bg-accent-soft hover:text-accent-soft-foreground"><Files className="size-5" aria-hidden="true" />{t("Plusieurs tickets à la fois")}</label> : null}
                 {preview ? null : <p className="text-sm text-muted">{t("La loi demande une preuve pour chaque frais. Vous pouvez l'ajouter plus tard.")}</p>}
               </>
             ) : null}

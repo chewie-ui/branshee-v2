@@ -7,7 +7,7 @@ import { getSessionUser } from "@/server/auth/session";
 export const metadata: Metadata = { title: "Ouverture de votre espace", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-/** Arrivée depuis le bouton d'un e-mail : la session s'ouvre toute seule (voir src/server/auth/mail-login.ts). */
+/** Arrivée depuis le bouton d'un e-mail : la session s'ouvre automatiquement (voir src/server/auth/mail-login.ts). */
 export default async function EnterPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const res = await checkMailLogin(decodeURIComponent(token));

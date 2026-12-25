@@ -15,7 +15,7 @@ export async function UpgradeNotice({ feature, required, children }: { feature: 
       <Sparkles className="size-5 shrink-0 text-accent" aria-hidden="true" />
       <div className="flex-1 text-sm">
         <p className="font-medium text-accent-soft-foreground">{sky ? t("{feature} : compris dans l'abonnement Skydev", { feature }) : `${feature} : forfait ${planLabel(required)}`}</p>
-        <p className="text-muted">{sky ? t("Un seul abonnement, avec toutes les apps et toutes les fonctions.") : (children ?? t("Passez au forfait supérieur pour en profiter."))}</p>
+        <p className="text-muted">{sky ? t("Un seul abonnement, avec toutes les applications et toutes les fonctions.") : (children ?? t("Passez au forfait supérieur pour en profiter."))}</p>
       </div>
       <ButtonLink href="/app/reglages/abonnement" size="sm">{sky ? t("Voir l'abonnement") : t("Voir les forfaits")}</ButtonLink>
     </div>

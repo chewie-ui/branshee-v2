@@ -7,7 +7,7 @@ import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
 
 /**
- * Codes à 6 chiffres envoyés par email (vérification d'adresse, changement d'email,
+ * Codes à 6 chiffres envoyés par e-mail (vérification d'adresse, changement d'e-mail,
  * suppression de compte). Hachés en base, 15 minutes, 5 essais, un seul actif par usage.
  */
 type Purpose = "email_verification" | "email_change" | "account_deletion" | "admin_ip";
@@ -23,7 +23,7 @@ export async function issueCode(user: { id: string; name: string }, email: strin
   await sendEmail({ ...emails.verificationCode(user.name, code, purpose), to: target, template: purpose });
 }
 
-/** Vérifie le code ; renvoie l'adresse visée (utile pour un changement d'email) ou une erreur. */
+/** Vérifie le code ; renvoie l'adresse visée (utile pour un changement d'e-mail) ou une erreur. */
 export async function consumeCode(userId: string, purpose: Purpose, code: string): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
   const clean = code.replace(/\s/g, "");
   if (!/^\d{6}$/.test(clean)) return { ok: false, error: "Le code contient 6 chiffres." };

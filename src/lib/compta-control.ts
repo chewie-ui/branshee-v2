@@ -56,7 +56,7 @@ export function runControl(i: ControlInput): Finding[] {
   // 1. Numérotation continue (obligation légale : une suite sans trou, par année).
   const gaps = i.sequences.flatMap((q) => missingSeqs(q.seqs).map((n) => `${q.docType === "credit" ? "note de crédit" : "facture"} n° ${n} de ${q.year}`));
   out.push(gaps.length
-    ? { id: "numbering", status: "block", title: `Trou dans la numérotation : ${gaps.slice(0, 3).join(", ")}${gaps.length > 3 ? "…" : ""}`, text: "Vos factures doivent se suivre sans numéro manquant. Skydev numérote tout seul, donc ce cas ne devrait pas arriver : écrivez à l'assistance, on regarde avec vous." }
+    ? { id: "numbering", status: "block", title: `Trou dans la numérotation : ${gaps.slice(0, 3).join(", ")}${gaps.length > 3 ? "…" : ""}`, text: "Vos factures doivent se suivre sans numéro manquant. Skydev numérote automatiquement, donc ce cas ne devrait pas arriver : écrivez à l'assistance, on regarde avec vous." }
     : { id: "numbering", status: "ok", title: "Numérotation continue", text: "Vos factures et notes de crédit se suivent sans numéro manquant." });
 
   // 2. Mentions du client sur les factures émises.
@@ -69,7 +69,7 @@ export function runControl(i: ControlInput): Finding[] {
   // 3. Peppol : obligatoire entre entreprises belges (pas pour une activité exemptée article 44).
   if (i.regime !== "exempt") {
     const b2b = i.invoices.filter((d) => isBelgianVat(d.client?.vat) && !PEPPOL_OK.has(d.peppol ?? ""));
-    if (b2b.length) out.push({ id: "peppol", status: "warn", title: `${b2b.length} ${s(b2b.length, "facture à une entreprise belge pas partie par Peppol", "factures à des entreprises belges pas parties par Peppol")}`, text: i.peppolLinked ? "Entre entreprises belges, la facture doit partir par Peppol depuis 2026. Ouvrez la facture pour voir pourquoi elle n'est pas partie et la renvoyer." : "Entre entreprises belges, la facture doit partir par Peppol depuis 2026, et un PDF par email ne suffit pas. Reliez Peppol (gratuit, une seule fois), puis renvoyez ces factures.", items: b2b.map((d) => ({ label: invLabel(d), href: invHref(d) })), ...(i.peppolLinked ? {} : { href: "/app/factures/reglages#peppol", cta: "Relier Peppol" }) });
+    if (b2b.length) out.push({ id: "peppol", status: "warn", title: `${b2b.length} ${s(b2b.length, "facture à une entreprise belge pas partie par Peppol", "factures à des entreprises belges pas parties par Peppol")}`, text: i.peppolLinked ? "Entre entreprises belges, la facture doit partir par Peppol depuis 2026. Ouvrez la facture pour voir pourquoi elle n'est pas partie et la renvoyer." : "Entre entreprises belges, la facture doit partir par Peppol depuis 2026, et un PDF par e-mail ne suffit pas. Reliez Peppol (gratuit, une seule fois), puis renvoyez ces factures.", items: b2b.map((d) => ({ label: invLabel(d), href: invHref(d) })), ...(i.peppolLinked ? {} : { href: "/app/factures/reglages#peppol", cta: "Relier Peppol" }) });
     else out.push({ id: "peppol", status: "ok", title: "Factures aux entreprises belges envoyées par Peppol", text: i.invoices.some((d) => isBelgianVat(d.client?.vat)) ? "Toutes sont parties par Peppol." : "Aucune facture à une entreprise belge sur la période." });
   }
 

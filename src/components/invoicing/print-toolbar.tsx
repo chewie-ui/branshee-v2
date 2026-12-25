@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-/** Barre au-dessus de la feuille (masquée à l'impression) ; la fenêtre d'impression s'ouvre toute seule. */
+/** Barre au-dessus de la feuille (masquée à l'impression) ; la fenêtre d'impression s'ouvre automatiquement. */
 export function PrintToolbar() {
   useEffect(() => {
     const t = setTimeout(() => window.print(), 400);

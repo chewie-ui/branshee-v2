@@ -16,8 +16,8 @@ export function PageHeader({ title, description, action }: { title: string; desc
           <h1 className="text-2xl font-semibold tracking-tight text-text"><Tx>{title}</Tx></h1>
           {tuck ? (
             <details className="hidden open:basis-full sky:block">
-              <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden" title="À quoi ça sert ?">
-                <CircleHelp className="size-5" aria-hidden="true" /><span className="sr-only"><Tx>À quoi ça sert ?</Tx></span>
+              <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-text focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden" title="À quoi cela sert-il ?">
+                <CircleHelp className="size-5" aria-hidden="true" /><span className="sr-only"><Tx>À quoi cela sert-il ?</Tx></span>
               </summary>
               <p className="max-w-prose text-sm text-muted"><Tx>{description}</Tx></p>
             </details>

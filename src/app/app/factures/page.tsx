@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   ]);
   const canManage = ctx.can("invoices.manage");
   const steps = [
-    { done: seller.saved, title: t("Complétez vos infos"), text: t("Nom, adresse, n° d'entreprise, IBAN"), href: "/app/factures/reglages" },
+    { done: seller.saved, title: t("Complétez vos informations"), text: t("Nom, adresse, n° d'entreprise, IBAN"), href: "/app/factures/reglages" },
     { done: nbClients > 0, title: t("Ajoutez un client"), text: t("Ou utilisez ceux de vos rendez-vous"), href: "/app/clients" },
     { done: docs.some((d) => d.number), title: t("Émettez votre première facture"), text: t("Numérotée et prête en PDF"), href: "/app/factures/nouvelle?type=facture" },
   ];

@@ -18,7 +18,7 @@ export const SETTINGS_SECTIONS = [
   { href: "/app/reglages/journal", label: "Journal d'activité", ready: true },
 ];
 
-/** hide : sections masquées (Skydev : les réglages propres à une app sont dans l'app, ex. RDV › Réglages). */
+/** hide : sections masquées (Skydev : les réglages propres à une application sont dans l'application, ex. RDV › Réglages). */
 /** allow : sections que ce membre peut ouvrir (calculé côté serveur selon son grade) ; absent = toutes. */
 export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: string; label: string }[]; hide?: string[]; allow?: string[] }) {
   const t = useT();

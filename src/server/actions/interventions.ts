@@ -158,7 +158,7 @@ export async function removeInterventionPhoto(id: string, ref: string): Promise<
 
 const signSchema = z.object({ id: z.uuid(), name: z.string().trim().min(2, "Nom du client ?").max(120), path: z.string().max(40_000).regex(/^[ML0-9 .-]+$/).refine((p) => (p.match(/L/g) ?? []).length >= 5, "Faites signer le client dans le cadre.") });
 
-/** Signature du client sur le téléphone du technicien, en fin d'intervention. Envoie le rapport au client s'il a un email. */
+/** Signature du client sur le téléphone du technicien, en fin d'intervention. Envoie le rapport au client s'il a un e-mail. */
 export async function signIntervention(input: z.input<typeof signSchema>): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "interventions" });
   if (ctx.impersonating) return SUPERVISION;
@@ -175,7 +175,7 @@ export async function signIntervention(input: z.input<typeof signSchema>): Promi
     await sendEmail({ to: r.i.clientEmail, ...emails.interventionReport({ sellerName: seller.tradeName || ctx.business.name, number: r.i.number, title: r.i.title, report: r.i.report, signer: v.data.name }), template: "intervention_report", businessId: ctx.business.id, replyTo: seller.email || null }).catch(() => {});
   }
   refresh();
-  return { ok: true, message: r.i.clientEmail ? "Signé. Le rapport est envoyé au client par email." : "Signé par le client." };
+  return { ok: true, message: r.i.clientEmail ? "Signé. Le rapport est envoyé au client par e-mail." : "Signé par le client." };
 }
 
 /** Brouillon de facture depuis les lignes de l'intervention (fiche client créée si besoin). */

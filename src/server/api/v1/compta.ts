@@ -7,7 +7,7 @@ import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { currentContext, type AppContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 
-/** API mobile de l'app Comptabilité (Skydev) : mêmes chiffres que /app/compta (lecture seule) et export CSV. */
+/** API mobile de l'application Comptabilité (Skydev) : mêmes chiffres que /app/compta (lecture seule) et export CSV. */
 
 async function needCompta(): Promise<AppContext> {
   const ctx = await currentContext();

@@ -68,7 +68,7 @@ export function PickMenu({ label, title, value, options, onPick, footer, classNa
                   {o.id === value ? <Check className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
                 </button>
               ))}
-              {!shown.length ? <p className="px-3 py-2 text-sm text-muted">{t("Rien à ce nom.")}</p> : null}
+              {!shown.length ? <p className="px-3 py-2 text-sm text-muted">{t("Aucun résultat pour ce nom.")}</p> : null}
             </div>
             {footer ? <div className="mt-1 border-t border-border pt-1">{footer(close)}</div> : null}
           </div>

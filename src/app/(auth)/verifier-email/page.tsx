@@ -11,7 +11,7 @@ import { logout } from "@/server/actions/auth";
 import { brandSiteUrl } from "@/lib/brand";
 import { currentBrand } from "@/server/brand";
 
-export const metadata: Metadata = { title: "Confirmer votre email" };
+export const metadata: Metadata = { title: "Confirmer votre e-mail" };
 export const dynamic = "force-dynamic";
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ suite?: string }> }) {
@@ -23,12 +23,12 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   // On n'arrive pas toujours ici depuis l'inscription : une connexion peut y mener aussi.
   // Sans ça, l'écran annoncerait un code que personne n'a envoyé, et la personne attendrait pour rien.
   await ensureCode({ id: s.user.id, name: s.user.fullName }, s.user.email, "email_verification");
-  // Un pro arrive ici en ouvrant son espace client (ses propres rendez-vous) : on lui dit où il est, et comment revenir.
+  // Un professionnel arrive ici en ouvrant son espace client (ses propres rendez-vous) : on lui dit où il est, et comment revenir.
   const pro = next.startsWith("/espace-client") && (await isPro(s.user.id));
   const home = brandSiteUrl((await currentBrand()).id);
   return (
     <>
-      <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">Confirmez votre email</h1>
+      <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">Confirmez votre e-mail</h1>
       <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">Nous avons envoyé un code à 6 chiffres à <span className="font-medium text-text">{s.user.email}</span>.</p>
       {pro ? <p className="mt-3 rounded-lg bg-surface-muted p-3 text-center text-sm">Vous ouvrez votre <b>espace client</b> : vos propres rendez-vous, commandes et cartes de fidélité chez d&apos;autres professionnels. Il demande une adresse confirmée. Votre espace professionnel, lui, reste accessible sans ce code.</p> : null}
       <AuthBox>
@@ -36,7 +36,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       </AuthBox>
       {pro ? (
         <p className="mt-4 text-center text-sm text-muted">
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro peut vivre sur une autre adresse : navigation complète */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace professionnel peut vivre sur une autre adresse : navigation complète */}
           <a href="/app" className="font-medium text-accent hover:text-accent-hover">Revenir à mon espace professionnel</a>
         </p>
       ) : null}

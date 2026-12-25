@@ -1,7 +1,7 @@
 import { EN } from "@/lib/i18n/app-en";
 
 /**
- * Langue de l'espace pro (réglage « Langue » du compte). Les textes sont écrits en français dans le code
+ * Langue de l'espace professionnel (réglage « Langue » du compte). Les textes sont écrits en français dans le code
  * et passent par `t("Texte français")` : la version anglaise vient du dictionnaire `app-en.ts`.
  * Un texte absent du dictionnaire reste en français (jamais de page cassée).
  * Variables : `t("Bonjour {name}", { name })`.

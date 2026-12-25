@@ -20,7 +20,7 @@ export default async function AdminFeatures() {
       <PageHeader title="Fonctionnalités" description="Mettre une page en maintenance, couper une fonctionnalité ou masquer un lien du menu, sans redéployer." />
       <div className="space-y-6">
         <Card>
-          <CardHeader title="Pages" description="Hors « En ligne », les visiteurs voient une page d'information à la place (le super-admin garde l'accès à l'espace pro)." />
+          <CardHeader title="Pages" description="Hors « En ligne », les visiteurs voient une page d'information à la place (le super-admin garde l'accès à l'espace professionnel)." />
           <ul className="divide-y divide-border">
             {PAGE_FEATURES.map((f) => <FeatureRow key={f.key} k={f.key} label={f.label} status={flags.get(f.key)?.status ?? "active"} message={flags.get(f.key)?.message ?? ""} />)}
           </ul>
@@ -33,13 +33,13 @@ export default async function AdminFeatures() {
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Apps à venir (App store)" description="Une app cochée reste affichée dans l'App store avec l'étiquette « Bientôt disponible », mais personne ne peut l'ajouter. Les entreprises qui l'utilisent déjà la gardent." />
+          <CardHeader title="Apps à venir (App store)" description="Une application cochée reste affichée dans l'App store avec l'étiquette « Bientôt disponible », mais personne ne peut l'ajouter. Les entreprises qui l'utilisent déjà la gardent." />
           <ul className="divide-y divide-border">
             {SHOWN_APPS.filter((a) => a.id !== "reglages" && a.billing !== "quote").map((a) => <SoonRow key={a.id} id={a.id} name={a.name} soon={flags.get(`soon:${a.id}`)?.status === "disabled"} note={flags.get(`soon:${a.id}`)?.message ?? ""} />)}
           </ul>
         </Card>
         <Card>
-          <CardHeader title="Menu de l'espace pro" description="Un lien masqué disparaît du menu pour tous les pros (la page reste accessible par son adresse)." />
+          <CardHeader title="Menu de l'espace pro" description="Un lien masqué disparaît du menu pour tous les professionnels (la page reste accessible par son adresse)." />
           <div className="divide-y divide-border">
             {nav.map((i) => <NavToggle key={i.href} href={i.href} label={i.label} hidden={!!flags.get(navKey(i.href))?.hiddenInNav} />)}
           </div>

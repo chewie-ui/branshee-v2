@@ -46,8 +46,8 @@ export const NAV_FOOTER: NavItem[] = [
 ];
 
 /**
- * Navigation Skydev : l'accueil est le lanceur d'apps, puis les pages regroupées par app.
- * Clients et Équipe sont communs à toutes les apps.
+ * Navigation Skydev : l'accueil est le lanceur d'applications, puis les pages regroupées par application.
+ * Clients et Équipe sont communs à toutes les applications.
  */
 export const SKYDEV_NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
   { label: null, items: [{ href: "/app", label: "Accueil", icon: "apps" }] },

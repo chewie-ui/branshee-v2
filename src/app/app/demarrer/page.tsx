@@ -10,7 +10,7 @@ import { appMetadata } from "@/server/app-locale";
 
 export const generateMetadata = appMetadata("Bien démarrer");
 
-/** Skydev : questionnaire de départ (aussi relançable depuis l'accueil pour changer ses apps). */
+/** Skydev : questionnaire de départ (aussi relançable depuis l'accueil pour changer ses applications). */
 export default async function SetupPage() {
   if ((await currentBrand()).id !== "skydev") redirect("/app");
   const ctx = await requireContext();

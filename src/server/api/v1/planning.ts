@@ -8,7 +8,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 import { planningRights, weekPlanning } from "@/server/planning";
 
-/** API mobile de l'app Planning (Skydev) : semaine, horaires, recopier/vider, export Excel, lien d'agenda. */
+/** API mobile de l'application Planning (Skydev) : semaine, horaires, recopier/vider, export Excel, lien d'agenda. */
 
 async function needPlanning(): Promise<AppContext> {
   const ctx = await currentContext();

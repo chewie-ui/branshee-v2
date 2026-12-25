@@ -14,7 +14,7 @@ export const generateMetadata = appMetadata("Nouveau grade");
 export default async function NewGradePage() {
   const t = await appT();
   const ctx = await requireContext("grades.manage");
-  // Seulement les apps installées dans l'entreprise.
+  // Seulement les applications installées dans l'entreprise.
   const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, on: false, needsAdmin: appNeedsAdmin(a.id) })) : undefined;
   return (
     <div>

@@ -53,7 +53,7 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
     ({ business, member } = await createBusiness(owner!, { name: parsed.data.name, businessType: job, city: parsed.data.city || null, countryCode: isCountryCode(country) ? country : "BE" }, { trial: firstBusiness, trialPlan: brand === "skydev" ? SKYDEV_PLAN : "pro", brand }));
   } catch (e) {
     console.error("[createBusiness] échec", e);
-    return { error: "La création n'a pas abouti. Réessayez dans un instant, ou écrivez-nous via le bouton Assistance : on s'en occupe tout de suite.", values };
+    return { error: "La création n'a pas abouti. Réessayez dans un instant, ou écrivez-nous via le bouton Assistance : nous nous en occuperons immédiatement.", values };
   }
   // Il avait préparé sa page avant de s'inscrire : on reprend ses prestations et son style (sans bloquer la création si ça échoue).
   if (firstBusiness && brand === "skydev") {
@@ -63,7 +63,7 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
   }
   if (firstBusiness) after(() => notifyWelcomePro(user.id, business.name));
   await writeAuthCookie(BUSINESS_COOKIE, business.id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
-  // Sur Skydev, l'accueil est le lanceur d'apps : la carte de bienvenue (étapes RDV) s'affiche dans l'app RDV.
+  // Sur Skydev, l'accueil est le lanceur d'applications : la carte de bienvenue (étapes RDV) s'affiche dans l'application RDV.
   redirect(await spaceHref(brand === "skydev" ? "/app/demarrer" : "/app?bienvenue=1"));
 }
 

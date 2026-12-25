@@ -5,7 +5,7 @@ export const STAMP_ICON: Record<StampIcon, LucideIcon> = { star: Star, heart: He
 const RADIUS = { md: "rounded-xl", lg: "rounded-2xl", xl: "rounded-3xl" } as const;
 
 /**
- * La carte de fidélité elle-même (page du client et aperçu dans l'app) : à l'image de l'entreprise
+ * La carte de fidélité elle-même (page du client et aperçu dans l'application) : à l'image de l'entreprise
  * (couleurs, police, logo, nom, icône des tampons), textes toujours lisibles.
  */
 export function LoyaltyCardView({ theme, business, businessLogo, holder, stamps, goal, title, footer, earned, stampsLabel }: {

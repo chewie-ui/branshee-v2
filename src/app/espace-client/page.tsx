@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
-/** Accueil de l'espace client : les apps (comme côté pro), puis ce qui arrive bientôt. */
+/** Accueil de l'espace client : les applications (comme côté pro), puis ce qui arrive bientôt. */
 export default async function ClientHome() {
   const user = await requireClient();
   const [exercises, list, myReviews, cards, orders] = await Promise.all([myExercisePlans(user.id), listClientAppointments(user.id), listMyReviews(user.id), cardsOfUser(user.id, user.email), listMyOrders(user.email)]);
@@ -30,7 +30,7 @@ export default async function ClientHome() {
   const rewards = cards.filter((c) => c.stamps >= c.goal).length;
 
   const apps = [
-    { href: "/espace-client/rendez-vous", icon: CalendarDays, name: "Rendez-vous", stat: upcoming.length ? plural(upcoming.length, "rendez-vous à venir", "rendez-vous à venir") : list.length ? "Aucun à venir" : "Réservez chez un pro, 24 h/24" },
+    { href: "/espace-client/rendez-vous", icon: CalendarDays, name: "Rendez-vous", stat: upcoming.length ? plural(upcoming.length, "rendez-vous à venir", "rendez-vous à venir") : list.length ? "Aucun à venir" : "Réservez chez un professionnel, 24 h/24" },
     { href: "/espace-client/fidelite", icon: Gift, name: "Fidélité", stat: rewards ? plural(rewards, "récompense débloquée", "récompenses débloquées") : cards.length ? plural(cards.length, "carte", "cartes") : "Scannez le QR en caisse" },
     { href: "/espace-client/commandes", icon: ShoppingBag, name: "Commandes", stat: openOrders.length ? plural(openOrders.length, "commande en cours", "commandes en cours") : orders.length ? plural(orders.length, "commande", "commandes") : "Commandez, passez récupérer" },
     { href: "/espace-client/avis", icon: Star, name: "Mes avis", stat: myReviews.length ? plural(myReviews.length, "avis laissé", "avis laissés") : "Partagez votre expérience" },
@@ -41,7 +41,7 @@ export default async function ClientHome() {
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold tracking-tight">Bonjour {user.fullName.split(" ")[0]}</h1>
 
-      <section aria-label="Mes apps">
+      <section aria-label="Mes applications">
         <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {apps.map((a) => (
             <li key={a.href}>
@@ -123,7 +123,7 @@ export default async function ClientHome() {
       ) : null}
 
       <section className="space-y-3" aria-labelledby="trouver">
-        <h2 id="trouver" className="text-lg font-semibold">Trouver un pro</h2>
+        <h2 id="trouver" className="text-lg font-semibold">Trouver un professionnelfessionnel</h2>
         <DirectorySearch />
       </section>
     </div>

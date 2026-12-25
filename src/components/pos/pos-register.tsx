@@ -113,7 +113,7 @@ export function PosRegister({ products, expectedCash, sessionInfo, franchise = f
           </div>
         ) : null}
         {products.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-muted"><Package className="mx-auto mb-2 size-8" aria-hidden="true" />{t("Aucun produit. Ajoutez-les dans l'app Stock, ou utilisez « Montant libre ».")}</Card>
+          <Card className="p-8 text-center text-sm text-muted"><Package className="mx-auto mb-2 size-8" aria-hidden="true" />{t("Aucun produit. Ajoutez-les dans l'application Stock, ou utilisez « Montant libre ».")}</Card>
         ) : (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             {shown.map((p) => (
@@ -246,7 +246,7 @@ function CloseDialog({ expectedCash, onClose }: { expectedCash: number; onClose:
         <p className="mt-1 text-sm text-muted">{t("Espèces attendues dans le tiroir :")} <span className="font-semibold text-text tabular-nums">{eur(expectedCash)}</span></p>
         <div className="mt-4 space-y-3">
           <Field label={t("Espèces comptées (€)")} htmlFor="cl-count"><Input id="cl-count" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus /></Field>
-          {c !== null ? <p className={cn("text-sm font-medium", c === expectedCash ? "text-success" : "text-warning")}>{c === expectedCash ? t("Le compte est juste.") : `Écart : ${eur(c - expectedCash)}`}</p> : null}
+          {c !== null ? <p className={cn("text-sm font-medium", c === expectedCash ? "text-success" : "text-warning")}>{c === expectedCash ? t("Le compte est exact.") : `Écart : ${eur(c - expectedCash)}`}</p> : null}
           <Field label={t("Note (facultatif)")} htmlFor="cl-note"><Input id="cl-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
         </div>
         {error ? <p className="mt-3 text-sm text-danger" role="alert">{error}</p> : null}

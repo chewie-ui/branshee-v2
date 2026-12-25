@@ -140,7 +140,7 @@ async function wallet(userId: string) {
   return w!;
 }
 
-/** Recharge automatique : prélève la carte du pro (client Stripe de son abonnement) et crédite le solde. */
+/** Recharge automatique : prélève la carte du professionnel (client Stripe de son abonnement) et crédite le solde. */
 export async function tryAutoRecharge(userId: string) {
   const s = stripe();
   const w = await wallet(userId);
@@ -184,7 +184,7 @@ export async function creditWallet(userId: string, cents: number) {
   await db.update(smsWallets).set({ balanceCents: sql`${smsWallets.balanceCents} + ${cents}`, lowBalanceAlert: null }).where(eq(smsWallets.userId, userId));
 }
 
-/** Alerte « solde bas » (message dans l'espace pro), une fois par niveau jusqu'à la prochaine recharge. */
+/** Alerte « solde bas » (message dans l'espace professionnel), une fois par niveau jusqu'à la prochaine recharge. */
 async function alertLowBalance(userId: string, balance: number, threshold: number, empty: boolean) {
   if (balance >= threshold) return;
   const level = empty ? "warning" : "info";
@@ -199,7 +199,7 @@ async function alertLowBalance(userId: string, balance: number, threshold: numbe
     recipientId: userId,
     type: empty ? "warning" : "info",
     title: empty ? "Solde WhatsApp épuisé" : "Solde WhatsApp bientôt épuisé",
-    body: empty ? "Votre solde WhatsApp est vide : les prochains rappels partent par email en attendant une recharge." : `Il vous reste ${eur(balance)} € de crédit WhatsApp. Pensez à recharger.`,
+    body: empty ? "Votre solde WhatsApp est vide : les prochains rappels partent par e-mail en attendant une recharge." : `Il vous reste ${eur(balance)} € de crédit WhatsApp. Pensez à recharger.`,
     ctaLabel: "Recharger",
     ctaUrl: "/app/reglages/sms",
   });

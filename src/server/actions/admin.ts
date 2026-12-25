@@ -154,7 +154,7 @@ export async function setUserDisabled(userId: string, disabled: boolean): Promis
 /**
  * Annule l'abonnement d'un établissement (tout de suite ou à l'échéance), avec ou sans remboursement.
  * Remboursement = NOTE DE CRÉDIT sur la dernière facture payée (une facture payée ne s'efface pas) :
- * Stripe l'envoie au client par email, rembourse sa carte (ou note un remboursement par virement si la facture
+ * Stripe l'envoie au client par e-mail, rembourse sa carte (ou note un remboursement par virement si la facture
  * avait été payée hors carte), et elle apparaît dans ses Factures et cartes.
  */
 export async function adminCancelSubscription(

@@ -28,7 +28,7 @@ export default function DevelopersPage() {
   return (
     <div className="tw mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-semibold tracking-tight">API des sites connectés</h1>
-      <p className="mt-3 max-w-prose text-muted">Pour les développeurs qui relient un site sur mesure à Skydev : votre site affiche les prestations, créneaux, produits et avis avec son propre design, et envoie les réservations et les messages directement dans les apps de l&apos;entreprise.</p>
+      <p className="mt-3 max-w-prose text-muted">Pour les développeurs qui relient un site sur mesure à Skydev : votre site affiche les prestations, créneaux, produits et avis avec son propre design, et envoie les réservations et les messages directement dans les applications de l&apos;entreprise.</p>
 
       <h2 className="mt-12 text-xl font-semibold">Sécurité</h2>
       <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted">

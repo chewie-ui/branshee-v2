@@ -9,7 +9,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 import { signOrigin, signaturesOfDoc } from "@/server/signatures";
 
-/** API mobile de l'app Signature (Skydev) : demandes de signature des devis, envoi, annulation. */
+/** API mobile de l'application Signature (Skydev) : demandes de signature des devis, envoi, annulation. */
 
 async function needSignature(permission: "invoices.view" | "invoices.manage" = "invoices.view"): Promise<AppContext> {
   const ctx = await currentContext();
@@ -50,7 +50,7 @@ async function list() {
   return { canManage: ctx.can("invoices.manage"), signatures: rows.map(({ s, number, total, client }) => ({ ...dto(s), number, totalCents: total, client: String(client?.name ?? s.email) })) };
 }
 
-/** Devis qu'on peut envoyer pour signature (pas facturés ni refusés), avec l'email du client pour pré-remplir. */
+/** Devis qu'on peut envoyer pour signature (pas facturés ni refusés), avec l'e-mail du client pour pré-remplir. */
 async function quotes() {
   const ctx = await needSignature("invoices.manage");
   const rows = await db

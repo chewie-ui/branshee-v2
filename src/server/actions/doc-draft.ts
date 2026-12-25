@@ -18,7 +18,7 @@ const RO = { ok: false as const, error: "Mode supervision : lecture seule." };
 export async function transcribeDocDictation(fd: FormData): Promise<R<{ text: string }>> {
   const ctx = await requireContext("invoices.manage");
   if (ctx.impersonating) return RO;
-  if (!whisperReady()) return { ok: false, error: "La dictée n'est pas encore installée sur le serveur. Vous pouvez taper votre description." };
+  if (!whisperReady()) return { ok: false, error: "La dictée n'est pas encore installée sur le serveur. Vous pouvez saisir votre description." };
   const f = fd.get("audio");
   if (!(f instanceof File) || f.size < 1000) return { ok: false, error: "Enregistrement vide : parlez un peu plus longtemps." };
   if (f.size > MAX_DICTATION_BYTES) return { ok: false, error: "Enregistrement trop long (5 minutes maximum)." };
@@ -28,9 +28,9 @@ export async function transcribeDocDictation(fd: FormData): Promise<R<{ text: st
   if (room !== "ok") return { ok: false, error: audioError(room) };
   try {
     const text = await transcribe(buf);
-    return text ? { ok: true, text } : { ok: false, error: "Je n'ai rien entendu : rapprochez-vous du micro." };
+    return text ? { ok: true, text } : { ok: false, error: "Aucun son détecté : rapprochez-vous du micro." };
   } catch {
-    return { ok: false, error: "La transcription a échoué. Réessayez, ou tapez votre description." };
+    return { ok: false, error: "La transcription a échoué. Réessayez ou saisissez votre description." };
   }
 }
 
@@ -59,7 +59,7 @@ export async function draftDocFromText(description: unknown, quote: boolean): Pr
       bill: { businessId: ctx.business.id, timezone: ctx.business.timezone },
     });
     const d = parseDocDraft(raw);
-    if (!d) return { ok: false, error: "Je n'ai pas compris quoi facturer. Reformulez avec les prestations et les prix." };
+    if (!d) return { ok: false, error: "Votre demande n'a pas été comprise. Précisez les prestations et les prix à facturer." };
     return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null };
   } catch {
     return { ok: false, error: "L'IA ne répond pas pour le moment. Votre texte est gardé : réessayez." };
@@ -98,7 +98,7 @@ export async function draftDocFromFiles(fd: FormData, quote: boolean): Promise<R
   try {
     const raw = await scanDocument(read, quote, { businessId: ctx.business.id, timezone: ctx.business.timezone });
     const d = parseDocScan(raw, noVat(seller.vatRegime));
-    if (!d || !d.readable || !d.lines.length) return { ok: false, error: "Je n'arrive pas à lire ce document. Reprenez la photo bien à plat, avec de la lumière, une page par photo." };
+    if (!d || !d.readable || !d.lines.length) return { ok: false, error: "Ce document est illisible. Reprenez la photo bien à plat et avec un bon éclairage, à raison d'une page par photo." };
     const found = d.client ? mentioned(d.client, customers) : [];
     return { ok: true, lines: d.lines, notes: d.notes, customerId: found.length === 1 ? found[0]!.id : null, clientName: d.client, number: d.number, date: d.date, validUntil: d.validUntil, inclVat: d.pricesInclVat };
   } catch {

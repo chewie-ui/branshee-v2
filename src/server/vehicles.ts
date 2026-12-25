@@ -6,7 +6,7 @@ import type { AppContext } from "@/server/context";
 
 export type VehicleRow = typeof vehicles.$inferSelect;
 
-/** Droits : voir = l'app ouverte au grade ; modifier = le responsable (comme le Stock). */
+/** Droits : voir = l'application ouverte au grade ; modifier = le responsable (comme le Stock). */
 export const vehicleRights = (ctx: AppContext) => ({ view: ctx.canApp("vehicules"), manage: ctx.member.isOwner || ctx.can("settings.manage") });
 
 export async function vehiclesOf(businessId: string) {

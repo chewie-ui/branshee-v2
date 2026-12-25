@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Limiteur en mémoire (fenêtre glissante). Suffisant pour un seul serveur (VPS) ;
- * à remplacer par Redis/Postgres si l'app tourne un jour sur plusieurs instances.
+ * à remplacer par Redis/Postgres si l'application tourne un jour sur plusieurs instances.
  */
 const hits = new Map<string, number[]>();
 

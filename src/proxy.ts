@@ -10,13 +10,13 @@ const PROTECTED = [/^\/app(\/|$)/, /^\/imprimer(\/|$)/, /^\/admin(\/|$)/, /^\/bi
 /**
  * 1) www.branshee.com → branshee.com (une seule adresse pour Google). Seulement en GET/HEAD :
  *    les appels POST (webhook Stripe configuré sur www) ne suivent pas les redirections.
- * 2) Garde légère : sans cookie de session, l'espace pro renvoie vers la connexion.
+ * 2) Garde légère : sans cookie de session, l'espace professionnel renvoie vers la connexion.
  * Les domaines personnalisés (« Mon site ») ne sont pas concernés.
  */
 export function proxy(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").toLowerCase();
   // Après le passage à Skydev (BRANSHEE_TO_SKYDEV=1) : toute adresse branshee.com renvoie vers la même page sur skydev.be
-  // (agendas des pros, espace pro, liens des e-mails…), en 301, le temps que chacun change ses liens.
+  // (agendas des professionnels, espace professionnel, liens des e-mails…), en 301, le temps que chacun change ses liens.
   // Pas en POST, ni pour les webhooks, les retours de connexion (Google) et les flux d'agenda, qui restent servis ici.
   if (process.env.BRANSHEE_TO_SKYDEV === "1" && (host === "branshee.com" || host === "www.branshee.com") && (request.method === "GET" || request.method === "HEAD") && !/^\/(api|auth|account|ical|_next|\.well-known)(\/|$)/.test(request.nextUrl.pathname)) {
     return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, "https://skydev.be"), 301);
@@ -34,7 +34,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   const signedIn = request.cookies.has("bs_session") || request.cookies.has("sky_session");
-  // Skydev : l'espace pro vit sur pro.skydev.be, l'espace client sur client.skydev.be, avec des adresses courtes.
+  // Skydev : l'espace professionnel vit sur pro.skydev.be, l'espace client sur client.skydev.be, avec des adresses courtes.
   // skydev.be/app/agenda → pro.skydev.be/agenda ; skydev.be/espace-client/fidelite → client.skydev.be/fidelite (liens, favoris, emails).
   if (isRead) {
     const to = spaceUrlFromMainHost(host, path);
@@ -65,7 +65,7 @@ export function proxy(request: NextRequest) {
       return NextResponse.next({ request: { headers: h } });
     }
   }
-  // Skydev : pro.skydev.be (espace pro) et client.skydev.be (espace client) : l'adresse reste affichée, « / » ouvre
+  // Skydev : pro.skydev.be (espace professionnel) et client.skydev.be (espace client) : l'adresse reste affichée, « / » ouvre
   // l'espace (réécriture dans next.config), et pro.skydev.be/qr l'écran du QR fidélité. Sans session : connexion.
   const appPath = path === "/" ? appPathForHost(host) : /^pro\.skydev\.(?:be|localhost)(:\d+)?$/.test(host) ? (PRO_SHORTCUTS[path] ?? null) : null;
   if (appPath) {
@@ -86,7 +86,7 @@ export function proxy(request: NextRequest) {
     h.set("x-method", request.method);
     return NextResponse.next({ request: { headers: h } });
   }
-  // Skydev : adresse d'un pro (option « nom de domaine ») : mon-cabinet.skydev.be affiche sa page (à « / », réservation comprise).
+  // Skydev : adresse d'un professionnel (option « nom de domaine ») : mon-cabinet.skydev.be affiche sa page (à « / », réservation comprise).
   // La page vérifie que l'option est active, sinon elle renvoie vers skydev.be/pro/<adresse>.
   // La réécriture vers /<adresse> est faite dans next.config (une réécriture ici partirait en requête externe derrière nginx).
   const proSlug = path === "/" ? proSlugForHost(host) : null;
@@ -132,7 +132,7 @@ export function proxy(request: NextRequest) {
     if (next !== "/app") url.searchParams.set("suite", next);
     return NextResponse.redirect(url);
   }
-  // Chemin demandé, pour que l'espace pro sache quelle app est ouverte (toujours réécrit : jamais celui du navigateur).
+  // Chemin demandé, pour que l'espace professionnel sache quelle application est ouverte (toujours réécrit : jamais celui du navigateur).
   const headers = new Headers(request.headers);
   headers.set("x-pathname", path);
   // Méthode réelle (une action = POST, avec ou sans JavaScript) : sert à la lecture seule, jamais fournie par le navigateur.

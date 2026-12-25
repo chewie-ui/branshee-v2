@@ -228,7 +228,7 @@ export function ChatApp({ initialChannels, team, me, initial, asked, canManage, 
         </ul>
         <h2 className={cn(heading, "mt-5 mb-2 pl-3")}>{t("Messages privés")}</h2>
         <ul>
-          {others.length === 0 ? <li className="px-3 py-2 text-sm text-muted">{t("Invitez votre équipe (app Employés) pour discuter en privé.")}</li> : null}
+          {others.length === 0 ? <li className="px-3 py-2 text-sm text-muted">{t("Invitez votre équipe (application Employés) pour discuter en privé.")}</li> : null}
           {others.map((m) => {
             const c = directs.find((d) => d.directKey?.split(":").includes(m.id));
             return (

@@ -29,7 +29,7 @@ async function ownGrade(ctx: AppContext, gradeId: string) {
 }
 
 const addSchema = z.object({
-  // Vide quand on invite par email : la personne met son vrai nom en acceptant (voir acceptInvitation).
+  // Vide quand on invite par e-mail : la personne met son vrai nom en acceptant (voir acceptInvitation).
   displayName: z.string().max(80),
   email: z.union([z.literal(""), z.email({ message: "Email invalide." })]),
   roleLabel: z.string().max(60),
@@ -44,7 +44,7 @@ async function sendInvite(ctx: AppContext, email: string, hasAccount: boolean) {
   await sendEmail({ ...mail, to: email, template: "team_invitation", businessId: ctx.business.id });
 }
 
-/** Ajoute un membre. Avec un email, il est relié à son compte (existant ou créé plus tard). */
+/** Ajoute un membre. Avec un e-mail, il est relié à son compte (existant ou créé plus tard). */
 export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamState> {
   const ctx = await requireContext("team.manage", { write: true, app: "employes" });
   if (ctx.impersonating) return { error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -55,11 +55,11 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
     return { error: "Vérifiez les champs indiqués.", fieldErrors };
   }
   const v = parsed.data;
-  // Sans email, personne ne viendra remplir le nom : il faut l'indiquer ici.
-  if (!v.email && v.displayName.trim().length < 2) return { error: "Vérifiez les champs indiqués.", fieldErrors: { displayName: "Sans email, indiquez le nom de la personne." } };
+  // Sans e-mail, personne ne viendra remplir le nom : il faut l'indiquer ici.
+  if (!v.email && v.displayName.trim().length < 2) return { error: "Vérifiez les champs indiqués.", fieldErrors: { displayName: "Sans e-mail, indiquez le nom de la personne." } };
   const seats = await collaboratorUsage(ctx.business.id);
   if (seats.used >= seats.max) {
-    if (seats.trial) return { error: "Pendant l'essai gratuit, on ne peut pas ajouter de membre. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
+    if (seats.trial) return { error: "L'ajout de membres n'est pas disponible pendant l'essai gratuit. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
     return { error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous (Réglages › Abonnement)." : `Votre abonnement comprend ${seats.max} collaborateur${seats.max > 1 ? "s" : ""}. Ajoutez une place dans Réglages › Abonnement.` };
   }
 
@@ -78,7 +78,7 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
     businessId: ctx.business.id,
     userId,
     inviteEmail: v.email || null,
-    // Avec un email, la personne doit accepter l'invitation ; sans email (membre sans compte), il est actif tout de suite.
+    // Avec un e-mail, la personne doit accepter l'invitation ; sans e-mail (membre sans compte), il est actif tout de suite.
     status: v.email ? "invited" : "active",
     gradeId: await ownGrade(ctx, v.gradeId),
     displayName: v.displayName.trim(),
@@ -105,7 +105,7 @@ const updateSchema = z.object({
   isBookable: z.boolean(),
   isActive: z.boolean(),
   timeOff: z.enum(["inherit", "yes", "no"]),
-  customInfo: z.array(z.object({ label: z.string().min(1).max(40), value: z.string().min(1).max(160) })).max(8, "8 infos maximum."),
+  customInfo: z.array(z.object({ label: z.string().min(1).max(40), value: z.string().min(1).max(160) })).max(8, "8 informations maximum."),
 });
 
 export async function updateMember(memberId: string, _prev: TeamState, fd: FormData): Promise<TeamState> {
@@ -195,8 +195,8 @@ export async function saveGrade(gradeId: string | null, _prev: TeamState, fd: Fo
   const mode = fd.get("appMode");
   const appAccess = mode === "some" ? APPS.filter((a) => a.id !== "reglages" && fd.get(`app.${a.id}`) === "on").map((a) => a.id) : null;
   const appSet = mode === "all" || mode === "some" ? { appAccess } : {};
-  if (mode === "some" && !appAccess!.length) return { error: "Allumez au moins une app pour ce grade." };
-  // Ouvrir une app à un grade lui donne aussi les droits pour s'en servir (sinon l'app resterait vide).
+  if (mode === "some" && !appAccess!.length) return { error: "Allumez au moins une application pour ce grade." };
+  // Ouvrir une application à un grade lui donne aussi les droits pour s'en servir (sinon l'application resterait vide).
   if (appAccess) for (const id of appAccess) for (const k of appGrants(id)) { const [d, a] = k.split("."); permissions[d!]![a!] = true; }
 
   // Pas d'élévation : hors titulaire, on ne modifie pas son propre grade, et on ne donne que ce qu'on a soi-même.
@@ -204,7 +204,7 @@ export async function saveGrade(gradeId: string | null, _prev: TeamState, fd: Fo
     const [me] = await db.select({ gradeId: members.gradeId }).from(members).where(eq(members.id, ctx.member.id));
     if (gradeId && me?.gradeId === gradeId) return { error: "Vous ne pouvez pas modifier votre propre grade : demandez au titulaire." };
     for (const [domain, acts] of Object.entries(permissions)) for (const [a, on] of Object.entries(acts)) if (on && !ctx.can(`${domain}.${a}` as never)) return { error: "Vous ne pouvez pas donner une permission que vous n'avez pas vous-même." };
-    if (ctx.appAccess && "appAccess" in appSet && (!appAccess || appAccess.some((x) => !ctx.canApp(x)))) return { error: "Vous ne pouvez pas ouvrir des apps auxquelles vous n'avez pas accès." };
+    if (ctx.appAccess && "appAccess" in appSet && (!appAccess || appAccess.some((x) => !ctx.canApp(x)))) return { error: "Vous ne pouvez pas ouvrir des applications auxquelles vous n'avez pas accès." };
   }
 
   try {
@@ -276,9 +276,9 @@ export async function setMemberPhoto(memberId: string, fd: FormData): Promise<{ 
 }
 
 /**
- * Membre ajouté sans email : on lui donne un accès plus tard. Il garde sa fiche (agenda, horaires, rendez-vous).
+ * Membre ajouté sans e-mail : on lui donne un accès plus tard. Il garde sa fiche (agenda, horaires, rendez-vous).
  * Compte existant avec cette adresse vérifiée → relié tout de suite ; sinon il est relié quand il crée son compte
- * avec cette adresse et la confirme (voir linkInvitations). L'email peut être changé ou retiré tant qu'il n'est pas relié.
+ * avec cette adresse et la confirme (voir linkInvitations). L'e-mail peut être changé ou retiré tant qu'il n'est pas relié.
  */
 export async function setMemberAccessEmail(memberId: string, rawEmail: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const ctx = await requireContext("team.manage", { write: true, app: "employes" });
@@ -320,10 +320,10 @@ export async function setMemberApps(memberId: string, apps: string[]): Promise<{
   const list = [...new Set(apps)].filter((a) => APPS.some((x) => x.id === a) && a !== "reglages");
   const [m] = await db.select({ isOwner: members.isOwner }).from(members).where(and(eq(members.id, id.data), eq(members.businessId, ctx.business.id)));
   if (!m) return { error: "Personne introuvable." };
-  if (m.isOwner) return { error: "Le titulaire a déjà toutes les apps." };
+  if (m.isOwner) return { error: "Le titulaire a déjà toutes les applications." };
   if (!ctx.member.isOwner) {
     if (id.data === ctx.member.id) return { error: "Vous ne pouvez pas modifier vos propres accès : demandez au titulaire." };
-    if (list.some((a) => !ctx.canApp(a) || appGrants(a).some((k) => !ctx.can(k)))) return { error: "Vous ne pouvez pas ouvrir une app que vous n'avez pas vous-même." };
+    if (list.some((a) => !ctx.canApp(a) || appGrants(a).some((k) => !ctx.can(k)))) return { error: "Vous ne pouvez pas ouvrir une application que vous n'avez pas vous-même." };
   }
   await db.update(members).set({ extraApps: list.length ? list : null }).where(eq(members.id, id.data));
   revalidatePath(`/app/equipe/${id.data}`);

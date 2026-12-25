@@ -143,7 +143,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
       {feed ? (
         <Card className="p-4">
           <p className="font-medium">{t("Votre planning dans Google Agenda, Apple ou Outlook")}</p>
-          <p className="mt-1 text-sm text-muted">Copiez ce lien, puis dans Google Agenda : « Autres agendas » › « + » › « À partir de l&apos;URL ». Vos horaires s&apos;y mettent à jour tout seuls{members.length > 1 && canManage ? " (ceux de toute l'équipe, avec le nom de chacun)" : ""}. Ce lien est personnel : ne le partagez pas. « Changer le lien » coupe l&apos;ancien.</p>
+          <p className="mt-1 text-sm text-muted">Copiez ce lien, puis dans Google Agenda : « Autres agendas » › « + » › « À partir de l&apos;URL ». Vos horaires s&apos;y mettent à jour automatiquement{members.length > 1 && canManage ? " (ceux de toute l'équipe, avec le nom de chacun)" : ""}. Ce lien est personnel : ne le partagez pas. « Changer le lien » coupe l&apos;ancien.</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Input readOnly value={feed} onFocus={(e) => e.currentTarget.select()} aria-label={t("Lien de l'agenda")} />
             <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(feed).then(() => setMsg({ ok: true, text: t("Lien copié.") }))}>Copier</Button>
@@ -154,7 +154,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
 
       {members.length === 0 ? (
         <Card className="p-8 text-center">
-          <p className="font-medium">{t("Personne dans l'équipe pour l'instant")}</p>
+          <p className="font-medium">{t("Aucun membre dans l'équipe pour l'instant")}</p>
           <p className="mt-1 text-sm text-muted">{t("Ajoutez vos collaborateurs dans Employés, puis revenez faire leur planning.")}</p>
           <ButtonLink href="/app/equipe" variant="secondary" className="mt-4">{t("Ouvrir Équipe")}</ButtonLink>
         </Card>

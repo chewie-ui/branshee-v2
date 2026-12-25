@@ -53,7 +53,7 @@ export async function saveShopSettings(input: z.input<typeof schema>): Promise<R
   return { ok: true, message: d.enabled ? "Boutique enregistrée et ouverte." : "Réglages enregistrés (boutique fermée)." };
 }
 
-/** Avancer une commande (prête, expédiée, terminée) ; le client est prévenu par email pour « prête » et « expédiée ». */
+/** Avancer une commande (prête, expédiée, terminée) ; le client est prévenu par e-mail pour « prête » et « expédiée ». */
 export async function setShopOrderStatus(id: string, status: string): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "boutique" });
   if (ctx.impersonating) return SUPERVISION;

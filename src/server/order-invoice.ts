@@ -12,7 +12,7 @@ export type OrderInvoiceResult = { ok: true; invoiceId: string } | { ok: false; 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
 /**
- * Facture d'une commande de la boutique, émise au nom du pro qui vend.
+ * Facture d'une commande de la boutique, émise au nom du professionnel qui vend.
  * Automatique quand la commande est payée et que l'adresse du client est connue (livraison) ;
  * sinon le client la demande depuis sa commande en donnant son adresse (mention légale obligatoire).
  * Idempotent : une commande n'a jamais qu'une facture.
@@ -33,7 +33,7 @@ export async function issueOrderInvoice(orderId: string, address?: OrderAddress)
   const vatNumber = address?.vatNumber?.trim() || null;
   if (company && !vatNumber) return { ok: false, reason: "address", error: "Pour une société, indiquez aussi son numéro de TVA ou d'entreprise." };
 
-  // Fiche client du pro (créée si besoin), avec l'adresse de facturation.
+  // Fiche client du professionnel (créée si besoin), avec l'adresse de facturation.
   const email = order.email.trim().toLowerCase();
   const [existing] = await db.select().from(customers).where(and(eq(customers.businessId, order.businessId), sql`lower(${customers.email}) = ${email}`)).limit(1);
   const billing = { street: addr.street.trim(), postalCode: addr.postalCode.trim(), city: addr.city.trim(), ...(company ? { companyName: company, vatNumber } : {}) };
@@ -58,7 +58,7 @@ export async function issueOrderInvoice(orderId: string, address?: OrderAddress)
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`order-invoice:${order.id}`}))`);
     const [fresh] = await tx.select({ invoiceId: shopOrders.invoiceId }).from(shopOrders).where(eq(shopOrders.id, order.id));
     if (fresh?.invoiceId) return fresh.invoiceId;
-    // Même verrou et même numérotation continue que les factures émises depuis l'app Factures.
+    // Même verrou et même numérotation continue que les factures émises depuis l'application Factures.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${order.businessId + ":invoice:" + year}))`);
     const [last] = await tx
       .select({ seq: salesDocuments.seq })

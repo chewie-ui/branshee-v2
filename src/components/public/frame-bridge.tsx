@@ -3,9 +3,9 @@
 import { useEffect } from "react";
 
 /**
- * Page affichée dans une iframe (site du pro) : on transmet sa hauteur au parent.
+ * Page affichée dans une iframe (site du professionnel) : on transmet sa hauteur au parent.
  * Même message que l'ancien Branshee (`branshee-resize`), pour que les codes
- * d'intégration déjà collés sur les sites des pros continuent de fonctionner.
+ * d'intégration déjà collés sur les sites des professionnels continuent de fonctionner.
  */
 export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {}) {
   useEffect(() => {
@@ -37,8 +37,8 @@ export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {
     });
     mo.observe(document.body, { childList: true, subtree: false });
     mo.observe(rootEl(), { childList: true });
-    // Page de confirmation ouverte dans le cadre du site du pro : le visiteur vient de cliquer « Confirmer » tout en bas
-    // d'un long formulaire, et le site parent ne remonte pas tout seul. Sans rien faire, la confirmation s'affiche
+    // Page de confirmation ouverte dans le cadre du site du professionnel : le visiteur vient de cliquer « Confirmer » tout en bas
+    // d'un long formulaire, et le site parent ne remonte pas automatiquement. Sans rien faire, la confirmation s'affiche
     // en haut du cadre, hors de l'écran : il croit que rien ne s'est passé. On mesure donc la partie du cadre réellement
     // visible (IntersectionObserver voit la fenêtre du site parent, même d'une autre origine) et on décale le contenu
     // pour qu'il commence là, avant d'annoncer la nouvelle hauteur.
@@ -67,7 +67,7 @@ export function EmbedResize({ keepInView = false }: { keepInView?: boolean } = {
     // défilement (Lenis, Locomotive, GSAP…) ne le voit donc jamais : le navigateur fait défiler la page lui-même,
     // d'un bloc, pendant que le lissage reste à l'ancienne position — la page saccade dès qu'on passe sur le cadre.
     // On renvoie la molette au parent. On ne l'empêche (preventDefault) que s'il a répondu qu'il sait la traiter :
-    // les codes d'intégration déjà collés chez les pros continuent de se comporter exactement comme avant.
+    // les codes d'intégration déjà collés chez les professionnels continuent de se comporter exactement comme avant.
     let parentTakesWheel = false;
     const onParentMsg = (e: MessageEvent) => {
       if (e.data?.type === "branshee-wheel-ready") parentTakesWheel = true;

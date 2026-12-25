@@ -7,10 +7,10 @@ import { z } from "./zod";
 import { slugify } from "./slug";
 
 export const FEATURES = {
-  rdv: { title: "Réservation en ligne 24 h/24", text: "Vos clients choisissent eux-mêmes un créneau libre, même le soir. Fini le téléphone qui sonne pendant que vous travaillez." },
-  rappels: { title: "Rappels automatiques", text: "Un rappel part tout seul avant chaque rendez-vous : moins d'oublis, moins de créneaux perdus." },
+  rdv: { title: "Réservation en ligne 24 h/24", text: "Vos clients choisissent eux-mêmes un créneau libre, même le soir. Le téléphone ne vous interrompt plus pendant votre travail." },
+  rappels: { title: "Rappels automatiques", text: "Un rappel est envoyé automatiquement avant chaque rendez-vous : moins d'oublis, moins de créneaux perdus." },
   boutique: { title: "Commande en ligne", text: "Vos clients commandent depuis leur téléphone (et peuvent payer en ligne si vous le souhaitez), vous recevez la commande en direct." },
-  qr: { title: "Commande à table par QR code", text: "Un QR code sur la table ou au comptoir : on scanne, on commande, vous préparez." },
+  qr: { title: "Commande à table par QR code", text: "Un QR code sur la table ou au comptoir : vos clients scannent et commandent, vous préparez." },
   caisse: { title: "Caisse et tickets", text: "Encaissez sur tablette ou téléphone, avec tickets et clôture de caisse." },
   factures: { title: "Devis et factures", text: "Devis signés en ligne et factures en deux clics, aussi au format Peppol pour vos clients entreprises." },
   fidelite: { title: "Carte de fidélité", text: "Une carte de fidélité sur le téléphone de vos clients, sans papier à perdre, et des cartes cadeaux." },
@@ -163,11 +163,11 @@ type Vibe = { designs: Design[]; about?: string; descriptions?: Record<string, s
 
 /** Les soucis réglés pour une activité sur rendez-vous ({who} = clients ou patients). */
 export const RDV_PROBLEMS = (who: string): Problem[] => [
-  { pain: `Des ${who} qui oublient leur rendez-vous`, short: "Un rappel part tout seul avant chaque rendez-vous.", fix: "Un rappel part tout seul avant le rendez-vous, par email ou WhatsApp. Moins d'oublis, moins de créneaux perdus." },
-  { pain: "Les annulations de dernière minute", short: "Si vous le voulez : carte en garantie avec votre règle d'annulation, appliquée toute seule. Vous pouvez toujours faire une exception.", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Fini les créneaux perdus pour rien." },
-  { pain: "Le téléphone qui sonne pendant vos rendez-vous", short: `Vos ${who} réservent, annulent ou déplacent seuls, 24 h/24.`, fix: "Réservation, annulation et report en ligne, sans vous déranger." },
-  { pain: "Un créneau qui se libère et reste vide", fix: `Vos ${who} annulent ou déplacent en ligne, tout seuls, et votre liste d'attente est prévenue : le créneau se remplit à nouveau.` },
-  { pain: "Le téléphone qui sonne pendant que vous travaillez", fix: `Vos ${who} réservent seuls, 24 h/24, en voyant vos vraies disponibilités. Vous gardez la main sur vos horaires et vos congés.` },
+  { pain: `Des ${who} qui oublient leur rendez-vous`, short: "Un rappel est envoyé automatiquement avant chaque rendez-vous.", fix: "Un rappel est envoyé automatiquement avant le rendez-vous, par e-mail ou par WhatsApp. Moins d'oublis, moins de créneaux perdus." },
+  { pain: "Les annulations de dernière minute", short: "Si vous le voulez : carte en garantie avec votre règle d'annulation, appliquée automatiquement. Vous pouvez toujours faire une exception.", fix: "Faites payer à la réservation, ou demandez une carte en garantie avec votre règle d'annulation (par exemple 50 % si on annule moins de 24 h avant). Vos créneaux ne sont plus perdus." },
+  { pain: "Le téléphone qui sonne pendant vos rendez-vous", short: `Vos ${who} réservent, annulent ou déplacent leurs rendez-vous en ligne, 24 h/24.`, fix: "Réservation, annulation et report en ligne, sans vous déranger." },
+  { pain: "Un créneau qui se libère et reste vide", fix: `Vos ${who} annulent ou déplacent leurs rendez-vous en ligne et votre liste d'attente est prévenue : le créneau peut être repris.` },
+  { pain: "Le téléphone qui sonne pendant que vous travaillez", fix: `Vos ${who} réservent en ligne, 24 h/24, selon vos disponibilités réelles. Vous gardez la maîtrise de vos horaires et de vos congés.` },
 ];
 
 const D = (key: string, name: string, accent: string, pageBg: string, card: string, text: string, font: BookingTheme["font"], extra: Partial<BookingTheme> = {}): Design => ({

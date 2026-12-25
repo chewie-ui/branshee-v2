@@ -31,7 +31,7 @@ export default async function FeedbackPage() {
                   <span className="ml-auto text-sm text-muted">{new Intl.DateTimeFormat(intlLocale(t.locale), { day: "numeric", month: "long", year: "numeric" }).format(r.feedbackAt!)}</span>
                 </div>
                 <p className="mt-2 max-w-prose whitespace-pre-line text-sm">{r.feedback}</p>
-                {r.email ? <a href={`mailto:${r.email}`} className="mt-3 inline-flex text-sm font-medium text-accent hover:text-accent-hover">{t("Répondre par email")}</a> : null}
+                {r.email ? <a href={`mailto:${r.email}`} className="mt-3 inline-flex text-sm font-medium text-accent hover:text-accent-hover">{t("Répondre par e-mail")}</a> : null}
               </Card>
             </li>
           ))}

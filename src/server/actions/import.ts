@@ -22,12 +22,12 @@ async function rightsFor(ctx: AppContext, kind: ImportKind) {
   if (kind !== "clients" && kind !== "produits" && kind !== "prospects") return { ok: false as const, error: "Import inconnu." };
   if ((await currentBrand()).id !== "skydev") return { ok: false as const, error: "Import indisponible." };
   if (kind === "prospects") {
-    if (!ctx.canApp("ventes")) return { ok: false as const, error: "Vous n'avez pas accès à cette app." };
+    if (!ctx.canApp("ventes")) return { ok: false as const, error: "Vous n'avez pas accès à cette application." };
     if (ctx.impersonating) return SUPERVISION;
     if (!salesRights(ctx).manage) return { ok: false as const, error: "Vous n'avez pas le droit de modifier la prospection." };
     return null;
   }
-  if (!ctx.canApp(kind === "clients" ? "clients" : "stock")) return { ok: false as const, error: "Vous n'avez pas accès à cette app." };
+  if (!ctx.canApp(kind === "clients" ? "clients" : "stock")) return { ok: false as const, error: "Vous n'avez pas accès à cette application." };
   if (ctx.impersonating) return SUPERVISION;
   if (kind === "clients" && !ctx.can("customers.manage")) return { ok: false as const, error: "Vous n'avez pas le droit de créer des fiches." };
   if (kind === "produits" && !stockRights(ctx).manage) return { ok: false as const, error: "Seul le responsable ajoute des produits." };
@@ -82,7 +82,7 @@ export async function previewImport(kind: ImportKind, fd: FormData): Promise<Pre
   return { ok: true, headers, sample: rows.slice(1, 6), mapping: guessMapping(headers, kind), total: rows.length - 1 };
 }
 
-/** Étape 2 : création des fiches. Les clients déjà connus (même email) et les produits au code-barres existant sont ignorés. */
+/** Étape 2 : création des fiches. Les clients déjà connus (même e-mail) et les produits au code-barres existant sont ignorés. */
 export async function runImport(kind: ImportKind, fd: FormData, mapping: Record<string, number>): Promise<Done> {
   const ctx = await requireContext(undefined, { write: true });
   const denied = await rightsFor(ctx, kind);
@@ -99,7 +99,7 @@ export async function runImport(kind: ImportKind, fd: FormData, mapping: Record<
   if (kind === "clients") {
     if (!(map.fullName! >= 0 || map.firstName! >= 0 || map.lastName! >= 0 || map.companyName! >= 0)) return { ok: false, error: "Indiquez au moins la colonne du nom." };
     const { ok, errors } = toClients(data, map);
-    // Un même email deux fois dans le fichier : la première ligne gagne.
+    // Un même e-mail deux fois dans le fichier : la première ligne gagne.
     const seen = new Set<string>();
     // Sans email : même nom et même téléphone qu'une fiche existante (ou qu'une ligne précédente) = doublon (ré-import).
     const keyOf = (name: string | null | undefined, phone: string | null | undefined) => `${(name ?? "").trim().toLowerCase()}|${(phone ?? "").replace(/\D/g, "")}`;
@@ -117,9 +117,9 @@ export async function runImport(kind: ImportKind, fd: FormData, mapping: Record<
 
   if (kind === "prospects") {
     if (!(map.name! >= 0 || map.company! >= 0)) return { ok: false, error: "Indiquez au moins la colonne du nom." };
-    if (!(map.phone! >= 0 || map.email! >= 0)) return { ok: false, error: "Indiquez la colonne du téléphone ou de l'email." };
+    if (!(map.phone! >= 0 || map.email! >= 0)) return { ok: false, error: "Indiquez la colonne du téléphone ou de l'e-mail." };
     const { ok, errors } = toProspects(data, map);
-    // Doublons : même numéro ou même email que la liste existante ou qu'une ligne précédente.
+    // Doublons : même numéro ou même e-mail que la liste existante ou qu'une ligne précédente.
     const existing = await db.select({ phone: prospects.phone, email: prospects.email }).from(prospects).where(eq(prospects.businessId, ctx.business.id));
     const phones = new Set(existing.map((e) => phoneKey(e.phone)).filter(Boolean));
     const emails = new Set(existing.map((e) => e.email).filter(Boolean) as string[]);

@@ -152,7 +152,7 @@ export function RulesForm({ r, showBuffers = true }: { r: R; showBuffers?: boole
             </Field>
             <Toggle name="autoConfirm" defaultChecked={r.autoConfirm} label={t("Confirmer automatiquement les réservations")} description={t("Décoché : chaque réservation arrive en « demande à valider ».")} />
             <Toggle name="phoneRequired" defaultChecked={r.phoneRequired} label={t("Téléphone obligatoire")} description={t("Le client doit laisser un numéro pour réserver.")} />
-            <Toggle name="waitlistEnabled" defaultChecked={r.waitlistEnabled} label={t("Liste d'attente")} description={t("Sur un jour complet, le client peut laisser son email : il est prévenu automatiquement si une place se libère.")} />
+            <Toggle name="waitlistEnabled" defaultChecked={r.waitlistEnabled} label={t("Liste d'attente")} description={t("Sur un jour complet, le client peut laisser son e-mail : il est prévenu automatiquement si une place se libère.")} />
             <Toggle name="allowOverbooking" defaultChecked={r.allowOverbooking} label={t("Autoriser la surréservation")} description={t("Deux rendez-vous sur le même créneau pour un même membre, à vos risques. Vaut pour les rendez-vous que vous créez vous-même.")} />
           </Section>
 

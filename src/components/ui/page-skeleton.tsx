@@ -1,5 +1,5 @@
 /**
- * Squelette affiché instantanément au clic sur une app ou une page, le temps que le serveur prépare le contenu :
+ * Squelette affiché instantanément au clic sur une application ou une page, le temps que le serveur prépare le contenu :
  * la page change tout de suite au lieu de rester figée.
  */
 const bar = "rounded-lg bg-surface-muted motion-safe:animate-pulse";

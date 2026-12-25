@@ -41,7 +41,7 @@ export async function shareNote(customerId: string, input: unknown): Promise<Res
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Note invalide." };
   await db.insert(clientShares).values({ businessId: ctx.business.id, customerId: c.id, kind: "note", title: v.data.title, bodyEnc: encrypt(v.data.body), authorName: ctx.user.name });
   await after(ctx, c, "Note", v.data.notify);
-  return { ok: true, message: c.userId ? "Note partagée : visible dans son espace client." : "Note partagée. Elle sera visible dès que le client aura créé son compte avec son email." };
+  return { ok: true, message: c.userId ? "Note partagée : visible dans son espace client." : "Note partagée. Elle sera visible dès que le client aura créé son compte avec son e-mail." };
 }
 
 /** Fichier (PDF, image, vidéo…) téléchargeable par le client depuis son espace (chiffré sur le disque). */
@@ -58,7 +58,7 @@ export async function shareFile(customerId: string, fd: FormData): Promise<Resul
   const ref = await savePrivateFile(Buffer.from(await file.arrayBuffer()));
   await db.insert(clientShares).values({ businessId: ctx.business.id, customerId: c.id, kind: "file", title, fileRef: ref, fileName: name, mime: (file.type || "application/octet-stream").slice(0, 100), sizeBytes: file.size, authorName: ctx.user.name });
   await after(ctx, c, "Fichier", fd.get("notify") === "on");
-  return { ok: true, message: c.userId ? "Fichier partagé : disponible dans son espace client." : "Fichier partagé. Il sera visible dès que le client aura créé son compte avec son email." };
+  return { ok: true, message: c.userId ? "Fichier partagé : disponible dans son espace client." : "Fichier partagé. Il sera visible dès que le client aura créé son compte avec son e-mail." };
 }
 
 export async function deleteShare(id: string): Promise<Result> {

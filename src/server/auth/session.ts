@@ -13,7 +13,7 @@ const SESSION_DAYS = 30;
 
 /*
  * Skydev : cookies de connexion valables sur tous les sous-domaines (calendar.skydev.be, invoices.skydev.be…)
- * pour rester connecté d'une app à l'autre. Ils portent un autre nom (sky_…) que les anciens cookies limités
+ * pour rester connecté d'une application à l'autre. Ils portent un autre nom (sky_…) que les anciens cookies limités
  * à une adresse (bs_…), qu'on lit encore et qu'on remplace à la connexion. Ailleurs (branshee.com, local) : rien ne change.
  */
 const DOMAIN_NAMES: Record<string, string> = { bs_session: "sky_session", bs_business: "sky_business", bs_admin: "sky_admin", bs_2fa: "sky_2fa" };
@@ -127,7 +127,7 @@ export async function clearPendingTwoFactor() {
   await clearAuthCookie(PENDING_COOKIE);
 }
 
-/** Ferme toutes les sessions d'un compte (changement de mot de passe, d'email, suppression). */
+/** Ferme toutes les sessions d'un compte (changement de mot de passe, d'e-mail, suppression). */
 export async function destroyAllSessions(userId: string, keepCurrent = false) {
   const token = keepCurrent ? await readAuthCookie(SESSION_COOKIE) : undefined;
   const all = await db.select({ id: sessions.id, tokenHash: sessions.tokenHash }).from(sessions).where(eq(sessions.userId, userId));
@@ -135,7 +135,7 @@ export async function destroyAllSessions(userId: string, keepCurrent = false) {
   for (const s of all) if (s.tokenHash !== keep) await db.delete(sessions).where(eq(sessions.id, s.id));
 }
 
-/* ── Supervision : le super-admin ouvre une session au nom d'un pro qui l'a accepté ── */
+/* ── Supervision : le super-admin ouvre une session au nom d'un professionnel qui l'a accepté ── */
 
 export const ADMIN_BACKUP_COOKIE = "bs_admin";
 const SUPERVISION_HOURS = 2;
@@ -153,7 +153,7 @@ export async function startImpersonation(userId: string, adminId: string) {
   await clearAuthCookie(BUSINESS_COOKIE);
 }
 
-/** Fin de supervision : la session du pro est supprimée, celle du super-admin restaurée. */
+/** Fin de supervision : la session du professionnel est supprimée, celle du super-admin restaurée. */
 export async function stopImpersonation() {
   const token = await readAuthCookie(SESSION_COOKIE);
   const backup = await readAuthCookie(ADMIN_BACKUP_COOKIE);
@@ -172,7 +172,7 @@ export async function endImpersonationsFor(userId: string) {
 /**
  * Démo : chaque visiteur a sa propre copie, effacée après quelques heures. Il peut tout essayer, sauf ce qui
  * touche au compte, à l'argent ou à l'extérieur (abonnement, équipe et invitations, intégrations, SMS,
- * sur mesure, création d'entreprise) : là, on l'envoie vers l'inscription. Aucun email ni SMS ne part
+ * sur mesure, création d'entreprise) : là, on l'envoie vers l'inscription. Aucun e-mail ni SMS ne part
  * d'une entreprise de démo (voir mailer et notifications).
  * `x-method` et `x-pathname` sont toujours réécrits par le proxy : le navigateur ne peut pas les choisir.
  */

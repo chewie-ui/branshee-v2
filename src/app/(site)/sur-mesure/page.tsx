@@ -10,10 +10,10 @@ import { siteLocale } from "@/server/site-locale";
 
 const T = {
   fr: {
-    title: "Sites, apps et logiciels sur mesure — Wavre, Brabant wallon",
+    title: "Sites, applications et logiciels sur mesure — Wavre, Brabant wallon",
     description: "Création de site internet, boutique en ligne, application web et mobile, SaaS, CRM et automatisations pour indépendants et PME. Basé à Wavre, devis gratuit sous 24 h.",
-    h1: "Sites, apps et logiciels sur mesure",
-    lead: "Si vous pouvez le décrire, on peut le construire : un site qui vous amène des clients, une boutique, une app, un logiciel pour votre métier. Basé à Wavre, un seul interlocuteur, un prix fixe annoncé avant de commencer.",
+    h1: "Sites, applications et logiciels sur mesure",
+    lead: "Décrivez-nous votre projet et nous le réalisons : un site qui attire des clients, une boutique, une application ou un logiciel métier. Basé à Wavre, un seul interlocuteur, un prix fixe annoncé avant de commencer.",
     cta: "Demander un devis gratuit",
     phone: "0477 44 39 88",
   },

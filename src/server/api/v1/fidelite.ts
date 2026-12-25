@@ -10,7 +10,7 @@ import { giftCardsOf, loyaltyCardsOf, loyaltyOrigin, loyaltyRights, loyaltySetti
 import { todayIn } from "@/lib/planning";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Fidélité (Skydev) : carte à tampons, QR code du comptoir, cartes cadeaux. */
+/** API mobile de l'application Fidélité (Skydev) : carte à tampons, QR code du comptoir, cartes cadeaux. */
 
 async function needFidelite(): Promise<AppContext> {
   const ctx = await currentContext();

@@ -14,7 +14,7 @@ import { currentBrand } from "@/server/brand";
 
 export const generateMetadata = appMetadata("Notifications · Réglages");
 
-// Skydev : emails de rendez-vous propres à l'app RDV (RDV › Réglages › Emails aux clients). Branshee : inchangé.
+// Skydev : emails de rendez-vous propres à l'application RDV (RDV › Réglages › Emails aux clients). Branshee : inchangé.
 export default async function NotificationsPage() {
   if ((await currentBrand()).id === "skydev") redirect("/app/rdv/parametres/notifications");
   return <BookingNotifications />;
@@ -33,7 +33,7 @@ export async function BookingNotifications() {
     <>
     <Link href="/app/reglages/sms" className="mb-4 flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <MessageCircle className="size-5 shrink-0 text-accent" aria-hidden="true" />
-      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{t("Messages par WhatsApp")} : {n!.whatsappReminders || n!.whatsappConfirmations ? t("activés") : t("désactivés")}</span><span className="block text-xs text-muted">{t("En plus de l'email. Activer, désactiver et voir les messages restants.")}</span></span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{t("Messages par WhatsApp")} : {n!.whatsappReminders || n!.whatsappConfirmations ? t("activés") : t("désactivés")}</span><span className="block text-xs text-muted">{t("En plus de l'e-mail. Activer, désactiver et voir les messages restants.")}</span></span>
       <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
     </Link>
     <NotificationsForm

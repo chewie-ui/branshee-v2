@@ -11,14 +11,14 @@ import { appNotificationsOf, markAllAppNotificationsRead, type AppNotification }
 export async function saveUiPrefs(patch: Partial<UiPrefs>): Promise<{ ok: true; prefs: UiPrefs } | { ok: false; error: string }> {
   const s = await getSessionUser();
   if (!s) return { ok: false, error: "Session expirée : reconnectez-vous." };
-  // Session de supervision : on regarde avec les réglages du pro, sans les changer.
+  // Session de supervision : on regarde avec les réglages du professionnel, sans les changer.
   if (s.impersonatedById) return { ok: true, prefs: cleanPrefs({ ...cleanPrefs(s.user.uiPrefs), ...patch }) };
   const prefs = cleanPrefs({ ...cleanPrefs(s.user.uiPrefs), ...patch });
   await db.update(users).set({ uiPrefs: prefs }).where(eq(users.id, s.user.id));
   return { ok: true, prefs };
 }
 
-/** Notifications de l'espace pro (interrogées régulièrement par la cloche). */
+/** Notifications de l'espace professionnel (interrogées régulièrement par la cloche). */
 export async function fetchAppNotifications(after?: string | null): Promise<{ items: AppNotification[]; unread: number } | null> {
   const s = await getSessionUser();
   if (!s) return null;

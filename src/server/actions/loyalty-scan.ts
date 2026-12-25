@@ -22,7 +22,7 @@ const cookieName = (businessId: string) => `loy_${businessId.replace(/-/g, "").s
 const who = z.object({
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(60),
   lastName: z.string().trim().max(80),
-  email: z.email("Adresse email invalide.").max(200),
+  email: z.email("Adresse e-mail invalide.").max(200),
 });
 
 /**
@@ -63,10 +63,10 @@ export async function scanStamp(input: { b: string; w: number; n?: number; s: st
       email = row?.email ?? u.email;
     }
   }
-  // Première fois, sans compte ni email : carte créée tout de suite sur ce téléphone (pas d'attente au comptoir).
-  // Le client ajoute son email ou crée son compte plus tard, depuis sa carte, pour ne pas la perdre.
+  // Première fois, sans compte ni e-mail : carte créée tout de suite sur ce téléphone (pas d'attente au comptoir).
+  // Le client ajoute son e-mail ou crée son compte plus tard, depuis sa carte, pour ne pas la perdre.
   if (!customerId && !input.email) {
-    const [anon] = await db.insert(customers).values({ businessId: b.id, fullName: "Client fidélité (sans email)" }).returning({ id: customers.id });
+    const [anon] = await db.insert(customers).values({ businessId: b.id, fullName: "Client fidélité (sans e-mail)" }).returning({ id: customers.id });
     customerId = anon!.id;
   }
   if (!customerId) {
@@ -77,7 +77,7 @@ export async function scanStamp(input: { b: string; w: number; n?: number; s: st
     if (!row) return { ok: false, error: "Réessayez dans un instant." };
     customerId = row.id;
     email = v.data.email;
-    // Email d'une fiche qui existait déjà : on tamponne, mais la carte est envoyée par email (pas affichée à
+    // Email d'une fiche qui existait déjà : on tamponne, mais la carte est envoyée par e-mail (pas affichée à
     // quelqu'un qui aurait juste tapé l'adresse d'un autre).
     showCard = !existing;
   }
@@ -100,13 +100,13 @@ export async function scanStamp(input: { b: string; w: number; n?: number; s: st
 const claimSchema = z.object({
   token: z.string().regex(/^[\w-]{16,40}$/),
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(60),
-  email: z.email("Adresse email invalide.").max(200),
+  email: z.email("Adresse e-mail invalide.").max(200),
 });
 
 /**
- * Carte créée sans email au premier scan : le client y ajoute son prénom et son email quand il veut, pour la
+ * Carte créée sans e-mail au premier scan : le client y ajoute son prénom et son e-mail quand il veut, pour la
  * retrouver s'il change de téléphone. Email déjà connu de ce commerce : les tampons sont ajoutés à cette carte,
- * dont le lien part par email (jamais affiché à quelqu'un qui aurait juste tapé l'adresse d'un autre).
+ * dont le lien part par e-mail (jamais affiché à quelqu'un qui aurait juste tapé l'adresse d'un autre).
  */
 export async function claimLoyaltyCard(input: { token: string; firstName: string; email: string }): Promise<{ ok: true; merged: boolean } | { ok: false; error: string }> {
   const v = claimSchema.safeParse(input);
@@ -116,7 +116,7 @@ export async function claimLoyaltyCard(input: { token: string; firstName: string
   const email = v.data.email.toLowerCase();
   const [card] = await db.select({ id: loyaltyCards.id, businessId: loyaltyCards.businessId, customerId: loyaltyCards.customerId, stamps: loyaltyCards.stamps, custEmail: customers.email, bName: businesses.name, tz: businesses.timezone }).from(loyaltyCards).innerJoin(customers, eq(customers.id, loyaltyCards.customerId)).innerJoin(businesses, eq(businesses.id, loyaltyCards.businessId)).where(eq(loyaltyCards.token, v.data.token));
   if (!card) return { ok: false, error: "Carte introuvable." };
-  if (card.custEmail) return { ok: false, error: "Cette carte est déjà liée à une adresse email." };
+  if (card.custEmail) return { ok: false, error: "Cette carte est déjà liée à une adresse e-mail." };
   const s = await loyaltySettingsOf(card.businessId);
   const [other] = await db.select({ id: customers.id }).from(customers).where(and(eq(customers.businessId, card.businessId), sql`lower(${customers.email}) = ${email}`));
   if (!other) {
@@ -125,14 +125,14 @@ export async function claimLoyaltyCard(input: { token: string; firstName: string
     await sendLoyaltyWelcome(card.businessId, card.bName, email, c!.token, s.goal, s.reward, c!.stamps);
     return { ok: true, merged: false };
   }
-  // Fusion : tampons et historique rejoignent la carte existante, la carte sans email disparaît.
+  // Fusion : tampons et historique rejoignent la carte existante, la carte sans e-mail disparaît.
   const target = await db.transaction(async (tx) => {
     await tx.insert(loyaltyCards).values({ businessId: card.businessId, customerId: other.id, token: (await import("node:crypto")).randomBytes(16).toString("base64url") }).onConflictDoNothing();
     const [t] = await tx.select().from(loyaltyCards).where(and(eq(loyaltyCards.businessId, card.businessId), eq(loyaltyCards.customerId, other.id))).for("update");
     const [a] = await tx.select().from(loyaltyCards).where(eq(loyaltyCards.id, card.id)).for("update");
     if (!t || !a) return null;
     const last = [t.lastStampAt, a.lastStampAt].filter(Boolean).sort((x, y) => y!.getTime() - x!.getTime())[0] ?? null;
-    // Anti-fraude : plusieurs cartes sans email (téléphones, navigateurs privés…) réunies sur une même adresse ne
+    // Anti-fraude : plusieurs cartes sans e-mail (téléphones, navigateurs privés…) réunies sur une même adresse ne
     // donnent jamais plus d'un tampon QR ou rendez-vous par jour. Les tampons en double sont annulés.
     const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: card.tz || "Europe/Brussels" }).format(d);
     const auto = (src: string) => src === "qr" || src === "appointment";
@@ -169,8 +169,8 @@ export async function joinLoyaltyFromOrder(orderToken: string): Promise<{ ok: tr
   if (!o || o.status === "cancelled") return { ok: false, error: "Commande introuvable." };
   if (await isLocked(o.businessId)) return { ok: false, error: "Ce commerce ne propose pas la fidélité pour le moment." };
   const u = (await getSessionUser())?.user;
-  // L'email d'une commande n'est pas vérifié : le lien de la carte n'est montré qu'au compte vérifié de cette adresse.
-  // Sinon il part par email (quelqu'un qui commande avec l'adresse d'un autre ne voit jamais sa carte).
+  // L'e-mail d'une commande n'est pas vérifié : le lien de la carte n'est montré qu'au compte vérifié de cette adresse.
+  // Sinon il part par e-mail (quelqu'un qui commande avec l'adresse d'un autre ne voit jamais sa carte).
   const mine = !!u?.emailVerifiedAt && u.email.toLowerCase() === o.email.toLowerCase();
   const r = await joinLoyaltyByEmail(o.businessId, { email: o.email, name: o.name, phone: o.phone, userId: mine ? u!.id : null });
   if (!r.ok) return r;

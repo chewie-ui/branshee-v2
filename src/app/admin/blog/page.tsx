@@ -22,7 +22,7 @@ export default async function AdminBlog() {
     .orderBy(desc(articles.updatedAt));
   return (
     <>
-      <PageHeader title="Blog" description="Articles publics (référencement). Le centre d'aide des pros se gère à part." action={<ButtonLink href="/admin/blog/nouveau" icon={<Plus className="size-4" aria-hidden="true" />}>Nouvel article</ButtonLink>} />
+      <PageHeader title="Blog" description="Articles publics (référencement). Le centre d'aide des professionnels se gère à part." action={<ButtonLink href="/admin/blog/nouveau" icon={<Plus className="size-4" aria-hidden="true" />}>Nouvel article</ButtonLink>} />
       <Card>
         <ul className="divide-y divide-border">
           {rows.map((a) => (

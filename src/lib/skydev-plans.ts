@@ -1,5 +1,5 @@
 /**
- * Offre Skydev : un seul abonnement pour toutes les apps incluses, facturé par utilisateur avec un prix dégressif
+ * Offre Skydev : un seul abonnement pour toutes les applications incluses, facturé par utilisateur avec un prix dégressif
  * (le 1er utilisateur 29 €, puis chaque personne ajoutée coûte un peu moins, jamais moins de 15 €), plus des options.
  * Prix TVA comprise ; ils doivent correspondre aux prix Stripe gradués (STRIPE_PRICE_SKYDEV_MONTHLY / _YEARLY,
  * voir deploy/stripe-prices.sh). En interne, l'abonnement Skydev donne les droits du forfait « pro_plus ».
@@ -38,14 +38,14 @@ export function tierLabels() {
 }
 
 export const SKYDEV_FEATURES = [
-  "Toutes les apps : Rendez-vous, Clients, Factures, Caisse, Employés…",
+  "Toutes les applications : Rendez-vous, Clients, Factures, Caisse, Employés…",
   "Réservation en ligne et rendez-vous illimités",
   "Rappels automatiques, 30 messages WhatsApp par mois inclus",
   "Grades, accès et journal d'activité",
-  "Les nouvelles apps incluses dès leur sortie",
+  "Nouvelles applications incluses dès leur sortie",
 ];
 
-/** Options facturées sur le même abonnement. `tel_ia` est une app en option (table business_modules). */
+/** Options facturées sur le même abonnement. `tel_ia` est une application en option (table business_modules). */
 export type SkydevAddonKey = "tel_ia" | "assistant_ia" | "domain";
 
 export const SKYDEV_ADDONS: Record<SkydevAddonKey, { label: string; monthly: number; description: string }> = {
@@ -54,7 +54,7 @@ export const SKYDEV_ADDONS: Record<SkydevAddonKey, { label: string; monthly: num
   domain: { label: "Votre nom de domaine", monthly: 6, description: "Votre page sur votre-nom.skydev.be, activée tout de suite (et bientôt sur votre propre adresse, ex. votre-cabinet.be)." },
 };
 
-/** Clé de module (table `modules`) des options qui sont des apps. */
+/** Clé de module (table `modules`) des options qui sont des applications. */
 export const MODULE_ADDONS = ["tel_ia", "assistant_ia"] as const;
 export type ModuleAddon = (typeof MODULE_ADDONS)[number];
 

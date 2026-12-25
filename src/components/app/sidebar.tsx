@@ -32,9 +32,9 @@ type Props = {
   pageHref?: string | null;
   /** Menu actif imposé (apps Skydev : le plus long début d'adresse), sinon actif par début d'adresse. */
   activeHref?: string | null;
-  /** Bouton « Aller à… » (Ctrl+K) pour passer d'une app à l'autre. */
+  /** Bouton « Aller à… » (Ctrl+K) pour passer d'une application à l'autre. */
   switcher?: boolean;
-  /** Lien « Sur mesure » propre à l'app ouverte (« Dans RDV, je voudrais… »). */
+  /** Lien « Sur mesure » propre à l'application ouverte (« Dans RDV, je voudrais… »). */
   custom?: { href: string; label: string } | null;
 };
 
@@ -145,7 +145,7 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
         {switcher ? (
           <button type="button" onClick={openSwitcher} className="flex h-10 w-full items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 text-sm text-muted transition-colors hover:border-border-strong hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
             <Search className="size-4" aria-hidden="true" />
-            <span className="flex-1 text-left">{t("Aller à une app…")}</span>
+            <span className="flex-1 text-left">{t("Aller à une application…")}</span>
             <kbd className="hidden rounded border border-border bg-surface px-1.5 text-[11px] lg:inline">Ctrl K</kbd>
           </button>
         ) : null}
@@ -172,7 +172,7 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
             <Wand2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block font-medium text-text">{t(custom.label)}</span>
-              <span className="block text-xs text-muted">{t("Décrivez-la, on la construit pour vous.")}</span>
+              <span className="block text-xs text-muted">{t("Décrivez-la : nous la développerons pour vous.")}</span>
             </span>
           </Link>
         ) : null}
@@ -223,7 +223,7 @@ function SidebarContent({ brand, groups, footer, business, businesses, user, pen
 }
 
 /**
- * Accueil Skydev (lanceur d'apps) : pas de barre latérale, une barre en haut avec la marque, l'entreprise,
+ * Accueil Skydev (lanceur d'applications) : pas de barre latérale, une barre en haut avec la marque, l'entreprise,
  * les réglages, l'aide et le compte (déconnexion comprise).
  */
 export function HomeTopBar({ brand, business, businesses, user, footer, supportUnread = 0, switcher = false }: Pick<Props, "brand" | "business" | "businesses" | "user" | "footer" | "supportUnread" | "switcher">) {
@@ -255,9 +255,9 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
           {supportUnread ? <span className="absolute top-2 right-2 size-2 rounded-full bg-accent" aria-hidden="true" /> : null}
         </button>
         <nav className="ml-auto hidden items-center gap-1 sm:flex" aria-label={t("Compte")}>
-          {switcher ? <button type="button" onClick={openSwitcher} className={iconBtn} aria-label={t("Aller à une app (Ctrl+K)")} title={t("Aller à une app (Ctrl+K)")}><Search className="size-5 sm:size-4" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">{t("Aller à…")}</span></button> : null}
+          {switcher ? <button type="button" onClick={openSwitcher} className={iconBtn} aria-label={t("Aller à une application (Ctrl+K)")} title={t("Aller à une application (Ctrl+K)")}><Search className="size-5 sm:size-4" aria-hidden="true" /><span className="hidden whitespace-nowrap 2xl:inline">{t("Aller à…")}</span></button> : null}
           {invite ? (
-            <Link href={invite.href} className="flex h-10 items-center gap-2 rounded-lg bg-accent-soft px-3 text-sm font-medium text-accent-soft-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={t("Parrainage : 1 mois offert par pro invité")}>
+            <Link href={invite.href} className="flex h-10 items-center gap-2 rounded-lg bg-accent-soft px-3 text-sm font-medium text-accent-soft-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={t("Parrainage : 1 mois offert par professionnel invité")}>
               <Gift className="size-4" aria-hidden="true" /><span className="hidden whitespace-nowrap sm:inline">{t("1 mois offert")}</span>
             </Link>
           ) : null}
@@ -292,10 +292,10 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
             </div>
             <BusinessSwitcher current={business} all={businesses} brand={brand} />
             <nav className="mt-4 flex flex-col gap-1" aria-label={t("Compte")} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setMenu(false); }}>
-              {switcher ? <button type="button" onClick={() => { setMenu(false); openSwitcher(); }} className={row}><Search className="size-5 text-muted" aria-hidden="true" />{t("Aller à une app")}</button> : null}
+              {switcher ? <button type="button" onClick={() => { setMenu(false); openSwitcher(); }} className={row}><Search className="size-5 text-muted" aria-hidden="true" />{t("Aller à une application")}</button> : null}
               {settings ? <Link href={settings.href} className={row}><Settings className="size-5 text-muted" aria-hidden="true" />{t("Réglages")}</Link> : null}
               {help ? <Link href={help.href} className={row}><LifeBuoy className="size-5 text-muted" aria-hidden="true" />{t("Aide et support")}{supportUnread ? <span className="ml-auto rounded-full bg-accent px-1.5 text-[11px] leading-5 font-semibold text-accent-foreground">{supportUnread}</span> : null}</Link> : null}
-              {invite ? <Link href={invite.href} className={row}><Gift className="size-5 text-accent" aria-hidden="true" />{t("1 mois offert par pro invité")}</Link> : null}
+              {invite ? <Link href={invite.href} className={row}><Gift className="size-5 text-accent" aria-hidden="true" />{t("1 mois offert par professionnel invité")}</Link> : null}
               {user.isSuperadmin ? <Link href="/admin" className={row}><Shield className="size-5 text-muted" aria-hidden="true" />{t("Administration de la plateforme")}</Link> : null}
             </nav>
             <div className="mt-auto border-t border-border pt-3">
@@ -317,7 +317,7 @@ export function HomeTopBar({ brand, business, businesses, user, footer, supportU
 
 export function Sidebar(props: Props) {
   const pathname = useSpacePath();
-  // Le tiroir mobile est lié à la page où il a été ouvert : il se ferme tout seul en changeant de page.
+  // Le tiroir mobile est lié à la page où il a été ouvert : il se ferme automatiquement en changeant de page.
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const open = openedOn === pathname;
   const setOpen = (value: boolean) => setOpenedOn(value ? pathname : null);
@@ -339,7 +339,7 @@ export function Sidebar(props: Props) {
         </button>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{props.business.name}</span>
         {props.brand !== "skydev" ? <NotificationBell className="size-11" /> : null}
-        {props.switcher ? <button type="button" onClick={openSwitcher} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted" aria-label={t("Aller à une app")}><Search className="size-5" aria-hidden="true" /></button> : null}
+        {props.switcher ? <button type="button" onClick={openSwitcher} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-text hover:bg-surface-muted" aria-label={t("Aller à une application")}><Search className="size-5" aria-hidden="true" /></button> : null}
       </div>
 
       {/* Tiroir mobile */}

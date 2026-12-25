@@ -42,7 +42,7 @@ export function ContactForm({ customerId, c, hasAccount = false, term = "client"
         <p className="text-sm text-muted">
           {hasAccount
             ? `Ce ${term} a un compte ${brandName} : ces coordonnées ne changent que votre fiche, pas son compte.`
-            : t("L'email et le téléphone rattachent ses futurs rendez-vous à cette fiche.")}
+            : t("L'e-mail et le téléphone rattachent ses futurs rendez-vous à cette fiche.")}
         </p>
         <div className="flex items-center justify-end gap-3"><Saved state={state} /><Button type="submit" loading={pending}>{t("Enregistrer")}</Button></div>
       </form>
@@ -57,7 +57,7 @@ export function AltContactsForm({ customerId, c }: { customerId: string; c: { al
   return (
     <Card>
       <details className="group" open={!!(c.altName || c.altEmail || c.altPhone)}>
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{t("Autre nom, email ou téléphone")}<ChevronDown className="ml-auto size-5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{t("Autre nom, e-mail ou téléphone")}<ChevronDown className="ml-auto size-5 text-muted transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
       <form onSubmit={submitKeepingValues(action)} className="space-y-4 px-5 pb-5" noValidate>
         <Field label={t("Autre nom / surnom")} htmlFor="a-name"><Input id="a-name" name="altName" defaultValue={c.altName} placeholder={t("Ex. surnom, nom de jeune fille…")} /></Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -200,7 +200,7 @@ export function ReassignButton({ appointmentId, customerId, term }: { appointmen
     );
   return (
     <div className="w-full space-y-2">
-      <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Nom, email, téléphone…")} aria-label={`Rechercher un ${term}`} autoFocus />
+      <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Nom, e-mail, téléphone…")} aria-label={`Rechercher un ${term}`} autoFocus />
       {results.length ? (
         <ul className="rounded-lg border border-border">
           {results.map((r) => (
@@ -225,7 +225,7 @@ export function NewCustomerForm({ term, initialOpen = false }: { term: string; i
       <form onSubmit={submitKeepingValues(action)} className="space-y-4" noValidate>
         <div>
           <h2 className="font-semibold">Ajouter un {term}</h2>
-          <p className="text-sm text-muted">{t("Le nom suffit. L'email ou le téléphone rattacheront automatiquement ses futurs rendez-vous à cette fiche.")}</p>
+          <p className="text-sm text-muted">{t("Le nom suffit. L'e-mail ou le téléphone rattacheront automatiquement ses futurs rendez-vous à cette fiche.")}</p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Prénom" htmlFor="n-first" error={err.firstName}><Input id="n-first" name="firstName" autoFocus aria-invalid={!!err.firstName || undefined} /></Field>

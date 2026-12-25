@@ -29,8 +29,8 @@ const BRANSHEE_META: Metadata = {
 
 const SKYDEV_META: Metadata = {
   title: { absolute: "Skydev — Rendez-vous en ligne, factures Peppol et caisse pour indépendants en Belgique" },
-  description: "Le logiciel simple pour indépendants et petites entreprises : vos clients réservent en ligne, vos factures partent par Peppol, votre TVA se prépare seule. 29 €/mois tout compris, 1 mois offert sans carte. Basé à Wavre.",
-  openGraph: { siteName: "Skydev", title: "Skydev — Rendez-vous, factures et caisse, au même endroit" },
+  description: "Le logiciel de gestion tout-en-un pour les indépendants et les petites entreprises : réservations en ligne, factures Peppol, caisse et préparation de la TVA. 29 €/mois tout compris, 1 mois offert, sans carte bancaire.",
+  openGraph: { siteName: "Skydev", title: "Skydev — Toute la gestion de votre entreprise, au même endroit" },
 };
 
 const SKYDEV_META_EN: Metadata = {
@@ -70,9 +70,9 @@ const FEATURES = [
   },
   {
     tag: "Automatisation",
-    title: "Les rendez-vous se gèrent tout seuls. Les absents paient.",
+    title: "Les rendez-vous se gèrent automatiquement. Les absents paient.",
     desc: "Vos clients choisissent leur créneau, reçoivent une confirmation immédiate puis un rappel la veille. Pour les habitués du lapin : carte en garantie ou acompte via Stripe, l'absence devient facturable.",
-    items: ["Confirmations automatiques, rappel par email ou WhatsApp", "Paiement en ligne, carte en garantie, politique d'annulation", "Questions avant la réservation (première visite, allergies…)", "Synchronisation Google Agenda : jamais de double réservation"],
+    items: ["Confirmations automatiques, rappel par e-mail ou WhatsApp", "Paiement en ligne, carte en garantie, politique d'annulation", "Questions avant la réservation (première visite, allergies…)", "Synchronisation Google Agenda : jamais de double réservation"],
     icon: BellRing,
   },
   {
@@ -86,7 +86,7 @@ const FEATURES = [
 
 const INCLUDED = [
   { icon: CalendarDays, title: "Agenda clair", desc: "Vue jour et semaine, rendez-vous créés en deux clics, créneaux bloqués d'un geste." },
-  { icon: BellRing, title: "Rappels automatiques", desc: "La veille du rendez-vous, par email ou WhatsApp. Moins d'oublis, moins de trous." },
+  { icon: BellRing, title: "Rappels automatiques", desc: "La veille du rendez-vous, par e-mail ou WhatsApp. Moins d'oublis, moins de trous." },
   { icon: ClipboardList, title: "Dossiers clients", desc: "Fiches, notes de suivi chiffrées, historique complet des visites." },
   { icon: Scissors, title: "Prestations", desc: "Prix, durée fixe ou variable, photo, catégorie, prestations réservées à certains clients." },
   { icon: Users, title: "Cours collectifs", desc: "Séances récurrentes ou ponctuelles, places limitées, liste d'attente." },
@@ -112,24 +112,24 @@ const JOBS = [
   { name: "Thérapeutes et bien-être", desc: "Massages, soins, consultations, avec dossiers et notes de suivi." },
   { name: "Tatoueurs", desc: "Acompte à la réservation, questions sur le projet avant la séance." },
   { name: "Manucure et beauté", desc: "Une page élégante à vos couleurs, réservable depuis Instagram." },
-  { name: "Formateurs et ateliers", desc: "Sessions de groupe à dates fixes ou récurrentes, places gérées toutes seules." },
+  { name: "Formateurs et ateliers", desc: "Sessions de groupe à dates fixes ou récurrentes, places gérées automatiquement." },
   { name: "Photographes et créatifs", desc: "Vos créneaux de séance réservés sans messages interminables." },
 ];
 
 const FAQ = [
-  { q: "Comment fonctionne l'essai gratuit ?", a: "Vous profitez de tout le forfait Pro pendant 30 jours, sans carte bancaire : rendez-vous illimités, rappels automatiques par email et WhatsApp, personnalisation de votre page. À la fin de l'essai, vous choisissez un forfait (Pro à 23 €/mois TVAC, sans engagement) pour que vos clients continuent à réserver. Rien n'est prélevé sans votre accord." },
+  { q: "Comment fonctionne l'essai gratuit ?", a: "Vous profitez de tout le forfait Pro pendant 30 jours, sans carte bancaire : rendez-vous illimités, rappels automatiques par e-mail et WhatsApp, personnalisation de votre page. À la fin de l'essai, vous choisissez un forfait (Pro à 23 €/mois TVAC, sans engagement) pour que vos clients continuent à réserver. Rien n'est prélevé sans votre accord." },
   { q: "Branshee prend-il une commission sur mes réservations ?", a: "Non, jamais. Branshee fonctionne avec un abonnement fixe. Tout ce que paient vos clients vous revient, et vos clients restent vos clients : jamais démarchés, jamais redirigés vers d'autres professionnels." },
   { q: "Que se passe-t-il si je ne m'abonne pas à la fin de l'essai ?", a: "Votre page de réservation en ligne se ferme, mais rien n'est supprimé : vos rendez-vous, votre fichier clients et vos réglages restent consultables. Vous pouvez vous abonner à tout moment, et tout rouvre immédiatement." },
   { q: "Combien de temps faut-il pour être prêt ?", a: "Moins de 10 minutes pour la plupart des professionnels : compte, prestations, horaires, puis partage du lien. Aucune compétence technique nécessaire." },
-  { q: "Mes clients doivent-ils créer un compte ou installer une application ?", a: "Non. Ils réservent en 30 secondes depuis leur téléphone ou leur ordinateur, avec leur nom, leur email et leur téléphone. Le compte client est facultatif." },
+  { q: "Mes clients doivent-ils créer un compte ou installer une application ?", a: "Non. Ils réservent en 30 secondes depuis leur téléphone ou leur ordinateur, avec leur nom, leur e-mail et leur téléphone. Le compte client est facultatif." },
   { q: "Puis-je intégrer le calendrier sur mon propre site ?", a: "Oui. Copiez une ligne de code (WordPress, Wix, Squarespace, Webflow, site sur mesure) : vos clients réservent sans quitter votre site. Sans site, le forfait Pro+ vous en génère un." },
-  { q: "Comment Branshee réduit-il les rendez-vous manqués ?", a: "Trois mécanismes : un rappel automatique la veille (email ou WhatsApp), une politique d'annulation que vous choisissez, et le paiement en ligne via Stripe — acompte ou carte en garantie — pour que les absences ne soient plus à votre charge." },
+  { q: "Comment Branshee réduit-il les rendez-vous manqués ?", a: "Trois mécanismes : un rappel automatique la veille (e-mail ou WhatsApp), une politique d'annulation que vous choisissez, et le paiement en ligne via Stripe — acompte ou carte en garantie — pour que les absences ne soient plus à votre charge." },
   { q: "Les dossiers de mes patients sont-ils protégés ?", a: "Oui. Les notes de suivi et les documents sont chiffrés au repos, l'accès se règle par grade au sein de votre équipe, et l'équipe Branshee ne peut voir votre espace qu'avec votre accord explicite." },
   { q: "Puis-je arrêter à tout moment ?", a: "Oui, sans engagement ni frais cachés : résiliation en un clic. Vous gardez l'accès jusqu'à la fin de la période payée, puis votre réservation en ligne se ferme, sans rien perdre : vos données restent là si vous revenez." },
 ];
 
 export default async function HomePage() {
-  // Domaine personnalisé d'un pro (« Mon site ») : sa page s'affiche à la racine de son domaine.
+  // Domaine personnalisé d'un professionnel (« Mon site ») : sa page s'affiche à la racine de son domaine.
   const custom = customHostOf((await headers()).get("host"));
   if (custom) {
     const slug = await businessSlugForDomain(custom);
@@ -157,7 +157,7 @@ export default async function HomePage() {
             <h1 className="mt-6 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
               Créez votre agenda, vos clients réservent en ligne.
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">Vos clients réservent seuls, 24 h/24, pendant que vous travaillez. En ligne en 10 minutes, 30 jours d&apos;essai offerts, puis 23 €/mois TVAC sans engagement.</p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">Vos clients réservent en ligne, 24 h/24, pendant que vous travaillez. En ligne en 10 minutes, 30 jours d&apos;essai offerts, puis 23 €/mois TVAC sans engagement.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/inscription" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-base font-medium text-accent-foreground shadow-sm transition-colors hover:bg-accent-hover">
                 Essayer 30 jours gratuitement
@@ -173,7 +173,7 @@ export default async function HomePage() {
               ))}
             </ul>
             <p className="mt-6 text-sm">
-              <Link href="/annuaire" className="font-medium text-accent hover:text-accent-hover">Vous cherchez à prendre rendez-vous chez un pro ? →</Link>
+              <Link href="/annuaire" className="font-medium text-accent hover:text-accent-hover">Vous cherchez à prendre rendez-vous chez un professionnel ? →</Link>
             </p>
           </div>
 
@@ -217,7 +217,7 @@ export default async function HomePage() {
       {/* Chiffres */}
       <div className="border-b border-border bg-background">
         <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 lg:grid-cols-4">
-          {[["10 min", "pour être en ligne"], ["0 €", "pour commencer"], ["24 h/24", "vos clients réservent seuls"], ["0 %", "de commission"]].map(([n, l]) => (
+          {[["10 min", "pour être en ligne"], ["0 €", "pour commencer"], ["24 h/24", "vos clients réservent en ligne"], ["0 %", "de commission"]].map(([n, l]) => (
             <div key={l}>
               <dt className="text-sm text-muted">{l}</dt>
               <dd className="mt-1 text-3xl font-semibold tracking-tight">{n}</dd>
@@ -242,7 +242,7 @@ export default async function HomePage() {
 
       {/* Remplace la pile d'outils */}
       <Section muted>
-        <SectionTitle title="Aujourd'hui, votre activité tourne sur six outils. Demain, sur un seul." sub="Un cahier pour les rendez-vous, WhatsApp pour confirmer, Excel pour les clients, et toujours pas de site. Branshee remplace tout ça." />
+        <SectionTitle title="Aujourd'hui, vous utilisez six outils. Demain, un seul suffira." sub="Un cahier pour les rendez-vous, WhatsApp pour confirmer, Excel pour les clients, et toujours pas de site. Branshee remplace tout ça." />
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {STACK.map((s) => (
             <li key={s.old} className="flex gap-4 rounded-xl border border-border bg-background p-5">
@@ -292,9 +292,9 @@ export default async function HomePage() {
         </ul>
       </Section>
 
-      {/* Comment ça marche */}
+      {/* Comment fonctionne Skydev */}
       <Section>
-        <SectionTitle pill="Comment ça marche" title="En ligne en moins de 10 minutes." />
+        <SectionTitle pill="Comment fonctionne Skydev" title="En ligne en moins de 10 minutes." />
         <ol className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} className="rounded-2xl border border-border bg-surface p-6">
@@ -306,7 +306,7 @@ export default async function HomePage() {
         </ol>
         <div className="mt-10 text-center">
           <Link href="/inscription" className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-base font-medium text-accent-foreground hover:bg-accent-hover">Lancer mon agenda maintenant<ArrowRight className="size-4" aria-hidden="true" /></Link>
-          <p className="mt-3 text-sm text-muted">30 jours d&apos;essai, sans carte bancaire. Si ça ne vous convient pas, vous n&apos;aurez rien payé.</p>
+          <p className="mt-3 text-sm text-muted">30 jours d&apos;essai, sans carte bancaire. Si le logiciel ne vous convient pas, vous n&apos;aurez rien à payer.</p>
         </div>
       </Section>
 

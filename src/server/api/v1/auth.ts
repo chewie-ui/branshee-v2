@@ -84,7 +84,7 @@ async function verify2fa(body: Record<string, unknown>) {
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Indiquez votre nom.").max(120),
-  email: z.email({ message: "Adresse email invalide." }).transform((e) => e.toLowerCase()),
+  email: z.email({ message: "Adresse e-mail invalide." }).transform((e) => e.toLowerCase()),
   password: z.string().min(10, "Le mot de passe doit contenir au moins 10 caractères.").max(200),
 });
 
@@ -98,7 +98,7 @@ async function register(body: Record<string, unknown>) {
   if (looksRandomName(parsed.data.fullName)) return invalid("Indiquez votre prénom et votre nom.", { field: "fullName" });
   const { fullName, email, password } = parsed.data;
   const [existing] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`);
-  if (existing) return fail(409, "email_taken", "Un compte existe déjà avec cet email. Connectez-vous.");
+  if (existing) return fail(409, "email_taken", "Un compte existe déjà avec cet e-mail. Connectez-vous.");
   const [user] = await db.insert(users).values({ fullName, email, passwordHash: await hashPassword(password), signupIntent: body.accountIntent === "client" ? "client" : "pro" }).returning({ id: users.id });
   return signIn(user!.id, "password");
 }
@@ -114,7 +114,7 @@ async function findOrCreateSocial(kind: "google" | "apple", sub: string, email: 
   }
   if (user?.disabledAt) return fail(403, "account_disabled", "Ce compte a été désactivé.");
   if (user) return { id: user.id, created: false };
-  if (!email) return fail(400, "email_required", "Adresse email indisponible : autorisez son partage pour créer votre compte.");
+  if (!email) return fail(400, "email_required", "Adresse e-mail indisponible : autorisez son partage pour créer votre compte.");
   const [created] = await db
     .insert(users)
     .values({ email: email.toLowerCase(), fullName: name.trim().slice(0, 120) || email.split("@")[0]!, emailVerifiedAt: new Date(), signupIntent: intent === "client" ? "client" : "pro", ...(kind === "google" ? { googleId: sub } : { appleId: sub }) })
@@ -169,13 +169,13 @@ async function apple(body: Record<string, unknown>) {
   return (await twoFactorGate(id)) ?? signIn(id, "apple", { created });
 }
 
-/* ── Mot de passe oublié en trois étapes (code par email) ── */
+/* ── Mot de passe oublié en trois étapes (code par e-mail) ── */
 
 const codeHash = (email: string, code: string) => createHash("sha256").update(`${email}:${code}`).digest("hex");
 
 async function forgot(body: Record<string, unknown>) {
   const email = emailSchema.safeParse(str(body.email, 200));
-  if (!email.success) return invalid("Adresse email invalide.");
+  if (!email.success) return invalid("Adresse e-mail invalide.");
   const m = await meta();
   if (!rateLimit(`reset:${m.ip}`, 10, 3600_000).ok || !rateLimit(`reset:${email.data}`, 3, 900_000).ok) return fail(429, "rate_limited", "Trop de demandes. Réessayez dans quelques minutes.");
   const [user] = await db.select({ id: users.id, fullName: users.fullName }).from(users).where(and(sql`lower(${users.email}) = ${email.data}`, isNull(users.disabledAt)));

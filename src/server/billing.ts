@@ -119,7 +119,7 @@ export async function skydevCustomPrice(first: number, extra: number | null, int
 }
 
 /** Intitulé légal de la ligne de facture (nature du service, pas seulement « Skydev »). */
-export const SKYDEV_PRODUCT_NAME = "Abonnement au logiciel Skydev (SaaS) – toutes les apps, prix par utilisateur";
+export const SKYDEV_PRODUCT_NAME = "Abonnement au logiciel Skydev (SaaS) – toutes les applications, prix par utilisateur";
 let productNamed = false;
 /** Renomme une fois le produit Stripe de l'abonnement Skydev : son nom est l'intitulé de la ligne sur chaque facture. */
 export async function ensureSkydevProductName() {
@@ -129,7 +129,7 @@ export async function ensureSkydevProductName() {
   const ref = await s.prices.retrieve(base, { expand: ["product"] }).catch(() => null);
   const product = ref && typeof ref.product !== "string" && !("deleted" in ref.product && ref.product.deleted) ? (ref.product as Stripe.Product) : null;
   if (product && product.name !== SKYDEV_PRODUCT_NAME) {
-    await s.products.update(product.id, { name: SKYDEV_PRODUCT_NAME, description: "Logiciel en ligne Skydev pour indépendants : rendez-vous, site, boutique, facturation et autres apps. Abonnement mensuel ou annuel, facturé par utilisateur de l'équipe." }).catch((e) => console.error("[billing] nom du produit :", e));
+    await s.products.update(product.id, { name: SKYDEV_PRODUCT_NAME, description: "Logiciel en ligne Skydev pour indépendants : rendez-vous, site, boutique, facturation et autres applications. Abonnement mensuel ou annuel, facturé par utilisateur de l'équipe." }).catch((e) => console.error("[billing] nom du produit :", e));
   }
   productNamed = true;
 }

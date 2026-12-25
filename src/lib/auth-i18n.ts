@@ -6,7 +6,7 @@ const EN: Record<string, string> = {
   "Un instant : patientez quelques secondes puis cliquez à nouveau.": "One moment: wait a few seconds and click again.",
   "La page a expiré : rechargez-la puis réessayez.": "This page has expired: reload it and try again.",
   "Inscriptions momentanément suspendues. Réessayez dans une heure.": "Sign-ups are temporarily paused. Try again in an hour.",
-  "Adresse email invalide.": "Please enter a valid email address.",
+  "Adresse e-mail invalide.": "Please enter a valid email address.",
   "Ce compte a été désactivé. Pour en savoir plus, écrivez-nous depuis la page Contact.": "This account has been disabled. To find out more, contact us.",
   "Code incorrect ou expiré.": "Wrong or expired code.",
   "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.": "Wrong code. Check your phone's clock and try again.",
@@ -22,7 +22,7 @@ const EN: Record<string, string> = {
   "Trop d'essais. Reconnectez-vous dans quelques minutes.": "Too many attempts. Log in again in a few minutes.",
   "Trop de demandes. Réessayez dans quelques minutes.": "Too many requests. Try again in a few minutes.",
   "Trop de tentatives. Réessayez dans une heure.": "Too many attempts. Try again in an hour.",
-  "Un compte existe déjà avec cet email. Connectez-vous.": "An account already exists with this email. Please log in.",
+  "Un compte existe déjà avec cet e-mail. Connectez-vous.": "An account already exists with this email. Please log in.",
 };
 
 export function authMsg(msg: string | undefined, locale: SiteLocale): string | undefined {
@@ -39,7 +39,7 @@ export const AUTH_T = {
   fr: {
     email: "Email", password: "Mot de passe", forgot: "Mot de passe oublié ?", login: "Se connecter", fullName: "Nom complet", proEmail: "Email professionnel",
     min10: "10 caractères minimum.", create: "Créer mon compte", google: "Continuer avec Google", googleUp: "S'inscrire avec Google", or: "ou",
-    accountEmail: "Email du compte", getCode: "Recevoir un code", code: "Code reçu par email", codeHint: "6 chiffres, valable 15 minutes.", newPw: "Nouveau mot de passe", change: "Changer le mot de passe",
+    accountEmail: "Email du compte", getCode: "Recevoir un code", code: "Code reçu par e-mail", codeHint: "6 chiffres, valable 15 minutes.", newPw: "Nouveau mot de passe", change: "Changer le mot de passe",
   },
   en: {
     email: "Email", password: "Password", forgot: "Forgot your password?", login: "Log in", fullName: "Full name", proEmail: "Work email",

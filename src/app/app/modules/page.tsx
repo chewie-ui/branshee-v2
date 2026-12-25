@@ -11,7 +11,7 @@ export const generateMetadata = appMetadata("Modules");
 
 export default async function Page() {
   const t = await appT();
-  // Skydev : remplacé par le catalogue d'apps de l'accueil.
+  // Skydev : remplacé par le catalogue d'applications de l'accueil.
   if ((await currentBrand()).id === "skydev") redirect("/app");
   await requireContext();
   return (

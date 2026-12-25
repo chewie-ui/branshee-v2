@@ -18,8 +18,8 @@ const KEY = "sky-help-guide";
 const CHAT = "__chat";
 
 /**
- * Bouton « Aide » sur toutes les pages de l'app : « Que voulez-vous faire ? », des guides par objectif
- * (cases cochées toutes seules quand c'est fait), des visites guidées, et le support en dernier recours.
+ * Bouton « Aide » sur toutes les pages de l'application : « Que voulez-vous faire ? », des guides par objectif
+ * (cases cochées automatiquement quand c'est fait), des visites guidées, et le support en dernier recours.
  * `raised` : remonté au-dessus du bouton de l'assistant IA quand il est présent.
  */
 export function HelpLauncher({ raised = false }: { raised?: boolean }) {
@@ -209,14 +209,14 @@ export function HelpLauncher({ raised = false }: { raised?: boolean }) {
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-soft-foreground" aria-hidden="true"><MousePointerClick className="size-4" /></span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-sm font-medium">{t(x.title)}</span>
-                              <span className="block text-xs text-muted">{t("Visite guidée : on vous montre où cliquer.")}</span>
+                              <span className="block text-xs text-muted">{t("Visite guidée : nous vous montrons où cliquer.")}</span>
                             </span>
                           </button>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted">{t("Pas de guide pour « {q} ». Écrivez-nous : on vous répond rapidement.", { q: q.trim() })}</p>
+                    <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted">{t("Pas de guide pour « {q} ». Écrivez-nous : nous vous répondrons rapidement.", { q: q.trim() })}</p>
                   )}
                 </div>
               </div>

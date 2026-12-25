@@ -199,7 +199,7 @@ export function ThemeEditor({ initial, previewUrl, locked = false, pageUrl }: { 
         </div>
 
         <Card className="p-4">
-          <Step n={1} title="Partez d'un style tout fait" hint="Un clic change tout d'un coup. Vous ajustez ensuite." />
+          <Step n={1} title="Partez d'un style tout fait" hint="Un clic modifie l'ensemble. Vous pourrez ajuster les détails ensuite." />
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {PRESETS.map((p) => (
               <button key={p.key} type="button" onClick={() => commit({ ...th, ...p.theme })} className="overflow-hidden rounded-lg border border-border text-left text-xs font-medium hover:border-accent">

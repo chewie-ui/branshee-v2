@@ -6,7 +6,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { menuOf, recentOrders, tableOrigin, tablesOf } from "@/server/orders";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Commande à table (Skydev) : commandes en direct, carte, tables et QR codes. */
+/** API mobile de l'application Commande à table (Skydev) : commandes en direct, carte, tables et QR codes. */
 
 async function needOrders(): Promise<AppContext> {
   const ctx = await currentContext();

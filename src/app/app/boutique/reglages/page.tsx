@@ -29,7 +29,7 @@ export default async function ShopSettingsPage({ searchParams }: { searchParams:
   const [s, dest, [legal]] = await Promise.all([shopSettingsOf(ctx.business.id), stripeDestination(ctx.business.id), db.select({ name: invoiceSettings.legalName, street: invoiceSettings.street, bce: invoiceSettings.bce, email: invoiceSettings.email }).from(invoiceSettings).where(eq(invoiceSettings.businessId, ctx.business.id))]);
   const notice = STRIPE[(await searchParams).stripe ?? ""];
   const [ps] = ctx.can("billing.manage") ? await db.select({ status: paymentSettings.stripeStatus, email: paymentSettings.stripeAccountEmail, accountId: paymentSettings.stripeAccountId }).from(paymentSettings).where(eq(paymentSettings.businessId, ctx.business.id)) : [];
-  // Vendre en ligne impose d'afficher l'identité du vendeur (Code de droit économique) : nom, adresse, numéro d'entreprise, email.
+  // Vendre en ligne impose d'afficher l'identité du vendeur (Code de droit économique) : nom, adresse, numéro d'entreprise, e-mail.
   const missing = !legal?.name || !legal.street || !legal.bce || !legal.email;
   const e = (c: number | null) => (c == null ? "" : (c / 100).toFixed(2).replace(".", ","));
   return (
@@ -38,7 +38,7 @@ export default async function ShopSettingsPage({ searchParams }: { searchParams:
       {notice ? <p className={`mb-4 rounded-lg px-4 py-3 text-sm ${notice.ok ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`} role="status">{t(notice.text)}</p> : null}
       {missing ? (
         <p className="mb-4 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
-          {t("Obligatoire pour vendre en ligne : vos informations légales (nom de l'entreprise, adresse, numéro d'entreprise, email) apparaissent sur la boutique et dans ses conditions de vente.")}{" "}
+          {t("Obligatoire pour vendre en ligne : vos informations légales (nom de l'entreprise, adresse, numéro d'entreprise, e-mail) apparaissent sur la boutique et dans ses conditions de vente.")}{" "}
           <Link href="/app/factures/reglages" className="font-medium underline underline-offset-2">{t("Les compléter")}</Link>
         </p>
       ) : null}

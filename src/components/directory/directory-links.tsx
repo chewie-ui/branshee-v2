@@ -31,7 +31,7 @@ export function DirectoryLinks({ metier, villes, title }: { metier?: DirMetier; 
   );
 }
 
-/** Encadré pour les pros : être trouvé là où les clients cherchent. */
+/** Encadré pour les professionnels : être trouvé là où les clients cherchent. */
 export function ProCallout({ brandName, metier, ville }: { brandName: string; metier?: DirMetier; ville?: DirVille }) {
   const who = metier ? `${metier.nom}${ville ? ` à ${ville.nom}` : ""}` : "professionnel";
   return (

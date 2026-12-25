@@ -4,12 +4,12 @@ import { db } from "@/db";
 import { deals, documents, interventions, loyaltyCards, posSales, projects, reviewRequests, salesDocuments, shopOrders } from "@/db/schema";
 import type { AppContext } from "@/server/context";
 
-/** Tout ce qui concerne un client dans les apps Skydev (chaque bloc selon les droits du membre). */
+/** Tout ce qui concerne un client dans les applications Skydev (chaque bloc selon les droits du membre). */
 export async function customerActivity(ctx: AppContext, customer: { id: string; email: string | null }) {
   const b = ctx.business.id;
   const finance = ctx.can("invoices.view");
   const email = customer.email?.toLowerCase() ?? null;
-  // Un bloc n'apparaît que si le grade du membre ouvre l'app correspondante.
+  // Un bloc n'apparaît que si le grade du membre ouvre l'application correspondante.
   const app = (id: string) => ctx.canApp(id);
   const none = Promise.resolve([]);
   const [docs, dealRows, projectRows, interventionRows, pos, orders, card, reviews, files] = await Promise.all([

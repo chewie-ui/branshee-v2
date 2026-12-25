@@ -11,7 +11,7 @@ import { resolvePublicLocale } from "@/i18n/server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { absolute: "Votre avis" }, robots: { index: false, follow: false } };
 
-/** Page ouverte depuis l'email ou le QR code : Google pour tout le monde, et une remarque privée possible. */
+/** Page ouverte depuis l'e-mail ou le QR code : Google pour tout le monde, et une remarque privée possible. */
 export default async function ReviewPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ lang?: string }> }) {
   const locale = await resolvePublicLocale((await searchParams).lang);
   const { token } = await params;

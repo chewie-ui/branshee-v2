@@ -23,7 +23,7 @@ const money = (c: number, cur = "EUR") => new Intl.NumberFormat("fr-BE", { style
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 const FAILED = { ok: false as const, error: "Connexion perdue : réessayez." };
 
-const label = (kind: BankKind, out: boolean) => (kind === "expense" ? (out ? "Dépense pro" : "Remboursement") : kind === "transfer" ? "Transfert" : kind === "private" ? "Privé" : kind === "tax" ? "Impôt ou TVA" : "Client");
+const label = (kind: BankKind, out: boolean) => (kind === "expense" ? (out ? "Dépense professionnelle" : "Remboursement") : kind === "transfer" ? "Transfert" : kind === "private" ? "Privé" : kind === "tax" ? "Impôt ou TVA" : "Client");
 const choices = (out: boolean): BankKind[] => (out ? ["expense", "private", "transfer", "tax"] : ["income", "transfer", "private", "expense"]);
 const HELP: Record<string, string> = {
   transfer: "Entre vos comptes : ni une recette, ni une dépense.",
@@ -32,10 +32,10 @@ const HELP: Record<string, string> = {
   income: "Un client a payé. La recette, elle, vient de votre facture ou de vos ventes.",
 };
 const BACK: Record<string, { ok: boolean; text: string }> = {
-  ok: { ok: true, text: "Banque connectée. Vos mouvements des 90 derniers jours sont là." },
-  attente: { ok: true, text: "Banque connectée. Vos mouvements arrivent : actualisez dans quelques minutes." },
+  ok: { ok: true, text: "Banque connectée. Vos mouvements des 90 derniers jours sont disponibles." },
+  attente: { ok: true, text: "Banque connectée. Vos mouvements sont en cours d'importation : actualisez la page dans quelques minutes." },
   vide: { ok: false, text: "Votre banque n'a partagé aucun compte. Recommencez et cochez le compte à partager." },
-  limite: { ok: false, text: "La connexion marche, mais ce compte n'est pas relié à votre application Enable Banking. Tant que le contrat n'est pas signé, seuls les comptes reliés là-bas s'affichent." },
+  limite: { ok: false, text: "La connexion fonctionne, mais ce compte n'est pas relié à votre application Enable Banking. Tant que le contrat n'est pas signé, seuls les comptes reliés là-bas s'affichent." },
   annule: { ok: false, text: "Connexion annulée. Rien n'a été partagé." },
   erreur: { ok: false, text: "La connexion à la banque n'a pas abouti. Recommencez depuis cette page." },
 };
@@ -53,7 +53,7 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
   const [ai, setAi] = useState<"idle" | "run" | string>(aiPending ? "run" : "idle");
   const asked = useRef(-1);
 
-  // L'IA range toute seule ce que les règles n'ont pas reconnu. Une question par lot : jamais deux fois le même.
+  // L'IA range automatiquement ce que les règles n'ont pas reconnu. Une question par lot : jamais deux fois le même.
   useEffect(() => {
     if (!aiPending || asked.current === aiPending) return;
     asked.current = aiPending;
@@ -112,7 +112,7 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
 
       {empty ? (
         <Card>
-          <EmptyState icon={<Landmark />} title="Vos mouvements, rangés avec vous" description={canConnect ? "Connectez votre compte : chaque paiement arrive ici avec une proposition. Il vous reste à valider." : "Ajoutez vos extraits de compte, en PDF ou en CSV : chaque paiement reçoit une proposition, il vous reste à valider."} action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>} />
+          <EmptyState icon={<Landmark />} title="Vos mouvements bancaires, classés avec vous" description={canConnect ? "Connectez votre compte : chaque paiement apparaît ici avec une proposition de classement. Il ne vous reste qu'à valider." : "Ajoutez vos extraits de compte, en PDF ou en CSV : chaque paiement reçoit une proposition, il vous reste à valider."} action={<div className="flex flex-wrap justify-center gap-2">{actions}</div>} />
           <p className="flex items-start justify-center gap-2 border-t border-border px-5 py-4 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t("Lecture seule : Skydev ne peut faire aucun paiement, et ne voit jamais vos codes.")}</p>
         </Card>
       ) : (
@@ -147,7 +147,7 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
           {tab === "todo" && ai !== "run" && ai !== "idle" ? <p className="text-sm text-muted">{t(ai)}</p> : null}
           {tab === "todo" && sure ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface p-4">
-              <p className="min-w-0 flex-1 text-sm">{sure === 1 ? t("1 proposition est sûre : elle peut être validée d'un coup.") : `${sure} ${t("propositions sont sûres : elles peuvent être validées d'un coup.")}`}</p>
+              <p className="min-w-0 flex-1 text-sm">{sure === 1 ? t("1 proposition est fiable : elle peut être validée immédiatement.") : `${sure} ${t("propositions sont fiables : elles peuvent être validées en une seule fois.")}`}</p>
               <Button loading={busy === "sure"} disabled={pending} icon={<Check className="size-4" aria-hidden="true" />} onClick={() => run("sure", acceptSure)}>{t("Tout valider")}</Button>
             </div>
           ) : null}
@@ -160,15 +160,15 @@ export function BankBoard({ tab, todo, lines, aiPending, canConnect, back, accou
                   : <DoneRow key={l.id} l={l} busy={busy === l.id} disabled={pending} onUndo={() => run(l.id, () => undoLine(l.id))} />)}
               </ul>
             ) : tab === "todo"
-              ? <EmptyState icon={<Check />} title="Tout est rangé" description="Les prochains mouvements apparaîtront ici avec une proposition." />
-              : <EmptyState icon={<Landmark />} title="Rien de rangé pour l'instant" description="Validez une proposition dans « À trier » : elle arrivera ici." />}
+              ? <EmptyState icon={<Check />} title="Tout est classé" description="Les prochains mouvements apparaîtront ici avec une proposition." />
+              : <EmptyState icon={<Landmark />} title="Aucun mouvement classé pour l'instant" description="Validez une proposition dans « À trier » : elle arrivera ici." />}
           </Card>
-          {tab === "todo" && todo > lines.length ? <p className="text-sm text-muted">{t("Les plus récents d'abord : la suite s'affiche au fur et à mesure que vous rangez.")}</p> : null}
+          {tab === "todo" && todo > lines.length ? <p className="text-sm text-muted">{t("Les plus récents d'abord : les suivants s'affichent au fur et à mesure de votre classement.")}</p> : null}
         </>
       )}
 
       {connect ? <ConnectDialog onClose={() => setConnect(false)} /> : null}
-      {remove ? <ConfirmDialog open title={t("Retirer ce compte ?")} confirmLabel={t("Retirer")} danger onCancel={() => setRemove(null)} onConfirm={() => { const a = remove; setRemove(null); run(a.id, () => removeAccount(a.id)); }}>{t("Ses mouvements disparaissent de cette page. Vos dépenses et factures déjà rangées restent dans votre comptabilité.")}</ConfirmDialog> : null}
+      {remove ? <ConfirmDialog open title={t("Retirer ce compte ?")} confirmLabel={t("Retirer")} danger onCancel={() => setRemove(null)} onConfirm={() => { const a = remove; setRemove(null); run(a.id, () => removeAccount(a.id)); }}>{t("Ses mouvements disparaissent de cette page. Vos dépenses et factures déjà classées restent dans votre comptabilité.")}</ConfirmDialog> : null}
     </div>
   );
 }

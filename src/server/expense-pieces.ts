@@ -10,7 +10,7 @@ import { readPiece } from "@/server/expense-ai";
 import { savePrivateFile } from "@/server/storage";
 
 /**
- * Pièces d'achat automatiques (app Dépenses). Une pièce n'est validée toute seule que si TOUT est sûr :
+ * Pièces d'achat automatiques (app Dépenses). Une pièce n'est validée automatiquement que si TOUT est sûr :
  * - facture Peppol (chiffres exacts) : tous les contrôles passés, catégorie connue pour ce fournisseur ;
  * - photo/PDF : deux lectures identiques, aucun doute signalé, tous les contrôles passés, même catégorie, pas de doublon.
  * Sinon elle attend une vérification humaine, avec les questions précises. Seules les pièces validées comptent.

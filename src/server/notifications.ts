@@ -57,7 +57,7 @@ async function load(appointmentId: string) {
     businessPhone: b.phone,
     noBranding: await businessHas(b.id, "noBranding"),
   };
-  // Version envoyée au client, dans la langue choisie à la réservation (les emails au pro restent en français).
+  // Version envoyée au client, dans la langue choisie à la réservation (les e-mails au pro restent en français).
   const locale: Locale = isLocale(a.locale) ? a.locale : "fr";
   const clientInfo: AppointmentInfo =
     locale === "fr"
@@ -121,7 +121,7 @@ async function toPhone(row: Loaded, kind: "reminder" | "confirmation") {
   const time = formatTime(row.a.startsAt, tz);
   if (wantWa && whatsappConfigured()) {
     const params = [(row.a.contactName ?? "").split(" ")[0] || "à vous", row.business.name, date, time];
-    // Modèles complets (nom finissant par « _complet ») : prestation, lieu ou lien de réunion, message du pro, bouton vers le rendez-vous.
+    // Modèles complets (nom finissant par « _complet ») : prestation, lieu ou lien de réunion, message du professionnel, bouton vers le rendez-vous.
     if (fullWhatsapp(kind)) {
       const own = (kind === "reminder" ? st.reminderMessage : st.confirmationMessage)?.trim();
       params.push(row.info.serviceName, row.info.meetingUrl ?? (row.info.online ? "En ligne" : row.info.address ?? "Voir la page de votre rendez-vous"), own || "Un empêchement ? Prévenez dès que possible.");
@@ -129,7 +129,7 @@ async function toPhone(row: Loaded, kind: "reminder" | "confirmation") {
     const r = await chargeAndSend(owner, plan, st.smsAllowOverage, WHATSAPP_PRICE_CENTS, () => sendWhatsapp(phone, kind, params, row.a.manageToken));
     if (r.sent) return true;
   }
-  // Skydev n'envoie plus de SMS : WhatsApp, sinon l'email part à la place.
+  // Skydev n'envoie plus de SMS : WhatsApp, sinon l'e-mail part à la place.
   void wantSms;
   return false;
 }
@@ -229,7 +229,7 @@ export function notifyWaitlist(appointmentId: string) {
   });
 }
 
-/** RDV déplacé par le pro : le client reçoit le nouveau créneau, et le mot du pro s'il y en a un. */
+/** RDV déplacé par le pro : le client reçoit le nouveau créneau, et le mot du professionnel s'il y en a un. */
 export function notifyRescheduled(appointmentId: string, previousStart: Date, message?: string | null) {
   void syncAppointmentToGoogle(appointmentId);
   return safely("déplacement", async () => {
@@ -241,7 +241,7 @@ export function notifyRescheduled(appointmentId: string, previousStart: Date, me
   });
 }
 
-/** Message libre écrit par le pro, envoyé par email au client avec le récapitulatif du RDV. */
+/** Message libre écrit par le pro, envoyé par e-mail au client avec le récapitulatif du RDV. */
 export async function sendCustomMessage(appointmentId: string, message: string) {
   const row = await load(appointmentId);
   if (!row || !row.a.contactEmail) return false;
@@ -272,7 +272,7 @@ export async function sendDueReminders(now = new Date()) {
         eq(appointments.status, "confirmed"),
         eq(appointments.kind, "appointment"),
         isNull(appointments.reminderSentAt),
-        // Email ou téléphone : un client sans email reçoit quand même son rappel WhatsApp.
+        // Email ou téléphone : un client sans e-mail reçoit quand même son rappel WhatsApp.
         or(isNotNull(appointments.contactEmail), isNotNull(appointments.contactPhone)),
         gt(appointments.startsAt, now),
         lte(appointments.startsAt, horizon),
@@ -295,7 +295,7 @@ export async function sendDueReminders(now = new Date()) {
     if (!claimed.length) continue;
     const row = await load(c.id);
     if (!row) continue;
-    // WhatsApp d'abord ; l'email ne part que si WhatsApp n'a pas pu partir, ou s'il ne peut pas porter le lien de la réunion.
+    // WhatsApp d'abord ; l'e-mail ne part que si WhatsApp n'a pas pu partir, ou s'il ne peut pas porter le lien de la réunion.
     if ((await toPhone(row, "reminder")) && (fullWhatsapp("reminder") || !row.info.meetingUrl)) {
       sent++;
       continue;

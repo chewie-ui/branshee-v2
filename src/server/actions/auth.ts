@@ -34,7 +34,7 @@ function fieldErrors(error: z.ZodError) {
 
 /**
  * Évite les redirections ouvertes : seuls des chemins internes connus sont acceptés
- * (espace pro, espace client, page d'un établissement, lien de gestion d'un RDV).
+ * (espace professionnel, espace client, page d'un établissement, lien de gestion d'un RDV).
  */
 function safeNext(value: FormDataEntryValue | null): string | null {
   const v = typeof value === "string" ? value : "";
@@ -43,7 +43,7 @@ function safeNext(value: FormDataEntryValue | null): string | null {
 }
 
 /**
- * Page d'arrivée après connexion : l'espace pro pour un membre d'établissement, ou pour un compte inscrit
+ * Page d'arrivée après connexion : l'espace professionnel pour un membre d'établissement, ou pour un compte inscrit
  * comme pro qui n'a pas encore créé son entreprise (il y arrive) ; sinon l'espace client.
  */
 async function landing(userId: string, verified: boolean, intent?: string | null) {
@@ -68,7 +68,7 @@ async function readAcquisition() {
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Indiquez votre nom.").max(120),
-  email: z.email({ message: "Adresse email invalide." }).transform((e) => e.toLowerCase()),
+  email: z.email({ message: "Adresse e-mail invalide." }).transform((e) => e.toLowerCase()),
   password: z.string().min(10, "10 caractères minimum.").max(200),
 });
 
@@ -81,7 +81,7 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
   const meta = await clientMeta();
   if (!rateLimit(`register:${meta.ip}`, 5, 60 * 60 * 1000).ok) return { error: "Trop de tentatives. Réessayez dans une heure.", values };
 
-  // Robots (faux comptes avec l'adresse de vraies personnes, pour les inonder d'emails) : rien n'est créé ni envoyé.
+  // Robots (faux comptes avec l'adresse de vraies personnes, pour les inonder d'e-mails) : rien n'est créé ni envoyé.
   const verdict = checkBot("register", formData, { name: parsed.data.fullName });
   if (verdict.bot) {
     console.warn(`[inscription] bloquée (${verdict.reason}) · ip ${meta.ip}`);
@@ -93,7 +93,7 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
 
   const { fullName, email, password } = parsed.data;
   const [existing] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`);
-  if (existing) return { fieldErrors: { email: "Un compte existe déjà avec cet email. Connectez-vous." }, values };
+  if (existing) return { fieldErrors: { email: "Un compte existe déjà avec cet e-mail. Connectez-vous." }, values };
 
   // Parrainage : code du parrain dans le lien d'inscription (?ref=).
   const refCode = String(formData.get("ref") ?? "").trim().toUpperCase().slice(0, 40);
@@ -117,7 +117,7 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
 }
 
 const loginSchema = z.object({
-  email: z.email({ message: "Adresse email invalide." }).transform((e) => e.toLowerCase()),
+  email: z.email({ message: "Adresse e-mail invalide." }).transform((e) => e.toLowerCase()),
   password: z.string().min(1, "Saisissez votre mot de passe."),
 });
 

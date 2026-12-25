@@ -14,12 +14,12 @@ export function SubscriptionSummary({ plan, addons, locale = "fr" }: { plan: { p
   const name = plan.plan === "free" ? null : SKYDEV_NAME;
   const title = paid && name ? t("Abonnement {name}", { name }) : plan.isTrial && plan.grantedUntil ? t("Essai gratuit") : name ? t("{name} · accès offert", { name }) : t("Aucun abonnement");
   const detail = paid
-    ? `${plan.cancelAtPeriodEnd && plan.periodEnd ? t("Résilié, actif jusqu'au {date}", { date: fmt(plan.periodEnd) }) : t("Toutes les apps incluses")}${addons ? ` · ${t(addons > 1 ? "{n} options" : "{n} option", { n: addons })}` : ""}`
+    ? `${plan.cancelAtPeriodEnd && plan.periodEnd ? t("Résilié, actif jusqu'au {date}", { date: fmt(plan.periodEnd) }) : t("Toutes les applications incluses")}${addons ? ` · ${t(addons > 1 ? "{n} options" : "{n} option", { n: addons })}` : ""}`
     : plan.isTrial && plan.grantedUntil
-      ? t("Jusqu'au {date}, puis dès {price} €/mois pour toutes les apps", { date: fmt(plan.grantedUntil), price: USER_TIERS[0] ?? 29 })
+      ? t("Jusqu'au {date}, puis dès {price} €/mois pour toutes les applications", { date: fmt(plan.grantedUntil), price: USER_TIERS[0] ?? 29 })
       : plan.plan === "free"
-        ? t("Abonnez-vous pour rouvrir vos apps")
-        : t("Toutes les apps incluses");
+        ? t("Abonnez-vous pour rouvrir vos applications")
+        : t("Toutes les applications incluses");
   return (
     <Link href="/app/reglages/abonnement" className="mb-4 flex items-center gap-4 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted" aria-hidden="true"><CreditCard className="size-5" strokeWidth={1.75} /></span>

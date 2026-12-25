@@ -31,7 +31,7 @@ export function AddMemberForm({ grades, defaultGradeId }: { grades: Grade[]; def
         {/* L'adresse d'abord : c'est le seul champ vraiment nécessaire. La personne choisit son mot de
             passe, donne son nom et accepte — on ne crée aucun compte à sa place. */}
         <Field
-          label={t("Adresse email de la personne")}
+          label={t("Adresse e-mail de la personne")}
           htmlFor="email"
           error={err.email}
           hint={t("Elle reçoit une invitation, crée son compte avec cette adresse et choisit son mot de passe. Vous ne voyez jamais son mot de passe.")}
@@ -47,9 +47,9 @@ export function AddMemberForm({ grades, defaultGradeId }: { grades: Grade[]; def
           </Field>
         </div>
         <p className="rounded-lg bg-surface-muted p-3 text-sm text-muted">
-          {t("Quelqu'un qui ne se connectera jamais — pour qu'il apparaisse seulement dans l'agenda — s'ajoute sans adresse : laissez l'email vide et indiquez son nom.")}
+          {t("Quelqu'un qui ne se connectera jamais — pour qu'il apparaisse seulement dans l'agenda — s'ajoute sans adresse : laissez l'e-mail vide et indiquez son nom.")}
         </p>
-        <Field label="Grade" htmlFor="gradeId" hint={t("Définit ce qu'il peut voir et faire dans l'espace pro.")}>
+        <Field label="Grade" htmlFor="gradeId" hint={t("Définit ce qu'il peut voir et faire dans l'espace professionnel.")}>
           <Select id="gradeId" name="gradeId" defaultValue={defaultGradeId}>
             {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </Select>
@@ -146,7 +146,7 @@ export function EditMemberForm({ m, grades }: { m: Member; grades: Grade[] }) {
         <Field label={t("Présentation (facultatif)")} htmlFor="bio">
           <Textarea id="bio" name="bio" defaultValue={m.bio} rows={3} maxLength={500} />
         </Field>
-        <Field label={t("Infos complémentaires (facultatif)")} htmlFor="customInfo" hint={t("Une ligne par info, au format « Libellé : valeur ». Ex. : Langues : français, anglais — N° INAMI : 5-12345-67-890")}>
+        <Field label={t("Infos complémentaires (facultatif)")} htmlFor="customInfo" hint={t("Une ligne par information, au format « Libellé : valeur ». Ex. : Langues : français, anglais — N° INAMI : 5-12345-67-890")}>
           <Textarea id="customInfo" name="customInfo" defaultValue={m.customInfo} rows={3} maxLength={1200} placeholder={"Langues : français, anglais\nSpécialité : rééducation du sportif"} />
         </Field>
         <label className="flex items-center gap-3 text-sm">

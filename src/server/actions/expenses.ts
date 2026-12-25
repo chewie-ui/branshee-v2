@@ -53,7 +53,7 @@ export async function saveExpense(fd: FormData): Promise<Result | { ok: false; c
   if (rc && d.vat > 0) return { ok: false, error: "Fournisseur étranger sans TVA : la TVA de cette dépense doit être de 0 €." };
   if (d.vat > d.amount) return { ok: false, error: "La TVA ne peut pas dépasser le montant payé." };
 
-  // Pièce en devise : la compta se tient en euros, donc on convertit ici, au taux BCE du jour de la pièce.
+  // Pièce en devise : la comptabilité se tient en euros, donc on convertit ici, au taux BCE du jour de la pièce.
   // Le calcul est refait côté serveur même si l'écran a déjà montré une conversion : c'est ce montant-là qui compte.
   let money = { amountCents: d.amount, vatCents: d.vat, currency: null as string | null, originalAmountCents: null as number | null, originalVatCents: null as number | null, fxRate: null as string | null, fxRateDate: null as string | null };
   if (d.currency !== "EUR") {
@@ -91,7 +91,7 @@ export async function saveExpense(fd: FormData): Promise<Result | { ok: false; c
   }
 
   // Vérification de cohérence avant d'écrire. Aucune IA ne peut comparer ces chiffres à une facture
-  // qu'elle n'a jamais vue, mais tout ce qui ne tient pas debout tout seul se voit ici. Ce sont des
+  // qu'elle n'a jamais vue, mais tout ce qui ne tient pas debout automatiquement se voit ici. Ce sont des
   // questions, pas des refus : on enregistre quand même après avoir confirmé.
   if (!d.confirmed) {
     const issues = checkManualExpense({ date: d.date, amount: money.amountCents, vat: money.vatCents }, todayIn(ctx.business.timezone || "Europe/Brussels"));

@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { sendVehicleInquiry } from "@/server/actions/connect";
 
-/** « Je suis intéressé » : la demande arrive dans les messages du garage (app Clients), avec le véhicule concerné. */
+/** « Je suis intéressé » : la demande arrive dans les messages du garage (application Clients), avec le véhicule concerné. */
 export function VehicleInquiry({ slug, vehicle, title }: { slug: string; vehicle: string; title: string }) {
   const [f, setF] = useState({ name: "", email: "", phone: "", message: `Bonjour, je suis intéressé(e) par la ${title}. Est-elle toujours disponible ? J'aimerais organiser un essai.`, website: "" });
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);

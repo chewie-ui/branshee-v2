@@ -37,7 +37,7 @@ export async function accountingFor(businessId: string, from: string, to: string
       .select({ lines: shopOrders.lines, delivery: shopOrders.deliveryCents, total: shopOrders.totalCents })
       .from(shopOrders)
       .where(and(eq(shopOrders.businessId, businessId), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inPeriod(shopOrders.createdAt))),
-    // Ventes faites hors de l'app Factures (ailleurs, Stripe) : seulement validées.
+    // Ventes faites hors de l'application Factures (ailleurs, Stripe) : seulement validées.
     db.select({ lines: externalSales.vatLines }).from(externalSales).where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, from), lte(externalSales.date, to))),
     // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
     db.select({ date: expenses.date, amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),

@@ -135,7 +135,7 @@ export async function deleteContactMessage(id: string): Promise<Result> {
 const widgetSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,80}$/),
   name: z.string().trim().min(2, "Indiquez votre nom.").max(120),
-  email: z.email("Adresse email invalide."),
+  email: z.email("Adresse e-mail invalide."),
   phone: z.string().trim().max(40).optional(),
   subject: z.string().trim().max(200).optional(),
   message: z.string().trim().min(5, "Votre message est un peu court.").max(4000),
@@ -144,7 +144,7 @@ const widgetSchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-/** Formulaire de contact intégré au site du pro (widget public, sans clé). */
+/** Formulaire de contact intégré au site du professionnel (widget public, sans clé). */
 export async function submitContactWidget(input: z.input<typeof widgetSchema>): Promise<Result> {
   if (input.website) return { ok: true, message: "Message envoyé, merci !" };
   const v = widgetSchema.safeParse(input);
@@ -164,7 +164,7 @@ const inquirySchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,80}$/),
   vehicle: z.string().regex(/^[a-z0-9-]{1,100}$/),
   name: z.string().trim().min(2, "Indiquez votre nom.").max(120),
-  email: z.email("Adresse email invalide."),
+  email: z.email("Adresse e-mail invalide."),
   phone: z.string().trim().max(40).optional(),
   message: z.string().trim().min(5, "Votre message est un peu court.").max(4000),
   /** Champ piège invisible : rempli seulement par les robots. */

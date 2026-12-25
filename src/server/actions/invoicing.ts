@@ -91,7 +91,7 @@ export async function saveDocument(input: DocInput): Promise<Result> {
     const sm = settingsMissing(seller);
     if (!seller.saved || sm.length) return { ok: false, error: `Complétez d'abord ${sm.length ? sm.join(", ") : "vos informations de facturation"} dans les réglages de facturation.`, fix: settingsFix(sm) };
     const cm = clientMissing(billingOf(customer));
-    if (cm.length && v.docType === "invoice") return { ok: false, error: `Fiche client de ${customer.fullName} incomplète : ajoutez ${cm.join(", ")} (app Clients), puis recommencez.` };
+    if (cm.length && v.docType === "invoice") return { ok: false, error: `Fiche client de ${customer.fullName} incomplète : ajoutez ${cm.join(", ")} (application Clients), puis recommencez.` };
   }
   // Autoliquidation : seulement pour un assujetti, et le client doit avoir un n° de TVA.
   const override = seller.vatRegime === "assujetti" ? (v.vatOverride ?? null) : null;
@@ -426,7 +426,7 @@ const clientSchema = z.object({
   country: z.string().trim().max(80),
 });
 
-/** Crée (ou complète) une fiche client depuis l'app Factures : elle est aussitôt visible dans Clients et RDV. */
+/** Crée (ou complète) une fiche client depuis l'application Factures : elle est aussitôt visible dans Clients et RDV. */
 export async function saveBillingClient(id: string | null, input: z.input<typeof clientSchema>): Promise<Result> {
   const ctx = await requireContext("invoices.manage", { app: "factures" });
   if (ctx.impersonating) return SUPERVISION;
@@ -456,7 +456,7 @@ export async function saveBillingClient(id: string | null, input: z.input<typeof
     return { ok: true, id: c!.id, message: "Client ajouté." };
   } catch (e) {
     const err = e as { code?: string; cause?: { code?: string } };
-    if (err.code === "23505" || err.cause?.code === "23505") return { ok: false, error: "Un client utilise déjà cet email.", fieldErrors: { email: "Un client utilise déjà cet email." } };
+    if (err.code === "23505" || err.cause?.code === "23505") return { ok: false, error: "Un client utilise déjà cet e-mail.", fieldErrors: { email: "Un client utilise déjà cet e-mail." } };
     throw e;
   }
 }

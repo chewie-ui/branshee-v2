@@ -24,7 +24,7 @@ export default async function MyAppointments() {
   const upcoming = list.filter((a) => a.startsAt > now && a.status !== "cancelled").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const past = list.filter((a) => a.startsAt <= now || a.status === "cancelled");
   const reviewed = new Set(myReviews.map((r) => r.business.id));
-  // « Laisser un avis » une seule fois par pro (sur le dernier RDV honoré), pas sur chaque ligne.
+  // « Laisser un avis » une seule fois par professionnel (sur le dernier RDV honoré), pas sur chaque ligne.
   const reviewOn = new Set<string>();
   const asked = new Set(reviewed);
   for (const a of past) if (a.status !== "cancelled" && !asked.has(a.business.id)) { asked.add(a.business.id); reviewOn.add(a.id); }
@@ -44,7 +44,7 @@ export default async function MyAppointments() {
   );
   // Mes pros : les établissements où j'ai déjà eu rendez-vous (pour reprendre RDV en un clic).
   const mine = [...new Map(list.filter((a) => !a.business.pausedAt).map((a) => [a.business.id, a.business])).values()].slice(0, 9);
-  // Suivi par pro : séances honorées et prochain rendez-vous.
+  // Suivi par professionnel : séances honorées et prochain rendez-vous.
   const doneCount = (bid: string) => list.filter((a) => a.business.id === bid && a.status === "confirmed" && !a.noShow && a.endsAt <= now).length;
   const nextOf = (bid: string) => upcoming.find((a) => a.business.id === bid);
 
@@ -56,8 +56,8 @@ export default async function MyAppointments() {
         {upcoming.length === 0 ? (
           <Card className="p-6 text-center text-sm text-muted">
             <CalendarDays className="mx-auto mb-2 size-8" aria-hidden="true" />
-            <p>Aucun rendez-vous à venir. Vos réservations chez les pros sur Skydev apparaissent ici, avec l&apos;adresse {user.email}.</p>
-            <ButtonLink href="/annuaire" size="sm" className="mt-4">Trouver un pro</ButtonLink>
+            <p>Aucun rendez-vous à venir. Vos réservations chez les professionnels sur Skydev apparaissent ici, avec l&apos;adresse {user.email}.</p>
+            <ButtonLink href="/annuaire" size="sm" className="mt-4">Trouver un professionnelfessionnel</ButtonLink>
           </Card>
         ) : (
           upcoming.map((a) => {

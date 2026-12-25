@@ -13,8 +13,8 @@ import { setMemberAccessEmail } from "@/server/actions/team";
 export type MemberAccessState = { kind: "account"; email: string } | { kind: "invited"; email: string } | { kind: "pending"; email: string } | { kind: "none" };
 
 /**
- * « Accès » d'un membre : avec son compte, invitation en cours, ou sans accès (membre ajouté sans email).
- * Sans accès, on ajoute son email à tout moment : il garde sa fiche, ses horaires et ses rendez-vous.
+ * « Accès » d'un membre : avec son compte, invitation en cours, ou sans accès (membre ajouté sans e-mail).
+ * Sans accès, on ajoute son e-mail à tout moment : il garde sa fiche, ses horaires et ses rendez-vous.
  */
 export function MemberAccess({ memberId, name, state, brand }: { memberId: string; name: string; state: MemberAccessState; brand: string }) {
   const t = useT();
@@ -60,7 +60,7 @@ export function MemberAccess({ memberId, name, state, brand }: { memberId: strin
           <p className="flex items-start gap-3 text-sm">
             <KeyRound className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden="true" />
             <span>
-              <b>{t("Pas d'accès pour l'instant.")}</b> {t("{name} apparaît dans l'agenda et peut recevoir des rendez-vous, mais ne peut pas se connecter. Ajoutez son email : il reçoit une invitation et garde sa fiche, ses horaires et ses rendez-vous.", { name })}
+              <b>{t("Pas d'accès pour l'instant.")}</b> {t("{name} apparaît dans l'agenda et peut recevoir des rendez-vous, mais ne peut pas se connecter. Ajoutez son e-mail : il reçoit une invitation et garde sa fiche, ses horaires et ses rendez-vous.", { name })}
             </span>
           </p>
         )}
@@ -68,7 +68,7 @@ export function MemberAccess({ memberId, name, state, brand }: { memberId: strin
         {state.kind === "pending" && !editing ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" disabled={pending} onClick={() => send(state.email)}>{t("Renvoyer l'invitation")}</Button>
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(true)}>{t("Changer l'email")}</Button>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => setEditing(true)}>{t("Changer l'e-mail")}</Button>
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => send("")}>{t("Annuler l'invitation")}</Button>
           </div>
         ) : null}
@@ -81,7 +81,7 @@ export function MemberAccess({ memberId, name, state, brand }: { memberId: strin
               send(email);
             }}
           >
-            <Field label={t("Son email")} htmlFor="access-email" className="min-w-0 flex-1">
+            <Field label={t("Son e-mail")} htmlFor="access-email" className="min-w-0 flex-1">
               <Input id="access-email" type="email" required autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom@exemple.be" />
             </Field>
             <div className="flex gap-2">

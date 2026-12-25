@@ -4,7 +4,7 @@ import { ScanStamp } from "@/components/loyalty/scan-stamp";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { absolute: "Mon tampon de fidélité" }, robots: { index: false, follow: false } };
 
-/** Page ouverte par le QR code du pro : le tampon est donné par une action (jamais au simple chargement). */
+/** Page ouverte par le QR code du professionnel : le tampon est donné par une action (jamais au simple chargement). */
 export default async function ScanPage({ searchParams }: { searchParams: Promise<{ b?: string; w?: string; n?: string; s?: string }> }) {
   const sp = await searchParams;
   return (

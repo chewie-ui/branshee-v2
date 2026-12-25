@@ -117,8 +117,8 @@ export function ProfileCard({ p, client }: { p: ProfileData; client: boolean }) 
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="emailNotifications" defaultChecked={p.emailNotifications} className="mt-0.5 size-4 accent-[var(--accent)]" />
           <span>
-            <span className="font-medium">{t("Recevoir les emails d'information")}</span>
-            <span className="block text-muted">{t("Nouveautés et conseils. Les emails liés à vos rendez-vous sont toujours envoyés.")}</span>
+            <span className="font-medium">{t("Recevoir les e-mails d'information")}</span>
+            <span className="block text-muted">{t("Nouveautés et conseils. Les e-mails liés à vos rendez-vous sont toujours envoyés.")}</span>
           </span>
         </label>
         <div className="flex items-center justify-end gap-3">
@@ -140,7 +140,7 @@ export function EmailCard({ email, hasPassword }: { email: string; hasPassword: 
   const { pending, status, setStatus, run } = useAction();
   return (
     <Card>
-      <CardHeader title={t("Adresse email")} description={t("Sert à vous connecter et à recevoir vos confirmations.")} />
+      <CardHeader title={t("Adresse e-mail")} description={t("Sert à vous connecter et à recevoir vos confirmations.")} />
       <div className="space-y-4 p-5">
         <p className="text-sm">{t("Adresse actuelle :")} <span className="font-medium">{current}</span></p>
         {step === "idle" ? <Button variant="secondary" size="sm" onClick={() => { setStep("form"); setStatus(null); }}>{t("Changer d'adresse")}</Button> : null}
@@ -273,7 +273,7 @@ export function LanguageCard({ locale }: { locale: string }) {
   const { pending, status, run } = useAction();
   return (
     <Card>
-      <CardHeader title={t("Langue")} description={t("Langue de l'interface et des emails que vous recevez.")} />
+      <CardHeader title={t("Langue")} description={t("Langue de l'interface et des e-mails que vous recevez.")} />
       <div className="flex flex-wrap items-center gap-3 p-5">
         <Select defaultValue={locale} onChange={(e) => run(() => setLocale(e.target.value))} disabled={pending} className="w-56" aria-label={t("Langue")}>
           {LOCALES.map((l) => <option key={l.v} value={l.v}>{l.l}</option>)}
@@ -309,7 +309,7 @@ export function DeleteAccountCard({ hasPassword, ownsBusiness }: { hasPassword: 
         ) : null}
         {step === "code" ? (
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(() => confirmAccountDeletion(code)); }}>
-            <Field label={t("Code reçu par email")} htmlFor="del-code">
+            <Field label={t("Code reçu par e-mail")} htmlFor="del-code">
               <Input id="del-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={7} required className="w-36 tracking-widest" />
             </Field>
             <Button type="submit" variant="danger" size="sm" loading={pending}>{t("Supprimer définitivement")}</Button>

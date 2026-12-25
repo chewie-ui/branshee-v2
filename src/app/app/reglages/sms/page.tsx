@@ -16,7 +16,7 @@ export const generateMetadata = appMetadata("WhatsApp · Réglages");
 
 type Query = Promise<{ recharge?: string }>;
 
-// Skydev : ne sert qu'aux rendez-vous, donc rangé dans l'app (Rendez-vous › Réglages). L'ancienne adresse y mène. Branshee : inchangé.
+// Skydev : ne sert qu'aux rendez-vous, donc rangé dans l'application (Rendez-vous › Réglages). L'ancienne adresse y mène. Branshee : inchangé.
 export default async function SmsPage({ searchParams }: { searchParams: Query }) {
   if ((await currentBrand()).id === "skydev") {
     const q = (await searchParams).recharge;

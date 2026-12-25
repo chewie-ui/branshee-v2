@@ -157,7 +157,7 @@ export function LocationEditor({ initial, title, description, compact = false }:
 
   return (
     <Card>
-      <CardHeader title={title ?? "Localisation"} description={description ?? t("Où se passent vos rendez-vous. Utilisé sur votre page et dans les emails aux clients.")} />
+      <CardHeader title={title ?? "Localisation"} description={description ?? t("Où se passent vos rendez-vous. Utilisé sur votre page et dans les e-mails aux clients.")} />
       <div className="space-y-5 p-5">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("Type de lieu")}>
           {[

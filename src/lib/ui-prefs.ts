@@ -1,5 +1,5 @@
 /**
- * Personnalisation de l'espace pro, propre à chaque utilisateur (elle le suit sur tous ses appareils) :
+ * Personnalisation de l'espace professionnel, propre à chaque utilisateur (elle le suit sur tous ses appareils) :
  * thème, couleur, curseur, confort de lecture, notifications et sons.
  */
 
@@ -132,11 +132,11 @@ export function prefsAttributes(p: UiPrefs): Record<string, string> {
   return { "data-theme": p.theme, "data-accent": p.accent, "data-cursor": p.cursor, "data-text": p.textSize, "data-motion": p.reduceMotion ? "reduce" : "normal" };
 }
 
-/** Clé du stockage local où l'espace pro garde une copie de la personnalisation (affichage sans flash). */
+/** Clé du stockage local où l'espace professionnel garde une copie de la personnalisation (affichage sans flash). */
 export const PREFS_STORAGE_KEY = "skydev-ui";
 
 /**
- * Script de la page (dans <head>, avant l'affichage) : espace pro seulement, applique la dernière personnalisation
+ * Script de la page (dans <head>, avant l'affichage) : espace professionnel seulement, applique la dernière personnalisation
  * connue sur cet appareil, sans flash. La personnalisation du compte la remplace dès le chargement.
  */
 export const EARLY_PREFS_SCRIPT = String.raw`(function(){try{var l=location;if(!(/^pro\./.test(l.hostname)||/^\/(app|admin|espace-client)(\/|$)/.test(l.pathname)))return;var a=JSON.parse(localStorage.getItem("skydev-ui")||"null");if(!a)return;var e=document.documentElement;for(var k in a)if(/^data-[a-z]+$/.test(k))e.setAttribute(k,String(a[k]));}catch(_){}})();`;

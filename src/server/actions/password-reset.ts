@@ -33,7 +33,7 @@ export type ResetState = { step: "email" | "code"; email?: string; error?: strin
  */
 export async function requestPasswordReset(_prev: ResetState, formData: FormData): Promise<ResetState> {
   const parsed = z.email().safeParse(String(formData.get("email") ?? "").trim().toLowerCase());
-  if (!parsed.success) return { step: "email", error: "Adresse email invalide." };
+  if (!parsed.success) return { step: "email", error: "Adresse e-mail invalide." };
   const email = parsed.data;
   const client = await ip();
   if (!rateLimit(`reset:${client}`, 10, 3600_000).ok || !rateLimit(`reset:${email}`, 3, 900_000).ok) {

@@ -108,7 +108,7 @@ export function InterventionDialog({ team, clients, initial, onClose }: { team: 
           <Field label="Quoi" htmlFor="iv-title-in" className="sm:col-span-2"><Input id="iv-title-in" value={f.title} onChange={set("title")} maxLength={160} placeholder={t("Ex. : Entretien chaudière")} /></Field>
           {clients.length ? (
             <Field label={t("Client existant")} htmlFor="iv-cust" className="sm:col-span-2">
-              <Select id="iv-cust" value={f.customerId} onChange={set("customerId")}><option value="">{t("Nouveau client (à taper ci-dessous)")}</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+              <Select id="iv-cust" value={f.customerId} onChange={set("customerId")}><option value="">{t("Nouveau client (à encoder ci-dessous)")}</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
             </Field>
           ) : null}
           {!f.customerId ? (

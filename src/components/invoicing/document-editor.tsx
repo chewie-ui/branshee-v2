@@ -107,7 +107,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
   const found = useMemo(() => { const w = flat(q).trim(); return w ? customers.filter((c) => flat(`${c.name} ${c.company ?? ""}`).includes(w)) : customers; }, [q, customers]);
   const choose = (c: CustomerOption) => {
     set({ customerId: c.id });
-    // Fiche complète : on avance tout seul. Sinon, les informations obligatoires se remplissent ici.
+    // Fiche complète : on avance automatiquement. Sinon, les informations obligatoires se remplissent ici.
     if (isQuote || !clientMissing(c).length) go(steps.indexOf("lines"));
   };
 
@@ -161,7 +161,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
     client: isQuote ? t("Pour qui est ce devis ?") : t("À qui est cette facture ?"),
     lines: isCredit ? t("Que faut-il annuler ou corriger ?") : isQuote ? t("Que proposez-vous ?") : t("Qu'est-ce que vous facturez ?"),
     dates: isQuote ? t("Jusqu'à quand est-il valable ?") : isCredit ? t("Quelle date ?") : t("Quand ?"),
-    review: t("Tout est juste ?"),
+    review: t("Tout est correct ?"),
   };
   const chip = (on: boolean) => cn("h-11 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", on ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
   const totalLine = (
@@ -179,7 +179,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
 
   return (
     <>
-      {/* Une seule chose à l'écran : sur téléphone, les menus de l'app et la barre du bas laissent la place (globals.css, data-focus-flow). */}
+      {/* Une seule chose à l'écran : sur téléphone, les menus de l'application et la barre du bas laissent la place (globals.css, data-focus-flow). */}
       <div data-focus-flow className="mb-6 flex items-center gap-3">
         <Link href={back} aria-label={t("Quitter")} title={t("Quitter")} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><X className="size-6" aria-hidden="true" /></Link>
         <h1 className="min-w-0 text-lg font-semibold">{pageTitle}{isCredit && doc.related?.number ? ` · ${doc.related.number}` : ""}</h1>
@@ -253,7 +253,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                     );
                   })}
                 </ul>
-                {!found.length ? <p className="mt-2 text-sm text-muted">{customers.length ? t("Personne à ce nom.") : t("Votre liste est vide : ajoutez une première personne.")}</p> : found.length > 5 ? <p className="mt-2 text-sm text-muted">{t("Et {n} autres : tapez le nom pour trouver.", { n: found.length - 5 })}</p> : null}
+                {!found.length ? <p className="mt-2 text-sm text-muted">{customers.length ? t("Aucune personne à ce nom.") : t("Votre liste est vide : ajoutez une première personne.")}</p> : found.length > 5 ? <p className="mt-2 text-sm text-muted">{t("Et {n} autres : saisissez le nom pour les trouver.", { n: found.length - 5 })}</p> : null}
                 {client && clientGaps.length ? (
                   <div className="mt-4">
                     <ClientBillingFix

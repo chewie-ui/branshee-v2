@@ -1,7 +1,7 @@
 import { GraduationCap, Tag, CarFront, QrCode, ListChecks, CalendarRange, BookUser, Boxes, Calculator, CalendarClock, FolderOpen, Gift, Megaphone, MessagesSquare, Plane, Receipt, Signature, SquareKanban, Star, Store, Target, Timer, Truck, Wallet, ChartColumn, FilePen, Package, Blocks, CalendarDays, Clock, CreditCard, FileText, Globe, History, Inbox, LayoutGrid, LayoutTemplate, LifeBuoy, PhoneCall, Scissors, Settings, ShoppingBag, Sun, UserRound, Users, WandSparkles } from "lucide-react";
 import type { NavItem } from "@/lib/navigation";
 
-/** Icônes des menus de l'espace pro (barre latérale Branshee, onglets d'app Skydev). */
+/** Icônes des menus de l'espace professionnel (barre latérale Branshee, onglets d'application Skydev). */
 export const NAV_ICONS: Record<NavItem["icon"], typeof Sun> = {
   today: Sun,
   inbox: Inbox,

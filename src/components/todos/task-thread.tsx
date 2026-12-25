@@ -64,7 +64,7 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
       {events === null ? (
         <p className="flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Chargement…")}</p>
       ) : events.length === 0 ? (
-        <p className="text-sm text-muted">{t("Rien encore. Écrivez un mot à l'équipe ci-dessous.")}</p>
+        <p className="text-sm text-muted">{t("Aucun message pour l'instant. Écrivez à l'équipe ci-dessous.")}</p>
       ) : (
         <ul className="space-y-3">
           {events.map((e) =>

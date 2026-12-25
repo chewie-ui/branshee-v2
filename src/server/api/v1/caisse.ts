@@ -10,7 +10,7 @@ import { getSellerSettings } from "@/server/invoicing";
 import { isLocked } from "@/server/plan";
 import { openSessionOf, productsOf, salesToday, sessionsOf, sessionTotals, stockRights } from "@/server/stock";
 
-/** API mobile de l'app Caisse (Skydev) : ouverture, encaissement, tickets, remboursement, clôture. */
+/** API mobile de l'application Caisse (Skydev) : ouverture, encaissement, tickets, remboursement, clôture. */
 
 async function needPos(): Promise<AppContext> {
   const ctx = await currentContext();

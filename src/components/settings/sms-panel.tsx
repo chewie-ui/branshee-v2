@@ -61,10 +61,10 @@ export function SmsPanel({ initial, included, used, balanceCents, autoRecharge, 
       </div>
 
       <Card>
-        <CardHeader title="WhatsApp" description={waReady ? t("Envoyé au numéro du client ; si l'envoi est impossible, l'email part à la place.") : t("Bientôt disponible : cochez dès maintenant, ça démarrera tout seul. En attendant, vos clients reçoivent tout par e-mail.")} />
+        <CardHeader title="WhatsApp" description={waReady ? t("Envoyé au numéro du client ; si l'envoi est impossible, un e-mail est envoyé à la place.") : t("Bientôt disponible : cochez dès maintenant, l'activation sera automatique. En attendant, vos clients reçoivent tout par e-mail.")} />
         <div className="divide-y divide-border">
-          <Switch checked={f.whatsappReminders} onChange={set("whatsappReminders")} label={t("Rappel par WhatsApp")} description={t("Remplace l'email de rappel, au même moment.")} />
-          <Switch checked={f.whatsappConfirmations} onChange={set("whatsappConfirmations")} label={t("Confirmation par WhatsApp")} description={t("En plus de l'email de confirmation.")} />
+          <Switch checked={f.whatsappReminders} onChange={set("whatsappReminders")} label={t("Rappel par WhatsApp")} description={t("Remplace l'e-mail de rappel, au même moment.")} />
+          <Switch checked={f.whatsappConfirmations} onChange={set("whatsappConfirmations")} label={t("Confirmation par WhatsApp")} description={t("En plus de l'e-mail de confirmation.")} />
         </div>
         {(
           <div className="border-t border-border bg-surface-muted px-5 py-4 text-sm">
@@ -77,7 +77,7 @@ export function SmsPanel({ initial, included, used, balanceCents, autoRecharge, 
 
       <Card>
         <CardHeader title={t("Au-delà des messages inclus")} description={`${included} ${t("messages WhatsApp inclus chaque mois.")}`} />
-        <Switch checked={f.smsAllowOverage} onChange={set("smsAllowOverage")} label={t("Continuer avec le solde prépayé")} description={t("Les messages suivants sont pris sur le solde prépayé. Sinon : repli sur l'email.")} />
+        <Switch checked={f.smsAllowOverage} onChange={set("smsAllowOverage")} label={t("Continuer avec le solde prépayé")} description={t("Les messages suivants sont pris sur le solde prépayé. Sinon : envoi par e-mail.")} />
       </Card>
 
       {isOwner && waReady ? (

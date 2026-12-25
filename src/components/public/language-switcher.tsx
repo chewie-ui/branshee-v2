@@ -17,7 +17,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         value={locale}
         onChange={(e) => {
           const l = e.target.value as Locale;
-          // Réservation intégrée au site d'un pro : la page est dans une iframe d'un autre domaine, donc le cookie
+          // Réservation intégrée au site d'un professionnel : la page est dans une iframe d'un autre domaine, donc le cookie
           // est un cookie tiers. Le navigateur ne le renvoie pas (SameSite=Lax), et de plus en plus le bloque tout
           // court : le choix de langue n'avait aucun effet. La langue passe donc par l'adresse, qui est prioritaire
           // côté serveur et marche partout. Le cookie reste posé pour les visites suivantes hors cadre.

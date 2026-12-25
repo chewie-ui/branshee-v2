@@ -121,7 +121,7 @@ export async function deleteDeal(id: string): Promise<Result> {
   return { ok: true, message: "Piste supprimée." };
 }
 
-/** Relier la piste à une fiche client (retrouvée par email, sinon créée). */
+/** Relier la piste à une fiche client (retrouvée par e-mail, sinon créée). */
 async function ensureCustomer(ctx: AppContext, dealId: string): Promise<{ ok: true; customerId: string; created: boolean } | { ok: false; error: string }> {
   return db.transaction(async (tx) => {
     const [d] = await tx.select().from(deals).where(and(eq(deals.id, dealId), eq(deals.businessId, ctx.business.id))).for("update");

@@ -20,7 +20,7 @@ type Res = { ok: boolean; message?: string; error?: string; id?: string; count?:
 const IDEAS = [
   { label: "Nouveauté", subject: "Du nouveau chez nous", body: "Bonjour {prenom},\n\nNous avons une nouveauté à vous annoncer : …\n\nÀ très bientôt !" },
   { label: "Congés", subject: "Nos dates de fermeture", body: "Bonjour {prenom},\n\nNous serons fermés du … au …. Pensez à réserver avant !\n\nBonne journée." },
-  { label: "On ne vous a pas vu", subject: "Ça fait longtemps !", body: "Bonjour {prenom},\n\nCela fait un moment que nous ne vous avons pas vu. Envie de reprendre rendez-vous ?\n\nAu plaisir de vous revoir." },
+  { label: "Vous nous manquez", subject: "Cela fait longtemps !", body: "Bonjour {prenom},\n\nCela fait un moment que nous ne vous avons pas vu. Envie de reprendre rendez-vous ?\n\nAu plaisir de vous revoir." },
 ];
 
 /** Écrire, tester et envoyer une campagne ; suivre l'envoi. */
@@ -84,7 +84,7 @@ export function CampaignEditor({ initial, stats, initialCount }: { initial: Init
                 </Select>
                 {audience.type !== "all" ? <Select aria-label={t("Période")} value={audience.days} onChange={(e) => setAudience({ ...audience, days: Number(e.target.value) })}>{[[30, t("1 mois")], [90, t("3 mois")], [180, t("6 mois")], [365, t("1 an")]].map(([d, l]) => <option key={d} value={d}>{audience.type === "recent" ? `ces ${l}` : l}</option>)}</Select> : null}
               </div>
-              <p className="text-sm"><span className="font-semibold tabular-nums">{count}</span> client{count > 1 ? "s" : ""} avec un email (désabonnés exclus)</p>
+              <p className="text-sm"><span className="font-semibold tabular-nums">{count}</span> client{count > 1 ? "s" : ""} avec un e-mail (désabonnés exclus)</p>
             </fieldset>
           ) : null}
           {draft ? (
@@ -99,9 +99,9 @@ export function CampaignEditor({ initial, stats, initialCount }: { initial: Init
         <Card className="h-fit">
           <CardHeader title={t("Aperçu")} />
           <div className="space-y-3 p-5 text-sm">
-            <p className="font-semibold">{(subject || t("Objet de votre email")).replaceAll("{prenom}", "Marie")}</p>
+            <p className="font-semibold">{(subject || t("Objet de votre e-mail")).replaceAll("{prenom}", "Marie")}</p>
             <p className="whitespace-pre-line text-muted">{(body || t("Votre message…")).replaceAll("{prenom}", "Marie")}</p>
-            <p className="border-tv border-border pt-3 text-xs text-muted">{t("En bas de chaque email : un lien « Se désabonner ». Les clients désabonnés ne reçoivent plus vos campagnes (mais toujours leurs rappels de rendez-vous et factures).")}</p>
+            <p className="border-tv border-border pt-3 text-xs text-muted">{t("En bas de chaque e-mail : un lien « Se désabonner ». Les clients désabonnés ne reçoivent plus vos campagnes (mais toujours leurs rappels de rendez-vous et factures).")}</p>
           </div>
         </Card>
       </div>
@@ -120,7 +120,7 @@ export function CampaignEditor({ initial, stats, initialCount }: { initial: Init
           else if (which === "delete" && id) act(() => deleteCampaign(id), () => router.push("/app/marketing"));
         }}
       >
-        {confirm === "send" ? t("Une fois parti, un email ne peut plus être rappelé. Envoyez-vous d'abord un test.") : confirm === "stop" ? "Les emails déjà partis restent envoyés ; les autres sont annulés." : t("Le brouillon est supprimé.")}
+        {confirm === "send" ? t("Une fois parti, un e-mail ne peut plus être rappelé. Envoyez-vous d'abord un test.") : confirm === "stop" ? "Les e-mails déjà partis restent envoyés ; les autres sont annulés." : t("Le brouillon est supprimé.")}
       </ConfirmDialog>
     </div>
   );

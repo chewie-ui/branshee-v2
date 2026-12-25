@@ -10,7 +10,7 @@ import { fileResponse } from "@/server/document-response";
 import { QUOTA_BYTES, allFolders, docOrigin, docRights, folderContent, folderPath, searchDocuments, usedBytes } from "@/server/documents";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Documents (Skydev) : dossiers, fichiers chiffrés, envoi, partage, recherche. */
+/** API mobile de l'application Documents (Skydev) : dossiers, fichiers chiffrés, envoi, partage, recherche. */
 
 async function needDocs(): Promise<AppContext> {
   const ctx = await currentContext();

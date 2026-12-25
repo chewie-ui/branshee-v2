@@ -11,7 +11,7 @@ function daysUntil(d: Date) {
 }
 
 /**
- * Bandeau d'abonnement en haut de l'espace pro : jours d'essai restants, ou réservation fermée
+ * Bandeau d'abonnement en haut de l'espace professionnel : jours d'essai restants, ou réservation fermée
  * faute d'abonnement. Rien n'est affiché pour un établissement abonné.
  */
 export function PlanBanner({ plan, canManage, timezone, brand = "branshee", locale = "fr", noTrial = false, businessName = "" }: { plan: EffectivePlan; canManage: boolean; timezone: string; brand?: BrandId; locale?: AppLocale; /** Skydev : 2e entreprise du compte, l'essai gratuit a déjà servi pour une autre. */ noTrial?: boolean; businessName?: string }) {
@@ -24,7 +24,7 @@ export function PlanBanner({ plan, canManage, timezone, brand = "branshee", loca
         <CalendarOff className="size-5 shrink-0 text-warning" aria-hidden="true" />
         <div className="flex-1 text-sm">
           <p className="font-medium text-warning">{t("« {name} » n'a pas encore d'abonnement", { name: businessName })}</p>
-          <p className="text-text">{t("L'essai gratuit d'un mois vaut pour une seule entreprise, et il a déjà servi pour une autre de vos entreprises. Chaque entreprise a son propre abonnement (dès 29 € par mois, toutes les apps). En attendant, cet espace est en lecture seule.")}</p>
+          <p className="text-text">{t("L'essai gratuit d'un mois vaut pour une seule entreprise, et il a déjà servi pour une autre de vos entreprises. Chaque entreprise a son propre abonnement (dès 29 € par mois, toutes les applications). En attendant, cet espace est en lecture seule.")}</p>
         </div>
         {canManage ? <ButtonLink href="/app/reglages/abonnement" size="sm">{t("Abonner cette entreprise")}</ButtonLink> : null}
       </div>
@@ -54,7 +54,7 @@ export function PlanBanner({ plan, canManage, timezone, brand = "branshee", loca
         <p className={cn("font-medium", soon ? "text-warning" : "text-accent-soft-foreground")}>
           {sky ? (days === 1 ? t("Essai gratuit de Skydev : dernier jour") : t("Essai gratuit de Skydev : encore {n} jours", { n: days })) : <>Essai gratuit du forfait Pro : {days === 1 ? "dernier jour" : `encore ${days} jours`}</>}
         </p>
-        <p className="text-text">{sky ? t("Votre mois gratuit est actif : rien à activer, aucune carte demandée. Toutes les apps sont ouvertes jusqu'au {date}. Ensuite, si vous voulez continuer : dès 29 € par mois, toutes les apps.", { date: until }) : <>Jusqu&apos;au {until}. Ensuite, la réservation en ligne se ferme si vous n&apos;êtes pas abonné.</>}</p>
+        <p className="text-text">{sky ? t("Votre mois gratuit est actif : rien à activer, aucune carte demandée. Toutes les applications sont ouvertes jusqu'au {date}. Ensuite, si vous voulez continuer : dès 29 € par mois, toutes les applications.", { date: until }) : <>Jusqu&apos;au {until}. Ensuite, la réservation en ligne se ferme si vous n&apos;êtes pas abonné.</>}</p>
       </div>
       {canManage ? <ButtonLink href="/app/reglages/abonnement" size="sm" variant={soon ? "primary" : "secondary"}>{sky ? t("Choisir mon abonnement") : "Choisir mon forfait"}</ButtonLink> : null}
     </div>

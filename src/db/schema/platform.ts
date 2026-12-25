@@ -32,7 +32,7 @@ export const sites = pgTable("sites", {
   ...timestamps,
 });
 
-/** Message du super-admin à un pro (ou à tous si `recipientId` est null). */
+/** Message du super-admin à un professionnel (ou à tous si `recipientId` est null). */
 export const adminMessages = pgTable(
   "admin_messages",
   {
@@ -62,7 +62,7 @@ export const adminMessageDismissals = pgTable(
   (t) => [primaryKey({ columns: [t.messageId, t.userId] })],
 );
 
-/** Conversation de support entre un pro et l'équipe Branshee. */
+/** Conversation de support entre un professionnel et l'équipe Branshee. */
 export const supportThreads = pgTable("support_threads", {
   userId: uuid("user_id")
     .primaryKey()
@@ -159,7 +159,7 @@ export const featureFlags = pgTable("feature_flags", {
   ...timestamps,
 });
 
-/** Métiers proposés par les pros, à valider par le super-admin. */
+/** Métiers proposés par les professionnels, à valider par le super-admin. */
 export const jobTitles = pgTable("job_titles", {
   id: id(),
   name: text("name").notNull(),
@@ -171,7 +171,7 @@ export const jobTitles = pgTable("job_titles", {
   ...timestamps,
 });
 
-/** Demande du super-admin pour accéder au compte d'un pro (le pro accepte ou refuse). */
+/** Demande du super-admin pour accéder au compte d'un professionnel (le pro accepte ou refuse). */
 export const supervisionRequests = pgTable("supervision_requests", {
   id: id(),
   userId: uuid("user_id")
@@ -201,7 +201,7 @@ export const pageViews = pgTable(
   (t) => [index("page_views_created_idx").on(t.createdAt)],
 );
 
-/** Journal des emails envoyés (ou tentés) : utile au support et pour éviter les doublons. */
+/** Journal des e-mails envoyés (ou tentés) : utile au support et pour éviter les doublons. */
 export const emailLogs = pgTable(
   "email_logs",
   {

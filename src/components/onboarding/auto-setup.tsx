@@ -58,7 +58,7 @@ export function AutoSetup({ canHours, canProfile, current }: { canHours: boolean
       const r = await autoSetupScan(fd).catch(() => null);
       if (!r) return setError("La lecture a échoué. Vérifiez votre connexion et réessayez.");
       if (!r.ok) return setError(r.error);
-      if (r.siteRead === false) setNotice("Je n'ai pas pu lire le lien (certains sites bloquent la lecture) : je me suis servi des photos.");
+      if (r.siteRead === false) setNotice("Le lien n'a pas pu être lu (certains sites bloquent la lecture) : les photos ont été utilisées.");
       load(r.draft);
       window.scrollTo({ top: 0 });
     });
@@ -94,8 +94,8 @@ export function AutoSetup({ canHours, canProfile, current }: { canHours: boolean
     return (
       <div className="mx-auto max-w-2xl">
         <Link href="/app/demarrer/rdv" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />Je préfère le faire moi-même</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">On prépare votre page pour vous</h1>
-        <p className="mt-2 text-base text-muted">Donnez-nous vos tarifs : on crée vos prestations, vos horaires et votre présentation. Vous relisez, vous corrigez, et c&apos;est prêt. Rien n&apos;est mis en ligne sans votre accord.</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Nous préparons votre page pour vous</h1>
+        <p className="mt-2 text-base text-muted">Envoyez-nous vos tarifs : nous créons vos prestations, vos horaires et votre présentation. Il vous suffit de relire et de corriger. Rien n&apos;est mis en ligne sans votre accord.</p>
 
         <div className={`${card} mt-6 space-y-6`}>
           <div>
@@ -117,7 +117,7 @@ export function AutoSetup({ canHours, canProfile, current }: { canHours: boolean
               </ul>
             ) : null}
           </div>
-          <Field label="2. Vous avez un site ? Son adresse (facultatif)" htmlFor="auto-url" hint="On y lit vos horaires, votre adresse et vos prestations. Facebook et Google bloquent souvent la lecture : dans ce cas, une capture d'écran marche mieux.">
+          <Field label="2. Vous avez un site ? Son adresse (facultatif)" htmlFor="auto-url" hint="Nous y récupérons vos horaires, votre adresse et vos prestations. Facebook et Google bloquent souvent la lecture : dans ce cas, privilégiez une capture d'écran.">
             <Input id="auto-url" type="url" inputMode="url" value={url} onChange={(e) => { setUrl(e.target.value); setError(null); }} placeholder="www.monsite.be" autoComplete="url" maxLength={500} disabled={scanning} />
           </Field>
           {error ? <p className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p> : null}
@@ -131,8 +131,8 @@ export function AutoSetup({ canHours, canProfile, current }: { canHours: boolean
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Voici ce qu&apos;on a préparé. Relisez et corrigez.</h1>
-      <p className="mt-2 text-base text-muted">Rien n&apos;est encore enregistré. Changez ce qui est faux, retirez ce que vous ne voulez pas, puis validez en bas.</p>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Voici ce que nous avons préparé. Relisez et corrigez si nécessaire.</h1>
+      <p className="mt-2 text-base text-muted">Rien n&apos;est encore enregistré. Corrigez les erreurs, supprimez ce qui est inutile, puis validez en bas de la page.</p>
       {notice ? <p className="mt-4 rounded-xl bg-surface-muted px-4 py-3 text-sm">{notice}</p> : null}
 
       <section className={`${card} mt-6`} aria-labelledby="auto-svc">

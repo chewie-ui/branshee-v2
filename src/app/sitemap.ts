@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     listArticles({ per: 1000 }),
     declaredTypesAndCities(),
   ]);
-  // Annuaire : pages « métier » et seulement les « métier à ville » où au moins un pro figure (pas de page vide).
+  // Annuaire : pages « métier » et seulement les « métier à ville » où au moins un professionnel figure (pas de page vide).
   const metiers = new Set<string>();
   const combos = new Set<string>();
   for (const r of declared.rows) {
@@ -56,7 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${base}/sur-mesure`, changeFrequency: "monthly", priority: 0.9 },
           ...CUSTOM_SERVICES.map((s) => ({ url: `${base}/sur-mesure/${s.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
           ...SERVICE_CITIES.map((c) => ({ url: `${base}/sur-mesure/creation-site-internet/${c.slug}`, changeFrequency: "monthly" as const, priority: 0.7 })),
-          // App store : catalogue, une page par app, une page par métier.
+          // App store : catalogue, une page par application, une page par métier.
           { url: `${base}/apps`, changeFrequency: "weekly", priority: 0.9 },
           ...storeApps().filter(({ app }) => app.billing !== "quote").map(({ store }) => ({ url: `${base}/apps/${store.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
           ...METIERS.map((m) => ({ url: `${base}/logiciel/${m.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),

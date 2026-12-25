@@ -15,7 +15,7 @@ const kb = (n: number | null) => (n ? (n > 1024 * 1024 ? `${(n / 1024 / 1024).to
 
 /**
  * Fiche client : ce que le pro partage avec son client (note ou fichier), visible dans l'espace client.
- * `hasAccount` : le client a déjà un compte (sinon il le verra dès qu'il en crée un avec son email).
+ * `hasAccount` : le client a déjà un compte (sinon il le verra dès qu'il en crée un avec son e-mail).
  */
 export function SharesPanel({ patient = false, customerId, items, canManage, hasAccount, email }: { patient?: boolean; customerId: string; items: ShareView[]; canManage: boolean; hasAccount: boolean; email: string | null }) {
   const t = useT();
@@ -27,7 +27,7 @@ export function SharesPanel({ patient = false, customerId, items, canManage, has
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader title={t(patient ? "Partager avec le patient" : "Partager avec le client")} description={hasAccount ? t("Ce que vous partagez ici apparaît dans son espace client : exercices, consignes, document à ramener…") : email ? t(patient ? "Pas encore de compte : il verra ces partages dès qu'il créera son compte avec" : "Pas encore de compte client : il verra ces partages dès qu'il créera son compte avec") + ` ${email}.` : t("Ajoutez son email sur la fiche pour qu'il puisse voir ces partages dans son espace client.")} />
+        <CardHeader title={t(patient ? "Partager avec le patient" : "Partager avec le client")} description={hasAccount ? t("Ce que vous partagez ici apparaît dans son espace client : exercices, consignes, document à ramener…") : email ? t(patient ? "Pas encore de compte : il verra ces partages dès qu'il créera son compte avec" : "Pas encore de compte client : il verra ces partages dès qu'il créera son compte avec") + ` ${email}.` : t("Ajoutez son e-mail sur la fiche pour qu'il puisse voir ces partages dans son espace client.")} />
         {canManage ? (
           <form
             ref={formRef}
@@ -65,7 +65,7 @@ export function SharesPanel({ patient = false, customerId, items, canManage, has
             )}
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="notify" defaultChecked={!!email} disabled={!email} className="size-4 accent-[var(--accent)]" />
-              {t(patient ? "Prévenir le patient par email (sans le contenu)" : "Prévenir le client par email (sans le contenu)")}
+              {t(patient ? "Prévenir le patient par e-mail (sans le contenu)" : "Prévenir le client par e-mail (sans le contenu)")}
             </label>
             {msg ? <p className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p> : null}
             <Button type="submit" loading={pending} icon={<Send className="size-4" aria-hidden="true" />}>{t("Partager")}</Button>
@@ -76,7 +76,7 @@ export function SharesPanel({ patient = false, customerId, items, canManage, has
       <Card>
         <CardHeader title={t("Déjà partagé")} />
         {items.length === 0 ? (
-          <EmptyState icon={<FileText className="size-6" aria-hidden="true" />} title={t("Rien de partagé pour l'instant")} description={t("Les notes et fichiers partagés apparaîtront ici et dans son espace client.")} />
+          <EmptyState icon={<FileText className="size-6" aria-hidden="true" />} title={t("Aucun document partagé pour l'instant")} description={t("Les notes et fichiers partagés apparaîtront ici et dans son espace client.")} />
         ) : (
           <ul className="divide-y divide-border">
             {items.map((s) => (

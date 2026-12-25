@@ -79,12 +79,12 @@ export function InvoiceSettingsForm({ initial, saved, canManage }: { initial: Se
 
   return (
     <div className="space-y-6">
-      {!saved ? <p className="rounded-lg border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent-soft-foreground" role="status">{t("Complétez ces informations une fois : elles apparaissent sur toutes vos factures. On a pré-rempli ce qu'on connaît déjà de votre établissement.")}</p> : null}
+      {!saved ? <p className="rounded-lg border border-accent/30 bg-accent-soft px-4 py-3 text-sm text-accent-soft-foreground" role="status">{t("Complétez ces informations une fois : elles apparaissent sur toutes vos factures. Les informations déjà connues de votre établissement sont préremplies.")}</p> : null}
       <Card>
         <CardHeader title={t("Votre entreprise")} description={t("Mentions obligatoires : nom, adresse et numéro d'entreprise (BCE).")} />
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            {text("bce", t("Numéro d'entreprise (BCE)"), { placeholder: "1234.567.890", inputMode: "numeric", hint: t("Tapez votre numéro : on retrouve votre nom et votre adresse officiels.") })}
+            {text("bce", t("Numéro d'entreprise (BCE)"), { placeholder: "1234.567.890", inputMode: "numeric", hint: t("Saisissez votre numéro : nous retrouvons votre nom et votre adresse officiels.") })}
             <div aria-live="polite">
               {coNow?.state === "loading" ? <p className="mt-2 text-sm text-muted">{t("Recherche de votre entreprise…")}</p> : null}
               {coNow?.state === "found" ? (

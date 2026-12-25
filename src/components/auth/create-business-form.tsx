@@ -77,7 +77,7 @@ export function CreateBusinessForm({ professions, company = false, countries = [
       </div>
 
       <div hidden={step !== 1} className="space-y-2">
-        <Field label={company ? t("Activité") : t("Métier")} htmlFor="businessType" error={err.businessType ?? (step === 1 ? stepError ?? undefined : undefined)} hint={company ? t("Tapez quelques lettres puis choisissez dans la liste. Rien ne correspond ? Choisissez « Indépendant (autre) » ou « PME (autre) ».") : t("Tapez quelques lettres puis choisissez dans la liste. Rien ne correspond ? Choisissez « Autre ».")}>
+        <Field label={company ? t("Activité") : t("Métier")} htmlFor="businessType" error={err.businessType ?? (step === 1 ? stepError ?? undefined : undefined)} hint={company ? t("Saisissez les premières lettres, puis sélectionnez votre activité dans la liste. Vous ne trouvez pas votre activité ? Choisissez « Indépendant (autre) » ou « PME (autre) ».") : t("Saisissez les premières lettres, puis sélectionnez votre métier dans la liste. Vous ne trouvez pas votre métier ? Choisissez « Autre ».")}>
           <ProfessionPicker id="businessType" name="businessType" options={professions} value={type} onChange={(v) => { setType(v); setStepError(null); }} onEnter={next} invalid={!!err.businessType} placeholder={company ? t("Kiné, coiffeur, plombier, restaurant, agence web…") : t("Kinésithérapeute, coiffeur, ostéopathe…")} />
         </Field>
       </div>
@@ -87,7 +87,7 @@ export function CreateBusinessForm({ professions, company = false, countries = [
           <Input id="city" name="city" autoComplete="address-level2" defaultValue={state?.values?.city} maxLength={80} />
         </Field>
         {company ? (
-          <Field label={t("Pays")} htmlFor="country" hint={t("Les apps proposées dépendent du pays (factures, paie et comptabilité suivent les règles belges).")}>
+          <Field label={t("Pays")} htmlFor="country" hint={t("Les applications proposées dépendent du pays (factures, paie et comptabilité suivent les règles belges).")}>
             <Select id="country" name="country" value={country} onChange={(e) => setCountry(e.target.value)} autoComplete="country">
               {countries.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
             </Select>

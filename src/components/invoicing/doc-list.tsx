@@ -38,7 +38,7 @@ export async function DocList({ docs, today, quotes, filter, filters, names, can
         {rows.length === 0 ? (
           <EmptyState
             icon={<FilePlus2 />}
-            title={docs.length ? t("Rien dans ce filtre") : quotes ? t("Aucun devis") : t("Aucune facture")}
+            title={docs.length ? t("Aucun résultat pour ce filtre") : quotes ? t("Aucun devis") : t("Aucune facture")}
             description={docs.length ? t("Aucun document ne correspond à ce filtre.") : quotes ? t("Un devis clair aide à signer plus vite. Quand le client accepte, transformez-le en facture.") : t("Créez votre première facture : numérotée, conforme et prête en PDF.")}
             action={!docs.length && canManage ? <ButtonLink href={`/app/factures/nouvelle?type=${quotes ? "devis" : "facture"}`}>{quotes ? t("Créer un devis") : t("Créer une facture")}</ButtonLink> : undefined}
           />

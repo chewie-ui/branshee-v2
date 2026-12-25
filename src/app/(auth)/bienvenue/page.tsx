@@ -55,16 +55,16 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       <h1 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{inside && step ? (step === "creer" ? t("Ajouter une entreprise") : t("Rejoindre une entreprise")) : t("Bienvenue {name}", { name: user.name.split(" ")[0] ?? "" })}</h1>
       <p className="mx-auto mt-2 max-w-md text-center text-base text-muted">
         {step === "creer"
-          ? t("Créons l'espace de votre entreprise. Tout se modifie ensuite.")
+          ? t("Créez l'espace de votre entreprise. Vous pourrez tout personnaliser par la suite.")
           : step === "rejoindre"
-            ? t("Rejoignez l'équipe d'une entreprise déjà sur {brand}.", { brand: brandName })
-            : t("Que venez-vous faire ici ?")}
+            ? t("Rejoignez l'équipe d'une entreprise déjà utilisatrice de {brand}.", { brand: brandName })
+            : t("Que souhaitez-vous faire ?")}
       </p>
 
       {/* Une invitation en attente est presque toujours la raison de la visite : elle passe avant tout le reste. */}
       {invitations.length ? (
         <Card className="mt-8 border-accent/40">
-          <CardHeader title={invitations.length > 1 ? t("On vous a invité dans ces équipes") : t("On vous a invité")} description={t("Acceptez pour entrer dans l'équipe. Vous gardez votre compte.")} />
+          <CardHeader title={invitations.length > 1 ? t("Vous êtes invité à rejoindre ces équipes") : t("Vous avez reçu une invitation")} description={t("Acceptez l'invitation pour rejoindre l'équipe. Vous conservez votre compte actuel.")} />
           <ul className="divide-y divide-border">
             {invitations.map((r) => (
               <li key={r.memberId} className="flex flex-wrap items-center gap-4 px-5 py-5">
@@ -91,7 +91,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           >
             <Building2 className="size-8 text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-lg font-semibold">{t("Je crée mon entreprise")}</h2>
-            <p className="mt-1 flex-1 text-sm text-muted">{t("Vous êtes à votre compte ou vous dirigez l'équipe. Vous en êtes le propriétaire et vous invitez les autres ensuite.")}</p>
+            <p className="mt-1 flex-1 text-sm text-muted">{t("Vous êtes indépendant ou dirigeant d'entreprise ? Créez votre espace Skydev en tant qu'administrateur. Vous pourrez ensuite inviter vos collaborateurs à vous rejoindre.")}</p>
             <span className="mt-4 text-sm font-semibold text-accent group-hover:text-accent-hover">{t("Continuer")} →</span>
           </Link>
           <Link
@@ -100,7 +100,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           >
             <Users className="size-8 text-accent" aria-hidden="true" />
             <h2 className="mt-4 text-lg font-semibold">{t("Je rejoins une équipe")}</h2>
-            <p className="mt-1 flex-1 text-sm text-muted">{t("Vous travaillez dans une entreprise déjà sur {brand}. Envoyez une demande au responsable, il vous ouvre l'accès.", { brand: brandName })}</p>
+            <p className="mt-1 flex-1 text-sm text-muted">{t("Vous faites partie d'une entreprise déjà utilisatrice de {brand} ? Demandez à rejoindre son espace : votre responsable pourra valider votre accès pour vous permettre de travailler avec votre équipe.", { brand: brandName })}</p>
             <span className="mt-4 text-sm font-semibold text-accent group-hover:text-accent-hover">{t("Continuer")} →</span>
           </Link>
         </div>
@@ -108,7 +108,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         <>
           <p className="mt-6">
             {inside ? (
-              // eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro vit sur une autre adresse : navigation complète
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace professionnel vit sur une autre adresse : navigation complète
               <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-text">
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 {t("Retour à mon espace")}
@@ -124,12 +124,12 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             <>
               {kept ? (
                 <p className="mt-4 rounded-lg border border-accent/30 bg-accent-soft p-3 text-sm" role="note">
-                  On reprend la page que vous avez préparée pour <b>{kept.businessName}</b> : son nom, ses prestations et son style. Vérifiez simplement les trois étapes ci-dessous.
+                  Nous reprenons la page que vous avez préparée pour <b>{kept.businessName}</b> : son nom, ses prestations et son style. Vérifiez simplement les trois étapes ci-dessous.
                 </p>
               ) : null}
               {sky && ownsOne ? (
                 <p className="mt-4 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm" role="note">
-                  {t("L'essai gratuit d'un mois vaut pour une seule entreprise : il a déjà servi pour votre première. Chaque entreprise a son propre abonnement (dès 29 € par mois, toutes les apps) : cette nouvelle entreprise sera en lecture seule jusqu'à son abonnement.")}
+                  {t("L'essai gratuit d'un mois vaut pour une seule entreprise : il a déjà servi pour votre première. Chaque entreprise a son propre abonnement (dès 29 € par mois, toutes les applications) : cette nouvelle entreprise sera en lecture seule jusqu'à son abonnement.")}
                 </p>
               ) : null}
               <Card className="mt-4 p-6">
@@ -142,7 +142,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
               </Card>
             </>
           ) : (
-            <div className="mt-4"><JoinArea initial={join} search title={t("Trouvez votre entreprise")} description={t("Tapez son nom. Le responsable reçoit votre demande et vous ouvre l'accès.")} /></div>
+            <div className="mt-4"><JoinArea initial={join} search title={t("Trouvez votre entreprise")} description={t("Saisissez son nom. Le responsable recevra votre demande et pourra valider votre accès.")} /></div>
           )}
         </>
       )}

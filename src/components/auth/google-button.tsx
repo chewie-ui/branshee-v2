@@ -5,7 +5,7 @@ import type { SiteLocale } from "@/lib/site-locale";
 
 /**
  * « Continuer avec Google » — affiché seulement si Google est configuré sur le serveur,
- * et jamais dans un calendrier intégré sur le site d'un pro (Google refuse de s'ouvrir dans une iframe).
+ * et jamais dans un calendrier intégré sur le site d'un professionnel (Google refuse de s'ouvrir dans une iframe).
  */
 export function GoogleButton({ suite, label, refCode, locale = "fr" }: { suite?: string; label?: string; refCode?: string; locale?: SiteLocale }) {
   label ??= locale === "en" ? "Continue with Google" : "Continuer avec Google";

@@ -114,7 +114,7 @@ export function KioskPad({ token, businessName, people }: { token: string; busin
                   <p className="mt-4 text-sm text-muted">Pas encore de code. Choisissez-le dans votre compte Skydev : Mon compte › Code de pointage.</p>
                 ) : (
                   <>
-                    <p className="mt-2 text-sm text-muted">Tapez votre code</p>
+                    <p className="mt-2 text-sm text-muted">Saisissez votre code</p>
                     <div className="mt-4 flex justify-center gap-3" aria-live="polite" aria-label={`${pin.length} chiffres tapés`}>
                       {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
                         <span key={i} className={cn("size-4 rounded-full border-2", i < pin.length ? "border-accent bg-accent" : "border-border-strong")} />

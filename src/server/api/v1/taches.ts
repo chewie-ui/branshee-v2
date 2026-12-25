@@ -10,7 +10,7 @@ import { db } from "@/db";
 import { todoTasks } from "@/db/schema";
 import { canSeeTask, listMembersOf, tasksFor, teamOf, visibleLists, type TodoView } from "@/server/todos";
 
-/** API mobile de l'app Tâches (Skydev) : mêmes vues et actions que /app/taches. */
+/** API mobile de l'application Tâches (Skydev) : mêmes vues et actions que /app/taches. */
 
 async function needTaches(): Promise<AppContext> {
   const ctx = await currentContext();

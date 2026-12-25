@@ -34,7 +34,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "activity",
     title: "Votre activité d'indépendant, c'est…",
-    help: "Ça change vos cotisations sociales (pas la TVA).",
+    help: "Ce choix influence vos cotisations sociales, et non la TVA.",
     options: [
       { value: "principale", label: "Mon activité principale" },
       { value: "complementaire", label: "Un complément à un emploi salarié", hint: "Vous travaillez aussi comme salarié à au moins mi-temps." },
@@ -75,7 +75,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "periodicity",
     title: "Vous déclarez la TVA tous les trois mois ou tous les mois ?",
-    help: "Ça a été choisi à votre inscription à la TVA. La plupart des indépendants déclarent tous les trois mois (« trimestriel »). Vous le voyez dans MyMinfin ou Intervat.",
+    help: "Ce choix a été fait lors de votre inscription à la TVA. La plupart des indépendants déclarent tous les trois mois (« trimestriel »). Vous le voyez dans MyMinfin ou Intervat.",
     when: (a) => a.invoiceVat === "oui" || a.invoiceVat === "mixte",
     options: [
       { value: "trimestrielle", label: "Tous les trois mois (trimestriel)" },
@@ -164,15 +164,15 @@ export function buildGuide(a: Answers): Guide {
     obligations.push({ id: "listing", title: "Listing annuel des clients", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). À déposer même s'il est vide (« néant »).", what: "La liste de vos clients belges assujettis à la TVA à qui vous avez facturé plus de 250 € hors TVA sur l'année, avec les montants.", how: ["Ouvrez Comptabilité › Listing clients : la liste est prête (ou « néant » si personne n'est à déclarer).", "Recopiez-la dans Intervat (menu « Listing clients ») et envoyez."], skydev: "Skydev calcule la liste à partir de vos factures et notes de crédit : n° de TVA, montant hors TVA et TVA par client.", link: { label: "Voir mon listing clients", href: "/app/compta/listing" } });
     vatExplained.push(
       "Vous ajoutez la TVA (21 %, 12 % ou 6 % selon ce que vous vendez) sur vos factures. Cet argent n'est pas à vous : vous le collectez pour l'État.",
-      "La TVA que vous payez sur vos achats professionnels, vous la récupérez : elle se déduit de ce que vous devez à l'État. Pour ça, il faut une vraie facture à votre nom (avec votre n° de TVA), pas un simple ticket de caisse.",
+      "La TVA que vous payez sur vos achats professionnels, vous la récupérez : elle se déduit de ce que vous devez à l'État. Pour cela, il faut une facture à votre nom (avec votre n° de TVA), pas un simple ticket de caisse.",
       "Exceptions prévues par la loi : la TVA d'un restaurant, d'une réception ou d'un hôtel ne se récupère pas ; celle d'une voiture (achat, leasing, carburant, entretien) au plus à 50 %, selon l'usage professionnel.",
       "Concrètement : TVA à payer = TVA facturée à vos clients − TVA récupérable sur vos achats. Si c'est négatif, l'État vous doit la différence.",
     );
     if (regime === "mixte") warnings.push("Assujetti mixte : la TVA sur vos achats ne se récupère qu'en partie (selon la part de votre activité avec TVA). Le calcul exact (« prorata ») est à valider avec un comptable : Skydev ne le fait pas encore.");
   } else if (regime === "franchise") {
-    obligations.push({ id: "listing", title: "Listing annuel des clients (même vide)", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). Depuis 2026, même s'il est vide : on y indique aussi votre chiffre d'affaires de l'année.", what: "Vos clients belges assujettis à qui vous avez facturé plus de 250 € hors TVA, et votre chiffre d'affaires annuel.", how: ["Ouvrez Comptabilité › Listing clients : la liste et votre chiffre d'affaires de l'année sont prêts.", "Recopiez-les dans Intervat (menu « Listing clients ») et envoyez, même si la liste est vide."], skydev: "Skydev calcule la liste et votre chiffre d'affaires à partir de vos factures, de votre caisse et de votre boutique.", link: { label: "Voir mon listing clients", href: "/app/compta/listing" } });
+    obligations.push({ id: "listing", title: "Listing annuel des clients (même vide)", when: "Chaque année, au plus tard le 31 mars (pour l'année précédente). Depuis 2026, même s'il est vide : il indique aussi votre chiffre d'affaires de l'année.", what: "Vos clients belges assujettis à qui vous avez facturé plus de 250 € hors TVA, et votre chiffre d'affaires annuel.", how: ["Ouvrez Comptabilité › Listing clients : la liste et votre chiffre d'affaires de l'année sont prêts.", "Recopiez-les dans Intervat (menu « Listing clients ») et envoyez, même si la liste est vide."], skydev: "Skydev calcule la liste et votre chiffre d'affaires à partir de vos factures, de votre caisse et de votre boutique.", link: { label: "Voir mon listing clients", href: "/app/compta/listing" } });
     vatExplained.push(
-      "Vous ne facturez pas de TVA. Sur vos factures, la mention « Régime particulier de franchise des petites entreprises » est obligatoire (Skydev l'ajoute toute seule).",
+      "Vous ne facturez pas de TVA. Sur vos factures, la mention « Régime particulier de franchise des petites entreprises » est obligatoire (Skydev l'ajoute automatiquement).",
       "En échange, vous ne récupérez pas la TVA de vos achats : elle fait partie de vos frais.",
       "Pas de déclaration TVA tous les trois mois : seulement le listing annuel.",
       "Si votre chiffre d'affaires dépasse 25 000 € hors TVA sur l'année, vous sortez de la franchise : il faut prévenir l'administration et commencer à facturer la TVA.",
@@ -199,7 +199,7 @@ export function buildGuide(a: Answers): Guide {
   // Achats de services à l'étranger : autoliquidation (piège fréquent : Google Ads, Meta…).
   if (a.foreign === "oui" || a.foreign === "ne_sais_pas") {
     if (regime === "assujetti" || regime === "mixte") {
-      vatExplained.push("Services achetés à une entreprise d'un autre pays de l'UE (Google Ads, Meta, logiciels…) : la facture arrive sans TVA belge (« autoliquidation »). C'est vous qui déclarez cette TVA dans votre déclaration, et vous la récupérez en même temps : au final, ça ne coûte rien, mais il faut le déclarer.");
+      vatExplained.push("Services achetés à une entreprise d'un autre pays de l'UE (Google Ads, Meta, logiciels…) : la facture arrive sans TVA belge (« autoliquidation »). C'est vous qui déclarez cette TVA dans votre déclaration, et vous la récupérez en même temps : au final, l'opération est neutre, mais elle doit être déclarée.");
       vatExplained.push("Dans Dépenses, une facture étrangère sans TVA vous pose la question « autoliquidation ? ». Répondez, et Skydev remplit les cases 88 (ou 87 hors UE), 55 (ou 56) et 59 de votre déclaration.");
     } else if (regime === "franchise" || regime === "exempt" || regime === "inconnu") {
       warnings.push("Attention : un franchisé ou un exempté qui achète des services à une entreprise étrangère (Google Ads, Meta, logiciels…) facturés sans TVA doit payer la TVA belge sur ces achats via une déclaration spéciale (formulaire 629), sans pouvoir la récupérer. C'est un piège fréquent. Dans Dépenses, indiquez « autoliquidation » sur ces factures : Comptabilité vous montre le montant à déclarer et à payer.");
@@ -210,7 +210,7 @@ export function buildGuide(a: Answers): Guide {
   // Hors TVA : impôts et cotisations (informations générales, les montants viennent des organismes).
   obligations.push({ id: "social", title: "Cotisations sociales", when: "Chaque trimestre, à la date et au montant envoyés par votre caisse d'assurances sociales.", what: a.activity === "etudiant" ? "Étudiant-indépendant : cotisations réduites, voire nulles sous un certain revenu ; votre caisse calcule le montant." : a.activity === "complementaire" ? "Indépendant complémentaire : cotisations réduites, calculées sur vos revenus d'indépendant." : "Calculées sur vos revenus d'indépendant ; votre caisse envoie le montant à payer.", how: ["Payez le montant de votre caisse (Partena, Xerius, UCM…) à temps.", "Si vos revenus changent beaucoup, demandez à votre caisse d'adapter les cotisations."], skydev: "Skydev vous montre votre résultat (recettes − dépenses) pour estimer vos revenus." });
   obligations.push({ id: "tax", title: a.form === "societe" ? "Impôt des sociétés et comptes annuels" : "Déclaration d'impôt sur les revenus", when: a.form === "societe" ? "Chaque année, selon la date de clôture de votre société." : "Chaque année, via Tax-on-web (MyMinfin), à la date annoncée par le SPF Finances.", what: a.form === "societe" ? "Une société tient une comptabilité complète (en partie double) et dépose ses comptes annuels : faites-vous accompagner par un comptable." : "Vous déclarez vos recettes et vos frais professionnels (partie 2 de la déclaration).", how: a.form === "societe" ? ["Exportez vos données depuis Comptabilité pour votre comptable."] : ["Exportez le récapitulatif de l'année depuis Comptabilité.", "Reportez recettes et frais dans Tax-on-web."], skydev: "Skydev regroupe recettes et dépenses validées, avec l'export pour votre déclaration ou votre comptable.", link: MYMINFIN });
-  if (a.form === "societe") warnings.push("Une société doit tenir une comptabilité complète (partie double) et déposer des comptes annuels : Skydev prépare les données, mais un comptable reste nécessaire pour ça.");
+  if (a.form === "societe") warnings.push("Une société doit tenir une comptabilité complète (partie double) et déposer des comptes annuels : Skydev prépare les données, mais un comptable reste nécessaire.");
 
   vatExplained.push("Gardez toutes vos factures (ventes et achats) pendant 10 ans : Skydev les archive pour vous, Peppol compris.");
 

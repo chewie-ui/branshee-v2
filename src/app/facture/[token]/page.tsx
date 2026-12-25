@@ -66,7 +66,7 @@ export default async function PublicInvoice({ params }: { params: Promise<{ toke
                 <div className="rounded-xl border border-border p-3 text-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={qr} alt="QR code de paiement" className="mx-auto size-40" />
-                  <p className="mt-2 text-muted">Scannez avec votre app bancaire : montant et communication sont remplis pour vous.</p>
+                  <p className="mt-2 text-muted">Scannez avec votre application bancaire : montant et communication sont remplis pour vous.</p>
                 </div>
               ) : null}
               {iban ? <p>IBAN <b className="font-mono">{ibanFmt(iban)}</b>{seller.bic ? <span className="text-muted"> · BIC {String(seller.bic)}</span> : null}</p> : null}
@@ -76,7 +76,7 @@ export default async function PublicInvoice({ params }: { params: Promise<{ toke
           ) : null}
           <a href={`/facture/${(await params).token}/pdf`} download className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Télécharger le PDF</a>
           <PrintButton label="Imprimer" />
-          <p className="text-xs text-muted">Une question ? Répondez simplement à l&apos;email reçu de {sellerName}.</p>
+          <p className="text-xs text-muted">Une question ? Répondez simplement à l&apos;e-mail reçu de {sellerName}.</p>
         </aside>
       </main>
     </div>

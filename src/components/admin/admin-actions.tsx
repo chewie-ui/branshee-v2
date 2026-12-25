@@ -15,7 +15,7 @@ export function PauseToggle({ id, paused }: { id: string; paused: boolean }) {
   if (!confirm) return <Button variant="secondary" className="text-danger hover:text-danger" onClick={() => setConfirm(true)}>Mettre en pause</Button>;
   return (
     <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-3">
-      <p className="text-sm text-danger">Les clients ne pourront plus réserver en ligne. L&apos;espace pro reste accessible.</p>
+      <p className="text-sm text-danger">Les clients ne pourront plus réserver en ligne. L&apos;espace professionnel reste accessible.</p>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" onClick={() => setConfirm(false)} disabled={pending}>Non</Button>
         <Button variant="danger" size="sm" loading={pending} onClick={run}>Oui, mettre en pause</Button>
@@ -50,10 +50,10 @@ export function GrantPlanForm({ businessId, plan, until, suggested, skydev = fal
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Forfait offert" htmlFor="plan">
-          {/* Skydev : un seul abonnement, qui donne les droits Pro+ (toutes les apps). */}
+          {/* Skydev : un seul abonnement, qui donne les droits Pro+ (toutes les applications). */}
           {skydev ? (
             <Select id="plan" name="plan" defaultValue="pro_plus">
-              <option value="pro_plus">Skydev (toutes les apps)</option>
+              <option value="pro_plus">Skydev (toutes les applications)</option>
             </Select>
           ) : (
             <Select id="plan" name="plan" defaultValue={plan === "free" ? "pro" : plan}>
@@ -236,7 +236,7 @@ export function CancelSubscriptionForm({ businessId, info }: { businessId: strin
 
   const summary = [
     when === "now" ? "L'abonnement s'arrête maintenant (plus aucun prélèvement, l'accès payant se ferme)." : when === "period_end" ? `L'abonnement s'arrête à l'échéance${sub?.periodEnd ? ` (${new Date(sub.periodEnd).toLocaleDateString("fr-BE")})` : ""} : plus de prélèvement ensuite.` : "L'abonnement continue.",
-    refund === "none" ? "Pas de remboursement." : `Note de crédit de ${euro(amountCents)} sur la facture ${last?.number ?? ""}${last?.outOfBand ? " — payée hors carte : remboursement à faire par virement." : ", remboursée sur sa carte (5 à 10 jours)."} Le client la reçoit par email et la retrouve dans Factures et cartes.`,
+    refund === "none" ? "Pas de remboursement." : `Note de crédit de ${euro(amountCents)} sur la facture ${last?.number ?? ""}${last?.outOfBand ? " — payée hors carte : remboursement à faire par virement." : ", remboursée sur sa carte (5 à 10 jours)."} Le client la reçoit par e-mail et la retrouve dans Factures et cartes.`,
   ].join(" ");
 
   if (!sub) return <p className="text-sm text-muted">Aucun abonnement Stripe pour cet établissement.</p>;

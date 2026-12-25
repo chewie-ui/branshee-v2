@@ -1,4 +1,4 @@
-/** « Réservation en ligne par Skydev » en bas des pages publiques des pros : lien (avec parrainage du pro) vers Skydev. */
+/** « Réservation en ligne par Skydev » en bas des pages publiques des professionnels : lien (avec parrainage du professionnel) vers Skydev. */
 export function PoweredBy({ by, label = "Propulsé par", className = "" }: { by?: { name: string; url: string }; label?: string; className?: string }) {
   if (!by) return null;
   return (

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
  * un espace part toutes les 10 secondes (sans effet sur le JSON qui suit).
  */
 export async function POST(req: Request) {
-  // Les pages publiques des clients vivent sur des sous-domaines voisins : seul l'espace pro lui-même peut envoyer un relevé.
+  // Les pages publiques des clients vivent sur des sous-domaines voisins : seul l'espace professionnel lui-même peut envoyer un relevé.
   if (req.headers.get("sec-fetch-site") !== "same-origin") return Response.json({ ok: false, error: "Demande refusée." } satisfies ImportResult, { status: 403 });
   const ctx = await requireContext("invoices.manage", { app: "compta" });
   if (ctx.impersonating) return Response.json({ ok: false, error: "Action réservée au titulaire du compte (session de supervision)." } satisfies ImportResult);

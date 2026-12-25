@@ -13,7 +13,7 @@ import { Faq } from "@/components/site/faq";
 
 type Icon = typeof Globe;
 
-// Aperçu interactif : les apps les plus demandées (toutes les autres sont listées plus bas).
+// Aperçu interactif : les applications les plus demandées (toutes les autres sont listées plus bas).
 const PICK: { key: AppId; chip: string; option?: boolean; widget: ReactNode }[] = [
   { key: "rdv", chip: "Rendez-vous", widget: <><Li a="10:30 · Séance" b={<small>Mardi</small>} /><Li a="14:00 · Bilan" b={<small>Mardi</small>} /></> },
   { key: "factures", chip: "Factures", widget: <><Li a="Facture 2026-014" b={<span className="badge b-ok">Payée</span>} /><Li a="Devis 2026-008" b={<span className="badge b-acc">Signé</span>} /></> },
@@ -34,18 +34,18 @@ const ORDER: AppCategory[] = ["clients", "finance", "equipe", "operations", "mar
 
 // Ce qui rend Skydev différent d'une pile de logiciels séparés.
 const LINKED: { icon: Icon; title: string; text: string }[] = [
-  { icon: UsersRound, title: "Un seul fichier clients", text: "Le client qui réserve, achète ou reçoit une facture est le même partout : tout son historique sur une fiche." },
-  { icon: ShieldCheck, title: "Chacun voit ses apps", text: "Votre comptable ne voit que les factures, votre équipe que son planning. Vous choisissez, grade par grade." },
+  { icon: UsersRound, title: "Un fichier clients unique", text: "Réservations, achats, factures : tout l'historique d'un client est réuni sur une seule fiche." },
+  { icon: ShieldCheck, title: "Des accès pour chacun", text: "Votre comptable ne voit que les factures, votre équipe ne voit que son planning. Vous définissez les accès de chacun." },
   { icon: FileText, title: "Factures conformes", text: "Mentions belges obligatoires vérifiées, PDF, QR de paiement, rappels automatiques et fichier Peppol." },
   { icon: Smartphone, title: "Sur ordinateur et téléphone", text: "Tout fonctionne sur mobile, pour vous comme pour vos clients : réservation, carte de fidélité, commande." },
 ];
 
 // Être trouvé : l'annuaire public et la page de chaque entreprise.
 const FINDABLE: { icon: Icon; title: string; text: string }[] = [
-  { icon: MapPin, title: "Trouvé par métier et par ville", text: "Votre page apparaît dans « coiffeur à Wavre », « kiné à Namur »… les recherches que vos clients font vraiment." },
+  { icon: MapPin, title: "Une recherche par métier et par ville", text: "Votre page apparaît dans les recherches de vos futurs clients, comme « coiffeur à Wavre » ou « kiné à Namur »." },
   { icon: Globe, title: "Votre page, à votre image", text: "Photos, présentation, prestations, prix, avis. Vous la personnalisez vous-même." },
-  { icon: CalendarDays, title: "Réservé 24 h/24", text: "Le client réserve le créneau libre sans vous appeler. Vous recevez la réservation, il reçoit le rappel." },
-  { icon: Check, title: "Une page complète passe devant", text: "Plus votre page est remplie, plus elle ressort haut dans l'annuaire. L'app vous dit ce qu'il manque." },
+  { icon: CalendarDays, title: "Des réservations 24 h/24", text: "Le client réserve un créneau libre sans vous appeler. Vous recevez la réservation et il reçoit un rappel." },
+  { icon: Check, title: "Une page complète est mieux classée", text: "Plus votre page est complète, mieux elle est classée dans l'annuaire. Skydev vous indique ce qu'il reste à compléter." },
 ];
 
 function Li({ a, b }: { a: string; b: ReactNode }) {
@@ -59,7 +59,7 @@ const WORK = [
   { url: "https://from-arusha.com", name: "From Arusha", what: "Boutique en ligne" },
   { url: "https://coachennutrition.be", name: "Coach en nutrition", what: "Nutrition et yoga" },
   { url: "https://filroses.eu", name: "Fil Roses", what: "Catalogue de roses" },
-  { url: "https://branshee.com", name: "Branshee", what: "Le moteur de l'app Rendez-vous" },
+  { url: "https://branshee.com", name: "Branshee", what: "Le logiciel à l'origine de l'application Rendez-vous" },
 ];
 
 const JOBS = [
@@ -74,26 +74,26 @@ const JOBS = [
 
 // Les 4 choses que Skydev fait, en mots simples.
 const DOES: { icon: Icon; title: string; text: string; href: string; more: string }[] = [
-  { icon: CalendarDays, title: "Vos clients réservent seuls", text: "Une page de réservation 24 h/24, des rappels WhatsApp ou email la veille, et un acompte si vous voulez éviter les absents.", href: "/apps/rendez-vous", more: "Les rendez-vous" },
-  { icon: FileText, title: "Factures, Peppol et TVA", text: "Devis et factures conformes, envoyés par Peppol. Vos tickets sont lus par l'IA et votre TVA se prépare toute seule.", href: "/peppol", more: "Factures et Peppol" },
-  { icon: Globe, title: "On vous trouve sur Google", text: "Votre page dans l'annuaire Skydev, avec vos prestations, vos prix et vos avis Google.", href: "/annuaire", more: "L'annuaire" },
-  { icon: UsersRound, title: "Votre équipe s'organise", text: "Planning, congés, pointage et tâches. Chaque employé ne voit que ce que vous lui autorisez.", href: "/apps/planning", more: "L'équipe" },
+  { icon: CalendarDays, title: "Vos clients réservent en ligne", text: "Une page de réservation accessible 24 h/24, des rappels envoyés la veille par WhatsApp ou par e-mail et, si vous le souhaitez, un acompte pour limiter les absences.", href: "/apps/rendez-vous", more: "Les rendez-vous" },
+  { icon: FileText, title: "Factures, Peppol et TVA", text: "Des devis et des factures conformes, envoyés via Peppol. Vos tickets sont analysés par l'IA et votre déclaration de TVA est préparée automatiquement.", href: "/peppol", more: "Factures et Peppol" },
+  { icon: Globe, title: "Soyez visible sur Google", text: "Votre page dans l'annuaire Skydev présente vos prestations, vos prix et vos avis Google.", href: "/annuaire", more: "L'annuaire" },
+  { icon: UsersRound, title: "Organisez votre équipe", text: "Planning, congés, pointage et tâches. Chaque employé ne voit que ce que vous lui autorisez.", href: "/apps/planning", more: "L'équipe" },
 ];
 
 const STEPS = [
-  { title: "Créez votre compte", text: "Votre nom, votre email et un mot de passe. 2 minutes, sans carte bancaire." },
-  { title: "Dites ce qu'il vous faut", text: "Votre métier, votre ville et vos besoins : Skydev met les bonnes apps sur votre accueil. Vous ajoutez vos prestations ou votre première facture." },
-  { title: "C'est en route", text: "Partagez votre lien de réservation, envoyez vos factures. L'Assistance répond à vos questions, 7 jours sur 7." },
+  { title: "Créez votre compte", text: "Votre nom, votre adresse e-mail et un mot de passe suffisent. Cela prend 2 minutes, sans carte bancaire." },
+  { title: "Indiquez vos besoins", text: "Précisez votre métier, votre ville et vos besoins : Skydev prépare votre espace avec les applications adaptées. Ajoutez ensuite vos prestations ou votre première facture." },
+  { title: "Votre espace est prêt", text: "Partagez votre lien de réservation et envoyez vos factures. L'assistance répond à vos questions 7 jours sur 7." },
 ];
 
 const FAQ = [
-  { q: "C'est quoi Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, caisse, planning de l'équipe… Vous activez seulement ce qui vous sert." },
-  { q: "Combien ça coûte vraiment ?", a: "29 € par mois TVAC pour vous, avec toutes les apps incluses (hors options). Le premier mois est offert, sans carte bancaire. Chaque personne de l'équipe en plus coûte entre 25 € et 15 € par mois, de moins en moins cher à chaque ajout." },
-  { q: "Je suis indépendant seul, c'est pour moi ?", a: "Oui. Skydev est pensé autant pour l'indépendant seul que pour une équipe. Seul, vous utiliserez surtout les rendez-vous, les factures Peppol et la compta : les apps dont vous n'avez pas besoin restent cachées." },
-  { q: "Est-ce que ça remplace mon comptable ?", a: "Skydev prépare votre comptabilité : factures conformes, dépenses lues et vérifiées, déclaration TVA grille par grille, listing clients. Quand il y a un doute, il vous pose la question au lieu de deviner. Vous pouvez aussi donner un accès à votre comptable." },
-  { q: "Et si j'arrête ?", a: "Vous résiliez en un clic, sans frais. Rien n'est supprimé : vos données restent consultables si vous revenez." },
-  { q: "Où sont mes données ? Et celles de mes patients ?", a: "Sur des serveurs en Europe, chez OVH. Les notes et documents de vos clients sont chiffrés, chaque employé ne voit que ce que vous lui autorisez, et l'équipe Skydev n'entre dans votre espace qu'avec votre accord." },
-  { q: "Qui est derrière Skydev ?", a: "Une entreprise belge basée à Wavre (Brabant wallon). Vous pouvez nous appeler au 0477 44 39 88 ou écrire à info@skydev.be : un humain vous répond." },
+  { q: "Qu'est-ce que Skydev, en une phrase ?", a: "Un seul logiciel pour gérer votre activité : rendez-vous en ligne, devis et factures Peppol, comptabilité et TVA, caisse, planning de l'équipe… Vous n'activez que les fonctionnalités dont vous avez besoin." },
+  { q: "Quel est le prix réel de Skydev ?", a: "29 € par mois TVAC pour vous, avec toutes les applications incluses (hors options). Le premier mois est offert, sans carte bancaire. Chaque collaborateur supplémentaire coûte entre 25 € et 15 € par mois : le prix diminue à chaque ajout." },
+  { q: "Je travaille seul : Skydev me convient-il ?", a: "Oui. Skydev convient aussi bien à un indépendant qu'à une équipe. Si vous travaillez seul, vous utiliserez surtout les rendez-vous, les factures Peppol et la comptabilité. Les applications dont vous n'avez pas besoin restent masquées." },
+  { q: "Skydev remplace-t-il mon comptable ?", a: "Skydev prépare votre comptabilité : factures conformes, dépenses lues et vérifiées, déclaration TVA grille par grille, listing clients. En cas de doute, il vous pose la question. Vous pouvez également donner un accès à votre comptable." },
+  { q: "Que se passe-t-il si j'arrête ?", a: "Vous pouvez résilier en un clic, sans frais. Vos données ne sont pas supprimées et vous les retrouverez si vous revenez." },
+  { q: "Où sont conservées mes données et celles de mes patients ?", a: "Sur des serveurs en Europe, chez OVH. Les notes et documents de vos clients sont chiffrés, chaque employé ne voit que ce que vous lui autorisez, et l'équipe Skydev n'entre dans votre espace qu'avec votre accord." },
+  { q: "Qui se trouve derrière Skydev ?", a: "Une entreprise belge basée à Wavre (Brabant wallon). Vous pouvez nous appeler au 0477 44 39 88 ou nous écrire à info@skydev.be : une personne de l'équipe vous répondra." },
 ];
 
 const IDEAS = ["Espace client", "Suivi de chantier", "App mobile", "Automatisation"];
@@ -125,14 +125,14 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
         <div className="wrap">
           <div className="hero-txt">
             <span className="pill"><b>1 mois offert</b>Sans carte bancaire, sans engagement</span>
-            <h1>Rendez-vous, factures et caisse. <span className="a">Au même endroit.</span></h1>
-            <p className="lead lead-tight">Le logiciel simple pour les indépendants et les petites entreprises en Belgique. Vos clients réservent en ligne, vos factures partent par Peppol et votre TVA se prépare toute seule. <b>29 € par mois, tout compris.</b></p>
+            <h1>Toute la gestion de votre entreprise. <span className="a">Au même endroit.</span></h1>
+            <p className="lead lead-tight">Le logiciel de gestion tout-en-un pour les indépendants et les petites entreprises en <b>Belgique</b>. Gérez vos clients, vos <b>rendez-vous</b>, vos <b>devis</b>, vos <b>factures</b>, votre <b>caisse</b> et votre <b>stock</b> depuis un seul endroit. <b>Réservations en ligne</b>, facturation électronique via <b>Peppol</b> et préparation automatique de la <b>TVA</b> : tout est pensé pour vous simplifier la vie. <b className="lead-price">29 € par mois, tout compris.</b></p>
           </div>
 
           {signedIn ? (
             <div className="hero-cta">
               <Link className="btn btn-primary btn-lg" href="/app">Ouvrir mon espace<ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
-              <Link className="btn btn-ghost btn-lg" href="/apps">Découvrir toutes les apps</Link>
+              <Link className="btn btn-ghost btn-lg" href="/apps">Découvrir toutes les applications</Link>
             </div>
           ) : (
             <div className="hero-cta">
@@ -140,7 +140,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- route qui ouvre une session : vraie navigation */}
               <a className="btn btn-ghost btn-lg" href="/demo"><Eye className="ico ico-sm" aria-hidden="true" />Voir la démo, sans inscription</a>
               <ul className="hero-checks">
-                {["Prêt en 10 minutes", "Sans carte bancaire", "Résiliable en un clic", "Une équipe à Wavre qui répond"].map((c) => <li key={c}><Check className="ico ico-xs" aria-hidden="true" />{c}</li>)}
+                {["Prêt en 10 minutes", "Sans carte bancaire", "Résiliable en un clic", "Une équipe à votre écoute à Wavre"].map((c) => <li key={c}><Check className="ico ico-xs" aria-hidden="true" />{c}</li>)}
               </ul>
               {/* La preuve en haut de page : la note Google et une phrase d'une cliente, sans faire défiler. */}
               <a className="hero-proof" href="#avis">
@@ -160,7 +160,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="en-clair">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">En clair</span><h2>Ce que Skydev fait pour vous.</h2><p>Vous activez seulement ce dont vous avez besoin. Le reste reste caché.</p></div>
+          <div className="head"><span className="eyebrow">En clair</span><h2>Skydev s&apos;adapte à votre activité.</h2><p>Activez uniquement les fonctionnalités dont vous avez besoin. Profitez d&apos;une interface claire, simple et épurée, sans options superflues.</p></div>
           <div className="linked">
             {DOES.map((l) => (
               <Link key={l.title} className="lk lk-a" href={l.href}>
@@ -176,7 +176,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="comment">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Comment ça marche</span><h2>Prêt en 3 étapes.</h2></div>
+          <div className="head"><span className="eyebrow">Comment fonctionne Skydev</span><h2>Votre espace est prêt en 3 étapes.</h2></div>
           <ol className="steps">
             {STEPS.map((st, i) => (
               <li key={st.title} className="lk"><span className="step-n">{i + 1}</span><h3>{st.title}</h3><p>{st.text}</p></li>
@@ -188,7 +188,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="avis">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Avis clients</span><h2>Ils l&apos;utilisent déjà.</h2><p><a className="rev-link" href={GOOGLE_RATING.url} target="_blank" rel="noopener noreferrer">★ {GOOGLE_RATING.rating} sur 5 · {GOOGLE_RATING.count} avis Google</a></p></div>
+          <div className="head"><span className="eyebrow">Avis clients</span><h2>Ils utilisent déjà Skydev.</h2><p><a className="rev-link" href={GOOGLE_RATING.url} target="_blank" rel="noopener noreferrer">★ {GOOGLE_RATING.rating} sur 5 · {GOOGLE_RATING.count} avis Google</a></p></div>
           <ul className="reviews">
             {GOOGLE_REVIEWS.map((r) => (
               <li key={r.name} className="lk review">
@@ -203,14 +203,14 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="tarifs">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Tarifs</span><h2>Un abonnement, toutes les apps.</h2><p>Pas un abonnement par app : vous payez par personne de l&apos;équipe, et vous utilisez tout ce qui est inclus. Plus l&apos;équipe grandit, moins chaque personne coûte.</p></div>
+          <div className="head"><span className="eyebrow">Tarifs</span><h2>Un seul abonnement, toutes les applications.</h2><p>Vous payez par utilisateur, et non par application : tout ce qui est inclus est à votre disposition. Plus votre équipe s&apos;agrandit, plus le prix par personne diminue.</p></div>
           <div className="prices">
-            <div className="price hl"><span className="lbl">Toutes les apps <em className="promo">1er mois offert</em></span>
+            <div className="price hl"><span className="lbl">Toutes les applications <em className="promo">1er mois offert</em></span>
               <b><s aria-hidden="true">29 €</s> 0 €<span className="sr-only"> le premier mois, puis 29 € par mois</span></b>
               <small>le 1er mois, puis 29 € par mois TVAC · pour vous, le 1er utilisateur</small>
-              <ul className="pl"><li>{CATALOG.length} apps, dont {INCLUDED} incluses dans le prix</li><li>Les nouvelles apps incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
+              <ul className="pl"><li>{CATALOG.length} applications, dont {INCLUDED} incluses dans le prix</li><li>Nouvelles applications incluses</li><li>Sans carte bancaire, sans engagement</li></ul>
               <Link className="btn btn-primary" href={signedIn ? "/app/reglages/abonnement" : "/inscription"}>{signedIn ? "Mon abonnement" : "Essayer gratuitement"}</Link></div>
-            <div className="price"><span className="lbl">Votre équipe</span><b>+25 €</b><small>pour la 2e personne, TVAC · puis le prix baisse à chaque ajout</small>
+            <div className="price"><span className="lbl">Votre équipe</span><b>+25 €</b><small>pour la 2e personne, TVAC · puis le prix diminue à chaque ajout</small>
               <ul className="pl"><li>3e personne : 22 €, 4e : 20 €</li><li>Puis 18 €, 16 €, et 15 € pour toutes les suivantes</li><li>Exemple : équipe de 3, 76 € par mois</li></ul>
               <Link className="btn btn-ghost" href={signedIn ? "/app/equipe" : "/inscription"}>{signedIn ? "Mon équipe" : "Commencer"}</Link></div>
             <div className="price"><span className="lbl">Sur mesure</span><b>Sur devis</b><small>prix fixe annoncé avant de commencer</small>
@@ -227,9 +227,9 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="composer">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Essayez</span><h2>Choisissez vos apps, voyez votre espace.</h2><p>Cliquez sur les apps qui vous intéressent : votre espace se compose sous vos yeux.</p></div>
+          <div className="head"><span className="eyebrow">Essayez</span><h2>Composez votre espace en quelques clics.</h2><p>Sélectionnez les applications qui vous intéressent et découvrez aussitôt le résultat.</p></div>
           <div className="builder builder-solo">
-            <ul className="picker" aria-label="Choisissez vos apps">
+            <ul className="picker" aria-label="Choisissez vos applications">
               {PICK.map((a) => (
                 <li key={a.key}>
                   <button className="chip" type="button" aria-pressed={picked.has(a.key)} onClick={() => toggle(a.key)}>
@@ -239,7 +239,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
                   </button>
                 </li>
               ))}
-              <li><Link className="chip chip-more" href="/apps">+ {CATALOG.length - PICK.length} autres apps</Link></li>
+              <li><Link className="chip chip-more" href="/apps">+ {CATALOG.length - PICK.length} autres applications</Link></li>
             </ul>
 
             <div className="app-win" aria-label="Aperçu de votre espace Skydev">
@@ -247,12 +247,12 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               <div className="win-body">
                 <aside className="side" aria-hidden="true">
                   <div className="who"><span className="avatar">VE</span><div><b>Votre entreprise</b><span>Espace Skydev</span></div></div>
-                  <div className="side-label">Vos apps</div>
+                  <div className="side-label">Vos applications</div>
                   <div className="nav-item cur"><Home className="ico" />Accueil</div>
-                  {list.length ? list.map((a) => <div key={a.key} className="nav-item"><AppIcon icon={a.app.icon} className="ico" />{a.app.name}</div>) : <div className="empty-side">Aucune app</div>}
+                  {list.length ? list.map((a) => <div key={a.key} className="nav-item"><AppIcon icon={a.app.icon} className="ico" />{a.app.name}</div>) : <div className="empty-side">Aucune application</div>}
                 </aside>
                 <div className="main">
-                  <div className="main-h"><b>Bonjour !</b><span className="badge b-acc">{list.length} {list.length > 1 ? "apps" : "app"}</span></div>
+                  <div className="main-h"><b>Bonjour !</b><span className="badge b-acc">{list.length} {list.length > 1 ? "applications" : "application"}</span></div>
                   <div className="widgets">
                     {list.length ? (
                       list.map((a) => (
@@ -262,7 +262,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
                         </div>
                       ))
                     ) : (
-                      <div className="empty"><LayoutTemplate className="ico" aria-hidden="true" />Choisissez une app au-dessus pour la voir apparaître ici.</div>
+                      <div className="empty"><LayoutTemplate className="ico" aria-hidden="true" />Sélectionnez une application ci-dessus pour l&apos;afficher ici.</div>
                     )}
                   </div>
                 </div>
@@ -273,13 +273,13 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               { }
               {signedIn ? (
                 <>
-                  <Link className="btn btn-primary" href="/app/apps">Activer ces apps <ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
+                  <Link className="btn btn-primary" href="/app/apps">Activer ces applications <ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
                   <Link className="btn btn-ghost" href="/app">Mon espace</Link>
                 </>
               ) : (
                 <>
                   {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- route qui ouvre une session : vraie navigation */}
-                  <a className="btn btn-primary" href="/demo">Essayer ces apps dans la démo <ArrowRight className="ico ico-sm" aria-hidden="true" /></a>
+                  <a className="btn btn-primary" href="/demo">Essayer ces applications dans la démo <ArrowRight className="ico ico-sm" aria-hidden="true" /></a>
                   <Link className="btn btn-ghost" href="/inscription">Créer mon compte</Link>
                 </>
               )}
@@ -291,42 +291,42 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
       <section className="block" id="apps">
         <div className="wrap">
           <div className="head">
-            <span className="eyebrow">Les apps</span>
-            <h2>{CATALOG.length} apps. Un seul abonnement.</h2>
-            <p>Activez seulement celles dont vous avez besoin, ajoutez-en quand vous voulez. Toutes sont incluses, sauf les options.</p>
+            <span className="eyebrow">Les applications</span>
+            <h2>{CATALOG.length} applications. Un seul abonnement.</h2>
+            <p>Activez uniquement celles dont vous avez besoin et ajoutez-en à tout moment. Toutes sont incluses, à l&apos;exception des options.</p>
           </div>
           <div className="bento">
             <article className="cell s3">
               <div className="cell-h"><span className="app-ic"><CalendarDays className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Rendez-vous en ligne</h3>
-              <p>Vos clients réservent seuls, 24 h/24. Rappels WhatsApp et email, acompte ou carte en garantie contre les absences, avis Google demandés après la visite.</p>
+              <p>Vos clients réservent en ligne, 24 h/24. Rappels par WhatsApp et par e-mail, acompte ou carte en garantie contre les absences, demande d&apos;avis Google après la visite.</p>
               <div className="demo" aria-hidden="true"><div className="slots">{["09:00", "09:30", "10:30", "11:00", "14:00", "14:30", "16:00", "17:30"].map((t) => <span key={t} className={t === "10:30" ? "slot on" : "slot"}>{t}</span>)}</div></div>
             </article>
             <article className="cell s3">
               <div className="cell-h"><span className="app-ic"><FileText className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
-              <h3>Devis, factures et compta</h3>
+              <h3>Devis, factures et comptabilité</h3>
               <p>Devis signés en ligne, factures conformes en PDF avec QR de paiement, rappels automatiques, dépenses, aide à la TVA et export pour le comptable.</p>
               <div className="demo" aria-hidden="true"><div className="inv"><span>Facture 2026-014</span><span className="badge b-ok">Payée</span></div><div className="inv"><span>Devis 2026-008</span><span className="badge b-acc">Signé</span></div></div>
             </article>
             <article className="cell s2">
               <div className="cell-h"><span className="app-ic"><Store className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Vendre</h3>
-              <p>Caisse au comptoir, boutique en ligne, commande à table par QR code et stock tenu à jour tout seul.</p>
+              <p>Caisse au comptoir, boutique en ligne, commande à table par QR code et mise à jour automatique du stock.</p>
             </article>
             <article className="cell s2">
               <div className="cell-h"><span className="app-ic"><UsersRound className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
               <h3>Votre équipe</h3>
-              <p>Planning, congés, pré-paie, tâches et messagerie. Chaque employé a ses accès.</p>
+              <p>Planning, congés, pré-paie, tâches et messagerie. Chaque employé dispose de ses propres accès.</p>
               <div className="demo" aria-hidden="true"><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><span className="people"><i>JD</i><i>MR</i><i>+3</i></span><small className="muted">Semaine 45</small></div><div className="bar"><span style={{ width: "72%" }} /></div></div>
             </article>
             <article className="cell s2">
               <div className="cell-h"><span className="app-ic"><Gift className="ico" aria-hidden="true" /></span><span className="badge b-ok">Inclus</span></div>
-              <h3>Faire revenir vos clients</h3>
-              <p>Carte de fidélité à scanner, cartes cadeaux, avis Google et campagnes email.</p>
+              <h3>Fidéliser vos clients</h3>
+              <p>Carte de fidélité à scanner, cartes cadeaux, avis Google et campagnes e-mail.</p>
             </article>
           </div>
 
-          <div className="catalog" aria-label="Toutes les apps">
+          <div className="catalog" aria-label="Toutes les applications">
             {ORDER.map((cat) => {
               const apps = CATALOG.filter((a) => a.category === cat);
               if (!apps.length) return null;
@@ -347,13 +347,13 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
               );
             })}
           </div>
-          <div className="cat-more"><Link className="btn btn-ghost btn-lg" href="/apps">Voir toutes les apps, par métier</Link></div>
+          <div className="cat-more"><Link className="btn btn-ghost btn-lg" href="/apps">Voir toutes les applications par métier</Link></div>
         </div>
       </section>
 
       <section className="block" id="relie">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Tout est relié</span><h2>Fini les 6 logiciels qui ne se parlent pas.</h2><p>Avec des outils séparés, vous recopiez les mêmes infos partout. Ici, une réservation, une vente ou une facture met tout le reste à jour.</p></div>
+          <div className="head"><span className="eyebrow">Des outils connectés</span><h2>Un seul logiciel au lieu de six.</h2><p>Avec des outils séparés, vous devez encoder plusieurs fois les mêmes informations. Avec Skydev, chaque réservation, vente ou facture met automatiquement le reste à jour.</p></div>
           <div className="linked">
             {LINKED.map((l) => (
               <div key={l.title} className="lk">
@@ -387,7 +387,7 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="block" id="faq">
         <div className="wrap">
-          <div className="head"><span className="eyebrow">Questions</span><h2>Les questions qu&apos;on nous pose.</h2></div>
+          <div className="head"><span className="eyebrow">Questions</span><h2>Les questions les plus fréquentes.</h2></div>
           <div className="faq-w"><Faq items={FAQ} /></div>
         </div>
       </section>
@@ -397,11 +397,11 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
           <div className="custom">
             <div>
               <span className="eyebrow">Sur mesure</span>
-              <h2>Tout, sur mesure. Dites-nous exactement ce que vous voulez.</h2>
-              <p>Un site unique, une grosse boutique, une app mobile, un logiciel pour votre métier, un CRM, une automatisation, un outil avec de l&apos;IA… Si vous pouvez le décrire, on peut le construire. Prix fixe annoncé avant de commencer.</p>
+              <h2>Une solution entièrement sur mesure pour votre entreprise.</h2>
+              <p>Site internet, boutique en ligne, application mobile, logiciel métier, CRM, automatisation ou outil d&apos;intelligence artificielle : décrivez-nous votre projet et nous le réalisons. Le prix est fixe et annoncé avant de commencer.</p>
               <ul>
-                <li><Check className="ico" aria-hidden="true" />On en parle 15 minutes</li>
-                <li><Check className="ico" aria-hidden="true" />Vous voyez une maquette avant de payer</li>
+                <li><Check className="ico" aria-hidden="true" />Un premier échange de 15 minutes</li>
+                <li><Check className="ico" aria-hidden="true" />Une maquette présentée avant tout paiement</li>
                 <li><Check className="ico" aria-hidden="true" />Un prix fixe, annoncé à l&apos;avance</li>
               </ul>
             </div>
@@ -447,11 +447,11 @@ export function SkydevLanding({ signedIn = false }: { signedIn?: boolean }) {
             </div>
           </div>
           {state?.ok ? (
-            <div className="form"><div className="done" role="status"><CheckCircle2 className="ico" aria-hidden="true" /><b style={{ fontSize: 18 }}>Demande envoyée</b><p className="muted" style={{ margin: 0 }}>Merci ! Je vous réponds par email sous 24 h.</p></div></div>
+            <div className="form"><div className="done" role="status"><CheckCircle2 className="ico" aria-hidden="true" /><b style={{ fontSize: 18 }}>Demande envoyée</b><p className="muted" style={{ margin: 0 }}>Merci ! Je vous réponds par e-mail sous 24 h.</p></div></div>
           ) : (
             <form className="form" action={action} noValidate>
               {state?.error ? <p className="alert" role="alert">{state.error}</p> : null}
-              <div className="sel">{names.length ? <>Apps choisies : <b>{names.join(", ")}</b></> : "Aucune app choisie : décrivez votre besoin ci-dessous."}</div>
+              <div className="sel">{names.length ? <>Apps choisies : <b>{names.join(", ")}</b></> : "Aucune application choisie : décrivez votre besoin ci-dessous."}</div>
               <input type="hidden" name="subject" value={`Demande Skydev${names.length ? ` — ${names.join(", ")}` : ""}`} />
               <input type="hidden" name="message" value={message} />
               <div className="hp" aria-hidden="true"><label>Site web<input name="website" tabIndex={-1} autoComplete="off" /></label></div>

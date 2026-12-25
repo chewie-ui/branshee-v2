@@ -44,7 +44,7 @@ export const peppolDocuments = pgTable(
 );
 
 /**
- * Peppol des entreprises clientes (app Factures) : chacune relie son propre compte Peppyrus (gratuit).
+ * Peppol des entreprises clientes (application Factures) : chacune relie son propre compte Peppyrus (gratuit).
  * La clé API est chiffrée (DATA_ENCRYPTION_KEY) ; l'identifiant Peppol vient du n° d'entreprise (0208:…).
  */
 export const businessPeppol = pgTable("business_peppol", {
@@ -64,7 +64,7 @@ export const businessPeppol = pgTable("business_peppol", {
 
 /**
  * Factures Peppol envoyées et reçues par les entreprises clientes. Archive légale : le XML exact est gardé.
- * Sortant : une ligne par document de l'app Factures (`sales_document_id` unique : jamais deux envois).
+ * Sortant : une ligne par document de l'application Factures (`sales_document_id` unique : jamais deux envois).
  */
 export const salesPeppol = pgTable(
   "sales_peppol",

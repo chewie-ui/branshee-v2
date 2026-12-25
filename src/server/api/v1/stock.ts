@@ -6,7 +6,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { isLocked } from "@/server/plan";
 import { movesOf, productsOf, stockRights } from "@/server/stock";
 
-/** API mobile de l'app Stock (Skydev) : produits, alertes, réception / sortie / inventaire, mouvements. */
+/** API mobile de l'application Stock (Skydev) : produits, alertes, réception / sortie / inventaire, mouvements. */
 
 async function needStock(): Promise<AppContext> {
   const ctx = await currentContext();

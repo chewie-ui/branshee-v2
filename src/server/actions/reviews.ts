@@ -24,7 +24,7 @@ const reviewSchema = z.object({
 export async function submitReview(slug: string, input: { rating: number; comment: string }): Promise<Result> {
   const s = await getSessionUser();
   if (!s) return { ok: false, error: "Connectez-vous pour laisser un avis." };
-  if (!s.user.emailVerifiedAt) return { ok: false, error: "Confirmez d'abord votre adresse email." };
+  if (!s.user.emailVerifiedAt) return { ok: false, error: "Confirmez d'abord votre adresse e-mail." };
   if (!rateLimit(`review:${s.user.id}`, 5, 60 * 60 * 1000).ok) return { ok: false, error: "Trop d'avis envoyés. Réessayez plus tard." };
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };

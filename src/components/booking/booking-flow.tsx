@@ -62,7 +62,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
   const resumeAt = resume && resumeSvc?.kind !== "group" && resume.day && resume.time && resume.day >= today;
   const router = useRouter();
   const { locale, t, tr } = useI18n();
-  // Calendrier intégré sur le site du pro : la connexion s'ouvre dans un nouvel onglet (pas dans l'iframe).
+  // Calendrier intégré sur le site du professionnel : la connexion s'ouvre dans un nouvel onglet (pas dans l'iframe).
   const embedded = useEmbedded();
   const { WEEKDAY, DAYNUM, LONG, MONTH } = useMemo(() => fmts(locale), [locale]);
   const money = (c: number) => new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "EUR" }).format(c / 100);
@@ -121,7 +121,7 @@ export function BookingFlow({ data, demo = false, today, resume: resumeProp = nu
   const [cart, setCart] = useState<{ serviceId: string; memberId: string | null; day: string; time: string }[]>([]);
   const [multiDone, setMultiDone] = useState<{ label: string; token?: string; error?: string }[] | null>(null);
 
-  // Semaine sans aucun créneau à l'ouverture : on avance tout seul jusqu'à la première semaine qui en a (8 semaines max).
+  // Semaine sans aucun créneau à l'ouverture : on avance automatiquement jusqu'à la première semaine qui en a (8 semaines max).
   // Désactivé dès que le client navigue lui-même entre les semaines.
   const autoSkip = useRef(0);
   useEffect(() => {

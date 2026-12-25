@@ -31,7 +31,7 @@ export default async function AdminMessagesPage() {
 
   return (
     <>
-      <PageHeader title="Messages aux pros" description="Affichés en bannière en haut de l'espace pro pendant 60 jours, jusqu'à ce que le pro les ferme." />
+      <PageHeader title="Messages aux pros" description="Affichés en bannière en haut de l'espace professionnel pendant 60 jours, jusqu'à ce que le pro les ferme." />
       <Card className="mb-6">
         <CardHeader title="Nouveau message" />
         <AdminMessageForm />

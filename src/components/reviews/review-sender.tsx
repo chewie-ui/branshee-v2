@@ -33,7 +33,7 @@ export function ReviewSender({ clients, disabled }: { clients: { id: string; lab
       <h2 className="font-semibold">{t("Demander un avis")}</h2>
       <div className="mt-3 inline-flex rounded-lg bg-surface-muted p-1" role="group" aria-label={t("À qui")}>
         {clients.length ? <button type="button" aria-pressed={mode === "client"} onClick={() => setMode("client")} className={cn("h-8 rounded-md px-3 text-sm font-medium", mode === "client" ? "bg-surface shadow-sm" : "text-muted hover:text-text")}>{t("Un client")}</button> : null}
-        <button type="button" aria-pressed={mode === "email"} onClick={() => setMode("email")} className={cn("h-8 rounded-md px-3 text-sm font-medium", mode === "email" ? "bg-surface shadow-sm" : "text-muted hover:text-text")}>{t("Une adresse email")}</button>
+        <button type="button" aria-pressed={mode === "email"} onClick={() => setMode("email")} className={cn("h-8 rounded-md px-3 text-sm font-medium", mode === "email" ? "bg-surface shadow-sm" : "text-muted hover:text-text")}>{t("Une adresse e-mail")}</button>
       </div>
       <form onSubmit={submit} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate>
         {mode === "client" ? (

@@ -24,7 +24,7 @@ const isoDay = z.string().regex(/^20\d{2}-\d{2}-\d{2}$/);
 async function actor(token: string | null | undefined) {
   if (token) {
     const ip = clientIp(await headers()) ?? "?";
-    if (!rateLimit(`board:${ip}`, 90, 60_000).ok) return { error: "Trop d'actions d'un coup. Patientez une minute." };
+    if (!rateLimit(`board:${ip}`, 90, 60_000).ok) return { error: "Trop d'actions en peu de temps. Patientez une minute." };
     const b = await boardOf(token);
     if (!b) return { error: "Cette tablette n'est plus reliée. Demandez un nouveau lien au responsable." };
     if (await isLocked(b.id, b.brand)) return { error: "L'espace de l'entreprise est en lecture seule." };

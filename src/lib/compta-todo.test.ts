@@ -22,7 +22,7 @@ test("À faire : urgent d'abord, échéance lointaine en dernier (« à venir »
   assert.equal(comptaTodos({ ...base, nextDue: { date: "2026-12-25", label: "TVA", kind: "vat" } })[0]!.tone, "todo");
   assert.equal(comptaTodos({ ...base, peppolLinked: false })[0]!.id, "peppol");
   assert.equal(comptaTodos({ ...base, pieces: 1 })[0]!.title, "1 dépense à vérifier");
-  assert.deepEqual(comptaTodos({ ...base, bank: 3 }).map((x) => [x.id, x.title]), [["bank", "3 mouvements bancaires à ranger"]]);
+  assert.deepEqual(comptaTodos({ ...base, bank: 3 }).map((x) => [x.id, x.title]), [["bank", "3 mouvements bancaires à classer"]]);
   // Contrôle des pièces : rouge = urgent, orange = à faire, rien si tout est vert.
   assert.deepEqual(comptaTodos({ ...base, control: { block: 2, warn: 1 } }).map((x) => [x.id, x.tone, x.title]), [["control", "urgent", "2 points à corriger dans vos pièces"]]);
   assert.equal(comptaTodos({ ...base, control: { block: 0, warn: 1 } })[0]!.tone, "todo");

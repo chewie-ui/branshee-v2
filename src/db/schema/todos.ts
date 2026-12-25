@@ -83,7 +83,7 @@ export const todoActivity = pgTable(
     taskId: uuid("task_id")
       .notNull()
       .references(() => todoTasks.id, { onDelete: "cascade" }),
-    /** Qui l'a fait. Null si la tâche a bougé toute seule (récurrence). */
+    /** Qui l'a fait. Null si la tâche a bougé automatiquement (récurrence). */
     memberId: uuid("member_id").references(() => members.id, { onDelete: "set null" }),
     /** comment | created | assigned | completed | reopened | due | priority | moved | renamed */
     kind: text("kind").notNull(),

@@ -92,7 +92,7 @@ async function SessionView({ tz, service, g, memberName, participants, canManage
           {participants.length === 0 ? (
             <p className="flex items-center gap-2 p-5 text-sm text-muted">
               <Users className="size-4" aria-hidden="true" />
-              {t("Personne n'est encore inscrit.")}
+              {t("Aucune inscription pour l'instant.")}
             </p>
           ) : (
             <ul className="divide-y divide-border">

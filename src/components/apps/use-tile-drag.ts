@@ -7,7 +7,7 @@ type Drag = { id: string; el: HTMLElement; els: HTMLElement[]; slots: { x: numbe
 const EASE = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 /**
- * Déplacer une app comme sur un téléphone : elle suit le doigt ou la souris, les autres glissent pour lui faire de la
+ * Déplacer une application comme sur un téléphone : elle suit le doigt ou la souris, les autres glissent pour lui faire de la
  * place, et elle se pose en douceur. Au doigt : appui un peu prolongé, sinon la page défile normalement.
  * L'ordre du DOM ne change qu'à la fin : rien ne saute pendant le geste.
  */
@@ -53,7 +53,7 @@ export function useTileDrag(grid: RefObject<HTMLUListElement | null>, enabled: b
         n.style.transform = k === i ? "" : `translate(${d!.slots[k]!.x - d!.slots[i]!.x}px, ${d!.slots[k]!.y - d!.slots[i]!.y}px)`;
       });
     };
-    // Près du haut ou du bas de l'écran, la page défile toute seule.
+    // Près du haut ou du bas de l'écran, la page défile automatiquement.
     const loop = () => {
       if (!d) return;
       const v = d.y < 100 ? -10 : d.y > window.innerHeight - 120 ? 10 : 0;

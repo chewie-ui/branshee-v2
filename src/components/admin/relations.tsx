@@ -43,7 +43,7 @@ export function AdminMessageForm() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Destinataires" htmlFor="m-aud">
           <Select id="m-aud" value={audience} onChange={(e) => setAudience(e.target.value as "all")}>
-            <option value="all">Tous les pros</option>
+            <option value="all">Tous les professionnels</option>
             <option value="some">Certains comptes (emails)</option>
           </Select>
         </Field>

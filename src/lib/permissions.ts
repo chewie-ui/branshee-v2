@@ -28,7 +28,7 @@ export const PERMISSIONS = {
   logs: { label: "Journal", actions: { view: "Voir le journal d'activité" } },
   billing: { label: "Abonnement", actions: { manage: "Gérer l'abonnement et les modules" } },
   invoices: { label: "Factures et devis", actions: { view: "Voir les factures et devis", manage: "Créer, émettre et encaisser" } },
-  business: { label: "Établissement", actions: { manage: "Modifier les infos", delete: "Supprimer l'établissement" } },
+  business: { label: "Établissement", actions: { manage: "Modifier les informations", delete: "Supprimer l'établissement" } },
 } as const;
 
 type Catalog = typeof PERMISSIONS;

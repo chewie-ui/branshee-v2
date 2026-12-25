@@ -58,10 +58,10 @@ export function RescheduleForm({ id, initial, members, hasEmail, clientTerm }: {
         <>
           <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" checked={v.notify} onChange={(e) => setV({ ...v, notify: e.target.checked })} className="size-4 accent-[var(--accent)]" />
-            Prévenir le {clientTerm} par email du nouveau créneau
+            Prévenir le {clientTerm} par e-mail du nouveau créneau
           </label>
           {v.notify ? (
-            <Field label={`Mot au ${clientTerm} (facultatif)`} htmlFor="r-msg" hint={t("Inclus dans l'email qui annonce le nouveau créneau.")}>
+            <Field label={`Mot au ${clientTerm} (facultatif)`} htmlFor="r-msg" hint={t("Inclus dans l'e-mail qui annonce le nouveau créneau.")}>
               <Textarea id="r-msg" rows={2} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} maxLength={500} placeholder={t("Ex. désolée, j'ai un imprévu, je vous propose ce créneau à la place.")} />
             </Field>
           ) : null}
@@ -125,7 +125,7 @@ export function ClientContactActions({ id, sentAt, canRemind, clientTerm }: { id
       </div>
       {open ? (
         <div id={`msg-${id}`} className="space-y-3 rounded-lg border border-border p-4">
-          <Field label={`Message au ${clientTerm}`} htmlFor={`msg-text-${id}`} hint={t("Envoyé par email, avec le rappel de la date et de l'heure du rendez-vous.")} error={error ?? undefined}>
+          <Field label={`Message au ${clientTerm}`} htmlFor={`msg-text-${id}`} hint={t("Envoyé par e-mail, avec le rappel de la date et de l'heure du rendez-vous.")} error={error ?? undefined}>
             <Textarea id={`msg-text-${id}`} rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Ex. j'aurai environ 15 minutes de retard, merci de votre patience.")} autoFocus />
           </Field>
           <div className="flex items-center justify-between gap-3">

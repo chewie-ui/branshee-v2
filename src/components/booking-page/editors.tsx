@@ -47,7 +47,7 @@ export function FormQuestionsEditor({ initial, services = [] }: { initial: Omit<
 
   return (
     <Card data-tour="form-questions">
-      <CardHeader title={t("Questions avant la réservation")} description={t("Champs en plus du nom, de l'email et du téléphone, posés au client à la dernière étape. Pour toutes les prestations ou seulement certaines. Les réponses apparaissent sur le rendez-vous.")} />
+      <CardHeader title={t("Questions avant la réservation")} description={t("Champs en plus du nom, de l'e-mail et du téléphone, posés au client à la dernière étape. Pour toutes les prestations ou seulement certaines. Les réponses apparaissent sur le rendez-vous.")} />
       <div className="space-y-4 p-5">
         {list.length === 0 ? <p className="text-sm text-muted">{t("Aucune question : le client donne seulement ses coordonnées.")}</p> : null}
         {list.map((q, i) => (

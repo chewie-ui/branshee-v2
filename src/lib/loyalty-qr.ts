@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 /**
  * QR code « tampon » affiché par le pro : il change toutes les 30 secondes, reste valable 5 minutes
  * (le temps que le client remplisse son nom la première fois) et ne sert qu'UNE fois : dès qu'un client
- * a reçu son tampon, l'écran du pro affiche un nouveau code (`n` = rang du code dans la fenêtre).
+ * a reçu son tampon, l'écran du professionnel affiche un nouveau code (`n` = rang du code dans la fenêtre).
  * Une photo du QR, partagée ou gardée, ne donne donc rien de plus.
  */
 export const QR_STEP_MS = 30_000;

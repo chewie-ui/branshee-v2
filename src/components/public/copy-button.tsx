@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 
-/** Petit bouton « copier » à côté d'un email ou d'un numéro. */
+/** Petit bouton « copier » à côté d'un e-mail ou d'un numéro. */
 export function CopyButton({ value, label }: { value: string; label: string }) {
   const { t } = useI18n();
   const [done, setDone] = useState(false);

@@ -15,7 +15,7 @@ import { intlLocale } from "@/lib/i18n/app";
 export type MailingView = { email: string; sentAt: string; viewedAt: string | null; remindersSent: number; remindersOff: boolean; url: string };
 type Res = { ok: boolean; message?: string; error?: string };
 
-/** Fiche d'une facture émise : l'envoyer au client par email, suivre l'ouverture et les rappels automatiques. */
+/** Fiche d'une facture émise : l'envoyer au client par e-mail, suivre l'ouverture et les rappels automatiques. */
 export function InvoiceMailPanel({ documentId, defaultEmail, mailing, remindersOn, canManage, unpaid, credit }: { documentId: string; defaultEmail: string; mailing: MailingView | null; remindersOn: boolean; canManage: boolean; unpaid: boolean; credit: boolean }) {
   const t = useT();
   const router = useRouter();

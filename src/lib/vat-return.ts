@@ -120,16 +120,16 @@ export function vatReturnChecks(i: {
   const c: Check[] = [];
   const g = i.guide;
   if (!g) {
-    c.push({ id: "guide", status: "block", title: "Votre situation TVA n'est pas encore connue", text: "Répondez d'abord aux questions du guide comptable (2 minutes) : sans ça, impossible de savoir quelle déclaration vous devez faire.", href: "/app/compta/guide", cta: "Répondre au guide" });
+    c.push({ id: "guide", status: "block", title: "Votre situation TVA n'est pas encore connue", text: "Répondez d'abord aux questions du guide comptable (2 minutes) : sans ces réponses, il est impossible de déterminer votre déclaration.", href: "/app/compta/guide", cta: "Répondre au guide" });
     return c;
   }
   if (g.regime === "mixte") c.push({ id: "mixte", status: "block", title: "Assujetti mixte : à faire avec un comptable", text: "Avec une activité en partie avec TVA et en partie sans, la TVA récupérable se calcule au prorata. Skydev ne fait pas encore ce calcul : faites valider votre déclaration par un comptable." });
   if ((g.invoiceRegime ?? null) !== null && g.invoiceRegime !== i.sellerRegime)
-    c.push({ id: "regime", status: "block", title: "Vos réglages de facturation ne correspondent pas à votre guide", text: `Votre guide dit « ${g.regimeLabel} », mais vos factures sont réglées autrement. Corrigez l'un ou l'autre avant de déclarer : sinon les montants seront faux.`, href: "/app/factures/reglages", cta: "Vérifier mes réglages" });
+    c.push({ id: "regime", status: "block", title: "Vos réglages de facturation ne correspondent pas à votre guide", text: `Votre guide dit « ${g.regimeLabel} », mais vos factures sont réglées autrement. Corrigez l'un ou l'autre avant de déclarer : sinon les montants seront inexacts.`, href: "/app/factures/reglages", cta: "Vérifier mes réglages" });
   if (i.period.kind === "year") c.push({ id: "period", status: "block", title: "Choisissez un trimestre ou un mois", text: "Une déclaration TVA se fait par trimestre (ou par mois), pas pour une année entière." });
   else if (g.periodicity === "trimestrielle" && i.period.kind === "month") c.push({ id: "period", status: "block", title: "Vous déclarez par trimestre", text: "Votre guide indique une déclaration trimestrielle : choisissez un trimestre, pas un mois." });
   else if (g.periodicity === "mensuelle" && i.period.kind === "quarter") c.push({ id: "period", status: "block", title: "Vous déclarez par mois", text: "Votre guide indique une déclaration mensuelle : choisissez un mois." });
-  if (i.periodTo >= i.today) c.push({ id: "open", status: "block", title: "Cette période n'est pas encore terminée", text: "On ne déclare qu'une période finie : de nouvelles ventes ou dépenses peuvent encore arriver. Revenez après la fin de la période." });
+  if (i.periodTo >= i.today) c.push({ id: "open", status: "block", title: "Cette période n'est pas encore terminée", text: "Seule une période terminée peut être déclarée : de nouvelles ventes ou dépenses peuvent encore s'ajouter. Revenez après la fin de la période." });
   c.push(i.piecesToCheck
     ? { id: "pieces", status: "block", title: `${i.piecesToCheck} dépense${i.piecesToCheck > 1 ? "s" : ""} attend${i.piecesToCheck > 1 ? "ent" : ""} votre vérification`, text: "Une dépense lue par l'IA ne compte qu'une fois vérifiée et validée. Validez-les d'abord, sinon votre TVA récupérable sera trop basse.", href: "/app/depenses", cta: "Vérifier mes dépenses" }
     : { id: "pieces", status: "ok", title: "Toutes vos dépenses sont vérifiées", text: "Aucune dépense n'attend de vérification." });

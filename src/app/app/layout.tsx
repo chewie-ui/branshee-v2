@@ -51,7 +51,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // Ancienne ou nouvelle version : chacun est ramené sur la sienne.
   const ui = await ensureVersion();
   const ctx = await requireContext();
-  // Espace pro en maintenance : le super-admin passe quand même (pour vérifier avant de rouvrir).
+  // Espace professionnel en maintenance : le super-admin passe quand même (pour vérifier avant de rouvrir).
   const gate = await featureStatus("admin_panel");
   if (gate.status !== "active" && !(await getSessionUser())?.user.isSuperadmin) return <FeatureStatusPage status={gate.status} message={gate.message} />;
   const hidden = await hiddenNavHrefs();
@@ -87,7 +87,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       {ctx.user.isDemo ? (
         <div className="sticky top-2 z-30 mb-6 flex flex-col gap-3 rounded-xl border border-accent/30 bg-accent-soft p-4 shadow-sm lg:flex-row lg:items-center" role="status">
           <p className="min-w-0 flex-1 text-sm text-accent-soft-foreground">
-            {demoFrom ? <><b>Vous êtes dans l&apos;aperçu de votre espace.</b> Changez ce que vous voulez, puis regardez le résultat avec « Voir ma page ». Rien n&apos;est publié. Pour la garder, créez votre compte : on reprend ce que vous avez préparé.</> : <><b>Mode démo : essayez tout librement.</b> Créez une facture, un rendez-vous, un client… Ce cabinet est fictif et rien n&apos;est conservé : vos essais sont effacés automatiquement et aucun email ni message WhatsApp n&apos;est envoyé. Pour commencer pour de vrai, créez votre compte (30 jours gratuits).</>}
+            {demoFrom ? <><b>Vous êtes dans l&apos;aperçu de votre espace.</b> Changez ce que vous voulez, puis regardez le résultat avec « Voir ma page ». Rien n&apos;est publié. Pour la conserver, créez votre compte : votre travail sera repris.</> : <><b>Mode démo : essayez tout librement.</b> Créez une facture, un rendez-vous, un client… Ce cabinet est fictif et rien n&apos;est conservé : vos essais sont effacés automatiquement et aucun e-mail ni message WhatsApp n&apos;est envoyé. Pour utiliser Skydev avec vos propres données, créez votre compte (30 jours gratuits).</>}
           </p>
           <div className="flex shrink-0 flex-wrap gap-2">
             <a href={demoPage} className="inline-flex h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-muted">Voir ma page</a>
@@ -105,19 +105,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   );
 
   if (brand.id === "skydev") {
-    // Une app = ses menus uniquement (filtrés par permissions) ; une app sans menu accessible n'apparaît pas.
+    // Une application = ses menus uniquement (filtrés par permissions) ; une application sans menu accessible n'apparaît pas.
     const [apps, aiAllowed]: [ShellApp[], boolean] = await Promise.all([visibleApps(ctx, { pending }), assistantAllowed(ctx)]);
     const received = isPatientProfession(ctx.business.businessType) && ctx.can("records.view") ? await db.$count(careInbox, and(eq(careInbox.businessId, ctx.business.id), eq(careInbox.status, "pending"))) : 0;
     const aiOn = aiAllowed ? await assistantEnabled(ctx.business.id) : false;
     // Le responsable voit toujours le bouton : s'il n'est pas activé, il l'active en un clic depuis le panneau.
     const canSetupAi = aiAllowed && !aiOn && (ctx.member.isOwner || ctx.can("settings.manage")) && !ctx.impersonating;
     const ai = aiOn || canSetupAi;
-    // App RDV : la barre latérale Branshee à l'identique, avec un retour vers toutes les apps en tête.
+    // App RDV : la barre latérale Branshee à l'identique, avec un retour vers toutes les applications en tête.
     const locale = ctx.user.locale ?? "fr";
     const t = makeT(locale);
     const rdvSidebar = {
       groups: [
-        { label: null, items: [{ href: "/app", label: t("Toutes les apps"), icon: "apps" as const }] },
+        { label: null, items: [{ href: "/app", label: t("Toutes les applications"), icon: "apps" as const }] },
         ...NAV_GROUPS.map((g) => ({
           ...g,
           label: g.label ? t(g.label) : null,
@@ -125,7 +125,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             .filter(visible)
             .filter((i) => !hidden.has(i.href))
             .filter((i) => i.href !== "/app/demandes" || pending > 0)
-            // Employés est commun à toutes les apps : il est dans Administration, plus dans RDV.
+            // Employés est commun à toutes les applications : il est dans Administration, plus dans RDV.
             .filter((i) => i.href !== "/app/apps" && i.href !== "/app/modules" && i.href !== "/app/equipe")
             .map((i) => (i.href === "/app" ? { ...i, href: "/app/rdv" } : i.href === "/app/clients" ? { ...i, label: t(clients) } : i))
             .map((i) => (i.href === "/app/clients" ? i : { ...i, label: t(i.label) })),
@@ -143,7 +143,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       // « Aide et support » : remplacé par le bouton Assistance (en bas à droite).
       footer: NAV_FOOTER.filter(visible).filter((i) => i.href !== "/app/aide").map((i) => ({ ...i, label: t(i.label) })),
     };
-    // « Créer » : seulement ce que cette personne a le droit de faire, dans les apps de l'entreprise.
+    // « Créer » : seulement ce que cette personne a le droit de faire, dans les applications de l'entreprise.
     const has = (id: string) => apps.some((a) => a.id === id && a.pinned !== false);
     const create: CreateItem[] = [
       ...(has("compta") && ctx.can("invoices.manage") ? [{ app: "compta", icon: "file" as const, label: t("Une facture"), href: "/app/factures/nouvelle" }, { app: "compta", icon: "signature" as const, label: t("Un devis"), href: "/app/factures/nouvelle?type=devis" }] : []),

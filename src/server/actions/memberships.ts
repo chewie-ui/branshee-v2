@@ -34,7 +34,7 @@ const uuid = (v: string) => z.uuid().parse(v);
 
 export async function acceptInvitation(memberId: string): Promise<Result> {
   const u = await me();
-  if (!u.emailVerifiedAt) return { ok: false, error: "Confirmez d'abord votre adresse email (code reçu par email) pour rejoindre une équipe." };
+  if (!u.emailVerifiedAt) return { ok: false, error: "Confirmez d'abord votre adresse e-mail (code reçu par e-mail) pour rejoindre une équipe." };
   const updated = await db
     .update(members)
     .set({ status: "active", joinedAt: new Date(), displayName: sql`coalesce(nullif(${members.displayName}, ''), ${u.fullName})` })
@@ -112,7 +112,7 @@ export async function decideJoinRequest(memberId: string, accept: boolean): Prom
   if (!m) return { ok: false, error: "Demande introuvable." };
   if (accept) {
     const seats = await collaboratorUsage(ctx.business.id);
-    if (seats.used >= seats.max && seats.trial) return { ok: false, error: "Pendant l'essai gratuit, on ne peut pas ajouter de membre. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
+    if (seats.used >= seats.max && seats.trial) return { ok: false, error: "L'ajout de membres n'est pas disponible pendant l'essai gratuit. Pour ajouter une personne, abonnez-vous (Réglages › Abonnement) : chaque membre de l'équipe est facturé." };
     if (seats.used >= seats.max) return { ok: false, error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous dans Réglages › Abonnement." : "Plus de place de collaborateur : ajoutez un siège dans Réglages › Abonnement." };
     const [grade] = await db.select({ id: grades.id }).from(grades).where(and(eq(grades.businessId, ctx.business.id), eq(grades.name, "Collaborateur")));
     await db.update(members).set({ status: "active", joinedAt: new Date(), gradeId: grade?.id ?? null, isBookable: true, isActive: true }).where(eq(members.id, m.id));

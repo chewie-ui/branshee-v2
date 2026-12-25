@@ -48,7 +48,7 @@ export async function closeRegister(input: { countedCashCents: number; note: str
   const { s, expected } = res;
   refresh();
   const diff = input.countedCashCents - expected;
-  return { ok: true, id: s.id, message: diff === 0 ? "Caisse clôturée : le compte est juste." : `Caisse clôturée. Écart : ${(diff / 100).toFixed(2).replace(".", ",")} €.` };
+  return { ok: true, id: s.id, message: diff === 0 ? "Caisse clôturée : le compte est exact." : `Caisse clôturée. Écart : ${(diff / 100).toFixed(2).replace(".", ",")} €.` };
 }
 
 const saleSchema = z.object({
@@ -100,7 +100,7 @@ export async function sell(input: z.input<typeof saleSchema>): Promise<Result> {
   for (const l of lines) if (l.productId && byId.get(l.productId)!.trackStock) want.set(l.productId, (want.get(l.productId) ?? 0) + l.qty);
   for (const [pid, q] of want) {
     const p = byId.get(pid)!;
-    if (p.stockQty < q) return { ok: false, error: `Stock insuffisant pour « ${p.name} » : ${Math.max(0, p.stockQty)} en stock. Corrigez le stock dans l'app Stock si le chiffre est faux.` };
+    if (p.stockQty < q) return { ok: false, error: `Stock insuffisant pour « ${p.name} » : ${Math.max(0, p.stockQty)} en stock. Corrigez le stock dans l'application Stock si ce chiffre est inexact.` };
   }
   if (d.discountCents && !stockRights(ctx).manage && d.discountCents > 0) {
     // Les remises restent possibles pour l'équipe, mais limitées à 50 % du ticket.

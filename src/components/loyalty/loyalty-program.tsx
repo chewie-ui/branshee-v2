@@ -64,7 +64,7 @@ export function LoyaltyProgram({ initial, products, categories, hasShop, hasRdv 
         <div className="space-y-3 p-5">
           {way(qr, setQr, QrCode, t("En scannant votre QR code en caisse"), t("Un code qui change toutes les 30 secondes, à usage unique. Un tampon par jour et par client."))}
           {hasRdv ? way(appt, setAppt, CalendarCheck, t("Après chaque rendez-vous honoré"), t("Automatique, sauf si vous marquez une absence.")) : null}
-          {way(shop, setShop, ShoppingBag, t("Avec les achats sur votre boutique en ligne"), hasShop ? t("Dès que la commande est payée en ligne ou retirée. La carte est créée au premier achat et son lien envoyé par email.") : t("Ajoutez l'app Boutique pour vendre en ligne."), !hasShop)}
+          {way(shop, setShop, ShoppingBag, t("Avec les achats sur votre boutique en ligne"), hasShop ? t("Dès que la commande est payée en ligne ou retirée. La carte est créée au premier achat et son lien envoyé par e-mail.") : t("Ajoutez l'application Boutique pour vendre en ligne."), !hasShop)}
 
           {shop && hasShop ? (
             <div className="space-y-4 rounded-xl border border-border bg-surface-muted/40 p-4">
@@ -89,7 +89,7 @@ export function LoyaltyProgram({ initial, products, categories, hasShop, hasRdv 
               </div>
               <div>
                 <p className="text-sm font-medium">{t("Produits qui comptent")}</p>
-                <p className="text-xs text-muted">{t("Ex. : seulement la catégorie Sandwichs, ou un sandwich précis. Rien de choisi = tous les produits.")}</p>
+                <p className="text-xs text-muted">{t("Ex. : seulement la catégorie Sandwichs, ou un sandwich précis. Sans sélection, tous les produits sont concernés.")}</p>
                 <TargetPicker value={rule.target} onChange={(v) => set({ target: v })} products={products} categories={categories} />
               </div>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rule.menus} onChange={(e) => set({ menus: e.target.checked })} className="size-4" />{t("Les menus comptent aussi")}</label>

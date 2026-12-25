@@ -33,7 +33,7 @@ function loadLeaflet(): Promise<Leaflet> {
   return loading;
 }
 
-/** Fiche qui s'ouvre au clic sur un repère. Construite en nœuds (jamais en HTML) : le nom d'un pro reste du texte. */
+/** Fiche qui s'ouvre au clic sur un repère. Construite en nœuds (jamais en HTML) : le nom d'un professionnel reste du texte. */
 function popup(p: MapPoint) {
   const box = document.createElement("div");
   box.className = "dm-pop";
@@ -48,7 +48,7 @@ function popup(p: MapPoint) {
   return box;
 }
 
-/** Carte de l'annuaire : un repère par pro de la recherche en cours. La liste en dessous reste l'accès complet (clavier, lecteur d'écran). */
+/** Carte de l'annuaire : un repère par professionnel de la recherche en cours. La liste en dessous reste l'accès complet (clavier, lecteur d'écran). */
 export function DirectoryMap({ points }: { points: MapPoint[] }) {
   const el = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");

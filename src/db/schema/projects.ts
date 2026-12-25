@@ -68,7 +68,7 @@ export const timeEntries = pgTable(
     minutes: integer("minutes").notNull(),
     note: text("note"),
     billable: boolean("billable").notNull().default(true),
-    /** Brouillon de facture qui reprend ce temps (app Factures). */
+    /** Brouillon de facture qui reprend ce temps (application Factures). */
     invoiceId: uuid("invoice_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

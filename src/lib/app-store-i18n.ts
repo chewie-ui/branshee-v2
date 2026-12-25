@@ -51,23 +51,23 @@ const METIERS_EN: Record<string, MetierEn> = {
   "pme-equipe": { slug: "small-business", nom: "Small business with staff", un: "a small business", titre: "Management software for small businesses", description: "Scheduling, time off, payroll prep, tasks, chat and role-based access: run your team and your business in one tool.", intro: "Every employee has their own access, schedule and time off. You keep an overview of everything.", pourquoi: { employes: "Accounts and access per role.", horaires: "Weekly schedule.", conges: "Time-off requests and balances.", paie: "Export for your payroll provider (Belgium).", taches: "Tasks assigned and tracked.", messagerie: "Team chat without WhatsApp." }, surMesure: ["Clock-in on the phone", "Custom dashboard", "Connection to your existing software"] },
 };
 
-/** Fiche d'app du catalogue dans une langue (même structure). */
+/** Fiche d'application du catalogue dans une langue (même structure). */
 export function storeL(store: StoreApp, locale: SiteLocale): StoreApp {
   return locale === "en" ? { ...store, ...STORE_EN[store.id] } : store;
 }
 
-/** Fiche d'app par adresse, française ou anglaise. */
+/** Fiche d'application par adresse, française ou anglaise. */
 export function storeAppBySlugAny(slug: string): StoreApp | null {
   return STORE_APPS.find((s) => s.slug === slug || STORE_EN[s.id]?.slug === slug) ?? null;
 }
 
-/** Adresse d'une app dans une langue (« /apps/rendez-vous » ou « /en/apps/online-booking »). */
+/** Adresse d'une application dans une langue (« /apps/rendez-vous » ou « /en/apps/online-booking »). */
 export const storeHrefL = (id: AppId, locale: SiteLocale) => {
   const s = STORE_APPS.find((x) => x.id === id)!;
   return locale === "en" ? `/en/apps/${STORE_EN[id].slug}` : `/apps/${s.slug}`;
 };
 
-/** Métier dans une langue (le « pourquoi » de chaque app suit). */
+/** Métier dans une langue (le « pourquoi » de chaque application suit). */
 export function metierL(m: Metier, locale: SiteLocale): Metier {
   if (locale === "fr") return m;
   const e = METIERS_EN[m.slug];

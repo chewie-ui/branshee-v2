@@ -17,12 +17,12 @@ export default async function MyInvoices() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Mes factures</h1>
-        <p className="mt-1 text-sm text-muted">Toutes les factures et notes de crédit que les pros vous ont émises, téléchargeables à tout moment.</p>
+        <p className="mt-1 text-sm text-muted">Toutes les factures et notes de crédit que des professionnels vous ont adressées, téléchargeables à tout moment.</p>
       </div>
       {list.length === 0 ? (
         <Card className="p-6 text-center text-sm text-muted">
           <FileText className="mx-auto mb-2 size-8" aria-hidden="true" />
-          Vos factures apparaîtront ici, chez tous les pros qui utilisent Skydev avec l&apos;adresse {user.email}.
+          Vos factures apparaîtront ici, chez tous les professionnels qui utilisent Skydev avec l&apos;adresse {user.email}.
         </Card>
       ) : (
         <Card>

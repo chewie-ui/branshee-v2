@@ -20,7 +20,7 @@ export async function connectPeppolAction(key: unknown): Promise<Result> {
   if (!r.ok) return r;
   await log(ctx, "peppol.connect", `Compte Peppol relié (${r.orgName || "Peppyrus"})`);
   refresh();
-  return { ok: true, message: "Peppol est relié : vos factures aux entreprises partiront toutes seules.", warning: r.warning };
+  return { ok: true, message: "Peppol est relié : vos factures aux entreprises seront envoyées automatiquement.", warning: r.warning };
 }
 
 export async function disconnectPeppolAction(): Promise<Result> {
@@ -49,7 +49,7 @@ export async function sendPeppolAction(documentId: unknown): Promise<Result> {
   refresh();
   if (r.status === "sent" || r.status === "delivered") {
     await log(ctx, "peppol.send", "Facture envoyée par Peppol");
-    return { ok: true, message: "Envoyée par Peppol. La confirmation de réception arrive en quelques minutes." };
+    return { ok: true, message: "Envoyée par Peppol. La confirmation de réception vous parviendra dans quelques minutes." };
   }
   return { ok: false, error: r.reason ?? "Envoi impossible." };
 }

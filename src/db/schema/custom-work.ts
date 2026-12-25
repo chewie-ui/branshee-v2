@@ -3,7 +3,7 @@ import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { users } from "./users";
 
-/** Demande Sur mesure d'une entreprise (une modif d'app, un outil, une automatisation…). */
+/** Demande Sur mesure d'une entreprise (une modif d'application, un outil, une automatisation…). */
 export const customRequests = pgTable(
   "custom_requests",
   {

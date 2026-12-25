@@ -23,7 +23,7 @@ export async function needCtx(permission?: PermissionKey): Promise<AppContext> {
   const ctx = await currentContext();
   if (!ctx) return fail(409, "no_establishment", "Créez ou rejoignez d'abord un établissement.");
   if (permission && !ctx.can(permission)) return forbidden();
-  // Skydev : l'application mobile couvre RDV et Clients. Un grade sans ces apps n'y a pas accès,
+  // Skydev : l'application mobile couvre RDV et Clients. Un grade sans ces applications n'y a pas accès,
   // et un espace en lecture seule (essai terminé) ne peut rien y modifier.
   if (!ctx.canApp("rdv") || !ctx.canApp("clients")) return forbidden();
   const method = (await headers()).get("x-method") ?? "POST";

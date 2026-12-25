@@ -15,7 +15,7 @@ const eur = (c: number) => `${(c / 100).toFixed(2).replace(".", ",")} €`;
 
 /**
  * Conditions générales de vente de la boutique d'un professionnel (informations précontractuelles du Code de
- * droit économique, livre VI) : générées à partir de ses réglages et de ses informations légales (app Factures).
+ * droit économique, livre VI) : générées à partir de ses réglages et de ses informations légales (application Factures).
  * Le vendeur est le professionnel ; Skydev ne fournit que l'outil.
  */
 export default async function ShopTermsPage({ params }: { params: Params }) {
@@ -46,7 +46,7 @@ export default async function ShopTermsPage({ params }: { params: Params }) {
         </section>
         <section>
           <h2>3. Commande</h2>
-          <p>La commande est conclue lorsque vous cochez l&apos;acceptation des présentes conditions et validez avec le bouton « Commander », qui implique une obligation de paiement. Un récapitulatif et un lien de suivi vous sont envoyés par email. Le vendeur peut refuser ou annuler une commande en cas d&apos;indisponibilité d&apos;un produit ; vous en êtes alors informé et tout montant payé est remboursé.</p>
+          <p>La commande est conclue lorsque vous cochez l&apos;acceptation des présentes conditions et validez avec le bouton « Commander », qui implique une obligation de paiement. Un récapitulatif et un lien de suivi vous sont envoyés par e-mail. Le vendeur peut refuser ou annuler une commande en cas d&apos;indisponibilité d&apos;un produit ; vous en êtes alors informé et tout montant payé est remboursé.</p>
         </section>
         <section>
           <h2>4. Paiement</h2>
@@ -61,7 +61,7 @@ export default async function ShopTermsPage({ params }: { params: Params }) {
         </section>
         <section>
           <h2>6. Droit de rétractation</h2>
-          <p>Si vous êtes un consommateur, vous disposez de 14 jours à compter de la réception d&apos;un produit pour vous rétracter, sans justification, en informant le vendeur par une déclaration claire (par exemple par email). Le vendeur vous rembourse dans les 14 jours, au plus tard après récupération du produit ; les frais de retour sont à votre charge.</p>
+          <p>Si vous êtes un consommateur, vous disposez de 14 jours à compter de la réception d&apos;un produit pour vous rétracter, sans justification, en informant le vendeur par une déclaration claire (par exemple par e-mail). Le vendeur vous rembourse dans les 14 jours, au plus tard après récupération du produit ; les frais de retour sont à votre charge.</p>
           <p>Conformément à l&apos;article VI.53 du Code de droit économique, <strong>ce droit ne s&apos;applique pas</strong> notamment aux denrées alimentaires et autres biens susceptibles de se détériorer ou de se périmer rapidement, aux produits confectionnés selon vos spécifications ou nettement personnalisés (par exemple un sandwich composé à la demande), ni aux biens scellés descellés pour des raisons d&apos;hygiène.</p>
         </section>
         <section>
@@ -70,7 +70,7 @@ export default async function ShopTermsPage({ params }: { params: Params }) {
         </section>
         <section>
           <h2>8. Données personnelles</h2>
-          <p>Vos données (nom, email, téléphone, commande) servent à traiter votre commande et, si vous la rejoignez, votre carte de fidélité. Le vendeur en est responsable ; Skydev les héberge pour lui (<Link href="/confidentialite" className="text-accent hover:underline">politique de confidentialité</Link>).</p>
+          <p>Vos données (nom, e-mail, téléphone, commande) servent à traiter votre commande et, si vous la rejoignez, votre carte de fidélité. Le vendeur en est responsable ; Skydev les héberge pour lui (<Link href="/confidentialite" className="text-accent hover:underline">politique de confidentialité</Link>).</p>
         </section>
         <section>
           <h2>9. Droit applicable</h2>

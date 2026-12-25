@@ -17,7 +17,7 @@ import type { AppIcon as AppIconName } from "@/lib/apps";
 import { cn } from "@/lib/cn";
 import type { NavItem } from "@/lib/navigation";
 
-/** Ce qu'on peut créer d'un clic, selon les apps et les droits de la personne. */
+/** Ce qu'on peut créer d'un clic, selon les applications et les droits de la personne. */
 export type CreateItem = { app: string; icon: AppIconName; label: string; href: string };
 type Biz = { id: string; name: string; businessType: string | null };
 type User = { name: string; email: string; avatarUrl: string | null };
@@ -81,7 +81,7 @@ export const SKY_WIDTH = "mx-auto w-full max-w-[88rem] px-4 sm:px-6 lg:px-8";
 
 /**
  * Barre du haut, la même partout sur ordinateur : logo, entreprise, recherche, « Créer », compte.
- * Téléphone : seulement sur l'accueil et les réglages (dans une app, c'est SkyPhoneNav).
+ * Téléphone : seulement sur l'accueil et les réglages (dans une application, c'est SkyPhoneNav).
  */
 export function SkyTopBar({ business, businesses, user, create, apps, setup = false, back, inApp = false }: { business: Biz; businesses: Biz[]; user: User; create: CreateItem[]; apps: ComponentProps<typeof SkySearch>["apps"]; setup?: boolean; back?: string | null; inApp?: boolean }) {
   const t = useT();
@@ -109,13 +109,13 @@ export function SkyTopBar({ business, businesses, user, create, apps, setup = fa
 export type SkyNavGroup = { label: string | null; items: NavItem[] };
 type OpenApp = { id: string; name: string; icon: AppIconName; href: string };
 
-/** Ordinateur : les pages de l'app ouverte, dans une carte comme celles de la page. */
+/** Ordinateur : les pages de l'application ouverte, dans une carte comme celles de la page. */
 export function SkySidebar({ app, groups, extra = [], activeHref, badges, record = null }: { record?: RecordNavData | null; app: OpenApp; groups: SkyNavGroup[]; extra?: { href: string; label: string; icon: NavItem["icon"]; external?: boolean }[]; activeHref?: string; badges: Record<string, number> }) {
   const t = useT();
   const row = "flex min-h-10 items-center gap-3 rounded-xl px-3 text-base transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
   return (
     <aside className="sticky top-[calc(5rem+var(--top-edge))] hidden max-h-[calc(100dvh-6.5rem)] self-start overflow-y-auto rounded-[22px] bg-surface p-3 lg:block print:hidden">
-      <Link href="/app" className={cn(row, "text-muted hover:bg-surface-muted hover:text-text")}><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes apps")}</Link>
+      <Link href="/app" className={cn(row, "text-muted hover:bg-surface-muted hover:text-text")}><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes applications")}</Link>
       <Link href={app.href} className="mt-1 mb-3 flex items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 leading-tight text-lg font-semibold tracking-tight">{app.name}</span></Link>
       <nav aria-label={app.name}>
         {groups.map((g) => (
@@ -161,7 +161,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges, record
   );
 }
 
-/** Téléphone, dans une app : son nom, puis ses pages à faire glisser. */
+/** Téléphone, dans une application : son nom, puis ses pages à faire glisser. */
 export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: { record?: RecordNavData | null; app: OpenApp; items: NavItem[]; activeHref?: string; badges: Record<string, number> }) {
   const t = useT();
   const row = useRef<HTMLElement>(null);
@@ -170,10 +170,10 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
   return (
     <div data-app-nav className="edge-top sticky top-0 z-30 bg-background lg:hidden print:hidden">
       <div className="flex h-16 items-center gap-3 px-3">
-        <Link href={record?.back.href ?? "/app"} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={record?.back.label ?? t("Mes apps")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
+        <Link href={record?.back.href ?? "/app"} className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", FOCUS)} aria-label={record?.back.label ?? t("Mes applications")}><ArrowLeft className="size-6" aria-hidden="true" /></Link>
         {record ? <p className="flex min-w-0 items-center gap-3 text-lg leading-tight font-semibold tracking-tight"><Avatar name={record.name} size="md" /><span className="min-w-0 break-words">{record.name}</span></p> : <Link href={app.href} className={cn("flex min-w-0 items-center gap-3 rounded-xl", FOCUS)}><AppTile id={app.id} icon={app.icon} size="sm" /><span className="min-w-0 text-lg leading-tight font-semibold tracking-tight">{app.name}</span></Link>}
       </div>
-      {/* Fiche ouverte : ses rubriques remplacent les pages de l'app ; la flèche ramène à la liste. */}
+      {/* Fiche ouverte : ses rubriques remplacent les pages de l'application ; la flèche ramène à la liste. */}
       {record ? (
         <nav ref={row} data-tour="customer-tabs" aria-label={record.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {record.groups.flatMap((g) => g.items).map((n) => { const on = n.key === record.active; return <Link key={n.key} href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{n.label}</Link>; })}

@@ -1,6 +1,6 @@
 "use client";
 
-/** Notifications de cet appareil (Web Push) : même code pour l'espace pro et l'admin. */
+/** Notifications de cet appareil (Web Push) : même code pour l'espace professionnel et l'admin. */
 export type PushState = "loading" | "unsupported" | "ios-install" | "off" | "on" | "blocked";
 export type PushKeys = { endpoint: string; p256dh: string; auth: string };
 const toKey = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));

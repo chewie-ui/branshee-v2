@@ -65,7 +65,7 @@ export function RoutineBoard({ title, rows, notes, today, guides, people = [], m
       {error ? <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-danger">{error}</p> : null}
 
       {!list.length ? (
-        <div className="rounded-2xl bg-surface px-6 py-14 text-center"><p className="text-xl font-semibold">{t("Rien à faire pour l'instant")}</p><p className="mt-1 text-muted">{t("Ajoutez ce qui revient tous les jours, ou tous les mardis.")}</p></div>
+        <div className="rounded-2xl bg-surface px-6 py-14 text-center"><p className="text-xl font-semibold">{t("Aucune action requise pour l'instant")}</p><p className="mt-1 text-muted">{t("Ajoutez ce qui revient tous les jours, ou tous les mardis.")}</p></div>
       ) : n === list.length ? (
         <p className="flex items-center justify-center gap-3 rounded-2xl bg-success-soft p-5 text-xl font-semibold text-success"><PartyPopper className="size-6" aria-hidden="true" />{t("Tout est fait !")}</p>
       ) : null}

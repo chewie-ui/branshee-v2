@@ -36,7 +36,7 @@ export function BarcodeScanner({ onCode, onClose }: { onCode: (code: string) => 
         };
         tick();
       } catch {
-        setError(t("Caméra indisponible. Autorisez la caméra, ou tapez le code à la main."));
+        setError(t("Caméra indisponible. Autorisez l'accès à la caméra ou saisissez le code manuellement."));
       }
     })();
     return () => { stop = true; stream?.getTracks().forEach((tp) => tp.stop()); };

@@ -2,7 +2,7 @@ import { getSessionUser } from "@/server/auth/session";
 import { markSharesSeen, myShare } from "@/server/client-account";
 import { readPrivateFile } from "@/server/storage";
 
-/** Fichier partagé par un pro, pour le client connecté (email vérifié, fiche rattachée à son compte). */
+/** Fichier partagé par un professionnel, pour le client connecté (email vérifié, fiche rattachée à son compte). */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const s = await getSessionUser();
   if (!s?.user.emailVerifiedAt) return new Response("Connexion requise", { status: 401 });

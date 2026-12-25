@@ -63,7 +63,7 @@ export async function settingsByQr(token: string) {
   return r ?? null;
 }
 
-/** Envoie la demande d'avis par email (utilisé à la main et par la tâche automatique). */
+/** Envoie la demande d'avis par e-mail (utilisé à la main et par la tâche automatique). */
 export async function deliverReviewRequest(businessId: string, to: { email: string; name: string | null; customerId: string | null; appointmentId?: string | null }) {
   const s = await reviewSettingsOf(businessId);
   if (!s.googleUrl) return false;

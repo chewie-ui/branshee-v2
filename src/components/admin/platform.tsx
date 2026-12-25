@@ -56,7 +56,7 @@ export function TypeToDelete({ kind, id, expected }: { kind: "user" | "business"
   return (
     <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-4">
       <p className="text-sm">
-        {kind === "user" ? "Le compte et ses établissements seront supprimés. Tapez l'email du compte pour confirmer :" : "L'établissement disparaîtra des pages publiques et de l'espace pro. Tapez son nom pour confirmer :"} <strong className="break-all">{expected}</strong>
+        {kind === "user" ? "Le compte et ses établissements seront supprimés. Tapez l'e-mail du compte pour confirmer :" : "L'établissement disparaîtra des pages publiques et de l'espace pro. Tapez son nom pour confirmer :"} <strong className="break-all">{expected}</strong>
       </p>
       <Input value={value} onChange={(e) => setValue(e.target.value)} aria-label="Confirmation" />
       <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ export function DirectoryToggle({ id, hidden }: { id: string; hidden: boolean })
   );
 }
 
-/** Remise à zéro d'un compte de test : grande fenêtre d'avertissement, case à cocher et email à retaper. */
+/** Remise à zéro d'un compte de test : grande fenêtre d'avertissement, case à cocher et e-mail à retaper. */
 export function ResetTestAccount({ id, email, businesses }: { id: string; email: string; businesses: string[] }) {
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
@@ -112,7 +112,7 @@ export function ResetTestAccount({ id, email, businesses }: { id: string; email:
               <input type="checkbox" className="mt-0.5 size-4" checked={sure} onChange={(e) => setSure(e.target.checked)} />
               <span>Oui, c’est un compte de test et je veux tout effacer.</span>
             </label>
-            <Field label="Tapez l'email du compte pour confirmer" htmlFor="reset-confirm">
+            <Field label="Tapez l'e-mail du compte pour confirmer" htmlFor="reset-confirm">
               <Input id="reset-confirm" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
             </Field>
             <Status s={status} />
@@ -164,7 +164,7 @@ export function SupervisionControl({ userId, state }: { userId: string; state: {
           <ButtonLink href={`/admin/supervision/${state.requestId}`} prefetch={false} icon={<Eye className="size-4" aria-hidden="true" />}>Ouvrir son espace</ButtonLink>
         </>
       ) : state.status === "pending" ? (
-        <p className="text-sm text-muted">Demande envoyée : en attente de la réponse du pro (la page se met à jour toute seule).</p>
+        <p className="text-sm text-muted">Demande envoyée : en attente de la réponse du professionnel (la page se met à jour automatiquement).</p>
       ) : (
         <>
           {state.status === "refused" ? <p className="text-sm text-danger">Le pro a refusé la dernière demande.</p> : null}
@@ -245,7 +245,7 @@ export function NavToggle({ href, label, hidden }: { href: string; label: string
   );
 }
 
-/** App store : une app « à venir » reste visible avec l'étiquette, mais ne peut pas être ajoutée. */
+/** App store : une application « à venir » reste visible avec l'étiquette, mais ne peut pas être ajoutée. */
 export function SoonRow({ id, name, soon, note }: { id: string; name: string; soon: boolean; note: string }) {
   const [on, setOn] = useState(soon);
   const [text, setText] = useState(note);

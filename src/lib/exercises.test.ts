@@ -12,7 +12,7 @@ test("jours faits, d'affilée et manqués", () => {
   assert.equal(planStats([ok("2026-12-20")], S, null, T).streak, 0);
 });
 test("jour commencé mais pas validé : ne compte pas comme fait", () => { assert.equal(planStats([{ ...ok("2026-12-23"), validated: false }], S, null, T).done, 0); });
-test("douleur : seuils du pro, le pire des deux", () => {
+test("douleur : seuils du professionnel, le pire des deux", () => {
   const p = { okMax: 3, stopMin: 6 };
   assert.equal(worst({ morning: 2, during: 5 }), 5);
   assert.equal(worst({ morning: null, during: null }), null);

@@ -9,7 +9,7 @@ import { currentContext, type AppContext } from "@/server/context";
 import { audienceCount, campaignsOf, dailyCap, marketingRights } from "@/server/marketing";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Marketing (Skydev) : campagnes email, audience, test, envoi, arrêt. */
+/** API mobile de l'application Marketing (Skydev) : campagnes e-mail, audience, test, envoi, arrêt. */
 
 async function needMarketing(): Promise<AppContext> {
   const ctx = await currentContext();

@@ -23,7 +23,7 @@ export async function requestSignature(documentId: string, email: string): Promi
   const ctx = await requireContext("invoices.manage", { app: "signature" });
   if (ctx.impersonating) return SUPERVISION;
   const e = z.email().safeParse(email.trim().toLowerCase());
-  if (!e.success) return { ok: false, error: "Adresse email invalide." };
+  if (!e.success) return { ok: false, error: "Adresse e-mail invalide." };
   const d = await getDocument(ctx.business.id, documentId);
   if (!d || d.docType !== "quote") return { ok: false, error: "Devis introuvable." };
   if (d.status === "invoiced" || d.status === "refused") return { ok: false, error: "Ce devis est déjà facturé ou refusé." };
@@ -47,7 +47,7 @@ export async function requestSignature(documentId: string, email: string): Promi
   const seller = String(d.seller.tradeName || d.seller.legalName || ctx.business.name);
   const sent = await sendEmail({ to: e.data, ...emails.signRequest({ sellerName: seller, number: d.number ?? "", amount: eur(d.ttcCents), url: `${signOrigin()}/signer/${token}`, validUntil: d.validUntil }), template: "sign_request", businessId: ctx.business.id, replyTo: String(d.seller.email || "") || null });
   revalidatePath(`/app/factures/${d.id}`);
-  return sent ? { ok: true, message: `Devis envoyé à ${e.data} pour signature.`, url: `${signOrigin()}/signer/${token}` } : { ok: false, error: "L'email n'a pas pu partir. Le lien reste utilisable : copiez-le." };
+  return sent ? { ok: true, message: `Devis envoyé à ${e.data} pour signature.`, url: `${signOrigin()}/signer/${token}` } : { ok: false, error: "L'e-mail n'a pas pu partir. Le lien reste utilisable : copiez-le." };
 }
 
 export async function cancelSignature(documentId: string): Promise<Result> {
@@ -105,7 +105,7 @@ export async function signQuote(input: z.input<typeof signSchema>): Promise<Resu
   const seller = String(r.doc.seller?.tradeName || r.doc.seller?.legalName || r.business.name);
   await notifyOwner(r.business.id, emails.quoteSigned({ number: r.doc.number ?? "", signer: v.data.name, amount: eur(r.doc.ttcCents), url: `${signOrigin()}/app/factures/${r.doc.id}`, businessName: r.business.name }), "quote_signed");
   await sendEmail({ to: r.sig.email, ...emails.signConfirm({ sellerName: seller, number: r.doc.number ?? "", url: `${signOrigin()}/signer/${v.data.token}` }), template: "sign_confirm", businessId: r.business.id }).catch(() => {});
-  return { ok: true, message: "Merci, le devis est signé. Une copie vous est envoyée par email." };
+  return { ok: true, message: "Merci, le devis est signé. Une copie vous est envoyée par e-mail." };
 }
 
 const declineSchema = z.object({ token: z.string().regex(/^[\w-]{20,40}$/), reason: z.string().trim().max(500) });

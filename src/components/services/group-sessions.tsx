@@ -127,7 +127,7 @@ export function CancelSessionButton({ id, booked }: { id: string; booked: number
   }
   return (
     <div className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft p-3">
-      <p className="text-sm text-danger">{booked > 0 ? `Annuler la séance ? ${booked > 1 ? `Les ${booked} participants sont prévenus` : t("Le participant est prévenu")} par email.` : t("Annuler cette séance ? Personne ne pourra s'y inscrire.")}</p>
+      <p className="text-sm text-danger">{booked > 0 ? `Annuler la séance ? ${booked > 1 ? `Les ${booked} participants sont prévenus` : t("Le participant est prévenu")} par e-mail.` : t("Annuler cette séance ? Personne ne pourra s'y inscrire.")}</p>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" onClick={() => setConfirm(false)} disabled={pending}>Non</Button>
         <Button variant="danger" size="sm" loading={pending} onClick={() => start(async () => { const r = await cancelSession(id); if (!r.ok) setError(r.error ?? t("Erreur.")); })}>{t("Oui, annuler")}</Button>

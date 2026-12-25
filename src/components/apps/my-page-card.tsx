@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import type { OnlineItem } from "@/server/online";
 
 /**
- * Accueil Skydev (sous les apps) : raccourci « Ma page en ligne ». L'adresse publique et ce que les visiteurs
+ * Accueil Skydev (sous les applications) : raccourci « Ma page en ligne ». L'adresse publique et ce que les visiteurs
  * y voient ; les interrupteurs (réservation, site, boutique) sont repliés dans « Mettre en ligne ou couper ».
  */
 export function MyPageCard({ url, items, locale = "fr" }: { url: string; items: OnlineItem[]; hasSiteApp?: boolean; locale?: AppLocale }) {

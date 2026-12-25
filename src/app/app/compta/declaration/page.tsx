@@ -44,7 +44,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
   const [answers, seller] = await Promise.all([comptaAnswers(ctx.business.id), getSellerSettings(ctx.business.id)]);
   const guide = answers && isComplete(answers) ? buildGuide(answers) : null;
 
-  const header = <PageHeader title="Déclaration TVA" description="Pas à pas : on vérifie que tout est en ordre, vous recopiez les cases dans Intervat, puis vous payez." />;
+  const header = <PageHeader title="Déclaration TVA" description="Étape par étape : nous vérifions que tout est en ordre, vous recopiez les cases dans Intervat, puis vous payez." />;
 
   if (!guide) {
     return (
@@ -53,7 +53,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         <Card className="p-6">
           <GraduationCap className="size-8 text-accent" aria-hidden="true" />
           <h2 className="mt-3 text-lg font-semibold">D&apos;abord, votre situation</h2>
-          <p className="mt-1 max-w-prose text-[15px] text-muted">Pour savoir quelle déclaration vous devez faire (et si vous en avez une), répondez aux questions du guide comptable. Ça prend 2 minutes, et il n&apos;y a pas de mauvaise réponse : « je ne sais pas » est permis.</p>
+          <p className="mt-1 max-w-prose text-[15px] text-muted">Pour savoir quelle déclaration vous devez faire (et si vous en avez une), répondez aux questions du guide comptable. Cela prend 2 minutes. Si vous hésitez, vous pouvez répondre « Je ne sais pas ».</p>
           <Link href="/app/compta/guide" className="mt-4 inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-accent-foreground hover:bg-accent-hover">Répondre au guide<ArrowRight className="size-4" aria-hidden="true" /></Link>
         </Card>
       </>
@@ -122,7 +122,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
               </li>
             ))}
           </ul>
-          <p className="mt-3 max-w-prose text-sm text-muted">Les cases de la déclaration se remplissent toutes seules. À la fin du trimestre, il ne restera qu&apos;à vérifier, recopier dans Intervat et payer.</p>
+          <p className="mt-3 max-w-prose text-sm text-muted">Les cases de la déclaration sont remplies automatiquement. À la fin du trimestre, il ne vous restera qu&apos;à vérifier, à recopier dans Intervat et à payer.</p>
           <Link href={`/app/compta/declaration?p=${periodKey(first)}`} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Voir où j&apos;en suis<ArrowRight className="size-4" aria-hidden="true" /></Link>
         </Card>
         {sinceCard}
@@ -169,7 +169,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         <Card className="mb-4 border-accent/30 bg-accent-soft p-5">
           <p className="text-sm font-semibold text-accent-soft-foreground">En préparation</p>
           <p className="mt-1 text-lg font-semibold first-letter:uppercase">{range.label} n&apos;est pas encore fini.</p>
-          <p className="mt-1 max-w-prose text-[15px]">Ajoutez vos factures et vos dépenses au fur et à mesure : les cases ci-dessous se mettent à jour toutes seules. Vous pourrez envoyer la déclaration à partir du {fr(nextDay(range.to))}{due ? <>, au plus tard le {fr(due)}</> : null}. Ce jour-là, il ne restera qu&apos;à vérifier, recopier et payer.</p>
+          <p className="mt-1 max-w-prose text-[15px]">Ajoutez vos factures et vos dépenses au fur et à mesure : les cases ci-dessous sont mises à jour automatiquement. Vous pourrez envoyer la déclaration à partir du {fr(nextDay(range.to))}{due ? <>, au plus tard le {fr(due)}</> : null}. Ce jour-là, il ne restera qu&apos;à vérifier, recopier et payer.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/app/factures/liste" className="inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-muted">Mes factures</Link>
             <Link href="/app/depenses" className="inline-flex min-h-10 items-center rounded-lg border border-border-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-muted">Mes dépenses</Link>
@@ -225,7 +225,7 @@ export default async function DeclarationPage({ searchParams }: { searchParams: 
         <ol className="list-decimal space-y-2 px-10 py-4 text-[15px]">
           <li>Ouvrez <a href={INTERVAT} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">Intervat <ExternalLink className="inline size-3.5" aria-hidden="true" /></a> et connectez-vous avec itsme ou votre carte d&apos;identité.</li>
           <li>Créez une nouvelle <b>déclaration périodique</b> pour <b>{range.label}</b>.</li>
-          <li>Tapez chaque montant de l&apos;étape 2 dans la case du même numéro. Le bouton à côté du montant le copie.</li>
+          <li>Saisissez chaque montant de l&apos;étape 2 dans la case portant le même numéro. Le bouton situé à côté du montant permet de le copier.</li>
           <li>Avant d&apos;envoyer : Intervat calcule lui-même la case {balance >= 0 ? "71" : "72"}. Elle doit afficher <b className="tabular-nums">{forIntervat(Math.abs(balance))}</b>. Si ce n&apos;est pas le même montant, n&apos;envoyez pas : une case a été mal recopiée, ou demandez à l&apos;Assistance.</li>
           <li>Envoyez, puis téléchargez l&apos;accusé de réception et gardez-le.</li>
         </ol>

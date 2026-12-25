@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { currentLoyaltyQr } from "@/server/actions/loyalty";
 import { useT } from "@/components/app-locale";
 
-/** Écran du pro : QR code renouvelé toutes les 30 secondes (une photo du code ne sert pas plus tard). */
+/** Écran du professionnel : QR code renouvelé toutes les 30 secondes (une photo du code ne sert pas plus tard). */
 export function LoyaltyQrScreen({ business, goal, reward }: { business: string; goal: number; reward: string }) {
   const t = useT();
   const [svg, setSvg] = useState<string | null>(null);

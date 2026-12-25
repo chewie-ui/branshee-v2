@@ -4,7 +4,7 @@ import { geoKey, parseGeocode, spread } from "./geo";
 
 const b = { address: " Rue du  Pont 4 ", postalCode: "1300", city: "Wavre", countryCode: "BE", locationMode: "on_site" };
 
-test("geoKey : adresse stable, rien pour un pro en ligne ou sans ville", () => {
+test("geoKey : adresse stable, rien pour un professionnel en ligne ou sans ville", () => {
   assert.equal(geoKey(b), "Rue du Pont 4, 1300 Wavre, BE");
   assert.equal(geoKey({ ...b, address: null }), "1300 Wavre, BE");
   assert.equal(geoKey({ ...b, countryCode: null, postalCode: null }), "Rue du Pont 4, Wavre, BE");

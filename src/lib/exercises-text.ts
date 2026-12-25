@@ -5,10 +5,10 @@ export type PatientLocale = "fr" | "nl" | "en";
 const FR = {
   by: "Votre programme avec {pro}", daysDone: "jours faits", streak: "jours d'affilée", pain7: "douleur moyenne sur 7 jours", stage: "Étape {n} sur {total}", today: "Aujourd'hui", prev: "Jour précédent", next: "Jour suivant",
   morning: "Douleur ce matin", during: "Douleur pendant les exercices", scaleLow: "0 = aucune", scaleHigh: "10 = insupportable", ok: "Ça va", mid: "C'est trop", stop: "Stop", askPain: "Notez votre douleur",
-  note: "Une remarque ?", notePh: "Où ça tire, à quel exercice…", done: "Valider ma journée", undone: "Journée validée", undo: "Modifier ma journée", future: "Ce jour n'est pas encore arrivé.", closed: "Ce jour ne peut plus être modifié.",
+  note: "Une remarque ?", notePh: "Zone douloureuse, exercice concerné…", done: "Valider ma journée", undone: "Journée validée", undo: "Modifier ma journée", future: "Ce jour n'est pas encore arrivé.", closed: "Ce jour ne peut plus être modifié.",
   video: "Voir la vidéo", avoid: "À éviter", calendar: "Mes jours", chart: "Ma douleur", steps: "Tout le programme", current: "en cours", saving: "Enregistrement…", saved: "Enregistré", notStarted: "Votre programme commence le {date}.",
   finished: "Ce programme est terminé.", finishedText: "Bravo ! Demandez à {pro} si vous devez continuer.", privacy: "{pro} voit ce que vous notez ici, mais pas en direct. En cas de douleur vive, de gonflement ou de malaise, appelez votre médecin ou le 112.", call: "Appeler {pro}",
-  INVALID: "Une réponse n'est pas valable. Vérifiez et réessayez.", BUSY: "Trop de changements d'un coup. Attendez une minute.", GONE: "Ce lien ne marche plus. Demandez le nouveau à votre pro.", CLOSED: "Ce jour ne peut plus être modifié.", OFFLINE: "Pas de connexion : pas encore enregistré. Réessayez.", retry: "Réessayer",
+  INVALID: "Une réponse n'est pas valable. Vérifiez et réessayez.", BUSY: "Trop de modifications en peu de temps. Attendez une minute.", GONE: "Ce lien n'est plus valable. Demandez le nouveau à votre praticien.", CLOSED: "Ce jour ne peut plus être modifié.", OFFLINE: "Pas de connexion : pas encore enregistré. Réessayez.", retry: "Réessayer",
   validated: "fait", missed: "pas fait",
   freq: { daily: "", alt: "1 jour sur 2", free: "Quand c'est possible" } as Record<Freq, string>,
 };

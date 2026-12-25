@@ -19,11 +19,11 @@ type Params = Promise<{ app: string }>;
 
 const T = {
   fr: {
-    meta: (titre: string, name: string) => `${titre} — ${name}, app Skydev`, crumb: "Fil d'Ariane", trades: "Métiers concernés", does: "Ce que fait l'app", examples: "Par exemple", usedBy: "Utilisée par",
-    addon: "En option sur l'abonnement Skydev", included: "Incluse dans l'abonnement Skydev", addonD: "Activez-la quand vous voulez depuis votre espace.", includedD: "Dès 29 € par mois, toutes les apps incluses, sans engagement.",
+    meta: (titre: string, name: string) => `${titre} — ${name}, app Skydev`, crumb: "Fil d'Ariane", trades: "Métiers concernés", does: "Ce que fait l'application", examples: "Par exemple", usedBy: "Utilisée par",
+    addon: "En option sur l'abonnement Skydev", included: "Incluse dans l'abonnement Skydev", addonD: "Activez-la quand vous voulez depuis votre espace.", includedD: "Dès 29 € par mois, toutes les applications incluses, sans engagement.",
     open: (n: string) => `Ouvrir ${n}`, try: "Essayer gratuitement", sub: "Mon abonnement", prices: "Voir les tarifs",
     missingT: (n: string) => `Il manque une fonction à ${n} ?`, missingD: "Dites-nous laquelle : on l'ajoute à votre espace, adaptée à votre façon de travailler.", ask: "Demander une fonction",
-    with: "Va bien avec", tryT: (n: string) => `Essayez ${n} gratuitement`, offer: "Abonnement mensuel Skydev, toutes les apps incluses", beNote: "",
+    with: "À découvrir aussi", tryT: (n: string) => `Essayez ${n} gratuitement`, offer: "Abonnement mensuel Skydev, toutes les applications incluses", beNote: "",
   },
   en: {
     meta: (titre: string) => titre, crumb: "Breadcrumb", trades: "Who it's for", does: "What the app does", examples: "For example", usedBy: "Used by",
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: T[l].meta(d.store.titre, d.app.name), description: d.store.description, alternates: { canonical: storeHrefL(d.app.id, l), languages: { fr: storeHrefL(d.app.id, "fr"), en: storeHrefL(d.app.id, "en") } } };
 }
 
-/** Fiche publique d'une app : à quoi elle sert, fonctions, exemples, métiers, apps liées, sur mesure. */
+/** Fiche publique d'une application : à quoi elle sert, fonctions, exemples, métiers, apps liées, sur mesure. */
 export default async function AppPage({ params }: { params: Params }) {
   if ((await currentBrand()).id !== "skydev") notFound();
   const l = await siteLocale();

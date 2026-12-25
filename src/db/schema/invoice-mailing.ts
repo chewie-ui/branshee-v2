@@ -3,7 +3,7 @@ import { id } from "./_shared";
 import { businesses } from "./businesses";
 import { salesDocuments } from "./invoicing";
 
-/** Facture envoyée par email depuis Skydev : lien public pour la voir et la payer, relances. */
+/** Facture envoyée par e-mail depuis Skydev : lien public pour la voir et la payer, relances. */
 export const invoiceMailings = pgTable(
   "invoice_mailings",
   {

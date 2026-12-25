@@ -37,7 +37,7 @@ export default async function AccountPage() {
         <Card>
           <CardHeader title={t("Votre accès")} description={`${ctx.business.name} · ${ctx.member.isOwner ? t("Responsable : accès à tout") : me?.grade ? t("Grade : {grade}", { grade: me.grade }) : t("Membre de l'équipe")}`} />
           <div className="p-5 text-sm">
-            <p className="text-muted">{t("Les apps que vous pouvez ouvrir :")}</p>
+            <p className="text-muted">{t("Les applications que vous pouvez ouvrir :")}</p>
             <ul className="mt-2 flex flex-wrap gap-2">{myApps.map((a) => <li key={a.id} className="rounded-full bg-surface-muted px-3 py-1">{a.name}</li>)}</ul>
             {!ctx.member.isOwner && closed.length ? (
               <>

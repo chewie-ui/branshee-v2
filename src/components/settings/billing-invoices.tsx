@@ -25,7 +25,7 @@ export async function BillingInvoices({ businessId, brand }: { businessId: strin
       : STATUS[i.status];
   return (
     <Card id="factures">
-      <CardHeader title={t("Vos factures")} description={t("Les factures de votre abonnement {brand} et les notes de crédit (remboursements), à télécharger en PDF. Elles vous sont aussi envoyées par email.", { brand })} />
+      <CardHeader title={t("Vos factures")} description={t("Les factures de votre abonnement {brand} et les notes de crédit (remboursements), à télécharger en PDF. Elles vous sont aussi envoyées par e-mail.", { brand })} />
       {invoices.length === 0 ? (
         <div className="flex flex-col items-center gap-2 p-6 text-center text-sm text-muted">
           <FileText className="size-8" aria-hidden="true" />

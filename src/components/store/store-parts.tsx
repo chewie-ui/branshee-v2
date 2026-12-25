@@ -25,7 +25,7 @@ export function BillingBadge({ billing, locale = "fr" }: { billing: SkyApp["bill
   return <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-semibold", BADGE[billing])}>{(locale === "en" ? BILLING_LABEL_EN : BILLING_LABEL)[billing]}</span>;
 }
 
-/** Zone où l'app fonctionne (affichée en anglais : le public international doit savoir ce qui est réservé à la Belgique). */
+/** Zone où l'application fonctionne (affichée en anglais : le public international doit savoir ce qui est réservé à la Belgique). */
 export function ReachBadge({ id, locale }: { id: SkyApp["id"]; locale: SiteLocale }) {
   const reach = APP_REACH[id];
   if (locale !== "en" || reach === "world") return null;
@@ -54,7 +54,7 @@ export function AppTile({ app, store, note, locale = "fr" }: { app: SkyApp; stor
 }
 
 const CUSTOM = {
-  fr: { title: "Votre app n'existe pas ?", text: "Décrivez la fonction qui vous manque : on l'ajoute à votre espace, reliée à vos clients et à vos données. Prix fixe annoncé avant de commencer.", cta: "Décrire mon besoin", more: "Le sur mesure" },
+  fr: { title: "L'application dont vous avez besoin n'existe pas ?", text: "Décrivez la fonctionnalité qui vous manque : nous l'ajoutons à votre espace, en lien avec vos clients et vos données. Prix fixe annoncé avant de commencer.", cta: "Décrire mon besoin", more: "Le sur mesure" },
   en: { title: "Can't find your app?", text: "Describe the feature you need: we add it to your space, connected to your clients and data. Fixed price agreed before we start.", cta: "Describe my need", more: "Custom work" },
 };
 

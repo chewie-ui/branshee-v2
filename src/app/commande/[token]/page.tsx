@@ -20,7 +20,7 @@ import { resolvePublicLocale } from "@/i18n/server";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { absolute: "Ma commande" }, robots: { index: false, follow: false } };
 
-/** Suivi de commande pour le client (lien reçu par email). */
+/** Suivi de commande pour le client (lien reçu par e-mail). */
 export default async function OrderTracking({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ paye?: string; annule?: string; lang?: string }> }) {
   const r = await orderByToken((await params).token);
   if (!r) notFound();
@@ -39,10 +39,10 @@ export default async function OrderTracking({ params, searchParams }: { params: 
     ? await db.select({ token: loyaltyCards.token, stamps: loyaltyCards.stamps }).from(loyaltyCards).innerJoin(customers, eq(customers.id, loyaltyCards.customerId)).where(and(eq(loyaltyCards.businessId, o.businessId), sql`lower(${customers.email}) = ${o.email.toLowerCase()}`)).limit(1)
     : [];
   const [stamped] = earn ? await db.select({ delta: loyaltyMoves.delta }).from(loyaltyMoves).where(and(eq(loyaltyMoves.businessId, o.businessId), eq(loyaltyMoves.ref, `order:${o.id}`))).limit(1) : [];
-  // Compte : connecté avec l'email de la commande → elle est dans « Mes commandes » ; sinon on propose de créer un compte.
+  // Compte : connecté avec l'e-mail de la commande → elle est dans « Mes commandes » ; sinon on propose de créer un compte.
   const user = (await getSessionUser())?.user;
   const mine = !!user && user.email.toLowerCase() === o.email.toLowerCase();
-  // Carte de fidélité visible ici seulement pour le compte vérifié de cette adresse (l'email d'une commande n'est pas vérifié).
+  // Carte de fidélité visible ici seulement pour le compte vérifié de cette adresse (l'e-mail d'une commande n'est pas vérifié).
   const verified = mine && !!user?.emailVerifiedAt;
   const suite = encodeURIComponent("/espace-client/commandes");
   // Facture : émise automatiquement quand l'adresse est connue, sinon à la demande du client (adresse obligatoire).

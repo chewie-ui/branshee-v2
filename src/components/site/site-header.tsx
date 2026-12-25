@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 const NAV = [
   { href: "/#fonctionnalites", label: "Fonctionnalités" },
   { href: "/tarifs", label: "Tarifs" },
-  { href: "/annuaire", label: "Trouver un pro" },
+  { href: "/annuaire", label: "Trouver un professionnel" },
   { href: "/blog", label: "Blog" },
 ];
 

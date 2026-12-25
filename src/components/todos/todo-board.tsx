@@ -178,7 +178,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
           {chosenList && chosenList.visibility !== "private" ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
-          <span>{chosenList?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenList?.visibility === "members" ? t("Les personnes de cette liste la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Vous seul la voyez.")}<span className="max-sm:hidden"> {t("Vous pouvez aussi tout écrire : « Appeler Marc demain 14h #liste @prénom ».")}</span></span>
+          <span>{chosenList?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenList?.visibility === "members" ? t("Les personnes de cette liste la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Elle n'est visible que par vous.")}<span className="max-sm:hidden"> {t("Vous pouvez aussi tout écrire : « Appeler Marc demain 14h #liste @prénom ».")}</span></span>
         </p>
         <Button type="submit" className="mt-3 w-full sm:hidden" disabled={!text.trim()}>{t("Ajouter")}</Button>
       </form>
@@ -188,7 +188,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <ListChecks className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("Aucune tâche")}</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Tapez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Saisissez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
         </div>
       ) : !shown.some((g) => g.items.length) ? <p className="py-6 text-center text-sm text-muted">{t("Rien ici.")}</p> : shown.map((g) => g.items.length ? (
         <section key={g.key} aria-label={g.label || title} className="sky:rounded-xl sky:bg-surface sky:px-4 sky:pt-4 sky:pb-2 sky:sm:px-5">

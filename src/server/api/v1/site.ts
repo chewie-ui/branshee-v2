@@ -11,7 +11,7 @@ import { getOrCreateSite } from "@/server/site-builder";
 import { SECTION_LABELS, SITE_TEMPLATES, type SiteSection } from "@/lib/site-templates";
 
 /**
- * API mobile de l'app Site web (Skydev) : statut, lien, visites, publication, référencement, réseaux, domaine,
+ * API mobile de l'application Site web (Skydev) : statut, lien, visites, publication, référencement, réseaux, domaine,
  * modèles et messages du formulaire de contact. L'éditeur visuel des sections reste sur le site.
  */
 

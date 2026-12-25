@@ -29,7 +29,7 @@ const fail = (error: string): Result => ({ ok: false, error });
 
 // ─── Comptes et établissements ───────────────────────────────────────────────
 
-/** Suppression d'un compte par l'équipe (confirmation par saisie de l'email). */
+/** Suppression d'un compte par l'équipe (confirmation par saisie de l'e-mail). */
 export async function adminDeleteUser(userId: string, confirmEmail: string): Promise<Result> {
   const admin = await requireSuperadmin();
   const id = z.uuid().parse(userId);
@@ -37,7 +37,7 @@ export async function adminDeleteUser(userId: string, confirmEmail: string): Pro
   const [u] = await db.select({ email: users.email, isSuperadmin: users.isSuperadmin }).from(users).where(eq(users.id, id));
   if (!u) return fail("Utilisateur introuvable.");
   if (u.isSuperadmin) return fail("Retirez d'abord le rôle super-admin de ce compte.");
-  if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'email saisi ne correspond pas.");
+  if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'e-mail saisi ne correspond pas.");
   await deleteUserAccount(id, { id: admin.id, name: "Équipe Branshee" }, "par l'équipe Branshee (suppression du compte)");
   revalidatePath("/admin", "layout");
   return { ok: true, message: "Compte supprimé." };
@@ -65,7 +65,7 @@ export async function adminResetTestAccount(userId: string, confirmEmail: string
   const [u] = await db.select({ email: users.email, isSuperadmin: users.isSuperadmin }).from(users).where(eq(users.id, id));
   if (!u) return fail("Utilisateur introuvable.");
   if (u.isSuperadmin) return fail("Impossible sur un compte super-admin.");
-  if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'email saisi ne correspond pas.");
+  if (u.email.toLowerCase() !== String(confirmEmail ?? "").trim().toLowerCase()) return fail("L'e-mail saisi ne correspond pas.");
   const owned = await db
     .select({ id: businesses.id, name: businesses.name, sub: businessPlans.stripeSubscriptionId })
     .from(businesses)
@@ -101,7 +101,7 @@ const infoSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "Adresse : lettres, chiffres et tirets (3 à 60)."),
 });
 
-/** Correction des informations d'un établissement (demande du pro, faute de frappe…). */
+/** Correction des informations d'un établissement (demande du professionnel, faute de frappe…). */
 export async function adminUpdateBusiness(businessId: string, input: z.input<typeof infoSchema>): Promise<Result> {
   const admin = await requireSuperadmin();
   const id = z.uuid().parse(businessId);
@@ -128,7 +128,7 @@ export async function setBoost(businessId: string, position: number): Promise<Re
   return { ok: true };
 }
 
-/** Métier proposé par un pro ou utilisé hors liste : validé (devient reconnu), bloqué, ou remis en attente. */
+/** Métier proposé par un professionnel ou utilisé hors liste : validé (devient reconnu), bloqué, ou remis en attente. */
 export async function decideJobTitle(name: string, status: "approved" | "blocked" | "pending"): Promise<Result> {
   await requireSuperadmin();
   const clean = String(name ?? "").trim().slice(0, 80);
@@ -157,7 +157,7 @@ export async function setFeatureStatus(key: string, status: "active" | "maintena
   return { ok: true };
 }
 
-/** App store : marque une app « à venir » (visible avec l'étiquette, mais pas encore ajoutable) ou la rouvre. */
+/** App store : marque une application « à venir » (visible avec l'étiquette, mais pas encore ajoutable) ou la rouvre. */
 export async function setAppSoon(appId: string, soon: boolean, note: string): Promise<Result> {
   await requireSuperadmin();
   const app = SHOWN_APPS.find((a) => a.id === appId);
@@ -170,7 +170,7 @@ export async function setAppSoon(appId: string, soon: boolean, note: string): Pr
   return { ok: true, message: soon ? "Marquée « à venir »." : "De nouveau disponible." };
 }
 
-/** Masque (ou réaffiche) un lien du menu de l'espace pro pour tout le monde. */
+/** Masque (ou réaffiche) un lien du menu de l'espace professionnel pour tout le monde. */
 export async function toggleNavLink(href: string, hidden: boolean): Promise<Result> {
   await requireSuperadmin();
   if (!/^\/app(\/[a-z0-9-]+)*$/.test(href) || href === "/app") return fail("Lien invalide.");

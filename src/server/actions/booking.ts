@@ -50,7 +50,7 @@ export async function getPublicSlots(slug: string, serviceId: string, memberId: 
 
 export type { BookingResult } from "@/server/booking-core";
 
-/** Réservation depuis la page publique (ou le widget du site du pro). */
+/** Réservation depuis la page publique (ou le widget du site du professionnel). */
 export async function createPublicBooking(input: BookingInput): Promise<BookingResult> {
   return bookPublic(input, { ip: await ip(), source: "web" });
 }
@@ -61,7 +61,7 @@ const waitlistSchema = z.object({
   memberId: z.uuid().nullable(),
   date: isoDay,
   name: z.string().trim().min(1, "Indiquez votre nom.").max(120),
-  email: z.email({ message: "Adresse email invalide." }).transform((e) => e.toLowerCase()),
+  email: z.email({ message: "Adresse e-mail invalide." }).transform((e) => e.toLowerCase()),
   website: z.string().max(0).optional(),
   locale: z.enum(LOCALES).optional(),
 });

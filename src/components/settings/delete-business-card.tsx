@@ -35,7 +35,7 @@ export function DeleteBusinessCard({ name }: { name: string }) {
     <Card className="mt-6 border-danger/40" id="supprimer">
       <CardHeader
         title={t("Supprimer cette entreprise")}
-        description={t("Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Un abonnement en cours est résilié tout seul : vous gardez l'accès jusqu'à l'échéance déjà payée, et rien de plus ne vous est facturé. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.")}
+        description={t("Sa page de réservation, sa boutique et son espace se ferment, et elle disparaît de l'annuaire. Un abonnement en cours est résilié automatiquement : vous conservez l'accès jusqu'à l'échéance déjà payée et plus rien ne vous est facturé. Rien n'est effacé définitivement : écrivez-nous si vous voulez la récupérer.")}
       />
       <div className="p-5">
         {!open ? (
@@ -46,7 +46,7 @@ export function DeleteBusinessCard({ name }: { name: string }) {
           <div className="space-y-3 rounded-xl border border-danger/40 bg-danger-soft p-4">
             <p className="flex gap-2 text-sm">
               <TriangleAlert className="size-5 shrink-0 text-danger" aria-hidden="true" />
-              <span>{t("Pour confirmer, tapez le nom de l'entreprise :")} <strong className="break-all">{name}</strong></span>
+              <span>{t("Pour confirmer, saisissez le nom de l'entreprise :")} <strong className="break-all">{name}</strong></span>
             </p>
             <Input value={value} onChange={(e) => setValue(e.target.value)} aria-label={t("Nom de l'entreprise")} autoComplete="off" />
             {error ? <p className="text-sm text-danger" role="alert">{t(error)}</p> : null}

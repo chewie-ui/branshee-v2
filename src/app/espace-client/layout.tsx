@@ -41,7 +41,7 @@ export default async function ClientLayout({ children }: { children: ReactNode }
         {mine.length ? (
           <p className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm">
             <span>Vous êtes dans votre <b>espace client</b> : vos propres rendez-vous et commandes chez d&apos;autres professionnels.</span>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace pro peut vivre sur une autre adresse : navigation complète */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace professionnel peut vivre sur une autre adresse : navigation complète */}
             <a href="/app" className="inline-flex min-h-9 items-center gap-1.5 font-medium text-accent hover:text-accent-hover"><ArrowLeft className="size-4" aria-hidden="true" />Retour à {mine.length === 1 ? mine[0]!.name : "mon espace professionnel"}</a>
           </p>
         ) : null}

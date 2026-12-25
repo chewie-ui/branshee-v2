@@ -8,7 +8,7 @@ import { APPS } from "@/lib/apps";
 import { CUSTOM_FEATURES } from "@/lib/custom-work";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Sur mesure (Skydev) : demandes de modifs ou d'outils, prix proposé, accepter / refuser. */
+/** API mobile de l'application Sur mesure (Skydev) : demandes de modifs ou d'outils, prix proposé, accepter / refuser. */
 
 async function needSurMesure(): Promise<AppContext> {
   const ctx = await currentContext();

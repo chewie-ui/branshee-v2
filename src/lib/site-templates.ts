@@ -621,7 +621,7 @@ export const SECTION_LABELS: Record<SiteSectionType, string> = {
   shop: "Boutique",
 };
 
-/** Sections d’un site neuf, pré-remplies avec les infos de l’établissement. */
+/** Sections d’un site neuf, pré-remplies avec les informations de l’établissement. */
 export function defaultSections(b: { name: string; photoUrl: string | null; phone: string | null; email: string | null; address: string | null }): SiteSection[] {
   return [
     { id: "hero", type: "hero", enabled: true, data: { title: b.name, subtitle: "Réservez votre rendez-vous en ligne, rapidement et simplement.", ctaText: "Prendre rendez-vous", bgImage: b.photoUrl ?? "", heroLayout: "full", textAlign: "center", overlayOpacity: 45 } },

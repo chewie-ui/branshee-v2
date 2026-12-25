@@ -9,12 +9,12 @@ import { savePrivateFile } from "@/server/storage";
 
 /**
  * Factures de vente faites ailleurs (Word, autre logiciel, carnet) : lues deux fois, contrôlées, validées seules
- * seulement si tout est sûr. Table séparée de l'app Factures : la numérotation Skydev n'est pas touchée.
+ * seulement si tout est sûr. Table séparée de l'application Factures : la numérotation Skydev n'est pas touchée.
  */
 
 const dupIssue = (d: { date: string; number: string | null }): Issue => ({ field: "duplicate", message: `Une facture n° ${d.number ?? "?"} du ${d.date.split("-").reverse().join("/")} est déjà enregistrée. Si ce n'est pas la même, cochez « Ce n'est pas un doublon ».` });
 
-/** Même facture déjà enregistrée (même n°) ici ou dans l'app Factures ? */
+/** Même facture déjà enregistrée (même n°) ici ou dans l'application Factures ? */
 async function duplicateSale(businessId: string, number: string | null, excludeId?: string) {
   if (!number?.trim()) return null;
   const n = number.trim();
@@ -53,7 +53,7 @@ export async function saleByHand(ctx: { businessId: string; timezone: string; us
     .insert(externalSales)
     .values({
       businessId: ctx.businessId, source: "scan", date: todayIn(ctx.timezone), clientName: null, clientVat: null, number: null, vatLines: [], amountCents: 0, vatCents: 0,
-      issues: [{ field: "number", message: "Recopiez les infos de la facture : n°, date, client et montants." }],
+      issues: [{ field: "number", message: "Recopiez les informations de la facture : n°, date, client et montants." }],
       status: "to_check", proofRef: ref, proofName: file.name.slice(0, 200), proofType: file.mime, createdById: ctx.userId,
     })
     .returning({ id: externalSales.id });

@@ -26,7 +26,7 @@ export function ProSupportChat({ initial, className, onEnded, autoStart = false 
     await poll();
   });
 
-  // Assistance : la discussion s'ouvre toute seule (l'IA dit bonjour), sans bouton « Démarrer ».
+  // Assistance : la discussion s'ouvre automatiquement (l'IA dit bonjour), sans bouton « Démarrer ».
   const started = useRef(false);
   const fresh = loaded && (!thread || (!open && messages.length === 0));
   useEffect(() => {

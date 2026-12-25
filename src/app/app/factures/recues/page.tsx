@@ -19,14 +19,14 @@ export default async function Page() {
   const tz = ctx.business.timezone;
   return (
     <>
-      <PageHeader title="Factures reçues (Peppol)" description="Les factures de vos fournisseurs arrivent ici toutes seules, avec un e-mail. Le fichier original est gardé : c'est la pièce comptable." />
+      <PageHeader title="Factures reçues (Peppol)" description="Les factures de vos fournisseurs arrivent ici automatiquement et vous êtes prévenu par e-mail. Le fichier original est conservé : il constitue la pièce comptable." />
       {!conn ? (
         <Card className="p-5 text-sm">
           <p className="text-muted">Peppol n&apos;est pas encore relié.</p>
           <Link href="/app/factures/reglages#peppol" className="mt-3 inline-flex h-9 items-center rounded-lg bg-accent px-3 font-medium text-accent-foreground hover:bg-accent-hover">Relier Peppol</Link>
         </Card>
       ) : !docs.length ? (
-        <Card className="p-5 text-sm text-muted">Rien reçu pour l&apos;instant. Dès qu&apos;un fournisseur vous envoie une facture par Peppol, elle apparaît ici.</Card>
+        <Card className="p-5 text-sm text-muted">Aucune facture reçue pour l&apos;instant. Dès qu&apos;un fournisseur vous envoie une facture par Peppol, elle apparaît ici.</Card>
       ) : (
         <Card className="overflow-hidden">
           <div className="relative overflow-x-auto">

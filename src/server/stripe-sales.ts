@@ -36,7 +36,7 @@ async function upsert(businessId: string, stripeId: string, r: ReturnType<typeof
   return true;
 }
 
-/** Une facture Stripe (webhook) : enregistrée dans la compta de Skydev si elle est émise ; retirée si annulée. */
+/** Une facture Stripe (webhook) : enregistrée dans la comptabilité de Skydev si elle est émise ; retirée si annulée. */
 export async function recordStripeInvoice(inv: Stripe.Invoice) {
   const s = stripe();
   const biz = await ownBusinessId();

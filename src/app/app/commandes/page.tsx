@@ -15,7 +15,7 @@ export default async function OrdersPage() {
   const [orders, tables] = await Promise.all([recentOrders(ctx.business.id), tablesOf(ctx.business.id)]);
   return (
     <>
-      <PageHeader title={t("Commandes")} description={t("Les commandes passées par QR code, en direct. La page se met à jour toute seule.")} />
+      <PageHeader title={t("Commandes")} description={t("Les commandes passées par QR code, en direct. La page s'actualise automatiquement.")} />
       <OrdersBoard
         hasTables={tables.length > 0}
         canEdit={ctx.member.isOwner || ctx.can("settings.manage")}

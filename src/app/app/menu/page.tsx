@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Menu" };
 const ROW = "flex min-h-[60px] w-full items-center gap-4 px-4 text-left text-[17px] font-medium transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5";
 const LIST = "divide-y divide-border overflow-hidden rounded-[22px] bg-surface";
 
-/** « Menu » : tout ce qui n'est pas une app, en une seule page simple. */
+/** « Menu » : tout ce qui n'est pas une application, en une seule page simple. */
 export default async function MenuPage() {
   const ctx = await requireContext(undefined, { allowLocked: true });
   const t = makeT(ctx.user.locale ?? "fr");

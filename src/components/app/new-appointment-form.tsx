@@ -101,7 +101,7 @@ export function NewAppointmentForm({ services, members, customers, defaultDate, 
             {customers.length > 0 ? (
               <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Rechercher un ${clientTerm} existant (nom, email, téléphone)…`} className="pl-9" aria-label={`Rechercher un ${clientTerm}`} autoComplete="off" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Rechercher un ${clientTerm} existant (nom, e-mail, téléphone)…`} className="pl-9" aria-label={`Rechercher un ${clientTerm}`} autoComplete="off" />
                 {matches.length ? (
                   <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
                     {matches.map((c) => (
@@ -216,7 +216,7 @@ export function NewAppointmentForm({ services, members, customers, defaultDate, 
             <CalendarPlus className="size-4" aria-hidden="true" />
             {t("Ajouter une autre date")}
           </button>
-          <p className="text-xs text-muted">{t("Pour créer plusieurs rendez-vous d'un coup (une semaine plus tard par défaut).")}</p>
+          <p className="text-xs text-muted">{t("Pour créer plusieurs rendez-vous à la fois (une semaine plus tard par défaut).")}</p>
         </div>
 
         <Field label={t("Note interne")} htmlFor="note" hint={t("Visible uniquement par votre équipe.")}>
@@ -225,8 +225,8 @@ export function NewAppointmentForm({ services, members, customers, defaultDate, 
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="notify" defaultChecked className="mt-0.5 size-4 accent-[var(--accent)]" />
           <span>
-            <span className="font-medium">{t("Envoyer la confirmation par email")}</span>
-            <span className="block text-muted">Uniquement si le {clientTerm} a une adresse email.</span>
+            <span className="font-medium">{t("Envoyer la confirmation par e-mail")}</span>
+            <span className="block text-muted">Uniquement si le {clientTerm} a une adresse e-mail.</span>
           </span>
         </label>
       </Card>

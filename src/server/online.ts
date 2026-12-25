@@ -11,7 +11,7 @@ export type OnlineItem = { kind: OnlineKind; label: string; on: boolean; hint: s
 
 /**
  * Pages publiques de l'établissement qu'on peut couper d'un clic : page de réservation, site web, boutique.
- * Seules les apps ajoutées à l'établissement apparaissent.
+ * Seules les applications ajoutées à l'établissement apparaissent.
  */
 export async function onlineItems(ctx: AppContext): Promise<OnlineItem[]> {
   const ids = new Set((await visibleApps(ctx)).map((a) => a.id as string));

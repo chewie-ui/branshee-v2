@@ -177,7 +177,7 @@ export async function logTime(input: z.input<typeof timeSchema>): Promise<Result
   const who = d.memberId && projectRights(ctx).manage ? d.memberId : ctx.member.id;
   if (!(await ownMember(ctx.business.id, who))) return { ok: false, error: "Personne introuvable." };
   const today = todayIn(ctx.business.timezone);
-  if (d.day > today) return { ok: false, error: "On ne note pas du temps dans le futur." };
+  if (d.day > today) return { ok: false, error: "La date ne peut pas être dans le futur." };
   await db.insert(timeEntries).values({ businessId: ctx.business.id, projectId: d.projectId, taskId: d.taskId, memberId: who, day: d.day, minutes: d.minutes, note: d.note, billable: d.billable });
   refresh();
   return { ok: true, message: `${fmtMinutes(d.minutes)} noté${d.minutes >= 120 ? "es" : ""}.` };

@@ -44,14 +44,14 @@ export async function saveReviewSettings(input: z.input<typeof settingsSchema>):
 export async function regenerateReviewQr(): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "avis" });
   if (ctx.impersonating) return SUPERVISION;
-  if (!reviewRights(ctx).settings) return { ok: false, error: "Seul le responsable peut faire ça." };
+  if (!reviewRights(ctx).settings) return { ok: false, error: "Seul le responsable peut effectuer cette action." };
   await reviewSettingsOf(ctx.business.id);
   await db.update(reviewSettings).set({ qrToken: newReviewToken(), updatedAt: new Date() }).where(eq(reviewSettings.businessId, ctx.business.id));
   refresh();
   return { ok: true, message: "Nouveau QR code créé : réimprimez l'affiche." };
 }
 
-/** Demander un avis à un client précis (fiche client ou adresse email). */
+/** Demander un avis à un client précis (fiche client ou adresse e-mail). */
 export async function sendReviewRequest(input: { customerId?: string; email?: string; name?: string }): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "avis" });
   if (ctx.impersonating) return SUPERVISION;
@@ -67,11 +67,11 @@ export async function sendReviewRequest(input: { customerId?: string; email?: st
     if (!z.uuid().safeParse(input.customerId).success) return { ok: false, error: "Client introuvable." };
     const [c] = await db.select({ id: customers.id, email: customers.email, name: customers.fullName }).from(customers).where(and(eq(customers.id, input.customerId), eq(customers.businessId, ctx.business.id)));
     if (!c) return { ok: false, error: "Client introuvable." };
-    if (!c.email) return { ok: false, error: "Ce client n'a pas d'adresse email." };
+    if (!c.email) return { ok: false, error: "Ce client n'a pas d'adresse e-mail." };
     to = { email: c.email, name: c.name, customerId: c.id };
   } else {
     const e = z.email().safeParse((input.email ?? "").trim().toLowerCase());
-    if (!e.success) return { ok: false, error: "Adresse email invalide." };
+    if (!e.success) return { ok: false, error: "Adresse e-mail invalide." };
     const [c] = await db.select({ id: customers.id, name: customers.fullName }).from(customers).where(and(eq(customers.businessId, ctx.business.id), sql`lower(${customers.email}) = ${e.data}`));
     to = { email: e.data, name: (input.name ?? "").trim().slice(0, 80) || c?.name || null, customerId: c?.id ?? null };
     if (!c && (cap?.loose ?? 0) >= 20) return { ok: false, error: "Limite atteinte pour les adresses hors fiches clients (20 par jour). Ajoutez la personne à vos clients." };
@@ -82,7 +82,7 @@ export async function sendReviewRequest(input: { customerId?: string; email?: st
   if (recent) return { ok: false, error: "Une demande a déjà été envoyée à cette personne cette semaine." };
   const sent = await deliverReviewRequest(ctx.business.id, to);
   refresh();
-  return sent ? { ok: true, message: `Demande envoyée à ${to.name ?? to.email}.` } : { ok: false, error: "L'email n'a pas pu partir. Réessayez plus tard." };
+  return sent ? { ok: true, message: `Demande envoyée à ${to.name ?? to.email}.` } : { ok: false, error: "L'e-mail n'a pas pu partir. Réessayez plus tard." };
 }
 
 const feedbackSchema = z.object({ token: z.string().regex(/^[\w-]{10,40}$/), rating: z.number().int().min(1).max(5), text: z.string().trim().min(3, "Écrivez quelques mots.").max(2000) });
@@ -97,7 +97,7 @@ export async function submitPrivateFeedback(input: z.input<typeof feedbackSchema
   if (!r) return { ok: false, error: "Ce lien n'est plus valable." };
   const saved = await db.update(reviewRequests).set({ feedbackRating: v.data.rating, feedback: v.data.text, feedbackAt: new Date() }).where(and(eq(reviewRequests.id, r.req.id), isNull(reviewRequests.feedbackAt))).returning({ id: reviewRequests.id });
   if (!saved.length) return { ok: false, error: "Merci, votre message a déjà été transmis." };
-  // Au plus 10 alertes par heure au responsable (les remarques restent toutes visibles dans l'app).
+  // Au plus 10 alertes par heure au responsable (les remarques restent toutes visibles dans l'application).
   const [recent] = await db.select({ n: sql<number>`count(*)::int` }).from(reviewRequests).where(and(eq(reviewRequests.businessId, r.business.id), gte(reviewRequests.feedbackAt, new Date(Date.now() - 3600_000))));
   if ((recent?.n ?? 0) > 10) return { ok: true, message: "Merci ! Votre message a été transmis directement au responsable." };
   const [owner] = await db.select({ email: users.email }).from(members).innerJoin(users, eq(users.id, members.userId)).where(and(eq(members.businessId, r.business.id), eq(members.isOwner, true)));

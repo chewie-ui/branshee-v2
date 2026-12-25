@@ -23,7 +23,7 @@ async function me() {
 const done = (): Result => { revalidatePath("/app/ventes/prospection", "layout"); return { ok: true }; };
 
 export async function addGoal(input: { name: string; euros: number }): Promise<Result> {
-  const v = z.object({ name: z.string().trim().min(1, "Donnez un nom à l'objectif.").max(60), euros: z.number().min(1, "Indiquez combien ça coûte par mois.").max(1_000_000) }).safeParse(input);
+  const v = z.object({ name: z.string().trim().min(1, "Donnez un nom à l'objectif.").max(60), euros: z.number().min(1, "Indiquez le coût mensuel.").max(1_000_000) }).safeParse(input);
   if (!v.success) return no(v.error.issues[0]?.message ?? "Vérifiez les champs.");
   const m = await me(); if ("error" in m) return no(m.error!);
   const [n] = await db.select({ n: count() }).from(callGoals).where(eq(callGoals.memberId, m.id));

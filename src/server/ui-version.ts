@@ -14,7 +14,7 @@ export async function setUiCookie(v: UiVersion) {
 }
 
 /**
- * Espace pro : la personne est-elle sur sa version ? Sinon, direction /api/version, qui pose le cookie et la ramène ici.
+ * Espace professionnel : la personne est-elle sur sa version ? Sinon, direction /api/version, qui pose le cookie et la ramène ici.
  * Si le cookie est déjà bon mais que l'autre serveur ne répond pas (secours de Nginx), on reste : jamais de boucle.
  */
 export async function ensureVersion(): Promise<{ canChoose: boolean; choice: UiChoice; version: UiVersion } | null> {

@@ -9,7 +9,7 @@ import { trainingFiles } from "@/db/schema";
 import { sniffVideo } from "@/lib/training";
 import { sniffImage } from "@/server/storage";
 
-/** Fichiers de l'app Formation : `STORAGE_DIR/formation/<uuid>`. Lus par morceaux (une vidéo ne tient pas en mémoire). */
+/** Fichiers de l'application Formation : `STORAGE_DIR/formation/<uuid>`. Lus par morceaux (une vidéo ne tient pas en mémoire). */
 const dir = () => join(resolve(process.env.STORAGE_DIR ?? "storage"), "formation");
 const pathOf = (id: string) => {
   if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Référence invalide.");

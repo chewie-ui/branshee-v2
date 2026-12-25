@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { appT } from "@/server/app-locale";
 
-/** Page d'une app pas encore construite (ou activée sur demande) : ce qu'elle fera, et quoi faire en attendant. */
+/** Page d'une application pas encore construite (ou activée sur demande) : ce qu'elle fera, et quoi faire en attendant. */
 export async function AppPlaceholder({ app, title, text, action }: { app: SkyApp; title: string; text: string; action?: ReactNode }) {
   const t = await appT();
   return (

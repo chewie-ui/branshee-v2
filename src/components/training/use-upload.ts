@@ -8,7 +8,7 @@ type Done = { ok: true; id: string; hevc: boolean } | { ok: false; error: string
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const OFFLINE = "Connexion perdue. Vérifiez votre réseau, puis réessayez.";
 
-/** Envoi par morceaux : avancement réel, et reprise toute seule quand le réseau coupe un moment. */
+/** Envoi par morceaux : avancement réel, et reprise automatiquement quand le réseau coupe un moment. */
 export function useUpload() {
   const run = useRef<AbortController | null>(null);
   const cancel = useCallback(() => run.current?.abort(), []);

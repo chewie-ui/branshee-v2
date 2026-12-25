@@ -176,7 +176,7 @@ export const METIERS: SeoMetier[] = [
         "texte": "Le client choisit son barbier. Ceux qui ont leurs habitudes les retrouvent, les nouveaux prennent le premier disponible."
       },
       {
-        "titre": "Fini le carnet papier",
+        "titre": "Ne plus dépendre d'un carnet papier",
         "texte": "Votre agenda vous suit sur le téléphone. Vous voyez la journée du lendemain avant même d'ouvrir la boutique."
       }
     ],

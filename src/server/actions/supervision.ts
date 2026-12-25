@@ -10,7 +10,7 @@ import { endImpersonationsFor, getSessionUser } from "@/server/auth/session";
 
 type Result = { ok: boolean; error?: string };
 
-/** Le super-admin demande à voir l'espace d'un pro : le pro doit accepter dans les 10 minutes. */
+/** Le super-admin demande à voir l'espace d'un professionnel : le pro doit accepter dans les 10 minutes. */
 export async function requestSupervision(userId: string): Promise<Result> {
   const admin = await requireSuperadmin();
   const id = z.uuid().parse(userId);

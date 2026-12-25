@@ -23,7 +23,7 @@ export default async function EditGradePage({ params }: { params: Promise<{ id: 
   if (!id.success) notFound();
   const [g] = await db.select().from(grades).where(and(eq(grades.id, id.data), eq(grades.businessId, ctx.business.id)));
   if (!g) notFound();
-  // Seulement les apps installées dans l'entreprise, allumées si le grade les voit aujourd'hui.
+  // Seulement les applications installées dans l'entreprise, allumées si le grade les voit aujourd'hui.
   const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, on: gradeOpens(g.permissions, g.appAccess ?? null, a.id), needsAdmin: appNeedsAdmin(a.id) })) : undefined;
   return (
     <div>

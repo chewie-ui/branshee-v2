@@ -13,7 +13,7 @@ export const HELP_GUIDES: HelpGuide[] = [
   {
     key: "publishPage",
     title: "Mettre ma page de réservation en ligne",
-    desc: "Pour que vos clients prennent rendez-vous seuls, 24 h/24.",
+    desc: "Pour que vos clients prennent rendez-vous en ligne, 24 h/24.",
     keywords: "publier page en ligne réservation rendez-vous rdv lien calendrier agenda activer ouvrir partager",
     paths: ["^/app$", "^/app/rdv", "^/app/page-de-reservation", "^/app/horaires", "^/app/prestations"],
     needs: { app: "rdv", perm: "settings.manage" },
@@ -34,7 +34,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     paths: ["^/app/reglages/notifications", "^/app/reglages/sms", "^/app/rdv/parametres/whatsapp", "^/app/rdv", "^/app/agenda"],
     needs: { app: "rdv", perm: "settings.manage" },
     steps: [
-      { label: "Le rappel par email est déjà automatique", hint: "Chaque client reçoit un email avant son rendez-vous. Réglez le délai (24 h, 48 h…) et le texte ici.", href: "/app/reglages/notifications", check: "emailReminders" },
+      { label: "Le rappel par e-mail est déjà automatique", hint: "Chaque client reçoit un e-mail avant son rendez-vous. Réglez le délai (24 h, 48 h…) et le texte ici.", href: "/app/reglages/notifications", check: "emailReminders" },
       { label: "Activez les rappels par WhatsApp", hint: "Le message arrive sur le téléphone du client : c'est le plus efficace. Compris dans l'abonnement.", href: "/app/reglages/sms", check: "whatsappReminders" },
       { label: "Rendez le téléphone obligatoire à la réservation", hint: "Sans numéro, pas de rappel WhatsApp. Réglage « Téléphone obligatoire » dans les règles de réservation.", href: "/app/reglages/reservation", check: "phoneRequired" },
     ],
@@ -47,8 +47,8 @@ export const HELP_GUIDES: HelpGuide[] = [
     paths: ["^/app/equipe"],
     needs: { perm: "team.manage" },
     steps: [
-      { label: "Ajoutez le membre", hint: "Avec son email, il reçoit une invitation pour créer son accès.", href: "/app/equipe/ajouter", tour: "collaborators", check: "team" },
-      { label: "Choisissez son grade", hint: "Le grade décide ce qu'il voit et ce qu'il peut faire, app par app.", href: "/app/equipe/grades" },
+      { label: "Ajoutez le membre", hint: "Avec son e-mail, il reçoit une invitation pour créer son accès.", href: "/app/equipe/ajouter", tour: "collaborators", check: "team" },
+      { label: "Choisissez son grade", hint: "Le grade décide ce qu'il voit et ce qu'il peut faire, application par application.", href: "/app/equipe/grades" },
       { label: "Réglez ses horaires", hint: "Ses créneaux réservables, différents des vôtres si besoin.", href: "/app/horaires" },
     ],
   },
@@ -81,7 +81,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     paths: ["^/app/reglages/paiements", "^/app/rdv/parametres/paiements"],
     needs: { perm: "settings.manage" },
     steps: [
-      { label: "Connectez votre compte de paiement", hint: "Rendez-vous › Réglages › Paiements : l'argent arrive directement sur votre compte.", href: "/app/reglages/paiements" },
+      { label: "Connectez votre compte de paiement", hint: "Rendez-vous › Réglages › Paiements : les paiements sont versés directement sur votre compte.", href: "/app/reglages/paiements" },
       { label: "Choisissez votre règle d'annulation", hint: "Une carte est demandée en garantie, rien n'est prélevé sans annulation tardive.", href: "/app/reglages/paiements", tour: "cancellationPolicy" },
     ],
   },

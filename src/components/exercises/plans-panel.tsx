@@ -87,7 +87,7 @@ function PlanCard({ p, customer, canManage, onEdit }: { p: Plan; customer: { fir
           </div>
           {canManage ? <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden="true" />} onClick={onEdit}>{t("Modifier")}</Button> : null}
         </div>
-        {flag ? <p className={cn("rounded-2xl p-4 text-base font-medium", flag === "pain" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}>{t(flag === "pain" ? "Douleur forte notée ces trois derniers jours." : "Plus rien de validé depuis {n} jours.", { n: s.missed })}</p> : null}
+        {flag ? <p className={cn("rounded-2xl p-4 text-base font-medium", flag === "pain" ? "bg-danger-soft text-danger" : "bg-warning-soft text-warning")}>{t(flag === "pain" ? "Douleur forte notée ces trois derniers jours." : "Aucun exercice validé depuis {n} jours.", { n: s.missed })}</p> : null}
         <dl className="grid grid-cols-3 gap-3">
           {([[`${s.done}/${s.elapsed}`, t("jours faits")], [s.streak, t("d'affilée")], [s.pain7 === null ? "–" : String(s.pain7).replace(".", t.locale === "en" ? "." : ","), t("douleur, 7 jours")]] as const).map(([v, l]) => <div key={l} className="flex flex-col-reverse justify-end"><dt className="text-sm text-muted">{l}</dt><dd className="text-3xl font-bold tracking-tight tabular-nums">{v}</dd></div>)}
         </dl>
@@ -133,14 +133,14 @@ function PlanCard({ p, customer, canManage, onEdit }: { p: Plan; customer: { fir
                   );
                 })}
               </ul>
-            ) : <p className="mt-2 text-base text-muted">{t("Rien encore. Ce que votre patient coche apparaît ici.")}</p>}
+            ) : <p className="mt-2 text-base text-muted">{t("Aucune activité pour l'instant. Les exercices cochés par votre patient apparaîtront ici.")}</p>}
           </div>
         </div>
       </div>
       {canManage ? (
         <div className="flex flex-wrap gap-2">
           <Button variant={sure === "finish" ? "primary" : "ghost"} disabled={pending} onClick={() => (sure === "finish" ? act(() => updatePlan(p.id, "finish")) : setSure("finish"))}>{t(sure === "finish" ? "Oui, terminer ce programme" : "Terminer le programme")}</Button>
-          <Button variant={sure === "link" ? "danger" : "ghost"} disabled={pending} onClick={() => { if (sure === "link") { act(() => updatePlan(p.id, "link")); setSure(null); } else setSure("link"); }}>{t(sure === "link" ? "Oui, l'ancien lien ne marchera plus" : "Changer le lien")}</Button>
+          <Button variant={sure === "link" ? "danger" : "ghost"} disabled={pending} onClick={() => { if (sure === "link") { act(() => updatePlan(p.id, "link")); setSure(null); } else setSure("link"); }}>{t(sure === "link" ? "Oui, l'ancien lien ne fonctionnera plus" : "Changer le lien")}</Button>
         </div>
       ) : null}
     </article>

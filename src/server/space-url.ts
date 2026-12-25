@@ -5,7 +5,7 @@ import { spaceInternalPath, spaceOfHost, spaceShortPath, spaceUrlFromMainHost } 
 /**
  * Adresse à utiliser pour une page des espaces, vue depuis l'adresse actuelle :
  * sur skydev.be, « /app/agenda » → « https://pro.skydev.be/agenda » ; sur pro.skydev.be elle reste « /app/agenda ».
- * Ailleurs (branshee.com, domaine d'un pro) : inchangée.
+ * Ailleurs (branshee.com, domaine d'un professionnel) : inchangée.
  */
 export async function spaceHref(path: string): Promise<string> {
   const host = ((await headers()).get("host") ?? "").toLowerCase();

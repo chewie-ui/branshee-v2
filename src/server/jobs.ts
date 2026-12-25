@@ -164,7 +164,7 @@ export async function sendGrantExpiryReminders(now = new Date()) {
   return sent;
 }
 
-/** Essai ou accès offert terminé depuis moins de 3 jours : un email « réservation fermée », une seule fois. */
+/** Essai ou accès offert terminé depuis moins de 3 jours : un e-mail « réservation fermée », une seule fois. */
 export async function sendPlanEndedNotices(now = new Date()) {
   const rows = await db
     .select({ plan: businessPlans, name: businesses.name, ownerEmail: users.email, ownerName: users.fullName })
@@ -197,7 +197,7 @@ export async function sendPlanEndedNotices(now = new Date()) {
 }
 
 
-/** Bascule vers l'essai 30 jours : essai Pro pour chaque établissement existant sans forfait, avec un email au propriétaire. */
+/** Bascule vers l'essai 30 jours : essai Pro pour chaque établissement existant sans forfait, avec un e-mail au propriétaire. */
 export async function startTrialsForExisting(now = new Date()) {
   const rows = await db
     .select({ id: businesses.id, name: businesses.name, ownerEmail: users.email, ownerName: users.fullName, tz: businesses.timezone, plan: businessPlans })
@@ -225,7 +225,7 @@ export async function startTrialsForExisting(now = new Date()) {
 
 /**
  * Skydev : rattrape chaque jour les abonnements par utilisateur dont la quantité Stripe ne suit plus l'équipe
- * (Stripe indisponible au moment d'un ajout, membre désactivé hors de l'app…).
+ * (Stripe indisponible au moment d'un ajout, membre désactivé hors de l'application…).
  */
 export async function reconcileSkydevUsers() {
   const rows = await db.select({ id: businessPlans.businessId }).from(businessPlans).where(and(isNotNull(businessPlans.billedUsers), isNotNull(businessPlans.stripeSubscriptionId)));
@@ -310,7 +310,7 @@ export async function sendAutoReviewRequests(now = new Date()) {
   return sent;
 }
 
-/** App Stock : un email au responsable quand des produits passent sous leur seuil (une fois, jusqu'au réassort). */
+/** App Stock : un e-mail au responsable quand des produits passent sous leur seuil (une fois, jusqu'au réassort). */
 export async function sendLowStockAlerts() {
   const rows = await db
     .select({ id: products.id, name: products.name, qty: products.stockQty, min: products.minQty, businessId: products.businessId, biz: businesses.name, email: users.email })

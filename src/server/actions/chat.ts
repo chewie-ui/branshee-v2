@@ -81,7 +81,7 @@ export async function sendMessage(channelId: string, body: string, replyToId?: s
   if (ctx.impersonating) return SUPERVISION;
   const v = z.string().trim().min(1).max(4000).safeParse(body);
   if (!v.success) return { ok: false, error: "Message vide ou trop long (4 000 caractères maximum)." };
-  if (!rateLimit(`chat:${ctx.member.id}`, 30, 60_000).ok) return { ok: false, error: "Doucement : trop de messages d'un coup." };
+  if (!rateLimit(`chat:${ctx.member.id}`, 30, 60_000).ok) return { ok: false, error: "Vous envoyez trop de messages en peu de temps. Patientez un instant." };
   const c = await chatChannelFor(ctx, channelId);
   if (!c) return { ok: false, error: "Discussion introuvable." };
   return postChatMessage(ctx, c, { body: v.data, replyToId });
@@ -101,7 +101,7 @@ export async function reactToMessage(id: string, emoji: string | null): Promise<
   if (ctx.impersonating) return SUPERVISION;
   const v = z.enum(REACTIONS).nullable().safeParse(emoji);
   if (!v.success) return { ok: false, error: "Réaction inconnue." };
-  if (!rateLimit(`chat-react:${ctx.member.id}`, 60, 60_000).ok) return { ok: false, error: "Doucement : trop de réactions d'un coup." };
+  if (!rateLimit(`chat-react:${ctx.member.id}`, 60, 60_000).ok) return { ok: false, error: "Vous envoyez trop de réactions en peu de temps. Patientez un instant." };
   const r = await messageFor(ctx, id);
   if (!r) return { ok: false, error: "Message introuvable." };
   if (v.data) await db.insert(chatReactions).values({ messageId: id, memberId: ctx.member.id, emoji: v.data }).onConflictDoUpdate({ target: [chatReactions.messageId, chatReactions.memberId], set: { emoji: v.data } });

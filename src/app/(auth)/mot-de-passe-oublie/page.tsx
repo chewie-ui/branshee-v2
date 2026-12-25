@@ -16,7 +16,7 @@ export default async function ForgotPasswordPage() {
     <>
       <AuthAside />
       <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">{en ? "Forgot your password" : "Mot de passe oublié"}</h1>
-      <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? "Get a code by email to choose a new one." : "Recevez un code par email pour en choisir un nouveau."}</p>
+      <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? "Get a code by email to choose a new one." : "Recevez un code par e-mail pour en choisir un nouveau."}</p>
       <AuthBox>
         <ResetForm locale={l} />
       </AuthBox>

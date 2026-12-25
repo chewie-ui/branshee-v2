@@ -43,7 +43,7 @@ export async function transcribeDictation(fd: FormData): Promise<R<{ text: strin
   try {
     const text = await transcribe(buf);
     await logRecordAccess(ctx, c.id, "edit", "Dictée transcrite sur le serveur");
-    return text ? { ok: true, text } : { ok: false, error: "Je n'ai rien entendu : rapprochez-vous du micro." };
+    return text ? { ok: true, text } : { ok: false, error: "Aucun son détecté : rapprochez-vous du micro." };
   } catch {
     return { ok: false, error: "La transcription a échoué. Réessayez." };
   }
@@ -146,7 +146,7 @@ export async function transcribeVoiceNote(fd: FormData): Promise<R<{ text: strin
   if (room !== "ok") return { ok: false, error: audioError(room) };
   try {
     const text = await transcribe(buf);
-    return text ? { ok: true, text } : { ok: false, error: "Je n'ai rien entendu : rapprochez-vous du micro." };
+    return text ? { ok: true, text } : { ok: false, error: "Aucun son détecté : rapprochez-vous du micro." };
   } catch {
     return { ok: false, error: "La transcription a échoué. Réessayez." };
   }

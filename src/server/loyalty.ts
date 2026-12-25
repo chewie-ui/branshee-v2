@@ -106,7 +106,7 @@ export async function sendLoyaltyWelcome(businessId: string, businessName: strin
   await sendEmail({ to: email, ...emails.loyaltyWelcome({ businessName, goal, reward, stamps, url: `${loyaltyOrigin()}/fidelite/${token}` }), template: "loyalty_welcome", businessId }).catch(() => {});
 }
 
-/** Fiche client retrouvée par son email (ou créée) : pour le QR scanné et les achats de la boutique. */
+/** Fiche client retrouvée par son e-mail (ou créée) : pour le QR scanné et les achats de la boutique. */
 export async function customerByEmail(businessId: string, c: { email: string; firstName: string; lastName: string; phone?: string | null; userId?: string | null }) {
   const email = c.email.trim().toLowerCase();
   const [found] = await db.select({ id: customers.id, email: customers.email }).from(customers).where(and(eq(customers.businessId, businessId), sql`lower(${customers.email}) = ${email}`));
@@ -174,7 +174,7 @@ export async function undoAppointmentStamp(businessId: string, appointmentId: st
   });
 }
 
-/** Espace client : les cartes de fidélité du compte (fiches liées au compte ou à son email vérifié). */
+/** Espace client : les cartes de fidélité du compte (fiches liées au compte ou à son e-mail vérifié). */
 export async function cardsOfUser(userId: string, email: string) {
   return db
     .select({ token: loyaltyCards.token, stamps: loyaltyCards.stamps, business: businesses.name, photoUrl: businesses.photoUrl, theme: loyaltySettings.theme, goal: sql<number>`coalesce(${loyaltySettings.goal}, 10)`, reward: sql<string>`coalesce(${loyaltySettings.reward}, 'Une prestation offerte')` })

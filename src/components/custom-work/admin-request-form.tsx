@@ -31,7 +31,7 @@ export function AdminRequestForm({ id, businessId, initial, catalog, active }: {
             <Field label="Supplément mensuel (€ TVAC)" htmlFor="ar-monthly"><Input id="ar-monthly" inputMode="decimal" value={f.monthly} onChange={(e) => setF({ ...f, monthly: e.target.value })} /></Field>
           </div>
           <Field label="Message au client" htmlFor="ar-reply"><Textarea id="ar-reply" rows={4} value={f.reply} onChange={(e) => setF({ ...f, reply: e.target.value })} maxLength={5000} /></Field>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={f.notify} onChange={(e) => setF({ ...f, notify: e.target.checked })} />Prévenir le client par email</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={f.notify} onChange={(e) => setF({ ...f, notify: e.target.checked })} />Prévenir le client par e-mail</label>
           <div><Button type="submit" loading={pending}>Enregistrer</Button></div>
         </form>
       </Card>

@@ -32,7 +32,7 @@ function MailPreview({ title, sample, message, note, pay }: { title: string; sam
   const t = useT();
   const line = (label: string, value: string) => <p><span className="block text-sm text-muted">{label}</span><span className="font-semibold">{value}</span></p>;
   return (
-    <div className="h-fit rounded-2xl bg-surface-muted p-4" aria-label={t("Aperçu de l'email")}>
+    <div className="h-fit rounded-2xl bg-surface-muted p-4" aria-label={t("Aperçu de l'e-mail")}>
       <p className="mb-3 text-sm font-medium text-muted">{t("Ce que reçoit votre client")}</p>
       <div className="space-y-4 rounded-xl bg-surface p-5 text-base">
         <p className="text-lg font-semibold">{title}</p>
@@ -55,7 +55,7 @@ function MailPreview({ title, sample, message, note, pay }: { title: string; sam
 
 const TWO = "grid grid-cols-1 gap-6 lg:grid-cols-2";
 
-/** Confirmation : le mot du pro et l'aperçu. */
+/** Confirmation : le mot du professionnel et l'aperçu. */
 function ConfirmationFields({ n, sample }: { n: N; sample: Sample }) {
   const t = useT();
   const [message, setMessage] = useState(n.confirmationMessage);
@@ -119,10 +119,10 @@ export function NotificationsForm({ n, sample }: { n: N; sample: Sample }) {
     <SettingsForm action={saveNotifications}>
       {() => (
         <>
-          <Section title={t("Confirmation")} description={t("Envoyée dès que le rendez-vous est pris. La date, le lieu et le lien de la réunion s'ajoutent tout seuls.")}>
+          <Section title={t("Confirmation")} description={t("Envoyée dès que le rendez-vous est pris. La date, le lieu et le lien de la réunion sont ajoutés automatiquement.")}>
             <ConfirmationFields n={n} sample={sample} />
           </Section>
-          <Section title={t("Rappel automatique")} description={t("Envoyé par email au client avant chaque rendez-vous.")}>
+          <Section title={t("Rappel automatique")} description={t("Envoyé par e-mail au client avant chaque rendez-vous.")}>
             <ReminderFields n={n} sample={sample} />
           </Section>
           <Section title={t("Annulation")} description={t("Envoyée quand un rendez-vous est annulé.")}>

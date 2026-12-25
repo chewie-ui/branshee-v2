@@ -54,7 +54,7 @@ export function AdminGateForm({ step, email }: { step: "ip" | "setup" | "code"; 
           </Field>
           <Button type="submit" loading={pending} className="h-11 w-full">Valider</Button>
         </form>
-      ) : <Button onClick={begin} loading={pending} className="h-11 w-full">{step === "ip" ? "Recevoir un code par email" : "Activer avec Google Authenticator"}</Button>}
+      ) : <Button onClick={begin} loading={pending} className="h-11 w-full">{step === "ip" ? "Recevoir un code par e-mail" : "Activer avec Google Authenticator"}</Button>}
     </div>
   );
 }

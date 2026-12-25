@@ -22,7 +22,7 @@ export default async function AssistantSettingsPage() {
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent" aria-hidden="true"><Sparkles className="size-5" /></span>
         <div>
           <h2 className="text-lg font-semibold">Assistant IA</h2>
-          <p className="mt-1 text-sm text-muted">{t("Un bouton « Assistant » dans toutes vos apps : « qui ne m'a pas payé ? », « combien j'ai vendu en octobre ? », « prépare un devis pour Mme Dupont : 3 h de main-d'œuvre à 45 € ».")}</p>
+          <p className="mt-1 text-sm text-muted">{t("Un bouton « Assistant » dans toutes vos applications : « qui ne m'a pas payé ? », « combien j'ai vendu en octobre ? », « prépare un devis pour Mme Dupont : 3 h de main-d'œuvre à 45 € ».")}</p>
         </div>
       </div>
       <ul className="list-disc space-y-1 pl-5 text-sm">

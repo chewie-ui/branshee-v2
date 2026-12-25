@@ -174,7 +174,7 @@ export async function regenerateTable(id: string): Promise<Result> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Table introuvable." };
   await db.update(diningTables).set({ token: await newTableToken(), updatedAt: new Date() }).where(and(eq(diningTables.id, id), eq(diningTables.businessId, ctx.business.id)));
   refresh();
-  return { ok: true, message: "Nouveau QR code créé : réimprimez-le, l'ancien ne marche plus." };
+  return { ok: true, message: "Nouveau QR code créé : réimprimez-le, car l'ancien ne fonctionne plus." };
 }
 
 export async function deleteTable(id: string): Promise<Result> {

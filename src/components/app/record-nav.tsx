@@ -3,7 +3,7 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { NavItem } from "@/lib/navigation";
 
-/** Fiche ouverte (un client, un patient) : ses rubriques s'affichent dans le menu de l'app, sous son nom. */
+/** Fiche ouverte (un client, un patient) : ses rubriques s'affichent dans le menu de l'application, sous son nom. */
 export type RecordNavData = { name: string; back: { href: string; label: string }; active: string; groups: { label: string | null; items: { key: string; href: string; label: string; icon: NavItem["icon"] }[] }[] };
 
 let current: RecordNavData | null = null;

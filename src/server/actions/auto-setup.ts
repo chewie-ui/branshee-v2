@@ -36,10 +36,10 @@ export async function autoSetupScan(fd: FormData): Promise<{ ok: true; draft: Au
     images.push({ data, mime });
   }
   const site = url ? await readPublicPage(url).catch(() => null) : null;
-  if (!images.length && !site) return { ok: false, error: "Je n'ai pas pu lire cette page (certains sites, comme Facebook, bloquent la lecture). Faites plutôt une capture d'écran de vos tarifs et ajoutez-la ici." };
+  if (!images.length && !site) return { ok: false, error: "Cette page n'a pas pu être lue (certains sites, comme Facebook, bloquent la lecture). Ajoutez plutôt une capture d'écran de vos tarifs." };
   const draft = await draftFromSources({ images, site, trade: ctx.business.businessType ?? "" }, { businessId: ctx.business.id, timezone: ctx.business.timezone }).catch(() => null);
   if (!draft) return { ok: false, error: "La lecture a échoué. Réessayez, ou avec des photos plus nettes." };
-  if (!draft.services.length && !draft.hours && !draft.description) return { ok: false, error: "Je n'ai rien trouvé d'utilisable. Essayez avec une photo plus nette de vos tarifs." };
+  if (!draft.services.length && !draft.hours && !draft.description) return { ok: false, error: "Aucune information exploitable n'a été trouvée. Essayez avec une photo plus nette de vos tarifs." };
   return { ok: true, draft, siteRead: url ? !!site : null };
 }
 

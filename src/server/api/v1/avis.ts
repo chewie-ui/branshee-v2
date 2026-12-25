@@ -10,7 +10,7 @@ import { privateFeedback, recentRequests, reviewOrigin, reviewRights, reviewSett
 import { DEFAULT_MESSAGE } from "@/lib/google-reviews";
 import { isLocked } from "@/server/plan";
 
-/** API mobile de l'app Avis Google (Skydev) : chiffres, demandes, envoi, remarques privées, réglages, QR code. */
+/** API mobile de l'application Avis Google (Skydev) : chiffres, demandes, envoi, remarques privées, réglages, QR code. */
 
 async function needAvis(): Promise<AppContext> {
   const ctx = await currentContext();

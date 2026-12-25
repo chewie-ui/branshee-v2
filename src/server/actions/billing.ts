@@ -52,7 +52,7 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
   const brand = businessBrand(ctx.business);
   if (brand === "skydev" && testPayments()) return { ok: true, url: `/app/reglages/abonnement/paiement-test?periode=${parsed.data.interval}` };
   if (!billingEnabled(brand)) return { ok: false, error: "Le paiement des abonnements n'est pas encore configuré sur ce serveur." };
-  // Skydev : un seul abonnement (toutes les apps), facturé au nombre d'utilisateurs de l'équipe.
+  // Skydev : un seul abonnement (toutes les applications), facturé au nombre d'utilisateurs de l'équipe.
   const plan = brand === "skydev" ? SKYDEV_PLAN : parsed.data.plan;
   // Skydev : équipe moins les utilisateurs offerts par l'équipe Skydev (au moins 1).
   const users = brand === "skydev" ? await billableUsers(ctx.business.id) : 1;
@@ -69,7 +69,7 @@ export async function choosePlan(input: { plan: string; interval: string; promo?
 
   const live = await liveSubscription(ctx);
   if (live) {
-    // Ligne du forfait (Branshee, Skydev ou tarif garanti) ; les options et apps en option restent telles quelles.
+    // Ligne du forfait (Branshee, Skydev ou tarif garanti) ; les options et applications en option restent telles quelles.
     const baseItem = live.items.data.find((i) => planFromStripePrice(i.price));
     if (!baseItem) return { ok: false, error: "Abonnement introuvable : contactez le support." };
     // Jamais de passage d'une famille de prix à l'autre (Branshee ↔ Skydev) sur un abonnement en cours.
@@ -227,7 +227,7 @@ export async function openBillingPortal(): Promise<Result> {
   const customer = await getOrCreateCustomer({ id: ctx.user.id, email: ctx.user.email, fullName: ctx.user.name });
   const portal = await stripe()!.billingPortal.sessions.create({ customer, return_url: `${brandOrigin(businessBrand(ctx.business))}/app/reglages/abonnement`, locale: "fr" }).catch(() => null);
   // Portail Stripe pas encore activé : on n'affiche pas d'erreur technique, les factures restent sur la page.
-  if (!portal) return { ok: false, error: "Le changement de carte n'est pas encore disponible en ligne : écrivez-nous via Aide et on s'en occupe. Vos factures sont en bas de cette page." };
+  if (!portal) return { ok: false, error: "Le changement de carte n'est pas encore disponible en ligne : écrivez-nous via Aide et nous nous en occuperons. Vos factures sont en bas de cette page." };
   return { ok: true, url: portal.url };
 }
 
@@ -288,7 +288,7 @@ export async function setModuleAddon(key: string, on: boolean): Promise<Result> 
   await log(ctx, "billing.module", on ? `Option ${label} ajoutée` : `Option ${label} retirée`);
   revalidatePath("/app", "layout");
   if (on && mod === "assistant_ia") return { ok: true, message: `${label} ajouté : il vous attend dans l'assistant, en bas à droite.` };
-  return { ok: true, message: on ? `${label} ajouté à votre abonnement. On vous contacte pour le configurer.` : `${label} retiré de votre abonnement.` };
+  return { ok: true, message: on ? `${label} ajouté à votre abonnement. Nous vous contacterons pour le configurer.` : `${label} retiré de votre abonnement.` };
 }
 
 /* ───────── Parrainage : 1 filleul payant (2 paiements) = 1 mois offert, 12 par an au plus ───────── */

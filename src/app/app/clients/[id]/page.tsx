@@ -162,7 +162,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           <div className="flex flex-wrap items-center gap-2 sky:max-sm:w-full">
             {customer.phone ? <a href={`tel:${customer.phone.replace(/[^+0-9]/g, "")}`} className={round} aria-label={t("Appeler")} title={t("Appeler")}><Phone className="size-5" aria-hidden="true" /></a> : null}
             {customer.phone ? <a href={`https://wa.me/${normalizeMsisdn(customer.phone)}`} target="_blank" rel="noopener noreferrer" className={round} aria-label={t("Écrire sur WhatsApp")} title="WhatsApp"><MessageCircle className="size-5" aria-hidden="true" /></a> : null}
-            {customer.email ? <a href={`mailto:${customer.email}`} className={round} aria-label={t("Envoyer un email")} title={t("Envoyer un email")}><Mail className="size-5" aria-hidden="true" /></a> : null}
+            {customer.email ? <a href={`mailto:${customer.email}`} className={round} aria-label={t("Envoyer un e-mail")} title={t("Envoyer un e-mail")}><Mail className="size-5" aria-hidden="true" /></a> : null}
             {ctx.can("appointments.manage") ? <ButtonLink href={`/app/agenda/nouveau?client=${customer.id}`} className="sky:max-sm:grow" icon={<CalendarPlus className="size-4" aria-hidden="true" />}><span className="sky:max-sm:hidden">{t("Nouveau rendez-vous")}</span><span className="hidden sky:max-sm:inline" aria-hidden="true">{t("Rendez-vous")}</span></ButtonLink> : null}
           </div>
         </div>
@@ -205,7 +205,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           <div className="min-w-0 space-y-6">
             <Card>
               <CardHeader title={t("Coordonnées")} action={canManage ? <Link prefetch={false} href={pages.find((p) => p.key === "coordonnees")!.href} className="text-sm font-medium text-accent hover:text-accent-hover">{t("Modifier")}</Link> : null} />
-              {contact.length ? <dl className="space-y-3 p-5">{contact.map((x) => <div key={x.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3"><dt className="text-sm text-muted">{x.label}</dt><dd className="break-words">{x.value}</dd></div>)}</dl> : <p className="p-5 text-sm text-muted">{t("Rien d'indiqué pour l'instant.")}</p>}
+              {contact.length ? <dl className="space-y-3 p-5">{contact.map((x) => <div key={x.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3"><dt className="text-sm text-muted">{x.label}</dt><dd className="break-words">{x.value}</dd></div>)}</dl> : <p className="p-5 text-sm text-muted">{t("Aucune information pour l'instant.")}</p>}
             </Card>
             {visits.length ? (
               <Card>

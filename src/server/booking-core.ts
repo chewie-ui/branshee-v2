@@ -28,7 +28,7 @@ const bookingSchema = z.object({
   time: z.string().regex(/^\d{2}:\d{2}$/),
   firstName: z.string().trim().min(1, "Indiquez votre prénom.").max(60),
   lastName: z.string().trim().min(1, "Indiquez votre nom.").max(60),
-  email: z.email({ message: "Adresse email invalide." }).transform((e) => e.toLowerCase()),
+  email: z.email({ message: "Adresse e-mail invalide." }).transform((e) => e.toLowerCase()),
   phone: z.string().trim().max(40),
   message: z.string().trim().max(1000),
   answers: z.record(z.string(), z.string().max(1000)),
@@ -132,7 +132,7 @@ export async function bookPublic(input: BookingInput, opts: { ip: string; source
   const memberId = v.memberId ?? slot.memberIds[0]!;
 
   const fullName = `${v.firstName} ${v.lastName}`;
-  // Client connecté (adresse vérifiée, même email que la réservation) : la fiche est rattachée à son compte.
+  // Client connecté (adresse vérifiée, même e-mail que la réservation) : la fiche est rattachée à son compte.
   const session = opts.source === "web" ? await getSessionUser() : null;
   const linkUserId = session?.user.emailVerifiedAt && session.user.email.toLowerCase() === v.email ? session.user.id : null;
   // Forfait gratuit : confirmation automatique jusqu'à 20 RDV en ligne par mois, ensuite « à confirmer » (rien n'est bloqué).
