@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Settings2, UserPlus } from "lucide-react";
+import { useBusinessAlerts } from "@/components/app/business-alerts";
+import { NotifBadge } from "@/components/ui/notif-badge";
 import { useT } from "@/components/app-locale";
 import { cn } from "@/lib/cn";
 import { switchBusiness } from "@/server/actions/business";
@@ -19,6 +21,8 @@ const Initial = ({ name, active, small, round }: { name: string; active?: boolea
  */
 export function SkyBusinessMenu({ current, all, floating = false }: { current: Biz; all: Biz[]; floating?: boolean }) {
   const t = useT();
+  const alerts = useBusinessAlerts();
+  const badge = (n: number) => (n ? <NotifBadge n={n} label={t("{n} en attente", { n })} /> : null);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), head = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -40,7 +44,8 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
           <form action={switchBusiness.bind(null, b.id)}>
             <button type="submit" className={row} aria-current={b.id === current.id || undefined}>
               <span className={lead}><Initial name={b.name} small round={floating} active={b.id === current.id} /></span>
-              <span className="min-w-0 flex-1 truncate">{b.name}</span>
+              <span className="min-w-0 flex-1 break-words">{b.name}</span>
+              {badge(alerts.by[b.id] ?? 0)}
               {b.id === current.id ? <Check className="size-5 shrink-0 text-accent" aria-label={t("Actif")} /> : null}
             </button>
           </form>
@@ -56,6 +61,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
       <div ref={box} className="relative">
         <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex h-12 w-full items-center gap-2.5 rounded-full bg-surface pr-4 pl-2 text-left focus-visible:rounded-full! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           <Initial name={current.name} active small round /><span className="min-w-0 flex-1 truncate text-base font-medium">{current.name}</span>
+          {open ? null : badge(alerts.total)}
           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
         </button>
         {open ? <div className="absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
@@ -67,6 +73,7 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
         <Initial name={current.name} active />
         <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold">{current.name}</span><span className="block truncate text-[15px] text-muted">{current.businessType || t("Votre entreprise")}</span></span>
         {all.length > 1 ? <span className="hidden text-base text-muted sm:block">{t("Changer")}</span> : null}
+        {open ? null : badge(alerts.total)}
         <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden="true" />
       </button>
       {/* La hauteur s'ouvre en douceur ; repliée, la liste n'est pas atteignable au clavier. */}

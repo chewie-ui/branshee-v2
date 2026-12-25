@@ -21,8 +21,6 @@ import { dayBounds, formatDay, formatTime, weekBounds } from "@/lib/time";
 import { countAppointments, listAppointments, listPendingRequests } from "@/server/appointments";
 import { requireContext } from "@/server/context";
 import { appT } from "@/server/app-locale";
-import { onlineItems } from "@/server/online";
-import { OnlineSwitches } from "@/components/online/online-switches";
 
 const greeting = (hour: number) => (hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir");
 
@@ -72,7 +70,7 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
           .limit(5)
       : Promise.resolve([]),
     ctx.can("logs.view") ? db.select({ id: activityLogs.id, description: activityLogs.description, actor: activityLogs.actorName, at: activityLogs.createdAt }).from(activityLogs).where(eq(activityLogs.businessId, bid)).orderBy(desc(activityLogs.createdAt)).limit(6) : Promise.resolve([]),
-    db.select({ photoUrl: businesses.photoUrl, onboarding: businesses.onboarding }).from(businesses).where(eq(businesses.id, bid)),
+    db.select({ photoUrl: businesses.photoUrl, pausedAt: businesses.pausedAt, onboarding: businesses.onboarding }).from(businesses).where(eq(businesses.id, bid)),
     n(db.select({ n: count() }).from(services).where(eq(services.businessId, bid))),
     n(db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, bid), eq(appointments.kind, "appointment")))),
   ]);
@@ -255,6 +253,11 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
             <div id="lien" className="scroll-mt-6" />
             <CardHeader title={t("Votre lien de réservation")} description={t("À partager sur Google, Instagram ou WhatsApp.")} />
             <div className="space-y-3 p-5">
+              {biz?.pausedAt ? (
+                <p className="rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
+                  {t("Vos réservations en ligne sont coupées.")} {ctx.can("customization.manage") ? <Link href="/app/page-de-reservation" className="font-semibold underline">{t("Les réactiver")}</Link> : null}
+                </p>
+              ) : null}
               <CopyLink url={bookingUrl} trackShare />
               <div className="flex flex-wrap gap-x-5">
                 <Link href={appPagePath(ctx.business.slug)} target="_blank" className="inline-flex min-h-11 items-center text-base font-medium text-accent hover:text-accent-hover">{t("Voir ma page")}</Link>
@@ -262,13 +265,6 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
               </div>
             </div>
           </Card>
-
-          {ctx.can("settings.manage") ? (
-            <Card>
-              <CardHeader title={t("En ligne")} description={t("Coupez ou rallumez vos pages en un clic.")} />
-              <OnlineSwitches items={await onlineItems(ctx)} />
-            </Card>
-          ) : null}
 
           {next ? (
             <Card className="p-5">

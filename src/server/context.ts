@@ -29,7 +29,35 @@ export type AppContext = {
   impersonating: boolean;
 };
 
-type Resolved = { kind: "anonymous" } | { kind: "no-business"; user: AppContext["user"] } | { kind: "ok"; ctx: AppContext };
+type Resolved = { kind: "anonymous" } | { kind: "no-business"; user: AppContext["user"] } | { kind: "ok"; ctx: AppContext; others: () => AppContext[] };
+
+type Row = { business: typeof businesses.$inferSelect; member: typeof members.$inferSelect; permissions: Permissions | null; appAccess: string[] | null };
+
+/** Droits de la personne dans une de ses entreprises. */
+function contextOf(user: AppContext["user"], rows: Row[], row: Row, impersonating: boolean): AppContext {
+  const isOwner = row.member.isOwner;
+  // Apps ouvertes à cette personne en plus de son grade : elle les voit, avec les droits pour s'en servir.
+  const extra = isOwner ? [] : (row.member.extraApps ?? []);
+  const permissions = withAppGrants(row.permissions ?? null, extra);
+  const appAccess = isOwner ? null : row.appAccess ? [...new Set([...row.appAccess, ...extra])] : null;
+  // Une entreprise = un seul jeu d'applications : celles que le responsable n'a pas activées sont fermées à l'équipe.
+  const manager = isOwner || can(permissions, "settings.manage", isOwner);
+  const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));
+  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  off.delete("reglages");
+  return {
+    user,
+    business: { id: row.business.id, name: row.business.name, slug: row.business.slug, businessType: row.business.businessType, timezone: row.business.timezone, brand: row.business.brand, countryCode: row.business.countryCode },
+    member: { id: row.member.id, isOwner },
+    businesses: rows.map((r) => ({ id: r.business.id, name: r.business.name, businessType: r.business.businessType })),
+    permissions,
+    can: (key) => can(permissions, key, isOwner),
+    appAccess,
+    canApp: (appId) => !off.has(appId) && (!appAccess || appAccess.includes(appId) || APP_GROUPS.some((g) => g.includes(appId as AppId) && g.some((x) => appAccess.includes(x)))),
+    offApps: [...off],
+    impersonating,
+  };
+}
 
 /**
  * Contexte de la requête : utilisateur connecté + établissement actif + ses droits.
@@ -41,7 +69,7 @@ const resolveContext = cache(async (): Promise<Resolved> => {
   const u = session.user;
   const user = { id: u.id, name: u.fullName, email: u.email, avatarUrl: u.avatarUrl, isDemo: u.isDemo, isSuperadmin: u.isSuperadmin, locale: (u.locale === "en" ? "en" : "fr") as "fr" | "en" };
 
-  const rows = await db
+  const rows: Row[] = await db
     .select({ business: businesses, member: members, permissions: grades.permissions, appAccess: grades.appAccess })
     .from(members)
     .innerJoin(businesses, eq(businesses.id, members.businessId))
@@ -54,33 +82,17 @@ const resolveContext = cache(async (): Promise<Resolved> => {
   const api = apiAuth.getStore();
   const wanted = api ? api.businessId : await readAuthCookie(BUSINESS_COOKIE);
   const row = rows.find((r) => r.business.id === wanted) ?? rows[0]!;
-  const isOwner = row.member.isOwner;
-  // Apps ouvertes à cette personne en plus de son grade : elle les voit, avec les droits pour s'en servir.
-  const extra = isOwner ? [] : (row.member.extraApps ?? []);
-  const permissions = withAppGrants(row.permissions ?? null, extra);
-  const appAccess = isOwner ? null : row.appAccess ? [...new Set([...row.appAccess, ...extra])] : null;
-  // Une entreprise = un seul jeu d'applications : celles que le responsable n'a pas activées sont fermées à l'équipe.
-  const manager = isOwner || can(permissions, "settings.manage", isOwner);
-  const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));
-  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
-  off.delete("reglages");
-
-  return {
-    kind: "ok",
-    ctx: {
-      user,
-      business: { id: row.business.id, name: row.business.name, slug: row.business.slug, businessType: row.business.businessType, timezone: row.business.timezone, brand: row.business.brand, countryCode: row.business.countryCode },
-      member: { id: row.member.id, isOwner },
-      businesses: rows.map((r) => ({ id: r.business.id, name: r.business.name, businessType: r.business.businessType })),
-      permissions,
-      can: (key) => can(permissions, key, isOwner),
-      appAccess,
-      canApp: (appId) => !off.has(appId) && (!appAccess || appAccess.includes(appId) || APP_GROUPS.some((g) => g.includes(appId as AppId) && g.some((x) => appAccess.includes(x)))),
-      offApps: [...off],
-      impersonating: !!session.impersonatedById,
-    },
-  };
+  const watching = !!session.impersonatedById;
+  // En supervision, l'accord porte sur l'entreprise ouverte : on ne regarde pas les autres.
+  const others = () => (watching ? [] : rows.filter((r) => r !== row).map((r) => contextOf(user, rows, r, false)));
+  return { kind: "ok", ctx: contextOf(user, rows, row, watching), others };
 });
+
+/** Les autres entreprises de la personne, avec ses droits dans chacune (pour ce qui l'y attend). */
+export async function otherContexts(): Promise<AppContext[]> {
+  const r = await resolveContext();
+  return r.kind === "ok" ? r.others() : [];
+}
 
 /** Utilisateur connecté (sans exiger d'établissement), sinon redirection vers la connexion. */
 export async function requireUser() {

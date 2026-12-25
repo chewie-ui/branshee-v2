@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown, ExternalLink, Globe2, PenLine, Palette, QrCode } from "lucide-react";
+import { ExternalLink, Globe2, PenLine, Palette, QrCode } from "lucide-react";
 import { CopyLink } from "@/components/app/copy-link";
 import { OnlineSwitches } from "@/components/online/online-switches";
 import { makeT, type AppLocale } from "@/lib/i18n/app";
@@ -8,7 +8,7 @@ import type { OnlineItem } from "@/server/online";
 
 /**
  * Accueil Skydev (sous les applications) : raccourci « Ma page en ligne ». L'adresse publique et ce que les visiteurs
- * y voient ; les interrupteurs (réservation, site, boutique) sont repliés dans « Mettre en ligne ou couper ».
+ * y voient ; dessous, un interrupteur par page (réservation, site, boutique).
  */
 export function MyPageCard({ url, items, locale = "fr" }: { url: string; items: OnlineItem[]; hasSiteApp?: boolean; locale?: AppLocale }) {
   const t = makeT(locale);
@@ -43,16 +43,9 @@ export function MyPageCard({ url, items, locale = "fr" }: { url: string; items: 
         </div>
       </div>
       {items.length ? (
-        <details className="group mt-auto border-t border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-5 py-2 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span className="flex-1">{t("Mettre en ligne ou couper")}</span>
-            <span className="text-xs text-muted">{t("{on} sur {total} en ligne", { on: items.filter((i) => i.on).length, total: items.length })}</span>
-            <ChevronDown className="size-4 text-muted transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="border-t border-border">
-            <OnlineSwitches items={items} />
-          </div>
-        </details>
+        <div className="mt-auto border-t border-border">
+          <OnlineSwitches items={items} />
+        </div>
       ) : null}
     </section>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { enterBusiness, safeAppPath } from "@/server/enter-business";
 import { carryOverPage, forgetKeptPage, keptPage } from "@/server/keep-page";
 import { spaceHref } from "@/server/space-url";
 import { SKYDEV_PLAN } from "@/lib/skydev-plans";
@@ -70,11 +71,15 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
 /** Change l'établissement actif (uniquement parmi ceux dont l'utilisateur est membre actif). */
 export async function switchBusiness(businessId: string) {
   const user = await requireUser();
-  const id = z.uuid().parse(businessId);
-  const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.userId, user.id), eq(members.businessId, id), eq(members.status, "active"), eq(members.isActive, true)));
-  if (!m) return;
-  await writeAuthCookie(BUSINESS_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86400 });
+  if (!(await enterBusiness(user.id, businessId))) return;
   redirect(await spaceHref("/app"));
+}
+
+/** Ouvre une autre de mes entreprises, directement là où quelque chose m'attend. */
+export async function openBusinessAt(businessId: string, to: string) {
+  const user = await requireUser();
+  if (!(await enterBusiness(user.id, businessId))) return;
+  redirect(await spaceHref(safeAppPath(to)));
 }
 
 /** Checklist « Bien démarrer » : le lien a été copié / partagé. */

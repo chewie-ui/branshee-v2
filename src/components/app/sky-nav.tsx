@@ -1,5 +1,7 @@
 "use client";
 
+import { NotifBadge } from "@/components/ui/notif-badge";
+import { useBusinessAlerts } from "@/components/app/business-alerts";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
@@ -128,7 +130,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges, record
                   <li key={n.href}>
                     <Link href={n.href} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}>
                       <Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{t(n.label)}</span>
-                      {b ? <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}
+                      {b ? <NotifBadge n={b} className="ml-auto" label={t("{n} en attente", { n: b })} /> : null}
                     </Link>
                   </li>
                 );
@@ -182,7 +184,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
         <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((n) => {
             const on = n.href === activeHref, b = badges[n.href];
-            return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}{b ? <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground" aria-label={t("{n} en attente", { n: b })}>{b}</span> : null}</Link>;
+            return <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{t(n.label)}{b ? <NotifBadge n={b} label={t("{n} en attente", { n: b })} /> : null}</Link>;
           })}
         </nav>
       ) : null}
@@ -193,6 +195,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
 /** Téléphone et tablette : quatre boutons toujours au même endroit, dans une barre qui flotte au-dessus de la page. */
 export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCreate: boolean }) {
   const t = useT();
+  const alerts = useBusinessAlerts().total;
   const count = canCreate ? 4 : 3;
   const at = pathname === "/app" ? 0 : pathname === "/app/menu" ? count - 1 : -1;
   const item = (on: boolean) => cn(
@@ -207,7 +210,7 @@ export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCre
         <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined} className={item(pathname === "/app")}><House className="size-6" aria-hidden="true" />{t("Accueil")}</Link>
         <button type="button" onClick={openSwitcher} className={item(false)}><Search className="size-6" aria-hidden="true" />{t("Chercher")}</button>
         {canCreate ? <button type="button" onClick={openCreate} className={item(false)}><Plus className="size-6" aria-hidden="true" />{t("Créer")}</button> : null}
-        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={item(pathname === "/app/menu")}><Menu className="size-6" aria-hidden="true" />{t("Menu")}</Link>
+        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={item(pathname === "/app/menu")}><span className="relative"><Menu className="size-6" aria-hidden="true" />{alerts ? <NotifBadge n={alerts} size="sm" className="absolute -top-2 left-3.5 ring-2 ring-surface" label={t("{n} en attente dans vos autres entreprises", { n: alerts })} /> : null}</span>{t("Menu")}</Link>
       </div>
     </nav>
   );

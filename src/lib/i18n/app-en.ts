@@ -4994,4 +4994,8 @@ export const EN: Record<string, string> = {
   "Réglages avancés : ce que ce grade peut faire dans chaque application": "Advanced settings: what this role can do in each app",
   "Une application activée est visible par ce grade, avec les droits nécessaires pour l'utiliser. Pour une seule personne : ouvrez sa fiche dans Employés.": "An app that is on is visible to this role, with the rights needed to use it. For one person only: open their record in Staff.",
   "Ils sont à vous, pas à cette entreprise : utilisez-les sur l'abonnement de votre propre entreprise.": "They belong to you, not to this business: use them on your own business's subscription.",
+  "Vos réservations en ligne sont coupées.": "Your online bookings are switched off.",
+  "Les réactiver": "Turn them back on",
+  "Dans vos autres entreprises": "In your other businesses",
+  "{n} en attente dans vos autres entreprises": "{n} waiting in your other businesses",
 };

@@ -27,6 +27,17 @@ export function proxy(request: NextRequest) {
   }
   const path = request.nextUrl.pathname;
   const isRead = request.method === "GET" || request.method === "HEAD";
+  // Notification d'une de mes entreprises, touchée alors qu'une autre est ouverte : on ouvre d'abord la bonne.
+  const forBiz = request.nextUrl.searchParams.get("entreprise");
+  if (isRead && forBiz && path.startsWith("/app/") && /^[0-9a-f-]{36}$/i.test(forBiz)) {
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("entreprise");
+    const back = url.pathname + url.search;
+    url.pathname = `/api/ouvrir/${forBiz}`;
+    url.search = "";
+    url.searchParams.set("vers", back);
+    return NextResponse.redirect(url, 307);
+  }
   // Le français est la langue par défaut, sans préfixe : skydev.be/fr/… renvoie vers la même page sans /fr.
   if (isRead && /^\/fr(\/|$)/.test(path)) {
     const url = request.nextUrl.clone();

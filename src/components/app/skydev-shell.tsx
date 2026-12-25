@@ -1,7 +1,7 @@
 "use client";
 
 import { useSpacePath } from "@/lib/use-space-path";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
 import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
 import { cn } from "@/lib/cn";
@@ -9,6 +9,7 @@ import { useRecordNav } from "@/components/app/record-nav";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
 import { useT } from "@/components/app-locale";
+import { BusinessAlerts } from "@/components/app/business-alerts";
 import { backFrom, nextTrail } from "@/lib/trail";
 
 export type ShellApp = { id: string; name: string; icon: AppIconName; href: string; nav: AppNavItem[]; match?: string[]; pinned?: boolean; fav?: boolean };
@@ -44,7 +45,11 @@ function usePageMotion(pathname: string) {
  * ou une rangée (téléphone), et quatre boutons en bas du téléphone. RDV a la même enveloppe, avec son menu d'origine :
  * mêmes entrées, même ordre (des professionnels s'en servent tous les jours).
  */
-export function SkydevShell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
+export function SkydevShell(props: ComponentProps<typeof Shell>) {
+  return <BusinessAlerts several={props.businesses.length > 1} current={props.business.id}><Shell {...props} /></BusinessAlerts>;
+}
+
+function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create, children }: { create: CreateItem[]; pageHref?: string | null; apps: ShellApp[]; rdv: RdvSidebar; business: Biz; businesses: Biz[]; user: { name: string; email: string; avatarUrl: string | null }; badges: Record<string, number>; children: ReactNode }) {
   const pathname = useSpacePath();
   const t = useT();
   // « Retour » mène à l'écran d'avant, pas toujours au Menu.

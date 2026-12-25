@@ -13,6 +13,8 @@ import { db } from "@/db";
 import { appointments, businesses, members } from "@/db/schema";
 import { ReviewAsk } from "@/components/apps/review-ask";
 import { SKYDEV_GOOGLE_REVIEW } from "@/lib/legal";
+import { OtherBusinesses } from "@/components/apps/other-businesses";
+import { otherBusinesses } from "@/server/other-businesses";
 import { HomeTodoList } from "@/components/apps/home-todo";
 import { firstSteps, homeBrief } from "@/server/home";
 import { menuGroups } from "@/server/menu";
@@ -66,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     rdvTodo ? db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, ctx.business.id), eq(appointments.kind, "appointment"))) : Promise.resolve([undefined]),
   ]);
   const start = rdvTodo && !ap?.n ? [{ app: "rdv", title: t("Mettez vos rendez-vous en ligne"), sub: t("Deux minutes, avec un guide pas à pas"), href: "/app/demarrer/rdv" }, ...steps] : steps;
-  const { todo, badges } = await homeBrief(ctx, on, start);
+  const [{ todo, badges }, elsewhere] = await Promise.all([homeBrief(ctx, on, start), otherBusinesses()]);
   // Avis Google sur Skydev : demandé au responsable après 2 semaines d'utilisation, jamais deux fois (« plus tard » = 30 jours).
   const askReview = canEdit && !!ask && reviewAskDue(ask.since, ask.prefs.reviewAsk);
   // Nouveau venu : seulement les applications de ce qu'il a coché, le reste derrière « Afficher tout ».
@@ -80,6 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         {todo.length ? null : <p className="mt-1 text-[17px] text-muted lg:text-xl">{t("Rien d'urgent aujourd'hui.")}</p>}
       </div>
       <HomeTodoList items={todo} title={t("À faire")} />
+      <OtherBusinesses items={elsewhere} title={t("Dans vos autres entreprises")} />
       <AppHome
         apps={apps.filter((a) => !ADMIN_APPS.has(a.id))}
         canEdit={canEdit}

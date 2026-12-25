@@ -21,7 +21,7 @@ export async function pushTo(businessId: string, userIds: string[], n: { title: 
   const rows = await db.select({ id: users.id, locale: users.locale }).from(users).where(inArray(users.id, userIds));
   for (const l of ["fr", "en"] as const) {
     const ids = rows.filter((r) => (r.locale === "en" ? "en" : "fr") === l).map((r) => r.id);
-    if (ids.length) await sendWebPush(ids, { title: tr(n.title, l, n.vars), body: hide ? tr("Ouvrez Skydev pour le lire.", l) : n.body, url: n.url, tag: n.tag });
+    if (ids.length) await sendWebPush(ids, { title: tr(n.title, l, n.vars), body: hide ? tr("Ouvrez Skydev pour le lire.", l) : n.body, url: `${n.url}${n.url.includes("?") ? "&" : "?"}entreprise=${businessId}`, tag: n.tag });
   }
 }
 

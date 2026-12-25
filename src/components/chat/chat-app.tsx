@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Hash, Plus, Trash2 } from "lucide-react";
+import { NotifBadge } from "@/components/ui/notif-badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
@@ -198,7 +199,7 @@ export function ChatApp({ initialChannels, team, me, initial, asked, canManage, 
   const readers = mineLast ? reads.filter((r) => names.has(r.memberId) && r.at >= mineLast.createdAt).map((r) => names.get(r.memberId)!) : [];
   const status = !readers.length ? t("Envoyé") : current?.kind === "direct" || others.length === 1 ? t("Vu") : readers.length >= others.length ? t("Vu par tout le monde") : readers.length <= 3 ? t("Vu par {noms}", { noms: readers.join(", ") }) : t("Vu par {n} personnes", { n: readers.length });
 
-  const badge = (n: number) => (n ? <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-sm font-semibold text-accent-foreground tabular-nums" aria-label={t("{n} non lus", { n })}>{n}</span> : null);
+  const badge = (n: number) => (n ? <NotifBadge n={n} label={t("{n} non lus", { n })} /> : null);
   const row = (on: boolean) => cn("flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base md:text-sm", on ? "md:bg-surface-muted md:font-semibold" : "", "hover:bg-surface-muted");
   const tile = "flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted";
   const heading = "text-sm font-semibold text-muted";

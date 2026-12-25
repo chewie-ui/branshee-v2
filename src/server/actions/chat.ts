@@ -26,7 +26,7 @@ export type ChatRead = { memberId: string; at: string };
  * `changes` ajoute ceux qui ont changé depuis (réaction, suppression). `seen: false` : la discussion n'est pas à l'écran, rien n'est marqué comme lu.
  */
 export async function fetchMessages(channelId: string, after?: string | null, opts: { changes?: boolean; seen?: boolean } = {}): Promise<{ ok: true; messages: ChatMessage[]; reads: ChatRead[]; now: string } | { ok: false; error: string }> {
-  const ctx = await requireContext(undefined, { app: "messagerie" });
+  const ctx = await requireContext(undefined, { app: "messagerie", allowLocked: true });
   const c = await chatChannelFor(ctx, channelId);
   if (!c) return { ok: false, error: "Discussion introuvable." };
   const now = new Date();
@@ -72,7 +72,7 @@ export async function fetchMessages(channelId: string, after?: string | null, op
 
 /** Liste des salons (pastilles non lus), rafraîchie régulièrement par la page. */
 export async function chatList() {
-  const ctx = await requireContext(undefined, { app: "messagerie" });
+  const ctx = await requireContext(undefined, { app: "messagerie", allowLocked: true });
   return (await chatOverview(ctx)).channels;
 }
 
