@@ -161,8 +161,9 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 *:last:grow lg:col-span-2">
+      {/* Chaque carte garde sa hauteur : une journée calme ne laisse pas de grand rectangle vide. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           {pending.length > 0 ? (
             <Card>
               <CardHeader
@@ -231,8 +232,8 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
                 {upcoming.map((a) => (
                   <li key={a.id}>
                     <Link href={a.href} className="flex items-center gap-4 px-5 py-3 hover:bg-surface-muted">
-                      <div className="w-20 shrink-0 text-sm">
-                        <p className="font-medium first-letter:uppercase">{formatDay(a.startsAt, tz, "EEE d MMM", t.locale)}</p>
+                      <div className="w-26 shrink-0 text-sm">
+                        <p className="font-medium whitespace-nowrap first-letter:uppercase">{formatDay(a.startsAt, tz, "EEE d MMM", t.locale)}</p>
                         <p className="text-muted tabular-nums">{formatTime(a.startsAt, tz)}</p>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -248,7 +249,7 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
           ) : null}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6 *:last:grow">
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <div id="lien" className="scroll-mt-6" />
             <CardHeader title={t("Votre lien de réservation")} description={t("À partager sur Google, Instagram ou WhatsApp.")} />
@@ -277,40 +278,43 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
               {next.phone ? <a href={`tel:${next.phone}`} className="mt-3 inline-flex text-sm font-medium text-accent hover:text-accent-hover">Appeler {next.phone}</a> : null}
             </Card>
           ) : null}
-
-          {recentBookings.length ? (
-            <Card>
-              <CardHeader title={t("Dernières réservations")} action={ctx.can("customers.view") ? <Link href="/app/clients" className="text-sm font-medium text-accent hover:text-accent-hover">{clientWord(ctx.business.businessType, { plural: true, capitalize: true })}</Link> : null} />
-              <ul className="divide-y divide-border">
-                {recentBookings.map((b) => (
-                  <li key={b.id}>
-                    <Link href={`/app/agenda/rdv/${b.id}`} className="block px-5 py-3 hover:bg-surface-muted">
-                      <p className="truncate text-sm font-medium">{b.name ?? term}</p>
-                      <p className="truncate text-xs text-muted">
-                        {b.online ? t("En ligne") : t("Ajouté par l'équipe")} {ago(b.createdAt, now)} · pour le {formatDay(b.startsAt, tz, "d MMM", t.locale)}
-                        {b.service ? ` · ${b.service}` : ""}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
-
-          {activity.length ? (
-            <Card>
-              <CardHeader title={t("Activité récente")} action={<Link href="/app/reglages/journal" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Journal")}</Link>} />
-              <ul className="divide-y divide-border">
-                {activity.map((l) => (
-                  <li key={l.id} className="px-5 py-3">
-                    <p className="text-sm">{t(l.description)}</p>
-                    <p className="text-xs text-muted">{l.actor} · {ago(l.at, now)}</p>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
         </div>
+      </div>
+
+      {/* L'historique, en bas, sur toute la largeur : deux cartes de même hauteur, ou une seule. */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:*:only:col-span-2">
+        {recentBookings.length ? (
+          <Card>
+            <CardHeader title={t("Dernières réservations")} action={ctx.can("customers.view") ? <Link href="/app/clients" className="text-sm font-medium text-accent hover:text-accent-hover">{clientWord(ctx.business.businessType, { plural: true, capitalize: true })}</Link> : null} />
+            <ul className="divide-y divide-border">
+              {recentBookings.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/app/agenda/rdv/${b.id}`} className="block px-5 py-3 hover:bg-surface-muted">
+                    <p className="truncate text-sm font-medium">{b.name ?? term}</p>
+                    <p className="truncate text-xs text-muted">
+                      {b.online ? t("En ligne") : t("Ajouté par l'équipe")} {ago(b.createdAt, now)} · pour le {formatDay(b.startsAt, tz, "d MMM", t.locale)}
+                      {b.service ? ` · ${b.service}` : ""}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+
+        {activity.length ? (
+          <Card>
+            <CardHeader title={t("Activité récente")} action={<Link href="/app/reglages/journal" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Journal")}</Link>} />
+            <ul className="divide-y divide-border">
+              {activity.slice(0, recentBookings.length ? Math.max(3, recentBookings.length) : 5).map((l) => (
+                <li key={l.id} className="px-5 py-3">
+                  <p className="text-sm">{t(l.description)}</p>
+                  <p className="text-xs text-muted">{l.actor} · {ago(l.at, now)}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
       </div>
     </>
   );
