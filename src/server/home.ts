@@ -7,6 +7,7 @@ import { eur } from "@/lib/orders";
 import { tr } from "@/lib/i18n/app";
 import { chatOverview } from "@/server/chat";
 import type { AppContext } from "@/server/context";
+import { byPriority } from "@/lib/todos";
 import { tasksFor } from "@/server/todos";
 import { todayBoard } from "@/server/routines";
 import { toLearn } from "@/server/training";
@@ -26,7 +27,7 @@ export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeT
   const [asks, late, tasks, chat, learn, board] = await Promise.all([
     safe(apps.has("rdv") && ctx.can("appointments.manage"), () => db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, b), eq(appointments.kind, "appointment"), eq(appointments.status, "pending"), sql`${appointments.startsAt} > now()`))),
     safe(apps.has("compta") && ctx.can("invoices.view"), () => db.select({ n: count(), cents: sql<number>`coalesce(sum(${salesDocuments.ttcCents}), 0)::int` }).from(salesDocuments).where(and(eq(salesDocuments.businessId, b), eq(salesDocuments.docType, "invoice"), eq(salesDocuments.status, "sent"), lt(salesDocuments.dueDate, today)))),
-    safe(apps.has("taches"), () => tasksFor(ctx, { kind: "today" }, today, false).then((r) => r.top)),
+    safe(apps.has("taches"), () => tasksFor(ctx, { kind: "home" }, today, false).then((r) => byPriority(r.top.map((x) => ({ ...x, completedAt: null }))))),
     safe(apps.has("messagerie"), () => chatOverview(ctx).then((r) => r.channels.reduce((n, c) => n + c.unread, 0))),
     safe(apps.has("formation"), () => toLearn(ctx)),
     safe(apps.has("taches"), () => todayBoard(b, ctx.business.timezone, t).then((r) => r.rows.filter((x) => !x.done))),
@@ -35,7 +36,7 @@ export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeT
   const nAsk = asks?.[0]?.n ?? 0, inv = late?.[0], nTask = tasks?.length ?? 0, nChat = chat ?? 0, nLearn = learn?.length ?? 0, nBoard = board?.length ?? 0;
   if (nAsk) { badges.rdv = nAsk; todo.push({ app: "rdv", title: many(nAsk, "1 demande de rendez-vous", "{n} demandes de rendez-vous"), sub: t("À accepter ou à refuser"), href: "/app/demandes" }); }
   if (inv?.n) { badges.compta = inv.n; todo.push({ app: "compta", title: many(inv.n, "1 facture en retard", "{n} factures en retard"), sub: t("{x} à encaisser", { x: eur(inv.cents) }), href: "/app/factures/liste" }); }
-  if (nTask) { badges.taches = nTask; todo.push({ app: "taches", title: nTask === 1 ? tasks![0]!.title : t("{n} tâches aujourd'hui", { n: nTask }), sub: nTask === 1 ? t("À faire aujourd'hui") : tasks![0]!.title, href: "/app/taches" }); }
+  if (nTask) { badges.taches = nTask; todo.push({ app: "taches", title: nTask === 1 ? tasks![0]!.title : t(tasks!.every((x) => x.dueDate && x.dueDate <= today) ? "{n} tâches aujourd'hui" : "{n} tâches à faire en premier", { n: nTask }), sub: nTask === 1 ? t(tasks![0]!.priority === 1 ? "Très urgent" : "À faire aujourd'hui") : tasks![0]!.title, href: "/app/taches" }); }
   if (nBoard) { badges.taches = nTask + nBoard; todo.push({ app: "taches", title: many(nBoard, "1 routine à faire", "{n} routines à faire"), sub: board![0]!.title, href: "/app/taches/routines" }); }
   if (nChat) { badges.messagerie = nChat; todo.push({ app: "messagerie", title: many(nChat, "1 message non lu", "{n} messages non lus"), sub: t("De votre équipe"), href: "/app/messagerie" }); }
   if (nLearn) { badges.formation = nLearn; todo.push({ app: "formation", title: many(nLearn, "1 fiche à apprendre", "{n} fiches à apprendre"), sub: learn![0]!.title, href: "/app/formation" }); }

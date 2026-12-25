@@ -7,7 +7,7 @@ import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plu
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { LIST_COLORS, PRIORITY_LABEL, RECURRENCE_LABEL, dueLabel, dueText, addDays, parseQuickAdd, withoutMention, type Recurrence } from "@/lib/todos";
+import { LIST_COLORS, PRIORITY_LABEL, byPriority, RECURRENCE_LABEL, dueLabel, dueText, addDays, parseQuickAdd, withoutMention, type Recurrence } from "@/lib/todos";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
 import { QuickInput } from "@/components/todos/quick-input";
@@ -22,8 +22,12 @@ type Person = { id: string; name: string };
 type Res = { ok: boolean; message?: string; error?: string; id?: string };
 
 export const DOT: Record<string, string> = { slate: "bg-slate-400", red: "bg-red-500", orange: "bg-orange-500", amber: "bg-amber-500", green: "bg-green-600", teal: "bg-teal-600", blue: "bg-blue-600", violet: "bg-violet-600", pink: "bg-pink-500" };
-const PRIO_RING: Record<number, string> = { 1: "border-red-600 text-red-600", 2: "border-orange-500 text-orange-500", 3: "border-blue-600 text-blue-600", 4: "border-border-strong text-muted" };
-const PRIO_FILL: Record<number, string> = { 1: "bg-red-600", 2: "bg-orange-500", 3: "bg-blue-600", 4: "bg-muted" };
+const PRIO_RING: Record<number, string> = { 1: "border-danger text-danger", 2: "border-warning text-warning", 3: "border-border-strong text-muted", 4: "border-border-strong text-muted" };
+const PRIO_FILL: Record<number, string> = { 1: "bg-red-600", 2: "bg-orange-500", 3: "bg-muted", 4: "bg-muted" };
+/** Priorité d'une tâche : couleur et drapeau, jamais la couleur seule (le mot est toujours écrit). */
+export const PRIO_CHIP: Record<number, string> = { 1: "bg-danger-soft text-danger", 2: "bg-warning-soft text-warning", 3: "bg-surface-muted text-muted" };
+const PRIO_TEXT: Record<number, string> = { 1: "text-danger", 2: "text-warning", 3: "text-muted", 4: "text-muted" };
+export const PrioFlag = ({ p, className }: { p: number; className?: string }) => <Flag className={cn("size-4 shrink-0", PRIO_TEXT[p], p < 3 && "fill-current", className)} aria-hidden="true" />;
 export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
 
 const Face = ({ name, me }: { name: string; me: boolean }) => <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text ring-1 ring-border-strong")}>{initials(name)}</span>;
@@ -41,6 +45,8 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
   // À qui : moi par défaut dans « Mes tâches », personne dans une liste partagée. Vide = à attribuer.
   const [person, setPerson] = useState<string>(list ? "" : me);
   const [due, setDue] = useState<string | null>(null);
+  // Choisie avec le bouton, elle passe avant le mot écrit dans la tâche.
+  const [prio, setPrio] = useState<number | null>(null);
   const [newList, setNewList] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -78,10 +84,12 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
     const here = list ? listId === list.id : !assignee || assignee === me;
     setPerson(list ? "" : me);
     setDue(null);
+    setPrio(null);
+    const priority = prio ?? q.priority;
     start(async () => {
       // Affichée tout de suite ; si l'envoi échoue, elle disparaît et le texte revient dans le champ.
-      if (here) apply({ add: { id, title: q.title, notes: null, dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId, parentId: null, assignee, createdBy: me, completedAt: null } });
-      const r: Res = await addTask({ id, text: value, listId: dest || null, assigneeId: assignee, dueDate: due }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      if (here) apply({ add: { id, title: q.title, notes: null, dueDate, dueTime: q.dueTime, priority, recurrence: q.recurrence, listId, parentId: null, assignee, createdBy: me, completedAt: null } });
+      const r: Res = await addTask({ id, text: value, listId: dest || null, assigneeId: assignee, dueDate: due, priority }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
       if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("Action impossible.") }); setText((now) => now || value); }
       else if (assignee && assignee !== me && who.get(assignee)) setMsg({ ok: true, text: t("Tâche confiée à {name}.", { name: who.get(assignee)! }) });
     });
@@ -89,15 +97,16 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !editList && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, editList]);
 
   // Ce qui est écrit dans le texte passe en premier, comme à l'enregistrement ; les boutons le montrent.
-  const chosen = { list: preview?.listId ?? dest, person: preview?.assigneeId ?? person, due: preview?.dueDate ?? due };
+  const chosen = { list: preview?.listId ?? dest, person: preview?.assigneeId ?? person, due: preview?.dueDate ?? due, prio: prio ?? preview?.priority ?? 4 };
+  const prioOptions: PickOption[] = [1, 2, 4, 3].map((p) => ({ id: String(p), label: t(PRIORITY_LABEL[p]!), lead: <PrioFlag p={p} /> }));
   const people: PickOption[] = [...team].sort((a, b) => Number(b.id === me) - Number(a.id === me)).map((p) => ({ id: p.id, label: p.id === me ? t("Moi") : p.name, lead: <Face name={p.name} me={p.id === me} /> }));
   const nobody: PickOption = { id: "", label: t("À attribuer"), hint: t("Quelqu'un la prendra plus tard"), lead: <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-muted"><UserRound className="size-4 text-muted" aria-hidden="true" /></span> };
   const listOptions: PickOption[] = [{ id: "", label: t("Aucune liste"), lead: <span className="size-3 shrink-0 rounded-full border-2 border-border-strong" aria-hidden="true" /> }, ...lists.map((l) => ({ id: l.id, label: l.name, lead: <span className={cn("size-3 shrink-0 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" /> }))];
-  const change = (tp: TodoTask, set: { assignee?: string | null; listId?: string | null }) => {
+  const change = (tp: TodoTask, set: { assignee?: string | null; listId?: string | null; priority?: number }) => {
     setMsg(null);
     start(async () => {
       apply({ id: tp.id, set });
-      const r: Res = await updateTask(tp.id, { ...(set.assignee !== undefined ? { assigneeId: set.assignee } : {}), ...(set.listId !== undefined ? { listId: set.listId } : {}) }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      const r: Res = await updateTask(tp.id, { ...(set.assignee !== undefined ? { assigneeId: set.assignee } : {}), ...(set.listId !== undefined ? { listId: set.listId } : {}), ...(set.priority !== undefined ? { priority: set.priority } : {}) }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
       if (!r.ok) setMsg({ ok: false, text: r.error ?? t("Action impossible.") });
       else if (set.assignee && set.assignee !== me) setMsg({ ok: true, text: t("Tâche confiée à {name}.", { name: who.get(set.assignee) ?? "" }) });
     });
@@ -111,13 +120,13 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
   if (view === "mine") {
     // Une seule page, rangée par urgence : « Aujourd'hui », « À venir » et « Boîte de réception » montraient les mêmes tâches trois fois.
     groups.push(
-      { key: "late", label: t("En retard"), items: tasks.filter((tp) => tp.dueDate && tp.dueDate < today) },
-      { key: "today", label: t("Aujourd'hui"), items: tasks.filter((tp) => tp.dueDate === today) },
+      { key: "late", label: t("En retard"), items: byPriority(tasks.filter((tp) => tp.dueDate && tp.dueDate < today)) },
+      { key: "today", label: t("Aujourd'hui"), items: byPriority(tasks.filter((tp) => tp.dueDate === today)) },
       { key: "next", label: t("À venir"), items: tasks.filter((tp) => tp.dueDate && tp.dueDate > today) },
-      { key: "none", label: t("Sans date"), items: tasks.filter((tp) => !tp.dueDate) },
+      { key: "none", label: t("Sans date"), items: byPriority(tasks.filter((tp) => !tp.dueDate)) },
     );
     if (given.length) groups.push({ key: "given", label: t("Confiées à d'autres"), items: given });
-  } else groups.push({ key: "all", label: "", items: tasks });
+  } else groups.push({ key: "all", label: "", items: byPriority(tasks) });
   // Le filtre du résumé ne porte que sur mes tâches ouvertes, comme ses chiffres.
   const shown = !filter ? groups : filter === "done" ? [{ key: "done", label: "", items: tasks.filter(done) }] : groups.filter((g) => g.key !== "given").map((g) => ({ ...g, items: g.items.filter((tp) => !done(tp) && matches(tp.dueDate, today, filter)) }));
   const openMine = tasks.filter((tp) => !done(tp));
@@ -173,8 +182,10 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
           >
             <CalendarDays className="size-4 shrink-0" aria-hidden="true" />{chosen.due ? `${dueLabel(chosen.due, today).text}${preview?.dueTime ? ` ${preview.dueTime}` : ""}` : t("Date")}
           </PickMenu>
+          <PickMenu label={`${t("Quelle priorité ?")} ${t(PRIORITY_LABEL[chosen.prio]!)}`} title={t("Quelle priorité ?")} value={String(chosen.prio)} options={prioOptions} onPick={(id) => setPrio(Number(id))} className={cn(pill(false), chosen.prio < 4 && cn("border-transparent", PRIO_CHIP[chosen.prio]))}>
+            <PrioFlag p={chosen.prio} className={chosen.prio === 4 ? "text-current" : undefined} />{chosen.prio === 4 ? t("Priorité") : t(PRIORITY_LABEL[chosen.prio]!)}
+          </PickMenu>
           {preview?.recurrence ? <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted"><Repeat className="size-4" aria-hidden="true" />{RECURRENCE_LABEL[preview.recurrence]}</span> : null}
-          {preview && preview.priority < 4 ? <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted"><Flag className="size-4" aria-hidden="true" />{PRIORITY_LABEL[preview.priority]}</span> : null}
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
           {chosenList && chosenList.visibility !== "private" ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
@@ -208,6 +219,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
                     <span className={cn("block text-sm", isDone && "text-muted line-through")}>{t(tp.title)}</span>
                     {tp.notes ? <span className="block truncate text-xs text-muted">{tp.notes}</span> : null}
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                      {tp.priority < 4 ? <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium", PRIO_CHIP[tp.priority], isDone && "opacity-50")}><PrioFlag p={tp.priority} className="size-3" />{t(PRIORITY_LABEL[tp.priority]!)}</span> : null}
                       {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(dueText(tp.dueDate!, today))}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
                       {tp.recurrence ? <Repeat className="size-3.5" aria-label={RECURRENCE_LABEL[tp.recurrence as Recurrence]} /> : null}
                       {sub.length ? <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" aria-hidden="true" />{sub.filter((s) => s.completedAt).length}/{sub.length}</span> : null}
@@ -223,6 +235,9 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
                       </PickMenu>
                     </div>
                   ) : null}
+                  <PickMenu align="right" label={`${t("Quelle priorité ?")} ${t(PRIORITY_LABEL[tp.priority] ?? PRIORITY_LABEL[4]!)}`} title={t("Quelle priorité ?")} value={String(tp.priority)} options={prioOptions} onPick={(id) => { if (Number(id) !== tp.priority) change(tp, { priority: Number(id) }); }} className="relative flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-muted after:absolute after:-inset-1 after:-right-0">
+                    <PrioFlag p={tp.priority} className="size-5" />
+                  </PickMenu>
                   <PickMenu align="right" label={tp.assignee ? `${t("Confiée à")} ${who.get(tp.assignee) ?? t("un membre")}` : t("Confier à quelqu'un")} title={t("Pour qui ?")} value={tp.assignee ?? ""} options={[...people, { ...nobody, label: view === "mine" && !tp.listId ? t("Personne") : t("À attribuer"), hint: undefined }]} footer={team.length > 1 ? undefined : colleague} onPick={(id) => { if (id !== (tp.assignee ?? "")) change(tp, { assignee: id || null }); }} className="relative flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-surface-muted after:absolute after:-inset-1">
                     {tp.assignee ? <Face name={who.get(tp.assignee) ?? "?"} me={tp.assignee === me} /> : <UserPlus className="size-5 text-muted" aria-hidden="true" />}
                   </PickMenu>
@@ -264,7 +279,7 @@ export function TaskDetail({ task, subs, lists, team, today, onClose, onOpen }: 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Échéance" htmlFor="td-d"><Input id="td-d" type="date" defaultValue={task.dueDate ?? ""} onChange={(e) => save({ dueDate: e.target.value || null })} /></Field>
             <Field label="Heure" htmlFor="td-h"><Input id="td-h" type="time" defaultValue={task.dueTime ?? ""} onChange={(e) => save({ dueTime: e.target.value || null })} /></Field>
-            <Field label="Priorité" htmlFor="td-p"><Select id="td-p" defaultValue={task.priority} onChange={(e) => save({ priority: Number(e.target.value) })}>{[1, 2, 3, 4].map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</Select></Field>
+            <Field label="Priorité" htmlFor="td-p"><Select id="td-p" defaultValue={task.priority} onChange={(e) => save({ priority: Number(e.target.value) })}>{[1, 2, 4, 3].map((p) => <option key={p} value={p}>{t(PRIORITY_LABEL[p]!)}</option>)}</Select></Field>
             {!task.parentId ? <Field label="Répéter" htmlFor="td-r"><Select id="td-r" defaultValue={task.recurrence ?? ""} onChange={(e) => save({ recurrence: (e.target.value || null) as Recurrence | null })}><option value="">Jamais</option>{Object.entries(RECURRENCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field> : <span />}
             <Field label={t("Confiée à")} htmlFor="td-a"><Select id="td-a" defaultValue={task.assignee ?? ""} onChange={(e) => save({ assigneeId: e.target.value || null })}><option value="">Personne</option>{team.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
             {!task.parentId ? <Field label="Liste" htmlFor="td-l"><Select id="td-l" defaultValue={task.listId ?? ""} onChange={(e) => save({ listId: e.target.value || null })}><option value="">{t("Aucune liste")}</option>{lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field> : null}

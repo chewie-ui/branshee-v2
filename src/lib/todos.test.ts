@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bucketOf, dueLabel, dueText, mentionAt, nextDue, parseQuickAdd, withoutMention } from "./todos";
+import { bucketOf, byPriority, dueLabel, dueText, mentionAt, nextDue, parseQuickAdd, withoutMention } from "./todos";
 
 const T = "2026-10-28"; // mercredi
 const lists = [{ id: "L1", name: "Chantier Dupont" }, { id: "L2", name: "Admin" }];
@@ -75,4 +75,14 @@ test("choisir avec le bouton remplace la mention écrite", () => {
   assert.equal(withoutMention("Appeler @tho demain", "@", people), "Appeler demain");
   assert.equal(withoutMention("#Équipe Ranger", "#", lists), "Ranger");
   assert.equal(withoutMention("Ranger la salle", "#", lists), "Ranger la salle");
+});
+
+test("priorité : écrite dans la tâche, puis le plus urgent en premier", () => {
+  const p = (x: string) => { const r = parseQuickAdd(x, T); return [r.title, r.priority]; };
+  assert.deepEqual(p("Appeler Marc urgent"), ["Appeler Marc", 2]);
+  assert.deepEqual(p("Appeler Marc très urgent"), ["Appeler Marc", 1]);
+  assert.deepEqual(p("urgent de ouf Appeler Marc"), ["Appeler Marc", 1]);
+  assert.deepEqual(p("Ranger le garage pas urgent"), ["Ranger le garage", 3]);
+  assert.deepEqual(p("Les urgentistes"), ["Les urgentistes", 4]);
+  assert.deepEqual(byPriority([{ priority: 3 }, { priority: 4 }, { priority: 1, completedAt: "x" }, { priority: 2 }, { priority: 1 }]).map((x) => x.priority), [1, 2, 4, 3, 1]);
 });

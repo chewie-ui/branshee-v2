@@ -5,7 +5,12 @@
 
 export type Recurrence = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 export const RECURRENCE_LABEL: Record<Recurrence, string> = { daily: "Tous les jours", weekdays: "En semaine", weekly: "Chaque semaine", monthly: "Chaque mois", yearly: "Chaque année" };
-export const PRIORITY_LABEL: Record<number, string> = { 1: "Urgent", 2: "Haute", 3: "Moyenne", 4: "Normale" };
+export const PRIORITY_LABEL: Record<number, string> = { 1: "Très urgent", 2: "Urgent", 3: "Pas urgent", 4: "Sans priorité" };
+/** Rang d'affichage : ce qui n'est « pas urgent » passe après ce qui n'a pas de priorité. */
+export const priorityRank = (p: number) => ({ 1: 0, 2: 1, 3: 3 })[p] ?? 2;
+/** Le plus urgent en premier (les terminées à la fin) ; à priorité égale, l'ordre de départ (échéance) reste. */
+export const byPriority = <T extends { priority: number; completedAt?: string | null }>(list: T[]) =>
+  [...list].sort((a, b) => Number(!!a.completedAt) - Number(!!b.completedAt) || priorityRank(a.priority) - priorityRank(b.priority));
 export const LIST_COLORS = ["slate", "red", "orange", "amber", "green", "teal", "blue", "violet", "pink"] as const;
 
 export type QuickAdd = { title: string; dueDate: string | null; dueTime: string | null; priority: number; listId: string | null; assigneeId: string | null; recurrence: Recurrence | null };
@@ -102,7 +107,7 @@ export function parseQuickAdd(input: string, today: string, lists: { id: string;
     out.assigneeId = p.id;
   });
 
-  take(/\s(?:p([1-4])|(urgent))(?=\s)/i, (m) => { out.priority = m[2] ? 1 : Number(m[1]); });
+  take(/\s(?:p([1-4])|(pas (?:très |tres )?urgent)|(très urgent|tres urgent|super urgent|urgentissime|urgent de ouf)|(urgent))(?=\s)/i, (m) => { out.priority = m[1] ? Number(m[1]) : m[2] ? 3 : m[3] ? 1 : 2; });
 
   // Récurrences (avant les jours de la semaine : « tous les lundis » fixe aussi l'échéance).
   take(/\s(?:tous les|chaque) (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?(?=\s)/i, (m) => { out.recurrence = "weekly"; out.dueDate = nextWeekday(today, WEEKDAYS.indexOf(norm(m[1]!))); });

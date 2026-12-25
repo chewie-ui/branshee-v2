@@ -5043,4 +5043,10 @@ export const EN: Record<string, string> = {
   "Les applications épinglées sur votre accueil s'ajoutent au menu de Rendez-vous.": "The apps pinned to your home screen are added to the Bookings menu.",
   "Votre Google Agenda est déconnecté": "Your Google Calendar is disconnected",
   "Personnalisation": "Personalisation",
+  "Très urgent": "Very urgent",
+  "Urgent": "Urgent",
+  "Pas urgent": "Not urgent",
+  "Sans priorité": "No priority",
+  "Quelle priorité ?": "Which priority?",
+  "{n} tâches à faire en premier": "{n} tasks to do first",
 };

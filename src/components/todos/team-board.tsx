@@ -1,15 +1,15 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { CalendarClock, Check, Flag, History, ListChecks, MessageSquare, Plus, Repeat, UserRound } from "lucide-react";
+import { CalendarClock, Check, History, ListChecks, MessageSquare, Plus, Repeat, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 import { eventLine, shortDay } from "@/components/todos/event-line";
 import { QuickInput } from "@/components/todos/quick-input";
-import { DOT, TaskDetail, initials, type TodoList, type TodoTask } from "@/components/todos/todo-board";
+import { DOT, PRIO_CHIP, PrioFlag, TaskDetail, initials, type TodoList, type TodoTask } from "@/components/todos/todo-board";
 import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
 import { useTasks } from "@/components/todos/use-tasks";
-import { PRIORITY_LABEL, RECURRENCE_LABEL, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
+import { PRIORITY_LABEL, byPriority, RECURRENCE_LABEL, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { intlLocale } from "@/lib/i18n/app";
 import { addTask, toggleTask, updateTask } from "@/server/actions/todos";
 import type { TeamActivity } from "@/server/todos";
@@ -73,7 +73,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
         {columns.map((col) => {
           const mine = open.filter((x) => (x.assignee ?? "") === col.id);
           const finished = done.filter((x) => (x.assignee ?? "") === col.id);
-          const items = filter === "done" ? [] : mine.filter((x) => matches(x.dueDate, today, filter));
+          const items = filter === "done" ? [] : byPriority(mine.filter((x) => matches(x.dueDate, today, filter)));
           const lateHere = mine.filter((x) => x.dueDate && x.dueDate < today).length;
           const total = mine.length + finished.length;
           return (
@@ -114,7 +114,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
                           {x.notes ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{x.notes}</p> : null}
                           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted empty:hidden">
                             {x.dueDate ? <span className={cn("inline-flex items-center gap-1", isLate && "text-danger")}><CalendarClock className="size-3.5" aria-hidden="true" />{t(dueText(x.dueDate, today))}{x.dueTime ? ` ${x.dueTime}` : ""}</span> : null}
-                            {x.priority < 4 ? <span className={cn("inline-flex items-center gap-1", x.priority === 1 && "text-danger")}><Flag className="size-3.5" aria-hidden="true" />{t(PRIORITY_LABEL[x.priority]!)}</span> : null}
+                            {x.priority < 4 ? <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium", PRIO_CHIP[x.priority])}><PrioFlag p={x.priority} className="size-3" />{t(PRIORITY_LABEL[x.priority]!)}</span> : null}
                             {x.recurrence ? <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" aria-hidden="true" />{t(RECURRENCE_LABEL[x.recurrence as Recurrence])}</span> : null}
                             {kids.length ? <span className="inline-flex items-center gap-1 tabular-nums"><ListChecks className="size-3.5" aria-label={t("Sous-tâches")} />{kids.filter((s) => s.completedAt).length}/{kids.length}</span> : null}
                             {comments[x.id] ? <span className="inline-flex items-center gap-1 tabular-nums"><MessageSquare className="size-3.5" aria-label={t("Messages")} />{comments[x.id]}</span> : null}

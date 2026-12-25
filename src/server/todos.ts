@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { members, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import type { AppContext } from "@/server/context";
 
-export type TodoView = { kind: "mine" } | { kind: "inbox" } | { kind: "today" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" } | { kind: "delegated" };
+export type TodoView = { kind: "mine" } | { kind: "inbox" } | { kind: "today" } | { kind: "home" } | { kind: "upcoming" } | { kind: "list"; id: string } | { kind: "assigned" } | { kind: "delegated" };
 
 /** Listes visibles par ce membre : celles de l'équipe, les siennes, celles où il a été ajouté. */
 export async function visibleLists(ctx: AppContext) {
@@ -62,6 +62,7 @@ export async function tasksFor(ctx: AppContext, view: TodoView, today: string, w
     view.kind === "mine" ? mine
     : view.kind === "inbox" ? isNull(todoTasks.listId)
     : view.kind === "today" ? and(mine, isNotNull(todoTasks.dueDate), lte(todoTasks.dueDate, today))
+    : view.kind === "home" ? and(mine, or(lte(todoTasks.dueDate, today), eq(todoTasks.priority, 1)))
     : view.kind === "upcoming" ? and(mine, isNotNull(todoTasks.dueDate), sql`${todoTasks.dueDate} <= ${today}::date + 30`)
     : view.kind === "assigned" ? eq(todoTasks.assigneeMemberId, me)
     : view.kind === "delegated" ? and(eq(todoTasks.createdByMemberId, me), isNotNull(todoTasks.assigneeMemberId), ne(todoTasks.assigneeMemberId, me))

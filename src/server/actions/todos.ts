@@ -38,7 +38,7 @@ async function activeMember(businessId: string, id: string | null | undefined) {
   return m ? m.id : undefined;
 }
 
-const addSchema = z.object({ /** Choisi par l'écran, qui affiche la tâche avant la réponse et la reconnaît ensuite. */ id: z.uuid().optional(), text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), assigneeId: z.string().max(40).nullable().optional() });
+const addSchema = z.object({ /** Choisi par l'écran, qui affiche la tâche avant la réponse et la reconnaît ensuite. */ id: z.uuid().optional(), text: z.string().trim().min(1).max(500), listId: z.string().max(40).nullable().optional(), parentId: z.string().max(40).nullable().optional(), dueDate: isoDate.nullable().optional(), priority: z.number().int().min(1).max(4).optional(), assigneeId: z.string().max(40).nullable().optional() });
 
 /** Ajout rapide : « Appeler Marc demain 14h p1 #Chantier @Lucas ». */
 export async function addTask(input: z.input<typeof addSchema>): Promise<Result> {
@@ -69,7 +69,7 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
   if (all >= 200000) return { ok: false, error: "Limite de tâches atteinte : supprimez d'anciennes tâches terminées." };
   const [t] = await db
     .insert(todoTasks)
-    .values({ ...(v.data.id ? { id: v.data.id } : {}), businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, assigneeMemberId: assigneeId, createdByMemberId: ctx.member.id })
+    .values({ ...(v.data.id ? { id: v.data.id } : {}), businessId: ctx.business.id, listId, parentId, title: q.title.slice(0, 300), dueDate: q.dueDate ?? v.data.dueDate ?? null, dueTime: q.dueTime, priority: v.data.priority ?? q.priority, recurrence: q.recurrence, assigneeMemberId: assigneeId, createdByMemberId: ctx.member.id })
     .onConflictDoNothing()
     .returning({ id: todoTasks.id });
   if (!t) return { ok: false, error: "Cette tâche est déjà ajoutée." };
