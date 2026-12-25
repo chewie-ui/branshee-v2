@@ -240,7 +240,7 @@ export async function reconcileSkydevUsers() {
 }
 
 /**
- * App Ventes : chaque matin, à chaque responsable de piste, la liste de ses relances du jour et en retard.
+ * App Prospection : chaque matin, à chaque responsable, la liste de ses relances du jour et en retard.
  * Un seul email par personne, seulement s'il y a quelque chose à faire.
  */
 export async function sendSalesFollowUps(now = new Date()) {
@@ -261,7 +261,7 @@ export async function sendSalesFollowUps(now = new Date()) {
     const [already] = await db.select({ id: emailLogs.id }).from(emailLogs).where(and(eq(emailLogs.template, "sales_follow_ups"), eq(emailLogs.toEmail, first.email), gt(emailLogs.createdAt, new Date(now.getTime() - 20 * H))));
     if (already) continue;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: first.tz || "Europe/Brussels" }).format(now);
-    const mail = emails.salesFollowUps({ businessName: first.biz, name: firstName(first.name), items: list.slice(0, 30).map((r) => ({ title: r.title, detail: [r.what, r.company].filter(Boolean).join(" · "), late: !!r.next && r.next < today })), more: Math.max(0, list.length - 30), url: `${(process.env.SKYDEV_APP_URL ?? appUrl()).replace(/\/$/, "")}/app/ventes/relances?moi=1` });
+    const mail = emails.salesFollowUps({ businessName: first.biz, name: firstName(first.name), items: list.slice(0, 30).map((r) => ({ title: r.title, detail: [r.what, r.company].filter(Boolean).join(" · "), late: !!r.next && r.next < today })), more: Math.max(0, list.length - 30), url: `${(process.env.SKYDEV_APP_URL ?? appUrl()).replace(/\/$/, "")}/app/ventes` });
     if (await sendEmail({ to: first.email, ...mail, template: "sales_follow_ups", businessId: first.businessId })) sent++;
   }
   return sent;

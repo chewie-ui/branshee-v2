@@ -66,22 +66,22 @@ export const ventesRoutes: Route[] = [
     path: "/deals/:id",
     handler: async (r) => {
       const ctx = await needSales();
-      const id = idOr404(r, "Piste introuvable.");
+      const id = idOr404(r, "Cette fiche n'existe plus.");
       const deal = (await listDeals(ctx.business.id)).find((d) => d.id === id);
       const detail = await dealDetailFor(ctx.business.id, id, ctx.can("invoices.view"));
-      if (!deal || !detail) return fail(404, "not_found", "Piste introuvable.");
+      if (!deal || !detail) return fail(404, "not_found", "Cette fiche n'existe plus.");
       return { deal, ...detail, canManage: salesRights(ctx).manage, canQuote: ctx.can("invoices.manage") };
     },
   },
   { method: "POST", path: "/deals", handler: async (r) => { await needSales(); const res = ok(await saveDeal(dealInput(r.body))); return { ok: true, id: res.id ?? null }; } },
-  { method: "PATCH", path: "/deals/:id", handler: async (r) => { await needSales(); ok(await saveDeal(dealInput(r.body, idOr404(r, "Piste introuvable.")))); return { ok: true }; } },
-  { method: "DELETE", path: "/deals/:id", handler: async (r) => { await needSales(); ok(await deleteDeal(idOr404(r, "Piste introuvable."))); return { ok: true }; } },
+  { method: "PATCH", path: "/deals/:id", handler: async (r) => { await needSales(); ok(await saveDeal(dealInput(r.body, idOr404(r, "Cette fiche n'existe plus.")))); return { ok: true }; } },
+  { method: "DELETE", path: "/deals/:id", handler: async (r) => { await needSales(); ok(await deleteDeal(idOr404(r, "Cette fiche n'existe plus."))); return { ok: true }; } },
   {
     method: "POST",
     path: "/deals/:id/stage",
     handler: async (r) => {
       await needSales();
-      const res = ok(await moveDeal(idOr404(r, "Piste introuvable."), str(r.body.stage, 20), str(r.body.lostReason, 200)));
+      const res = ok(await moveDeal(idOr404(r, "Cette fiche n'existe plus."), str(r.body.stage, 20), str(r.body.lostReason, 200)));
       return { ok: true, message: res.message ?? null };
     },
   },
@@ -91,17 +91,17 @@ export const ventesRoutes: Route[] = [
     handler: async (r) => {
       await needSales();
       const b = r.body;
-      ok(await addActivity({ dealId: idOr404(r, "Piste introuvable."), kind: str(b.kind, 20), body: str(b.body, 2000), ...(has(b, "nextActionDate") ? { nextActionDate: str(b.nextActionDate, 10), nextAction: str(b.nextAction, 200) } : {}) }));
+      ok(await addActivity({ dealId: idOr404(r, "Cette fiche n'existe plus."), kind: str(b.kind, 20), body: str(b.body, 2000), ...(has(b, "nextActionDate") ? { nextActionDate: str(b.nextActionDate, 10), nextAction: str(b.nextAction, 200) } : {}) }));
       return { ok: true };
     },
   },
-  { method: "POST", path: "/deals/:id/customer", handler: async (r) => { await needSales(); const res = ok(await linkDealCustomer(idOr404(r, "Piste introuvable."))); return { ok: true, message: res.message ?? null, customerId: res.url?.split("/").pop() ?? null }; } },
+  { method: "POST", path: "/deals/:id/customer", handler: async (r) => { await needSales(); const res = ok(await linkDealCustomer(idOr404(r, "Cette fiche n'existe plus."))); return { ok: true, message: res.message ?? null, customerId: res.url?.split("/").pop() ?? null }; } },
   {
     method: "POST",
     path: "/deals/:id/quote",
     handler: async (r) => {
       await needSales();
-      const res = ok(await quoteFromDeal(idOr404(r, "Piste introuvable.")));
+      const res = ok(await quoteFromDeal(idOr404(r, "Cette fiche n'existe plus.")));
       const m = res.url?.match(/\/app\/factures\/([0-9a-f-]{36})/);
       return { ok: true, documentId: m?.[1] ?? null, url: res.url ?? null };
     },

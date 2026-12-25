@@ -45,26 +45,26 @@ export function ProspectBoard({ rows, canManage, filtered }: { rows: ProspectVie
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
       {canManage ? (
         <div>
-          <Button variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => { setMsg(null); setEdit("new"); }}>{t("Ajouter un prospect")}</Button>
+          <Button variant={rows.length || filtered ? "secondary" : "primary"} className="h-11 max-sm:w-full" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => { setMsg(null); setEdit("new"); }}>{t("Ajouter une personne à appeler")}</Button>
         </div>
       ) : null}
 
       {!rows.length ? (
         <Card className="p-10 text-center">
-          <Users className="mx-auto size-8 text-muted" aria-hidden="true" />
-          <p className="mt-3 font-medium">{filtered ? t("Aucun prospect ne correspond.") : t("Votre liste est vide.")}</p>
-          <p className="mt-1 text-sm text-muted">{filtered ? t("Essayez un autre filtre ou une autre recherche.") : t("Ajoutez les professionnels ou les particuliers à démarcher, un par un ou en important un fichier Excel.")}</p>
+          <Users className="mx-auto size-10 text-accent" aria-hidden="true" />
+          <p className="mt-4 text-lg font-semibold">{filtered ? t("Aucune personne ne correspond.") : t("Votre liste d'appels est vide.")}</p>
+          <p className="mt-1 text-base text-muted">{filtered ? t("Essayez un autre filtre ou une autre recherche.") : t("Ajoutez les personnes à qui proposer vos services, une par une ou avec un fichier Excel.")}</p>
         </Card>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-surface sky:border-transparent">
           {rows.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
               <div className="min-w-0 flex-1 basis-60">
                 <p className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{p.company || p.name}</span>
+                  <span className="text-base font-semibold break-words">{p.company || p.name}</span>
                   {statusBadge(p)}
                 </p>
-                <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
+                <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-base text-muted">
                   {p.company && p.name !== p.company ? <span>{p.name}</span> : null}
                   {p.trade ? <span>{p.trade}</span> : null}
                   {p.city ? <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" aria-hidden="true" />{p.city}</span> : null}
@@ -72,16 +72,16 @@ export function ProspectBoard({ rows, canManage, filtered }: { rows: ProspectVie
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1">
-                {p.phone ? <a href={telHref(p.phone)} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent-soft"><Phone className="size-4" aria-hidden="true" />{p.phone}</a> : null}
-                {!p.phone && p.email ? <a href={`mailto:${p.email}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent-soft"><Mail className="size-4" aria-hidden="true" />{p.email}</a> : null}
-                {p.dealId ? <Link href={`/app/ventes?piste=${p.dealId}`} className="inline-flex h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-success hover:bg-success-soft">{t("Voir la piste")}<ArrowRight className="size-4" aria-hidden="true" /></Link> : null}
+                {p.phone ? <a href={telHref(p.phone)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-accent transition-colors duration-150 hover:bg-accent-soft"><Phone className="size-4" aria-hidden="true" />{p.phone}</a> : null}
+                {!p.phone && p.email ? <a href={`mailto:${p.email}`} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-accent transition-colors duration-150 hover:bg-accent-soft"><Mail className="size-4" aria-hidden="true" />{p.email}</a> : null}
+                {p.dealId ? <Link href={`/app/ventes/${p.dealId}`} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-medium text-success hover:bg-success-soft">{t("Voir la fiche")}<ArrowRight className="size-4" aria-hidden="true" /></Link> : null}
                 {canManage ? (
                   <>
                     {["refused", "invalid", "do_not_call", "interested"].includes(p.status) || (p.status === "no_answer" && p.attempts >= MAX_ATTEMPTS) ? (
-                      <button type="button" disabled={pending} onClick={() => run(() => reopenProspect(p.id))} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text" aria-label={`Remettre ${p.name} dans la liste à appeler`} title={t("Remettre dans la liste à appeler")}><RotateCcw className="size-4" aria-hidden="true" /></button>
+                      <button type="button" disabled={pending} onClick={() => run(() => reopenProspect(p.id))} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-text" aria-label={`Remettre ${p.name} dans la liste à appeler`} title={t("Remettre dans la liste à appeler")}><RotateCcw className="size-4" aria-hidden="true" /></button>
                     ) : null}
-                    <button type="button" onClick={() => { setMsg(null); setEdit(p); }} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text" aria-label={`Modifier ${p.name}`}><Pencil className="size-4" aria-hidden="true" /></button>
-                    <button type="button" onClick={() => setDel(p)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger" aria-label={`Supprimer ${p.name}`}><Trash2 className="size-4" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => { setMsg(null); setEdit(p); }} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-text" aria-label={`Modifier ${p.name}`}><Pencil className="size-4" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => setDel(p)} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger" aria-label={`Supprimer ${p.name}`}><Trash2 className="size-4" aria-hidden="true" /></button>
                   </>
                 ) : null}
               </div>
@@ -93,7 +93,7 @@ export function ProspectBoard({ rows, canManage, filtered }: { rows: ProspectVie
 
       {edit ? <ProspectDialog initial={edit === "new" ? null : edit} onClose={() => setEdit(null)} onDone={(tp) => { setEdit(null); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
       <ConfirmDialog open={!!del} title={`Supprimer ${del?.company || del?.name || ""} ?`} confirmLabel="Supprimer" danger loading={pending} onCancel={() => setDel(null)} onConfirm={() => del && run(() => deleteProspect(del.id), () => setDel(null))}>
-        {t("Le prospect et l'historique de ses appels sont supprimés. Une piste déjà créée dans Ventes reste.")}
+        {t("Cette personne et l'historique de ses appels sont supprimés. Sa fiche dans « Clients intéressés » reste, si elle existe.")}
       </ConfirmDialog>
     </div>
   );
@@ -125,12 +125,12 @@ export function ProspectDialog({ initial, onClose, onDone }: { initial: Prospect
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pr-title">
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
       <form ref={ref} onSubmit={submit} className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-border bg-surface p-6 shadow-xl sm:rounded-2xl" noValidate>
-        <h2 id="pr-title" className="text-lg font-semibold">{initial ? t("Modifier le prospect") : t("Nouveau prospect")}</h2>
+        <h2 id="pr-title" className="text-lg font-semibold">{initial ? t("Modifier la fiche") : t("Nouvelle personne à appeler")}</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Nom" htmlFor="pr-name"><Input id="pr-name" value={f.name} onChange={set("name")} maxLength={120} required placeholder={t("Jean Dupont")} /></Field>
+          <Field label={t("Nom")} htmlFor="pr-name"><Input id="pr-name" value={f.name} onChange={set("name")} maxLength={120} required placeholder={t("Jean Dupont")} /></Field>
           <Field label={t("Entreprise (facultatif)")} htmlFor="pr-company"><Input id="pr-company" value={f.company} onChange={set("company")} maxLength={120} placeholder={t("Salon Jean")} /></Field>
           <Field label={t("Téléphone")} htmlFor="pr-phone"><Input id="pr-phone" type="tel" value={f.phone} onChange={set("phone")} maxLength={40} placeholder="0470 12 34 56" /></Field>
-          <Field label="Email" htmlFor="pr-email"><Input id="pr-email" type="email" value={f.email} onChange={set("email")} maxLength={200} /></Field>
+          <Field label={t("Adresse e-mail")} htmlFor="pr-email"><Input id="pr-email" type="email" value={f.email} onChange={set("email")} maxLength={200} /></Field>
           <Field label={t("Ville")} htmlFor="pr-city"><Input id="pr-city" value={f.city} onChange={set("city")} maxLength={80} /></Field>
           <Field label={t("Métier ou secteur")} htmlFor="pr-trade"><Input id="pr-trade" value={f.trade} onChange={set("trade")} maxLength={80} placeholder={t("Coiffeur, restaurant…")} /></Field>
           <Field label={t("Note")} htmlFor="pr-note" className="sm:col-span-2"><Textarea id="pr-note" rows={3} value={f.note} onChange={set("note")} maxLength={2000} placeholder={t("Où vous l'avez trouvé, ce qu'il faut savoir avant d'appeler…")} /></Field>

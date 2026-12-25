@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Phone, Plus, Settings2, Trash2, UserPlus } from "lucide-react";
+import { Check, ChevronDown, Phone, Plus, Settings2, Trash2, UserPlus } from "lucide-react";
 import { useT } from "@/components/app-locale";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,7 +36,7 @@ export function CallGoals({ data }: { data: CallGoalsData }) {
   const missing = now ? now.clients - now.clientsDone : 0;
 
   return (
-    <Card className="mb-6">
+    <Card>
       <div className="flex items-center justify-between gap-3 px-5 pt-5">
         <h2 className="text-lg font-semibold">{t("Mes objectifs")}</h2>
         {goals.length ? <Button variant="ghost" icon={<Settings2 className="size-5" aria-hidden="true" />} aria-expanded={edit} onClick={() => setEdit(!edit)}>{t(edit ? "Terminé" : "Modifier")}</Button> : null}
@@ -70,7 +70,9 @@ export function CallGoals({ data }: { data: CallGoalsData }) {
       {error ? <p role="alert" className="px-5 pt-3 text-base text-danger">{t(error)}</p> : null}
 
       {goals.length ? (
-        <ul className="mt-5 divide-y divide-border border-t border-border">
+        <details key={String(edit)} open={edit || !now} className="group mt-5 border-t border-border">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-base font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{t("Tous mes objectifs")} ({goals.length})<ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180" aria-hidden="true" /></summary>
+        <ul className="divide-y divide-border border-t border-border">
           {goals.map((g) => (
             <li key={g.id} className="flex min-h-16 items-center gap-4 px-5 py-3">
               <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full border-2", g.state === "done" ? "border-success bg-success text-surface" : g.state === "now" ? "border-accent" : "border-border-strong")}>{g.state === "done" ? <Check className="size-4" aria-hidden="true" /> : null}</span>
@@ -84,6 +86,7 @@ export function CallGoals({ data }: { data: CallGoalsData }) {
             </li>
           ))}
         </ul>
+        </details>
       ) : null}
 
       {edit ? (

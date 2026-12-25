@@ -60,7 +60,7 @@ export function CallSession({ goal, current, remaining, skipped, script, today, 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/app/ventes/prospection" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t("Prospection")}</Link>
+        <Link href="/app/ventes/prospection" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t("À contacter")}</Link>
         <p className="text-sm text-muted" role="status">
           {t("Aujourd'hui :")} <span className="font-medium text-text tabular-nums">{today.calls}</span> appel{today.calls > 1 ? "s" : ""} · <span className="font-medium text-text tabular-nums">{today.answered}</span> joint{today.answered > 1 ? "s" : ""} · <span className="font-medium text-success tabular-nums">{today.interested}</span> intéressé{today.interested > 1 ? "s" : ""}
         </p>
@@ -71,7 +71,7 @@ export function CallSession({ goal, current, remaining, skipped, script, today, 
       {msg ? (
         <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>
           {t(msg.text)}
-          {msg.dealId ? <> <Link href={`/app/ventes?piste=${msg.dealId}`} className="font-medium underline">{t("Ouvrir la piste")}</Link></> : null}
+          {msg.dealId ? <> <Link href={`/app/ventes/${msg.dealId}`} className="font-medium underline">{t("Ouvrir sa fiche")}</Link></> : null}
         </p>
       ) : null}
 
@@ -111,10 +111,10 @@ export function CallSession({ goal, current, remaining, skipped, script, today, 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <Button variant="secondary" disabled={pending} icon={<PhoneMissed className="size-4" aria-hidden="true" />} onClick={() => send("no_answer")}>{t("Pas de réponse")}</Button>
               <Button variant="secondary" disabled={pending} aria-pressed={mode === "callback"} icon={<CalendarClock className="size-4" aria-hidden="true" />} onClick={() => setMode(mode === "callback" ? null : "callback")}>{t("À rappeler")}</Button>
-              <Button disabled={pending} icon={<ThumbsUp className="size-4" aria-hidden="true" />} onClick={() => send("interested")}>Intéressé</Button>
+              <Button disabled={pending} icon={<ThumbsUp className="size-4" aria-hidden="true" />} onClick={() => send("interested")}>{t("Intéressé")}</Button>
               <Button variant="secondary" disabled={pending} aria-pressed={mode === "refused"} icon={<ThumbsDown className="size-4" aria-hidden="true" />} onClick={() => setMode(mode === "refused" ? null : "refused")}>{t("Pas intéressé")}</Button>
               <Button variant="ghost" disabled={pending} icon={<PhoneOff className="size-4" aria-hidden="true" />} onClick={() => send("invalid")}>{t("Mauvais numéro")}</Button>
-              <Button variant="ghost" disabled={pending} icon={<SkipForward className="size-4" aria-hidden="true" />} onClick={skip}>Passer</Button>
+              <Button variant="ghost" disabled={pending} icon={<SkipForward className="size-4" aria-hidden="true" />} onClick={skip}>{t("Passer")}</Button>
             </div>
 
             {mode === "callback" ? (
@@ -159,7 +159,7 @@ export function CallSession({ goal, current, remaining, skipped, script, today, 
           <Card className="p-10 text-center">
             <Check className="mx-auto size-10 text-success" aria-hidden="true" />
             <h1 className="mt-3 text-xl font-semibold">{t("Personne à appeler pour l'instant")}</h1>
-            <p className="mt-1 text-sm text-muted">{t("Les rappels promis et ceux qui n'ont pas répondu reviendront ici au bon moment. Ajoutez des prospects pour continuer.")}</p>
+            <p className="mt-1 text-sm text-muted">{t("Les rappels promis et ceux qui n'ont pas répondu reviendront ici au bon moment. Ajoutez des personnes à votre liste pour continuer.")}</p>
             <Link href="/app/ventes/prospection" className="mt-5 inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("Retour à la liste")}</Link>
           </Card>
         )}

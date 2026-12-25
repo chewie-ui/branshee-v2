@@ -17,11 +17,17 @@ export type DealView = {
 export async function listDeals(businessId: string): Promise<DealView[]> {
   const since = new Date(Date.now() - 365 * 86400_000);
   const rows = await db.select().from(deals).where(and(eq(deals.businessId, businessId), or(isNull(deals.closedAt), gte(deals.closedAt, since)))).orderBy(asc(deals.nextActionDate), desc(deals.updatedAt)).limit(2000);
-  return rows.map((d) => ({
+  return rows.map(toView);
+}
+const toView = (d: typeof deals.$inferSelect): DealView => ({
     id: d.id, title: d.title, contactName: d.contactName, companyName: d.companyName, email: d.email, phone: d.phone, valueCents: d.valueCents, stage: d.stage, source: d.source,
     ownerMemberId: d.ownerMemberId, customerId: d.customerId, nextActionDate: d.nextActionDate, nextAction: d.nextAction, expectedClose: d.expectedClose, lostReason: d.lostReason,
     closedAt: d.closedAt?.toISOString() ?? null, createdAt: d.createdAt.toISOString(),
-  }));
+});
+
+export async function dealOf(businessId: string, id: string): Promise<DealView | null> {
+  const [d] = await db.select().from(deals).where(and(eq(deals.id, id), eq(deals.businessId, businessId)));
+  return d ? toView(d) : null;
 }
 
 export async function salesMembers(businessId: string) {

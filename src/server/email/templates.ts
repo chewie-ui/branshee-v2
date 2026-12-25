@@ -584,7 +584,7 @@ export const emails = {
       ...render({
         preheader: p.items.map((i) => i.title).slice(0, 3).join(", "),
         title: "Vos relances du jour",
-        intro: `Bonjour ${p.name}, voici les pistes à relancer aujourd'hui.`,
+        intro: `Bonjour ${p.name}, voici les personnes à relancer aujourd'hui.`,
         details: [...p.items.map((i) => ({ label: i.late ? "En retard" : "Aujourd'hui", value: [i.title, i.detail].filter(Boolean).join(" — ") })), ...(p.more ? [{ label: "Et encore", value: `${p.more} autre${p.more > 1 ? "s" : ""}` }] : [])],
         cta: { label: "Voir mes relances", url: p.url },
         footer: `Branshee — ${p.businessName}`,

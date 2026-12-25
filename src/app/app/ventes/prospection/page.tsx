@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Phone, Upload } from "lucide-react";
 import { ProspectBoard } from "@/components/prospects/prospect-board";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
 import { PROSPECT_STATUS } from "@/lib/prospects";
 import { requireContext } from "@/server/context";
-import { callQueueOf, listProspects, prospectCounts, prospectStats, upcomingCallbacks } from "@/server/prospects";
+import { callQueueOf, listProspects, prospectCounts, upcomingCallbacks } from "@/server/prospects";
 import { salesRights } from "@/server/sales";
 import { CallGoals } from "@/components/prospects/call-goals";
 import { myCallGoals } from "@/server/call-goals";
@@ -17,7 +17,7 @@ import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
 
-export const generateMetadata = appMetadata("Prospection");
+export const generateMetadata = appMetadata("À contacter");
 export const dynamic = "force-dynamic";
 
 type SP = Promise<{ statut?: string; q?: string }>;
@@ -31,17 +31,11 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const status = sp.statut ?? "";
   const q = sp.q?.trim().slice(0, 80) ?? "";
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-  const week = new Date(startOfDay);
-  week.setDate(week.getDate() - 6);
   const goals = rights.manage ? await myCallGoals(ctx.member.id) : null;
-  const [rows, counts, queue, today, last7, callbacks] = await Promise.all([
+  const [rows, counts, queue, callbacks] = await Promise.all([
     listProspects(ctx.business.id, { status, q }),
     prospectCounts(ctx.business.id),
     callQueueOf(ctx.business.id),
-    prospectStats(ctx.business.id, startOfDay),
-    prospectStats(ctx.business.id, week),
     upcomingCallbacks(ctx.business.id),
   ]);
   const tabs: { id: string; label: string; n: number }[] = [
@@ -57,69 +51,45 @@ export default async function ProspectionPage({ searchParams }: { searchParams: 
   };
   const fmt = new Intl.DateTimeFormat(intlLocale(t.locale), { timeZone: ctx.business.timezone || "Europe/Brussels", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+  const chip = (on: boolean) => cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", on ? "border-transparent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
+
   return (
-    <>
+    <div className="space-y-4">
       <PageHeader
-        title={t("Prospection")}
-        description={t("Votre liste de personnes à démarcher : appelez, notez le résultat en un clic, et les intéressés deviennent des pistes.")}
-        action={
-          rights.manage ? (
-            <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/app/ventes/prospection/importer" variant="secondary" icon={<Upload className="size-4" aria-hidden="true" />}>{t("Importer une liste")}</ButtonLink>
-              {queue.length ? <ButtonLink href="/app/ventes/prospection/appels" icon={<Phone className="size-4" aria-hidden="true" />}>Lancer les appels ({queue.length})</ButtonLink> : null}
-            </div>
-          ) : null
-        }
+        title={t("À contacter")}
+        description={t("Les personnes que vous voulez appeler pour leur proposer vos services. Celles que cela intéresse rejoignent vos clients intéressés.")}
+        action={rights.manage ? <ButtonLink href="/app/ventes/prospection/importer" variant="secondary" icon={<Upload className="size-4" aria-hidden="true" />}>{t("Importer une liste")}</ButtonLink> : null}
       />
 
-      {goals ? <CallGoals data={goals} /> : null}
+      {rights.manage && queue.length ? (
+        <Card className="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+          <p className="min-w-0 flex-1 basis-56"><span className="block text-3xl font-bold tracking-tight tabular-nums">{queue.length}</span><span className="text-base text-muted">{t(queue.length > 1 ? "personnes à appeler maintenant" : "personne à appeler maintenant")}</span></p>
+          <ButtonLink href="/app/ventes/prospection/appels" className="h-12 px-6 text-base max-sm:w-full" icon={<Phone className="size-5" aria-hidden="true" />}>{t("Commencer les appels")}</ButtonLink>
+        </Card>
+      ) : null}
+      {goals?.goals.length ? <CallGoals data={goals} /> : null}
+      {callbacks.length ? (
+        <Card className="p-5">
+          <h2 className="text-lg font-semibold">{t("Rappels prévus")}</h2>
+          <ul className="mt-2 divide-y divide-border">
+            {callbacks.slice(0, 5).map((c) => <li key={c.id} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2 text-base"><span className="font-medium break-words">{c.company || c.name}</span><span className="text-muted tabular-nums">{fmt.format(new Date(c.callbackAt!))}</span></li>)}
+          </ul>
+        </Card>
+      ) : null}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4"><p className="text-sm text-muted">{t("Appels aujourd'hui")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{today.total}</p><p className="text-xs text-muted">{today.answered} joint{today.answered > 1 ? "s" : ""}, {today.interested} intéressé{today.interested > 1 ? "s" : ""}</p></Card>
-        <Card className="p-4"><p className="text-sm text-muted">{t("Taux de réponse (7 j)")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{last7.reachRate} %</p><p className="text-xs text-muted">{last7.total} appel{last7.total > 1 ? "s" : ""} sur 7 jours</p></Card>
-        <Card className="p-4"><p className="text-sm text-muted">{t("Intéressés (7 j)")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{last7.interestRate} %</p><p className="text-xs text-muted">des personnes jointes</p></Card>
-        <Card className="p-4"><p className="text-sm text-muted">{t("À appeler maintenant")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{queue.length}</p><p className="text-xs text-muted">{counts.total ?? 0} prospect{(counts.total ?? 0) > 1 ? "s" : ""} au total</p></Card>
-      </div>
-
-      {last7.reasons.length || callbacks.length ? (
-        <div className="mb-6 grid gap-3 lg:grid-cols-2">
-          {callbacks.length ? (
-            <Card className="p-4">
-              <p className="text-sm font-medium">{t("Rappels prévus")}</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {callbacks.slice(0, 5).map((c) => (
-                  <li key={c.id} className="flex justify-between gap-3"><span className="truncate">{c.company || c.name}</span><span className="shrink-0 text-muted tabular-nums">{fmt.format(new Date(c.callbackAt!))}</span></li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
-          {last7.reasons.length ? (
-            <Card className="p-4">
-              <p className="text-sm font-medium">{t("Raisons de refus")}</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {last7.reasons.map(([r, n]) => (
-                  <li key={r} className="flex justify-between gap-3"><span className="truncate">{r}</span><span className="shrink-0 text-muted tabular-nums">{n}</span></li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
+      {counts.total ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {tabs.map((tp) => <Link key={tp.id || "all"} href={href({ statut: tp.id })} aria-current={status === tp.id ? "page" : undefined} className={chip(status === tp.id)}>{t(tp.label)}<span className="tabular-nums opacity-70">{tp.n}</span></Link>)}
+          <form action="/app/ventes/prospection" className="ml-auto w-full sm:w-64" role="search">
+            {status ? <input type="hidden" name="statut" value={status} /> : null}
+            <Input id="pq" name="q" type="search" defaultValue={q} placeholder={t("Nom ou ville")} aria-label={t("Nom ou ville")} className="h-11" />
+          </form>
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {tabs.map((tp) => (
-          <Link key={tp.id || "all"} href={href({ statut: tp.id })} aria-current={status === tp.id ? "page" : undefined} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors duration-150", status === tp.id ? "border-accent bg-accent-soft font-medium text-accent-soft-foreground" : "border-border text-muted hover:border-border-strong hover:text-text")}>
-            {t(tp.label)}<span className="tabular-nums opacity-70">{tp.n}</span>
-          </Link>
-        ))}
-        <form action="/app/ventes/prospection" className="ml-auto w-full sm:w-64" role="search">
-          {status ? <input type="hidden" name="statut" value={status} /> : null}
-          <label className="sr-only" htmlFor="pq">Rechercher</label>
-          <input id="pq" name="q" defaultValue={q} placeholder={t("Rechercher un nom, une ville…")} className="h-9 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent/30" />
-        </form>
-      </div>
-
       <ProspectBoard rows={rows} canManage={rights.manage} filtered={!!(status || q)} />
-    </>
+
+      {goals && !goals.goals.length ? <CallGoals data={goals} /> : null}
+    </div>
   );
 }

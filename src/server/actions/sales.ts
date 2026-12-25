@@ -14,7 +14,7 @@ import { saveDocument } from "@/server/actions/invoicing";
 
 type Result = { ok: true; message?: string; id?: string; url?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
-const NOPE = { ok: false as const, error: "Vous n'avez pas le droit de modifier les ventes." };
+const NOPE = { ok: false as const, error: "Vous n'avez pas le droit de modifier la prospection." };
 const refresh = () => revalidatePath("/app/ventes", "layout");
 
 async function editor(): Promise<{ ctx: AppContext; error: null } | { ctx: AppContext; error: { ok: false; error: string } }> {
@@ -28,10 +28,10 @@ const opt = (max: number) => z.string().trim().max(max).transform((v) => v || nu
 
 const dealSchema = z.object({
   id: z.uuid().optional(),
-  title: z.string().trim().min(1, "Donnez un nom à la piste (ex. : Site web pour Dupont).").max(120),
+  title: z.string().trim().min(1, "Indiquez le nom de la personne.").max(120),
   contactName: opt(120),
   companyName: opt(120),
-  email: z.union([z.literal(""), z.email({ message: "Email invalide." })]).transform((v) => v.toLowerCase() || null),
+  email: z.union([z.literal(""), z.email({ message: "Cette adresse e-mail n'est pas valide." })]).transform((v) => v.toLowerCase() || null),
   phone: opt(40),
   value: z.union([z.number(), z.string()]).transform((v) => Math.round(Number(String(v).replace(",", ".").replace(/\s/g, "") || 0) * 100)).pipe(z.number().int().min(0, "Montant invalide.").max(100_000_000, "Montant invalide.")),
   source: opt(60),
@@ -59,32 +59,32 @@ export async function saveDeal(input: z.input<typeof dealSchema>): Promise<Resul
   const values = { title: d.title, contactName: d.contactName, companyName: d.companyName, email: d.email, phone: d.phone, valueCents: d.value, source: d.source, ownerMemberId: d.ownerMemberId, expectedClose: d.expectedClose, nextActionDate: d.nextActionDate, nextAction: d.nextAction, updatedAt: new Date() };
   if (d.id) {
     const done = await db.update(deals).set(values).where(and(eq(deals.id, d.id), eq(deals.businessId, ctx.business.id))).returning({ id: deals.id });
-    if (!done.length) return { ok: false, error: "Piste introuvable." };
+    if (!done.length) return { ok: false, error: "Cette fiche n'existe plus." };
     refresh();
-    return { ok: true, message: "Piste enregistrée.", id: d.id };
+    return { ok: true, message: "Modifications enregistrées.", id: d.id };
   }
   const stage = isStage(d.stage) && d.stage !== "won" && d.stage !== "lost" ? d.stage : "lead";
   const [row] = await db.insert(deals).values({ ...values, businessId: ctx.business.id, stage, ownerMemberId: d.ownerMemberId ?? ctx.member.id }).returning({ id: deals.id });
-  await db.insert(dealActivities).values({ businessId: ctx.business.id, dealId: row!.id, memberId: ctx.member.id, kind: "stage", body: `Piste créée (${stageLabel(stage)})` });
+  await db.insert(dealActivities).values({ businessId: ctx.business.id, dealId: row!.id, memberId: ctx.member.id, kind: "stage", body: "Personne ajoutée" });
   refresh();
-  return { ok: true, message: "Piste ajoutée.", id: row!.id };
+  return { ok: true, message: "Personne ajoutée.", id: row!.id };
 }
 
 /** Changer d'étape (glisser-déposer ou bouton). Gagné / perdu clôturent la piste. */
 export async function moveDeal(id: string, stage: string, lostReason?: string): Promise<Result> {
   const { ctx, error } = await editor();
   if (error) return error;
-  if (!z.uuid().safeParse(id).success || !isStage(stage)) return { ok: false, error: "Piste introuvable." };
+  if (!z.uuid().safeParse(id).success || !isStage(stage)) return { ok: false, error: "Cette fiche n'existe plus." };
   const reason = stage === "lost" ? (lostReason ?? "").trim().slice(0, 200) || null : null;
   const closed = stage === "won" || stage === "lost";
   return db.transaction(async (tx) => {
     const [old] = await tx.select({ stage: deals.stage }).from(deals).where(and(eq(deals.id, id), eq(deals.businessId, ctx.business.id))).for("update");
-    if (!old) return { ok: false as const, error: "Piste introuvable." };
+    if (!old) return { ok: false as const, error: "Cette fiche n'existe plus." };
     if (old.stage === stage) return { ok: true as const };
     await tx.update(deals).set({ stage, lostReason: reason, closedAt: closed ? new Date() : null, ...(closed ? { nextActionDate: null, nextAction: null } : {}), updatedAt: new Date() }).where(eq(deals.id, id));
     await tx.insert(dealActivities).values({ businessId: ctx.business.id, dealId: id, memberId: ctx.member.id, kind: "stage", body: `${stageLabel(old.stage)} → ${stageLabel(stage)}${reason ? ` : ${reason}` : ""}` });
     refresh();
-    return { ok: true as const, message: stage === "won" ? "Bravo, piste gagnée !" : stage === "lost" ? "Piste classée perdue." : `Piste passée en « ${stageLabel(stage)} ».` };
+    return { ok: true as const, message: stage === "won" ? "Bravo, un nouveau client !" : stage === "lost" ? "C'est noté. Vous pouvez la remettre en cours à tout moment." : "Étape enregistrée." };
   });
 }
 
@@ -103,7 +103,7 @@ export async function addActivity(input: z.input<typeof activitySchema>): Promis
   const v = activitySchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez les champs." };
   const [d] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.id, v.data.dealId), eq(deals.businessId, ctx.business.id)));
-  if (!d) return { ok: false, error: "Piste introuvable." };
+  if (!d) return { ok: false, error: "Cette fiche n'existe plus." };
   await db.insert(dealActivities).values({ businessId: ctx.business.id, dealId: d.id, memberId: ctx.member.id, kind: v.data.kind, body: v.data.body });
   const follow = v.data.nextActionDate !== undefined ? { nextActionDate: v.data.nextActionDate, nextAction: v.data.nextAction ?? null } : {};
   await db.update(deals).set({ ...follow, updatedAt: new Date() }).where(eq(deals.id, d.id));
@@ -114,18 +114,18 @@ export async function addActivity(input: z.input<typeof activitySchema>): Promis
 export async function deleteDeal(id: string): Promise<Result> {
   const { ctx, error } = await editor();
   if (error) return error;
-  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Piste introuvable." };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Cette fiche n'existe plus." };
   const gone = await db.delete(deals).where(and(eq(deals.id, id), eq(deals.businessId, ctx.business.id))).returning({ id: deals.id });
-  if (!gone.length) return { ok: false, error: "Piste introuvable." };
+  if (!gone.length) return { ok: false, error: "Cette fiche n'existe plus." };
   refresh();
-  return { ok: true, message: "Piste supprimée." };
+  return { ok: true, message: "Personne supprimée." };
 }
 
 /** Relier la piste à une fiche client (retrouvée par e-mail, sinon créée). */
 async function ensureCustomer(ctx: AppContext, dealId: string): Promise<{ ok: true; customerId: string; created: boolean } | { ok: false; error: string }> {
   return db.transaction(async (tx) => {
     const [d] = await tx.select().from(deals).where(and(eq(deals.id, dealId), eq(deals.businessId, ctx.business.id))).for("update");
-    if (!d) return { ok: false as const, error: "Piste introuvable." };
+    if (!d) return { ok: false as const, error: "Cette fiche n'existe plus." };
     if (d.customerId) {
       const [c] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.id, d.customerId), eq(customers.businessId, ctx.business.id)));
       if (c) return { ok: true as const, customerId: c.id, created: false };
@@ -150,11 +150,11 @@ async function ensureCustomer(ctx: AppContext, dealId: string): Promise<{ ok: tr
 export async function linkDealCustomer(id: string): Promise<Result> {
   const { ctx, error } = await editor();
   if (error) return error;
-  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Piste introuvable." };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Cette fiche n'existe plus." };
   const r = await ensureCustomer(ctx, id);
   if (!r.ok) return r;
   refresh();
-  return { ok: true, message: r.created ? "Fiche client créée." : "Piste reliée à la fiche client.", url: `/app/clients/${r.customerId}` };
+  return { ok: true, message: r.created ? "Fiche client créée." : "Fiche client reliée.", url: `/app/clients/${r.customerId}` };
 }
 
 /** Faire un devis : la fiche client est prête, la piste passe en « Devis envoyé », puis on ouvre l'éditeur de devis. */
@@ -162,7 +162,7 @@ export async function quoteFromDeal(id: string): Promise<Result> {
   const { ctx, error } = await editor();
   if (error) return error;
   if (!ctx.can("invoices.manage")) return { ok: false, error: "Vous n'avez pas le droit de créer des devis." };
-  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Piste introuvable." };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Cette fiche n'existe plus." };
   const r = await ensureCustomer(ctx, id);
   if (!r.ok) return r;
   const [d] = await db.select({ stage: deals.stage, title: deals.title, value: deals.valueCents }).from(deals).where(and(eq(deals.id, id), eq(deals.businessId, ctx.business.id)));

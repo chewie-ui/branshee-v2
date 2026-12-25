@@ -11,7 +11,7 @@ import { salesRights } from "@/server/sales";
 
 type Result = { ok: true; message?: string; id?: string; dealId?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
-const NF = { ok: false as const, error: "Prospect introuvable." };
+const NF = { ok: false as const, error: "Cette fiche n'existe plus." };
 const refresh = () => revalidatePath("/app/ventes", "layout");
 
 async function editor(): Promise<{ ctx: AppContext; error: null } | { ctx: AppContext; error: { ok: false; error: string } }> {
@@ -54,11 +54,11 @@ export async function saveProspect(input: z.input<typeof schema>): Promise<Resul
     const done = await db.update(prospects).set(values).where(and(eq(prospects.id, d.id), eq(prospects.businessId, ctx.business.id))).returning({ id: prospects.id });
     if (!done.length) return NF;
     refresh();
-    return { ok: true, id: d.id, message: "Prospect modifié." };
+    return { ok: true, id: d.id, message: "Modifications enregistrées." };
   }
   const [row] = await db.insert(prospects).values({ ...values, businessId: ctx.business.id, ownerMemberId: ctx.member.id }).returning({ id: prospects.id });
   refresh();
-  return { ok: true, id: row!.id, message: "Prospect ajouté." };
+  return { ok: true, id: row!.id, message: "Personne ajoutée." };
 }
 
 export async function deleteProspect(id: string): Promise<Result> {
@@ -68,7 +68,7 @@ export async function deleteProspect(id: string): Promise<Result> {
   const done = await db.delete(prospects).where(and(eq(prospects.id, id), eq(prospects.businessId, ctx.business.id))).returning({ id: prospects.id });
   if (!done.length) return NF;
   refresh();
-  return { ok: true, message: "Prospect supprimé." };
+  return { ok: true, message: "Personne supprimée." };
 }
 
 /** Remettre un prospect dans la file (ex. un refus d'il y a six mois). */
@@ -129,9 +129,9 @@ export async function logCall(input: z.input<typeof callSchema>): Promise<Result
       })
       .where(eq(prospects.id, p.id));
     await tx.insert(prospectCalls).values({ businessId: ctx.business.id, prospectId: p.id, memberId: ctx.member.id, outcome, note: [d.reason, d.note].filter(Boolean).join(" · ") || null });
-    if (outcome === "interested") await tx.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "prospect.interested", description: `Prospection : ${p.name} est intéressé (piste créée)` });
+    if (outcome === "interested") await tx.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "prospect.interested", description: `Prospection : ${p.name} est intéressé (ajouté aux clients intéressés)` });
     refresh();
-    return { ok: true as const, dealId: dealId ?? undefined, message: outcome === "interested" ? "Bravo ! Piste créée dans Ventes." : `${OUTCOMES[outcome].label} : noté.` };
+    return { ok: true as const, dealId: dealId ?? undefined, message: outcome === "interested" ? "Bravo ! La personne est ajoutée à vos clients intéressés." : `${OUTCOMES[outcome].label} : noté.` };
   });
 }
 
