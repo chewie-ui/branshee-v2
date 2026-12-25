@@ -49,8 +49,8 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
 
   if (!publicKey || hidden || (card && state === "loading")) return null;
   const hint = {
-    loading: "Recevez une notification lorsqu'une tâche vous est confiée ou qu'un message vous est envoyé, même lorsque Skydev est fermé.",
-    off: "Recevez une notification lorsqu'une tâche vous est confiée ou qu'un message vous est envoyé, même lorsque Skydev est fermé.",
+    loading: "Recevez une notification pour chaque message, rendez-vous, commande ou tâche, même lorsque Skydev est fermé.",
+    off: "Recevez une notification pour chaque message, rendez-vous, commande ou tâche, même lorsque Skydev est fermé.",
     on: "Activées sur cet appareil. À activer aussi sur vos autres appareils.",
     unsupported: "Votre navigateur ne permet pas les notifications.",
     blocked: "Bloquées par cet appareil : autorisez les notifications de Skydev dans ses réglages, puis rechargez la page.",
@@ -62,7 +62,7 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
   if (!card) return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
       <div className="min-w-0 flex-1 basis-60">
-        <p className="text-sm font-medium">{t("Tâches et messages sur cet appareil")}</p>
+        <p className="text-sm font-medium">{t("Notifications sur cet appareil")}</p>
         <p className="mt-0.5 text-sm text-muted" role="status">{t(msg ?? hint)}</p>
       </div>
       {button}
@@ -75,7 +75,7 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
       <Bell className="size-6 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0 flex-1 py-1">
         <p className="text-base leading-snug font-semibold">{t("Notifications sur cet appareil")}</p>
-        <p className={cn("text-base text-muted", !needed && "max-sm:hidden")} role="status">{t(msg ?? (state === "off" ? "Lorsqu'une tâche ou un message vous est adressé." : hint))}</p>
+        <p className={cn("text-base text-muted", !needed && "max-sm:hidden")} role="status">{t(msg ?? (state === "off" ? "Pour chaque message, rendez-vous, commande ou tâche." : hint))}</p>
       </div>
       {button}
       <button type="button" onClick={later} aria-label={t("Fermer")} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><X className="size-5" aria-hidden="true" /></button>

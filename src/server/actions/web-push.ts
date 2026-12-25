@@ -45,7 +45,7 @@ export async function saveDevicePush(input: z.input<typeof schema>): Promise<Res
     .values({ userId: s.user.id, ...v.data })
     .onConflictDoUpdate({ target: webPushSubscriptions.endpoint, set: { userId: s.user.id, p256dh: v.data.p256dh, auth: v.data.auth } });
   const l = s.user.locale === "en" ? "en" : "fr";
-  const r = await sendWebPush([s.user.id], { title: tr("Notifications activées", l), body: tr("Vos tâches et vos messages arriveront ici.", l), url: "/app", tag: "test" });
+  const r = await sendWebPush([s.user.id], { title: tr("Notifications activées", l), body: tr("Vos messages, vos rendez-vous et vos tâches arriveront ici.", l), url: "/app", tag: "test" });
   return r.sent ? { ok: true } : { ok: false, error: "Enregistré, mais la notification d'essai n'est pas partie. Réessayez." };
 }
 

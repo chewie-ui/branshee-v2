@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSpacePath } from "@/lib/use-space-path";
-import { ArrowLeft, Check, LifeBuoy, Mic, MousePointerClick, Send, Square, Trash2, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Check, LifeBuoy, Mic, MousePointerClick, Send, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { ProSupportChat } from "@/components/support/pro-support-chat";
 import { cn } from "@/lib/cn";
 import { MAX_TEXT, segments, type ChatTurn } from "@/lib/assistant";
@@ -363,12 +363,6 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
               <button type="button" onClick={() => setView("ia")} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Revenir à l'IA")}><ArrowLeft className="size-5" aria-hidden="true" /></button>
             ) : <LifeBuoy className="ml-1 size-5 text-accent" aria-hidden="true" />}
             <h2 id="ai-title" className="ml-1 flex-1 font-semibold">{view === "equipe" && mode === "assistant" ? t("Équipe Skydev") : t("Assistance")}</h2>
-            {view === "ia" && team.active && mode === "assistant" ? (
-              <button type="button" onClick={() => setView("equipe")} className="relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent">
-                <Users className="size-4" aria-hidden="true" />{t("Équipe")}
-                {team.unread ? <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger" aria-label={t("Nouveau message de l'équipe")} /> : null}
-              </button>
-            ) : null}
             {setup || view !== "ia" ? null : <button type="button" onClick={() => setPilot((p) => !p)} aria-pressed={pilot} title={t("L'assistant ouvre les pages pour vous")} className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent", pilot ? "bg-accent text-accent-foreground hover:bg-accent-hover" : "text-muted hover:bg-surface-muted hover:text-text")}>
               <MousePointerClick className="size-4" aria-hidden="true" />{t("Piloter")}
             </button>}
@@ -381,6 +375,10 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
             <button type="button" onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer l'assistance")}><X className="size-5" aria-hidden="true" /></button>
           </header>
           {view === "equipe" ? <ProSupportChat autoStart className="min-h-0 flex-1" /> : null}
+          {/* Réponse d'un humain non lue : seul moment où l'équipe apparaît ici. */}
+          {view === "ia" && team.unread && mode === "assistant" ? (
+            <button type="button" onClick={() => setView("equipe")} className="flex min-h-12 items-center justify-between gap-3 border-b border-border bg-accent-soft px-4 py-2 text-left text-sm font-medium text-accent-soft-foreground focus-visible:outline-2 focus-visible:outline-accent"><span>{t("L'équipe Skydev vous a répondu.")}</span><span className="shrink-0 underline">{t("Lire")}</span></button>
+          ) : null}
           {view === "ia" && pilot ? <p className="border-b border-border bg-accent-soft px-4 py-2 text-xs text-accent-soft-foreground">{t("Mode pilote : l'assistant ouvre les pages et remplit les champs devant vous. Il vous demande toujours avant d'enregistrer, d'envoyer ou de supprimer, et « Arrêter » coupe tout.")}</p> : null}
           {view === "ia" ? <>
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm" aria-live="polite">

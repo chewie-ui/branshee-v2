@@ -48,24 +48,27 @@ async function eligible(userId: string) {
   return ok ? { aiOn: rows.some((r) => !r.aiRow || !!r.aiOn), owner: rows.some((r) => r.owner) } : null;
 }
 
-/** Appelée après chaque message d'un professionnel (en tâche de fond). Ne lève jamais d'erreur. */
-export async function maybeAiSupportReply(userId: string, firstName: string, email = "") {
+/**
+ * Appelée après chaque message d'un professionnel (en tâche de fond). Ne lève jamais d'erreur.
+ * Rend `false` quand l'IA n'a pas répondu (humain en charge, demande déjà transmise, limite, panne) : l'équipe est alors prévenue.
+ */
+export async function maybeAiSupportReply(userId: string, firstName: string, email = ""): Promise<boolean> {
   try {
     const who = supportAiConfigured() ? await eligible(userId) : null;
-    if (!who) return;
+    if (!who) return false;
     // Un humain de l'équipe a répondu récemment : on le laisse faire.
     const [human] = await db.select({ id: supportMessages.id }).from(supportMessages)
       .where(and(eq(supportMessages.threadUserId, userId), eq(supportMessages.sender, "admin"), eq(supportMessages.kind, "message"), eq(supportMessages.byAi, false), gt(supportMessages.createdAt, sql`now() - make_interval(hours => ${HUMAN_PAUSE_H})`)))
       .limit(1);
-    if (human) return;
+    if (human) return false;
     const [count] = await db.execute<{ n: number }>(sql`select count(*)::int as n from support_messages where thread_user_id = ${userId} and by_ai and created_at > now() - interval '1 day'`);
-    if (Number(count?.n ?? 0) >= MAX_AI_PER_DAY) return;
+    if (Number(count?.n ?? 0) >= MAX_AI_PER_DAY) return false;
 
     const rows = (await db.select().from(supportMessages).where(eq(supportMessages.threadUserId, userId)).orderBy(desc(supportMessages.createdAt)).limit(14)).reverse();
     const last = rows[rows.length - 1];
-    if (!last || last.sender !== "user") return;
+    if (!last || last.sender !== "user") return true;
     // Déjà passé la main à l'équipe dans cette série : on n'insiste pas.
-    if (rows.some((m) => m.byAi && /transmets/i.test(m.body))) return;
+    if (rows.some((m) => m.byAi && /transmets/i.test(m.body))) return false;
 
     // Réponse à la proposition d'appeler l'équipe : « oui » → on transmet ; « non » → on continue.
     const prevAi = [...rows].reverse().find((m) => m.sender === "admin" && m.kind === "message");
@@ -73,17 +76,17 @@ export async function maybeAiSupportReply(userId: string, firstName: string, ema
       if (YES.test(last.body)) {
         const question = [...rows].reverse().find((m) => m.sender === "user" && m.createdAt < prevAi.createdAt)?.body ?? last.body;
         await handOff(userId, firstName, email, question, "C'est noté : je transmets votre demande à un membre de l'équipe Skydev. Un humain vous répond ici dès que possible, en général en quelques minutes en journée.");
-        return;
+        return true;
       }
       if (NO.test(last.body)) {
         await aiSay(userId, "D'accord. Dites-moi ce que je peux encore faire pour vous.");
-        return;
+        return true;
       }
     }
     // Il demande un humain : on propose, il confirme (rien n'est transmis sans son accord).
     if (/\b(humain|une personne|quelqu.un de (l.|votre )?équipe|parler (à|a) (quelqu|un|une)|conseill(er|ère)|vrai(e)? personne|agent|human|real person|staff)\b/i.test(last.body)) {
       await aiSay(userId, `Bien sûr. ${PROPOSE_HUMAN}`);
-      return;
+      return true;
     }
     const turns: { role: "user" | "assistant"; content: string }[] = [];
     for (const m of rows) {
@@ -96,7 +99,7 @@ export async function maybeAiSupportReply(userId: string, firstName: string, ema
       else turns.push({ role, content: role === "assistant" && !m.byAi ? `(réponse de l'équipe) ${text}` : text });
     }
     while (turns.length && turns[0]!.role !== "user") turns.shift();
-    if (!turns.length || turns[turns.length - 1]!.role !== "user") return;
+    if (!turns.length || turns[turns.length - 1]!.role !== "user") return false;
 
     await db.update(supportThreads).set({ adminTypingAt: new Date() }).where(eq(supportThreads.userId, userId));
     const k = await knowledge();
@@ -134,18 +137,20 @@ ${k.faqs}`;
       const cut = Math.max(body.lastIndexOf(". "), body.lastIndexOf(".\n"), body.lastIndexOf("?"), body.lastIndexOf("!"));
       body = cut > 40 ? body.slice(0, cut + 1) : body;
     }
-    if (!body) return;
+    if (!body) return false;
     body = body.replace(/\*\*|__|^#+\s*/gm, "");
     // Pas de solution sûre : l'IA propose d'appeler l'équipe ; la personne confirme.
     if (body.startsWith(HANDOFF)) body = `${body.slice(HANDOFF.length).replace(/je (vous )?transmets[^.]*\.?/gi, "").trim()}\n\n${PROPOSE_HUMAN}`.trim();
     // Le pro a peut-être été pris en charge par un humain pendant la génération.
     const [late] = await db.select({ id: supportMessages.id }).from(supportMessages).where(and(eq(supportMessages.threadUserId, userId), eq(supportMessages.sender, "admin"), eq(supportMessages.byAi, false), gt(supportMessages.createdAt, last.createdAt))).limit(1);
-    if (late) return;
+    if (late) return false;
     await db.insert(supportMessages).values({ threadUserId: userId, sender: "admin", kind: "message", body: body.slice(0, 4000), byAi: true });
     await db.update(supportThreads).set({ unreadByUser: sql`${supportThreads.unreadByUser} + 1`, lastMessageAt: new Date(), adminTypingAt: null }).where(eq(supportThreads.userId, userId));
+    return true;
   } catch (e) {
     console.error("[support-ai]", e instanceof Error ? e.message : e);
     await db.update(supportThreads).set({ adminTypingAt: null }).where(eq(supportThreads.userId, userId)).catch(() => {});
+    return false;
   }
 }
 

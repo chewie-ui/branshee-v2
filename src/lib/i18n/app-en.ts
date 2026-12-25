@@ -5029,4 +5029,9 @@ export const EN: Record<string, string> = {
   "Sélectionnez le premier jour.": "Select the first day.",
   "Un seul jour": "Just one day",
   "Choisissez d'abord les dates.": "Choose the dates first.",
+  "Recevez une notification pour chaque message, rendez-vous, commande ou tâche, même lorsque Skydev est fermé.": "Get a notification for every message, appointment, order or task, even when Skydev is closed.",
+  "Pour chaque message, rendez-vous, commande ou tâche.": "For every message, appointment, order or task.",
+  "Vos messages, vos rendez-vous et vos tâches arriveront ici.": "Your messages, appointments and tasks will arrive here.",
+  "L'équipe Skydev vous a répondu.": "The Skydev team has replied to you.",
+  "Lire": "Read",
 };
