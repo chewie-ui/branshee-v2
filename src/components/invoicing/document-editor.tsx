@@ -398,7 +398,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
                   <p className="mt-2 text-sm text-muted">{!regimeKnown ? t("Régime de TVA à préciser") : override ? t("Sans TVA belge, avec la mention légale") : fr ? (seller.vatRegime === "exempt" ? t("Exonéré de TVA") : t("Franchise : pas de TVA facturée")) : t("Assujetti à la TVA")} · <Link href="/app/factures/reglages?voir=tva#tva" className="font-medium text-accent hover:text-accent-hover">{t("Mon régime")}</Link></p>
                 </div>
               </Card>
-              <div className="mt-5 space-y-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:mt-0 max-lg:border-t max-lg:border-border max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="mt-5 space-y-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:mt-0 max-lg:border-t max-lg:border-border max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,var(--bottom-edge))]">
                 {isQuote ? <Button className="w-full" loading={pending} disabled={blockedBy.length > 0} onClick={() => save()}>{t("Enregistrer le devis")}</Button> : (
                   <>
                     <Button className="w-full" icon={<Send className="size-4" aria-hidden="true" />} disabled={pending || blockedBy.length > 0} onClick={issue}>{isCredit ? t("Émettre la note de crédit") : t("Émettre la facture")}</Button>
@@ -428,7 +428,7 @@ export function DocumentEditor({ initial, customers: initialCustomers, catalog, 
         ) : null}
 
         {step !== "review" && (at > 0 || client) ? (
-          <div className="mt-5 flex items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-border max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mt-5 flex items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-border max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,var(--bottom-edge))]">
             {at > 0 ? <Button variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={() => go(at - 1)}>{t("Retour")}</Button> : null}
             {step !== "client" || client ? <Button className="ml-auto min-w-36 max-lg:flex-1" disabled={blockedBy.length > 0} onClick={next}>{t("Continuer")}<ArrowRight className="size-4" aria-hidden="true" /></Button> : null}
           </div>

@@ -155,7 +155,7 @@ export function MessageMenu({ m, me, canDelete, nameOf, onClose, onReact, onRepl
   const own = m.reactions.find((r) => r.memberId === me)?.emoji;
   const row = "flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-surface-muted";
   return (
-    <div data-message-menu className="fixed inset-0 z-50 flex items-end justify-center p-3 select-none pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center" role="dialog" aria-modal="true" aria-label={t("Message")}>
+    <div data-message-menu className="fixed inset-0 z-50 flex items-end justify-center p-3 select-none pb-[max(0.75rem,var(--bottom-edge))] sm:items-center" role="dialog" aria-modal="true" aria-label={t("Message")}>
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
       <div ref={ref} tabIndex={-1} className="relative w-full max-w-sm rounded-[22px] bg-surface p-3 shadow-xl outline-none! select-none">
         <div className="flex justify-between">

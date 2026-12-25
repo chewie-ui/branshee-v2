@@ -154,7 +154,7 @@ export function AppStore({ items, canEdit, activeAddons, metiers, mine, country 
           )}
         </Detail>
       ) : msg ? (
-        <p role={msg.ok ? "status" : "alert"} className="fixed inset-x-4 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+6rem))] z-50 mx-auto w-fit max-w-lg rounded-2xl bg-text px-5 py-3.5 text-center text-base font-medium text-background shadow-xl lg:bottom-8">{msg.text}</p>
+        <p role={msg.ok ? "status" : "alert"} className="fixed inset-x-4 bottom-[max(6rem,calc(var(--bottom-edge)+6rem))] z-50 mx-auto w-fit max-w-lg rounded-2xl bg-text px-5 py-3.5 text-center text-base font-medium text-background shadow-xl lg:bottom-8">{msg.text}</p>
       ) : null}
     </div>
   );
@@ -172,7 +172,7 @@ function Detail({ app, badge, onClose, children }: { app: Item; badge: React.Rea
   }, []);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-labelledby="as-detail" className="m-auto max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[28px] bg-surface text-text shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none">
-      <div className="relative p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="relative p-6 pb-[max(1.5rem,var(--bottom-edge))]">
         <button type="button" onClick={() => ref.current?.close()} className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer")}><X className="size-5" aria-hidden="true" /></button>
         <AppTile id={app.id} icon={app.icon} size="lg" className="size-20! rounded-[22px]!" />
         <h2 id="as-detail" className="mt-4 flex flex-wrap items-center gap-x-2 text-2xl font-bold tracking-tight">{app.name}{badge}</h2>

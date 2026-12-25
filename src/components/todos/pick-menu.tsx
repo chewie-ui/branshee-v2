@@ -52,7 +52,7 @@ export function PickMenu({ label, title, value, options, onPick, footer, classNa
       {open ? (
         <>
           <div className="fixed inset-0 z-40 max-sm:bg-black/40" onClick={close} aria-hidden="true" />
-          <div ref={box} onKeyDown={move} className={cn("z-50 overflow-hidden rounded-2xl border border-border-strong bg-surface p-2 text-text shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:absolute sm:top-full sm:mt-2 sm:w-72", align === "right" ? "sm:right-0" : "sm:left-0")}>
+          <div ref={box} onKeyDown={move} className={cn("z-50 overflow-hidden rounded-2xl border border-border-strong bg-surface p-2 text-text shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[max(0.75rem,var(--bottom-edge))] sm:absolute sm:top-full sm:mt-2 sm:w-72", align === "right" ? "sm:right-0" : "sm:left-0")}>
             <p className="px-3 pt-1.5 pb-2 text-sm font-semibold">{title}</p>
             {options.length > 8 ? (
               <div className="relative mx-1 mb-2">

@@ -241,7 +241,7 @@ function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: 
   return (
     <div onPointerDownCapture={() => { armed.current = true; }} onClickCapture={(e) => { if (!armed.current && e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }}>
       <div className="fixed inset-0 z-50 touch-none bg-black/40" onClick={onClose} aria-hidden="true" />
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={app.name} className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface p-2 text-text shadow-xl outline-none! select-none">
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={app.name} className="fixed inset-x-3 bottom-[max(0.75rem,var(--bottom-edge))] z-50 mx-auto max-w-md rounded-2xl border border-border-strong bg-surface p-2 text-text shadow-xl outline-none! select-none">
         <div className="flex items-center gap-3 px-3 pt-2 pb-3">
           <AppTile id={app.id} icon={app.icon} size="sm" />
           <p className="min-w-0 text-lg leading-tight font-semibold break-words">{app.name}</p>

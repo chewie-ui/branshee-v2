@@ -288,7 +288,7 @@ export function ExpenseDialog({ row, copy = false, franchise, today, scan, onClo
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-7 sm:py-5">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-border px-5 pt-4 pb-[max(1rem,var(--bottom-edge))] sm:px-7 sm:py-5">
           {error ? <p className="mb-1 w-full rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">{error}</p> : null}
           {step > PROOF && !editing ? <Button type="button" variant="ghost" icon={<ArrowLeft className="size-4" aria-hidden="true" />} onClick={() => go(step - 1)} disabled={pending}>{t("Retour")}</Button> : null}
           {editing ? (

@@ -122,7 +122,7 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
       </main>
 
       {count ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 p-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 p-3 pb-[max(0.75rem,var(--bottom-edge))] backdrop-blur">
           <button type="button" onClick={() => setOpen(true)} className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between rounded-xl bg-accent px-5 font-semibold text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className="flex items-center gap-2"><ShoppingBag className="size-5" aria-hidden="true" />{fill(tx.viewOrder, { n: count })}</span>
             <span className="tabular-nums">{eur(total)}</span>

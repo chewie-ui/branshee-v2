@@ -25,7 +25,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
           <button type="button" onClick={onClose} aria-label={t("Fermer")} className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"><X className="size-6" aria-hidden="true" /></button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">{children}</div>
-        {footer ? <footer className="flex gap-3 border-t border-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-7">{footer}</footer> : null}
+        {footer ? <footer className="flex gap-3 border-t border-border px-5 pt-4 pb-[max(1rem,var(--bottom-edge))] sm:px-7">{footer}</footer> : null}
       </div>
     </div>
   );

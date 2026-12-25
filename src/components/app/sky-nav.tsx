@@ -47,7 +47,7 @@ export function CreateSheet({ items }: { items: CreateItem[] }) {
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t("Créer")}>
       <button type="button" tabIndex={-1} className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} aria-label={t("Fermer")} />
-      <div className="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md sm:rounded-[28px] sm:p-5">
+      <div className="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-[28px] bg-surface p-4 pb-[max(1rem,var(--bottom-edge))] shadow-2xl sm:max-w-md sm:rounded-[28px] sm:p-5">
         <div className="mb-1 flex items-center justify-between pl-2">
           <h2 className="text-xl font-semibold tracking-tight">{t("Créer")}</h2>
           <button type="button" onClick={() => setOpen(false)} className={cn("flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-text", FOCUS)} aria-label={t("Fermer")}><X className="size-6" aria-hidden="true" /></button>
@@ -190,18 +190,20 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
   );
 }
 
-/** Téléphone et tablette : quatre boutons toujours au même endroit. */
+/** Téléphone et tablette : quatre boutons toujours au même endroit, dans une barre qui flotte au-dessus de la page. */
 export function SkyBottomBar({ pathname, canCreate }: { pathname: string; canCreate: boolean }) {
   const t = useT();
-  const item = "flex h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[13px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
-  const tone = (on: boolean) => (on ? "text-text" : "text-muted");
+  const item = (on: boolean) => cn(
+    "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[13px] font-medium transition-[background-color,transform] duration-200 select-none active:scale-95 active:bg-text/8 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+    on ? "bg-text/8 font-semibold text-text" : "text-muted",
+  );
   return (
-    <nav data-bottombar aria-label={t("Navigation principale")} className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
-      <div className="mx-auto flex max-w-lg px-2">
-        <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined} className={cn(item, tone(pathname === "/app"))}><House className="size-6" aria-hidden="true" />{t("Accueil")}</Link>
-        <button type="button" onClick={openSwitcher} className={cn(item, tone(false))}><Search className="size-6" aria-hidden="true" />{t("Chercher")}</button>
-        {canCreate ? <button type="button" onClick={openCreate} className={cn(item, tone(false))}><Plus className="size-6" aria-hidden="true" />{t("Créer")}</button> : null}
-        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={cn(item, tone(pathname === "/app/menu"))}><Menu className="size-6" aria-hidden="true" />{t("Menu")}</Link>
+    <nav data-bottombar aria-label={t("Navigation principale")} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 h-(--bottombar) px-4 pt-2 lg:hidden print:hidden">
+      <div className="pointer-events-auto mx-auto flex max-w-md gap-1 rounded-full border border-border bg-surface/85 p-1 shadow-[0_6px_28px_rgb(0_0_0/0.14)] backdrop-blur-xl">
+        <Link href="/app" aria-current={pathname === "/app" ? "page" : undefined} className={item(pathname === "/app")}><House className="size-6" aria-hidden="true" />{t("Accueil")}</Link>
+        <button type="button" onClick={openSwitcher} className={item(false)}><Search className="size-6" aria-hidden="true" />{t("Chercher")}</button>
+        {canCreate ? <button type="button" onClick={openCreate} className={item(false)}><Plus className="size-6" aria-hidden="true" />{t("Créer")}</button> : null}
+        <Link href="/app/menu" aria-current={pathname === "/app/menu" ? "page" : undefined} className={item(pathname === "/app/menu")}><Menu className="size-6" aria-hidden="true" />{t("Menu")}</Link>
       </div>
     </nav>
   );

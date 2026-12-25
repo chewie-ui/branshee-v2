@@ -235,6 +235,8 @@ body {
   @media (min-width: 40rem) and (max-width: 63.99rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1rem; } }
   @media (min-width: 64rem) { [data-look="sky"] > div:has([data-fill]) { padding-bottom: 1.5rem; } }
 }
+/* Messagerie sur téléphone : la barre flotte sur le même fond que la discussion. */
+@media (max-width: 39.99rem) { [data-look="sky"]:has([data-fill]) { background: var(--surface); --bar-back: var(--surface); } }
 /* Téléphone, discussion ouverte : une seule barre en haut, celle de la discussion (un seul bouton retour). */
 @media (max-width: 47.99rem) { body:has([data-chat-open]) [data-app-nav] { display: none; } }
 /*
@@ -278,7 +280,7 @@ input::-webkit-datetime-edit { padding: 0; }
  * Une bande fixe, opaque et pleine largeur le remplace par une couleur unie ; le contenu commence dessous, donc il
  * reste net même si le flou revient. Navigateur, Mac et Android : rien ne change (--top-edge = 0).
  */
-:root { --top-edge: 0px; }
+:root { --top-edge: 0px; --bottom-edge: env(safe-area-inset-bottom, 0px); }
 .ios-top-edge { display: none; }
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) {
@@ -294,6 +296,13 @@ input::-webkit-datetime-edit { padding: 0; }
   }
   @media (display-mode: standalone) and (min-width: 700px) {
     :root { --top-edge: 28px; }
+  }
+  /*
+   * Barre grise d'Apple en bas de l'écran (iPhone sans bouton rond, iPad) : iOS la pose sur la page sans annoncer sa
+   * place. Le menu et les fenêtres du bas s'arrêtent donc au-dessus. iPhone à bouton rond (écran plus court) : rien.
+   */
+  @media (display-mode: standalone) and (max-aspect-ratio: 10/19), (display-mode: standalone) and (min-aspect-ratio: 19/10), (display-mode: standalone) and (min-width: 700px) {
+    :root { --bottom-edge: max(env(safe-area-inset-bottom, 0px), 22px); }
   }
 }
 
@@ -340,7 +349,10 @@ input::-webkit-datetime-edit { padding: 0; }
 [data-look="sky"] main h1.text-2xl { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
 @media (max-width: 1023px) {
   /* La barre du bas ne cache rien : ni la fin des pages, ni les barres « Enregistrer », ni l'assistance. */
-  :root:has([data-bottombar]) { --bottombar: calc(4rem + 1px + env(safe-area-inset-bottom)); }
+  /* Barre flottante : 4 rem + ses bords, 0,5 rem au-dessus, et de l'air en dessous (barre grise de l'iPhone comprise). */
+  :root:has([data-bottombar]) { --bottombar: calc(4.5rem + 2px + max(var(--bottom-edge), 0.75rem)); }
+  /* La page s'efface derrière la barre au lieu de passer dessous en pleine couleur. */
+  [data-bottombar] { background: linear-gradient(to top, var(--bar-back, var(--background)) 35%, transparent); }
   [data-look="sky"]:has([data-bottombar]) { padding-bottom: var(--bottombar); }
   :root:has([data-bottombar]) main :is(.fixed, .sticky).bottom-0:not([role="dialog"]) { bottom: var(--bottombar); }
   :root:has([data-bottombar]) [data-ai-launcher="idle"] { display: none; }

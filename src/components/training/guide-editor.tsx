@@ -231,7 +231,7 @@ export function GuideEditor({ initial, categories, learnedBy = 0 }: { initial: G
 
         {busy && step > 0 ? <p className="mt-6 flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="size-4 animate-spin" aria-hidden="true" />{t("Envoi de la vidéo : {n} %", { n: Math.round(progress! * 100) })}</p> : null}
         {error ? <p role="alert" className="mt-6 rounded-xl bg-danger-soft px-4 py-3 text-danger">{error}</p> : null}
-        <div className="mt-8 flex flex-wrap items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:mt-0 max-sm:flex-nowrap max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mt-8 flex flex-wrap items-center gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:mt-0 max-sm:flex-nowrap max-sm:border-t max-sm:border-border max-sm:bg-surface max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,var(--bottom-edge))]">
           {step > 0 ? <Button type="button" variant="ghost" className="h-12 max-sm:w-12 max-sm:shrink-0 max-sm:px-0" aria-label={t("Retour")} icon={<ArrowLeft className="size-5" aria-hidden="true" />} onClick={() => go(step - 1)}><span className="max-sm:hidden">{t("Retour")}</span></Button> : null}
           <span className="flex-1 max-sm:hidden" />
           {step < 2 ? <Button type="button" className="h-12 px-6 text-base max-sm:flex-1" onClick={() => go(step + 1)}>{t("Continuer")}<ArrowRight className="size-5" aria-hidden="true" /></Button> : (

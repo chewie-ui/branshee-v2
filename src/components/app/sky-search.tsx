@@ -82,7 +82,7 @@ function SearchBox({ apps, create, full, onClose, inputRef }: { apps: SearchApp[
   const go = (r?: Row) => { if (!r) return; close(); if (r.href.startsWith("/espace-client")) window.location.assign(r.href); else router.push(r.href); };
   const id = full ? "sk-full" : "sk";
   const list = (
-    <div id={`${id}-list`} role="listbox" aria-label={t("Propositions")} className={cn("overflow-y-auto overscroll-contain p-2", full ? "flex-1 pb-[max(1rem,env(safe-area-inset-bottom))]" : "max-h-[min(70dvh,34rem)]")}>
+    <div id={`${id}-list`} role="listbox" aria-label={t("Propositions")} className={cn("overflow-y-auto overscroll-contain p-2", full ? "flex-1 pb-[max(1rem,var(--bottom-edge))]" : "max-h-[min(70dvh,34rem)]")}>
       {groups.map((g) => (
         <div key={g.title} role="group" aria-label={g.title} className="pb-1">
           <p className="px-3 pt-2 pb-1 text-sm font-medium text-muted" aria-hidden="true">{g.title}</p>
