@@ -76,6 +76,14 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
     n(db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, bid), eq(appointments.kind, "appointment")))),
   ]);
 
+  // Prochains rendez-vous rangés par jour : « Mercredi 6 janvier », puis les heures.
+  const upcomingDays: { day: string; items: typeof upcoming }[] = [];
+  for (const a of upcoming) {
+    const day = formatDay(a.startsAt, tz, "EEEE d MMMM", t.locale);
+    const last = upcomingDays.at(-1);
+    if (last?.day === day) last.items.push(a);
+    else upcomingDays.push({ day, items: [a] });
+  }
   const todayAppointments = todayItems.filter((a) => a.kind !== "block");
   const next = todayAppointments.find((a) => a.endsAt > now);
   const firstName = ctx.user.name.split(" ")[0];
@@ -214,10 +222,10 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
                         <p className="font-semibold">{formatTime(a.startsAt, tz)}</p>
                         <p className="text-muted">{formatTime(a.endsAt, tz)}</p>
                       </div>
-                      <span className="h-10 w-1 shrink-0 rounded-full" style={{ background: a.kind === "block" ? "var(--border-strong)" : (a.color ?? "var(--accent)") }} aria-hidden="true" />
+                      <span className="w-1 shrink-0 self-stretch rounded-full" style={{ background: a.kind === "block" ? "var(--border-strong)" : (a.color ?? "var(--accent)") }} aria-hidden="true" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium"><Link href={a.href} className="hover:underline">{t(a.title)}</Link></p>
-                        <p className="truncate text-sm text-muted">
+                        <p className="font-medium break-words"><Link href={a.href} className="hover:underline">{t(a.title)}</Link></p>
+                        <p className="text-sm break-words text-muted">
                           {a.kind === "block" ? "Indisponible" : a.kind === "group" ? t("Cours collectif") : (a.serviceName ?? t("Rendez-vous"))}
                           {a.memberName ? ` · ${a.memberName}` : ""}
                         </p>
@@ -236,23 +244,29 @@ export async function TodayPage({ searchParams }: { searchParams: Promise<{ bien
           {upcoming.length ? (
             <Card>
               <CardHeader title={t("Prochains rendez-vous")} action={<Link href="/app/agenda" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Voir tout")}</Link>} />
-              <ul className="divide-y divide-border">
-                {upcoming.map((a) => (
-                  <li key={a.id}>
-                    <Link href={a.href} className="flex items-center gap-4 px-5 py-3 hover:bg-surface-muted">
-                      <div className="w-26 shrink-0 text-sm">
-                        <p className="font-medium whitespace-nowrap first-letter:uppercase">{formatDay(a.startsAt, tz, "EEE d MMM", t.locale)}</p>
-                        <p className="text-muted tabular-nums">{formatTime(a.startsAt, tz)}</p>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{t(a.title)}</p>
-                        <p className="truncate text-sm text-muted">{a.serviceName ?? t("Rendez-vous")}{a.memberName ? ` · ${a.memberName}` : ""}</p>
-                      </div>
-                      {a.status === "pending" ? <StatusBadge status="pending" /> : null}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {upcomingDays.map((d, i) => (
+                <section key={d.day} className={cn(i > 0 && "border-t border-border")}>
+                  <h3 className="px-5 pt-4 pb-1 text-sm font-semibold text-muted first-letter:uppercase">{d.day}</h3>
+                  <ul className="pb-2">
+                    {d.items.map((a) => (
+                      <li key={a.id}>
+                        <Link href={a.href} className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-muted">
+                          <div className="w-14 shrink-0 text-sm tabular-nums">
+                            <p className="font-semibold">{formatTime(a.startsAt, tz)}</p>
+                            <p className="text-muted">{formatTime(a.endsAt, tz)}</p>
+                          </div>
+                          <span className="w-1 shrink-0 self-stretch rounded-full" style={{ background: a.color ?? "var(--accent)" }} aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium break-words">{t(a.title)}</p>
+                            <p className="text-sm break-words text-muted">{a.serviceName ?? t("Rendez-vous")}{a.memberName ? ` · ${a.memberName}` : ""}</p>
+                          </div>
+                          {a.status === "pending" ? <StatusBadge status="pending" /> : null}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </Card>
           ) : null}
         </div>
