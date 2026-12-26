@@ -219,6 +219,7 @@ const fr = {
     placeholder: "Racontez votre expérience (facultatif)",
     comment: "Commentaire",
     publish: "Publier mon avis",
+    unverified: "Avis laissés par des personnes dont l'adresse e-mail est confirmée. Nous ne vérifions pas qu'elles sont venues.",
     thanks: "Merci !",
     report: "Signaler",
     askRemoval: "Demander la suppression",

@@ -61,7 +61,7 @@ export default async function ShopTermsPage({ params }: { params: Params }) {
         </section>
         <section>
           <h2>6. Droit de rétractation</h2>
-          <p>Si vous êtes un consommateur, vous disposez de 14 jours à compter de la réception d&apos;un produit pour vous rétracter, sans justification, en informant le vendeur par une déclaration claire (par exemple par e-mail). Le vendeur vous rembourse dans les 14 jours, au plus tard après récupération du produit ; les frais de retour sont à votre charge.</p>
+          <p>Si vous êtes un consommateur, vous disposez de 14 jours à compter de la réception d&apos;un produit pour vous rétracter, sans justification, avec le bouton « Renoncer au contrat ici » présent sur la page de votre commande pendant tout ce délai, ou par toute autre déclaration claire (par exemple un e-mail au vendeur). Un accusé de réception vous est envoyé aussitôt. Le vendeur vous rembourse dans les 14 jours, au plus tard après récupération du produit ; les frais de retour sont à votre charge.</p>
           <p>Conformément à l&apos;article VI.53 du Code de droit économique, <strong>ce droit ne s&apos;applique pas</strong> notamment aux denrées alimentaires et autres biens susceptibles de se détériorer ou de se périmer rapidement, aux produits confectionnés selon vos spécifications ou nettement personnalisés (par exemple un sandwich composé à la demande), ni aux biens scellés descellés pour des raisons d&apos;hygiène.</p>
         </section>
         <section>

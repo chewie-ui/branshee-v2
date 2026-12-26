@@ -119,6 +119,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: SP
       ) : (
         <div className="mt-4">
           <DirectoryGrid rows={res.rows} />
+          <p className="mt-6 text-sm text-muted">Classement : professionnels mis en avant, forfait, page complète, puis avis. <Link href="/conditions-utilisation#annuaire" className="underline underline-offset-2">Comment l&apos;annuaire est classé</Link></p>
         </div>
       )}
       {res.pages > 1 ? (

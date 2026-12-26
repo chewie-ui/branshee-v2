@@ -787,6 +787,35 @@ export const emails = {
     };
   },
 
+  /** Accusé de réception obligatoire d'une rétractation : son contenu, la date et l'heure. */
+  shopWithdrawalAck(p: { shopName: string; number: number; when: string; name: string; email: string; items: string; url: string }) {
+    return {
+      subject: `Rétractation reçue : commande n° ${p.number}`,
+      ...render({
+        preheader: `Votre déclaration du ${p.when}`,
+        title: "Votre rétractation est enregistrée",
+        intro: `Vous avez déclaré renoncer à votre commande n° ${p.number} chez ${p.shopName}. Conservez cet e-mail : il prouve la date de votre déclaration. ${p.shopName} vous contactera pour le retour et le remboursement.`,
+        details: [{ label: "Déclaration", value: `Je renonce au contrat de la commande n° ${p.number}.` }, { label: "Date et heure", value: p.when }, { label: "Nom", value: p.name }, { label: "E-mail", value: p.email }, { label: "Produits", value: p.items }],
+        cta: { label: "Voir ma commande", url: p.url },
+        footer: p.shopName,
+      }),
+    };
+  },
+
+  shopWithdrawalNew(p: { shopName: string; number: number; when: string; name: string; email: string; items: string; url: string }) {
+    return {
+      subject: `Rétractation : commande n° ${p.number}`,
+      ...render({
+        preheader: `${p.name} renonce à son achat`,
+        title: "Un client renonce à son achat",
+        intro: `${p.name} a déclaré le ${p.when} renoncer à la commande n° ${p.number}. Un accusé de réception lui a été envoyé. Remboursez-le dans les 14 jours, au plus tard après avoir récupéré les produits. Si une exception s'applique (denrées périssables, produit personnalisé), expliquez-lui pourquoi.`,
+        details: [{ label: "Client", value: `${p.name}, ${p.email}` }, { label: "Produits", value: p.items }],
+        cta: { label: "Voir la commande", url: p.url },
+        footer: p.shopName,
+      }),
+    };
+  },
+
   shopOrderNew(p: { shopName: string; number: number; total: string; name: string; url: string }) {
     return {
       subject: `Nouvelle commande n° ${p.number} (${p.total})`,

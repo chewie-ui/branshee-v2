@@ -216,6 +216,7 @@ const en: Messages = {
     placeholder: "Tell us about your experience (optional)",
     comment: "Comment",
     publish: "Publish my review",
+    unverified: "Reviews left by people with a confirmed email address. We don't check that they were customers.",
     thanks: "Thank you!",
     report: "Report",
     askRemoval: "Request removal",

@@ -5269,4 +5269,6 @@ export const EN: Record<string, string> = {
   "Glissez un objectif pour changer l'ordre. Le premier est financé d'abord.": "Drag a goal to change the order. The first one is funded first.",
   "Déplacer {nom} : flèches haut et bas": "Move {nom}: up and down arrows",
   "Glisser pour changer l'ordre": "Drag to change the order",
+  "Le client renonce à son achat": "The customer is withdrawing from their purchase",
+  "Remboursez-le dans les 14 jours, ou expliquez-lui l'exception qui s'applique.": "Refund them within 14 days, or explain which exception applies.",
 };

@@ -12,7 +12,7 @@ import { cancelShopOrder, markShopOrderPaid, setShopOrderStatus } from "@/server
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
 
-type Order = { id: string; number: number; status: string; payMethod: string; paid: boolean; fulfilment: string; code: string | null; name: string; email: string; phone: string | null; address: string | null; note: string | null; lines: { name: string; qty: number; unitCents: number }[]; total: number; delivery: number; createdAt: string };
+type Order = { id: string; number: number; status: string; payMethod: string; paid: boolean; fulfilment: string; code: string | null; name: string; email: string; phone: string | null; address: string | null; note: string | null; withdrawn: string | null; withdrawal: { name: string; email: string; items: string } | null; lines: { name: string; qty: number; unitCents: number }[]; total: number; delivery: number; createdAt: string };
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
 const PAY = { online: "Payé en ligne", pickup: "Paiement au retrait", transfer: "Virement" } as const;
 const CLS: Record<string, string> = { pending_payment: "bg-surface-muted text-muted", new: "bg-accent-soft text-accent", ready: "bg-warning-soft text-warning", shipped: "bg-warning-soft text-warning", done: "bg-success-soft text-success", cancelled: "bg-danger-soft text-danger" };
@@ -47,6 +47,7 @@ export function ShopOrders({ orders, canManage, tz }: { orders: Order[]; canMana
                     <span className="ml-auto text-sm text-muted">{fmt.format(new Date(o.createdAt))}</span>
                   </div>
                   <ul className="mt-2 text-sm">{o.lines.map((l, i) => <li key={i}><b className="tabular-nums">{l.qty}×</b> {l.name}</li>)}</ul>
+                  {o.withdrawn ? <p className="mt-2 rounded-xl bg-danger-soft px-3 py-2 text-base text-danger"><b>{t("Le client renonce à son achat")}</b> ({fmt.format(new Date(o.withdrawn))}). {o.withdrawal?.items ? `${o.withdrawal.items}. ` : ""}{t("Remboursez-le dans les 14 jours, ou expliquez-lui l'exception qui s'applique.")}</p> : null}
                   {o.note ? <p className="mt-2 rounded bg-warning-soft px-2 py-1 text-sm text-warning">{o.note}</p> : null}
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                     <span>{o.fulfilment === "delivery" ? "Livraison" : "Retrait"}</span>

@@ -10,6 +10,8 @@ import { JoinLoyalty } from "@/components/loyalty/join-loyalty";
 import { OrderInvoiceForm } from "@/components/shop/order-invoice-form";
 import { cn } from "@/lib/cn";
 import { splitBeAddress } from "@/lib/address";
+import { withdrawalOpen } from "@/lib/withdrawal";
+import { WithdrawForm } from "@/components/shop/withdraw-form";
 import { settingsMissing } from "@/lib/invoicing";
 import { getSellerSettings } from "@/server/invoicing";
 import { orderByToken, pickupCode } from "@/server/shop";
@@ -80,6 +82,8 @@ export async function OrderView({ token, sp, space = false }: { token: string; s
         ) : paid && o.status !== "cancelled" ? (
           <p className="mt-5 text-base text-muted">{tx.invoiceUnavailable}</p>
         ) : null}
+        {o.withdrawnAt ? <p className="mt-5 rounded-2xl bg-surface-muted p-4 text-base" role="status">{fill(tx.withdraw.done, { date: new Intl.DateTimeFormat(intlLocale(locale), { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Brussels" }).format(o.withdrawnAt) })}</p> : null}
+        {withdrawalOpen(o) ? <WithdrawForm token={o.token} tx={tx.withdraw} initial={{ name: verified ? o.name : "", email: verified ? o.email : "", items: o.lines.map((l) => `${l.qty} × ${l.name}`).join(", ") }} /> : null}
         {loyaltyOn ? (
           <div className="mt-5 flex items-start gap-3 rounded-2xl bg-accent-soft p-4 text-base text-accent-soft-foreground">
             <Gift className="mt-0.5 size-5 shrink-0" aria-hidden="true" />

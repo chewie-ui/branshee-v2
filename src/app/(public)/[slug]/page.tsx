@@ -467,6 +467,7 @@ function SectionBlock({ kind, data, review, t, locale }: { kind: string; data: P
               </span>
             ) : null}
           </h2>
+          {data.reviews.items.length ? <p className="mb-3 text-sm text-muted">{t("reviews.unverified")}</p> : null}
           {data.reviews.items.length ? (
             <ul className="space-y-3">
               {data.reviews.items.map((r) => (

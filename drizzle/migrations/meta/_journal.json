@@ -771,6 +771,13 @@
       "when": 1797330050000,
       "tag": "0109_google_calendar_state",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797900000000,
+      "tag": "0110_shop_withdrawal",
+      "breakpoints": true
     }
   ]
 }

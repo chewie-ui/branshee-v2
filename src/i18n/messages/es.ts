@@ -216,6 +216,7 @@ const es: Messages = {
     placeholder: "Cuéntenos su experiencia (opcional)",
     comment: "Comentario",
     publish: "Publicar mi opinión",
+    unverified: "Opiniones de personas con correo confirmado. No comprobamos que hayan sido clientes.",
     thanks: "¡Gracias!",
     report: "Denunciar",
     askRemoval: "Solicitar la eliminación",

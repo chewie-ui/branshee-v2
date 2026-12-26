@@ -216,6 +216,7 @@ const nl: Messages = {
     placeholder: "Vertel over uw ervaring (optioneel)",
     comment: "Opmerking",
     publish: "Mijn review publiceren",
+    unverified: "Reviews van personen met een bevestigd e-mailadres. We controleren niet of ze effectief klant waren.",
     thanks: "Bedankt!",
     report: "Melden",
     askRemoval: "Verwijdering aanvragen",
