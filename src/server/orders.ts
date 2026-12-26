@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { isLocked } from "@/server/plan";
-import { businesses, diningTables, menuCategories, menuItems, orderKiosks, tableOrders, type OrderLine } from "@/db/schema";
+import { businesses, deliveries, diningTables, menuCategories, menuItems, orderKiosks, tableOrders, type OrderLine } from "@/db/schema";
 import { priceSelection, type OptionGroup } from "@/lib/product-options";
 
 export type MenuCategoryView = { id: string; name: string; position: number };
@@ -50,8 +50,11 @@ export const tableOrigin = () => (process.env.SKYDEV_APP_URL ?? process.env.APP_
 
 const LINE_ERROR = "Un plat de votre commande n'est plus disponible. Retirez-le et renvoyez.";
 
-/** Enregistre une commande (table ou borne) : prix et options relus dans la carte, jamais pris au navigateur ; numéro du jour sans doublon. */
-export async function createOrder(biz: { id: string; timezone: string | null }, place: { tableId: string | null; label: string }, input: { lines: { itemId: string; qty: number; choices?: string[]; note?: string }[]; name?: string; note?: string }): Promise<{ ok: true; number: number; track: string } | { ok: false; error: string }> {
+/** Commande en ligne : règles (minimum, frais) vérifiées sur le vrai total, puis coordonnées enregistrées avec la commande. */
+export type OnlinePart = (itemsCents: number) => { error: string } | { row: Omit<typeof deliveries.$inferInsert, "orderId" | "businessId"> & { feeCents: number } };
+
+/** Enregistre une commande (table, borne ou en ligne) : prix et options relus dans la carte, jamais pris au navigateur ; numéro du jour sans doublon. */
+export async function createOrder(biz: { id: string; timezone: string | null }, place: { tableId: string | null; label: string }, input: { lines: { itemId: string; qty: number; choices?: string[]; note?: string }[]; name?: string; note?: string }, online?: OnlinePart): Promise<{ ok: true; id: string; number: number; track: string } | { ok: false; error: string }> {
   const ids = [...new Set(input.lines.map((l) => l.itemId))];
   const items = await db.select().from(menuItems).where(and(eq(menuItems.businessId, biz.id), inArray(menuItems.id, ids), eq(menuItems.available, true)));
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -63,21 +66,25 @@ export async function createOrder(biz: { id: string; timezone: string | null }, 
     const note = [sel.label, l.note].filter(Boolean).join(" · ");
     lines.push({ itemId: it.id, name: it.name, priceCents: it.priceCents + sel.extraCents, qty: l.qty, ...(note ? { note } : {}) });
   }
-  const total = lines.reduce((a, l) => a + l.priceCents * l.qty, 0);
+  const itemsCents = lines.reduce((a, l) => a + l.priceCents * l.qty, 0);
+  const part = online?.(itemsCents);
+  if (part && "error" in part) return { ok: false, error: part.error };
+  const total = itemsCents + (part?.row.feeCents ?? 0);
   const track = randomBytes(18).toString("base64url");
   // Numéro du jour (dans le fuseau de l'établissement), attribué sous verrou pour ne jamais avoir deux fois le même.
   const tz = biz.timezone || "Europe/Brussels";
   const day = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const number = await db.transaction(async (tx) => {
+  const made = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`orders:${biz.id}`}))`);
     const [{ n }] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(tableOrders)
       .where(and(eq(tableOrders.businessId, biz.id), gte(tableOrders.createdAt, sql`(${day}::date)::timestamp at time zone ${tz}`)));
-    await tx.insert(tableOrders).values({ businessId: biz.id, tableId: place.tableId, tableLabel: place.label, number: n + 1, lines, totalCents: total, customerName: input.name || null, note: input.note || null, trackToken: track });
-    return n + 1;
+    const [row] = await tx.insert(tableOrders).values({ businessId: biz.id, tableId: place.tableId, tableLabel: place.label, number: n + 1, lines, totalCents: total, customerName: input.name || null, note: input.note || null, trackToken: track }).returning({ id: tableOrders.id });
+    if (part) await tx.insert(deliveries).values({ ...part.row, orderId: row!.id, businessId: biz.id });
+    return { id: row!.id, number: n + 1 };
   });
-  return { ok: true, number, track };
+  return { ok: true, ...made, track };
 }
 
 /** Borne publique (lien secret) : allumée, établissement ouvert et abonnement en cours. */

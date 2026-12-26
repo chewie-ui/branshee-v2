@@ -13,7 +13,7 @@ import { helpStatus, type HelpStatus } from "@/server/actions/help";
 import { ProSupportChat } from "@/components/support/pro-support-chat";
 
 // Écrans plein écran (caisse, cuisine) et le centre d'aide lui-même : pas de bouton par-dessus.
-const HIDDEN = ["/app/caisse", "/app/commandes", "/app/aide"];
+const HIDDEN = ["/app/caisse", "/app/commandes", "/app/borne", "/app/livraison", "/app/aide"];
 const KEY = "sky-help-guide";
 const CHAT = "__chat";
 

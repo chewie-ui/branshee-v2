@@ -121,13 +121,13 @@ export function canOpen(ctx: AppContext, path: string): boolean {
  * (essai terminé sans abonnement) est renvoyé vers l'abonnement, sauf pour les actions marquées `allowLocked`
  * (s'abonner, choisir un établissement…). Sûr par défaut : toute nouvelle action est bloquée.
  */
-export async function requireContext(permission?: PermissionKey, opts: { allowLocked?: boolean; app?: string; write?: boolean; /** Cadre commun (layout) : ne refuse rien lui-même, chaque page le fait. */ frame?: boolean } = {}): Promise<AppContext> {
+export async function requireContext(permission?: PermissionKey, opts: { allowLocked?: boolean; app?: string | readonly string[]; write?: boolean; /** Cadre commun (layout) : ne refuse rien lui-même, chaque page le fait. */ frame?: boolean } = {}): Promise<AppContext> {
   const r = await resolveContext();
   if (r.kind === "anonymous") redirect("/connexion");
   if (r.kind === "no-business") redirect("/bienvenue");
   if (permission && !r.ctx.can(permission)) redirect("/app/acces-refuse");
   // App fermée à ce grade (ex. un comptable sans accès à RDV) : pages et actions refusées.
-  if (opts.app && !r.ctx.canApp(opts.app)) redirect("/app/acces-refuse");
+  if (opts.app && ![opts.app].flat().some((a) => r.ctx.canApp(a))) redirect("/app/acces-refuse");
   // Toute page (et toute navigation interne) d'une application fermée au grade : refusée côté serveur, avant de lire la moindre donnée.
   // Jamais depuis le cadre commun : le navigateur le garde d'une page à l'autre, et un cadre qui renvoie ailleurs reste vide.
   if (!opts.frame && !canOpen(r.ctx, (await headers()).get("x-pathname") ?? "")) redirect("/app/acces-refuse");

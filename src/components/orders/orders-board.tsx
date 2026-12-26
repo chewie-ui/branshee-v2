@@ -38,7 +38,7 @@ function beep() {
 }
 
 /** Tableau de la cuisine : colonnes par statut, actualisation automatique, encaissement. */
-export function OrdersBoard({ orders, hasTables, canEdit, tz }: { orders: OrderView[]; hasTables: boolean; canEdit: boolean; tz: string }) {
+export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: "commandes" | "borne" | "livraison"; orders: OrderView[]; hasTables: boolean; canEdit: boolean; tz: string }) {
   const t = useT();
   const router = useRouter();
   const [sound, setSound] = useState(false);
@@ -67,6 +67,8 @@ export function OrdersBoard({ orders, hasTables, canEdit, tz }: { orders: OrderV
   const unpaid = orders.filter((o) => o.status !== "cancelled" && !o.paid).reduce((a, o) => a + o.totalCents, 0);
   const cancelled = orders.filter((o) => o.status === "cancelled");
 
+  if (!hasTables && app === "borne")
+    return <Card className="p-8 text-center"><QrCode className="mx-auto size-10 text-muted" aria-hidden="true" /><p className="mt-3 text-lg font-semibold">{t("Aucune commande pour l'instant")}</p><p className="mx-auto mt-1 max-w-md text-base text-muted">{t("Activez votre borne : les commandes de vos clients arriveront ici.")}</p><Link href="/app/borne" className="mt-5 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("Ouvrir la borne")}</Link></Card>;
   if (!hasTables)
     return (
       <Card className="p-8 text-center">
@@ -77,7 +79,6 @@ export function OrdersBoard({ orders, hasTables, canEdit, tz }: { orders: OrderV
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/app/commandes/carte" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("1. La carte")}</Link>
             <Link href="/app/commandes/tables" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("2. Les tables et QR codes")}</Link>
-            <Link href="/app/commandes/borne" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("Ou une borne au comptoir")}</Link>
           </div>
         ) : <p className="mt-3 text-sm text-muted">{t("Demandez au responsable de préparer la carte et les tables.")}</p>}
       </Card>

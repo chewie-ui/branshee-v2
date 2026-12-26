@@ -10,7 +10,7 @@ export type AppReach = "world" | "eu" | "be";
 
 export const APP_REACH: Record<AppId, AppReach> = {
   rdv: "world", clients: "world", site: "world", factures: "be", employes: "world", boutique: "eu", vehicules: "world",
-  "tel-ia": "be", "sur-mesure": "world", horaires: "world", conges: "world", commandes: "world", paie: "be", ventes: "world",
+  "tel-ia": "be", "sur-mesure": "world", horaires: "world", conges: "world", commandes: "world", borne: "world", livraison: "eu", paie: "be", ventes: "world",
   projets: "world", interventions: "world", stock: "world", caisse: "world", depenses: "be", compta: "be", marketing: "world",
   avis: "world", fidelite: "world", signature: "world", documents: "world", taches: "world", formation: "world", messagerie: "world", reglages: "world",
 };
@@ -49,7 +49,9 @@ const EN: Record<AppId, { name: string; tagline: string; features: string[] }> =
   "sur-mesure": { name: "Custom", tagline: "Whatever you need, built for you.", features: ["Custom websites and online shops", "Web and mobile apps, business software, CRM", "Automations and AI-powered tools", "Mock-up first, then a fixed price agreed upfront"] },
   horaires: { name: "Team schedule", tagline: "Your team's hours, shifts, leave and time clock.", features: ["Weekly schedule, per person or day by day", "Open shifts: you offer, the team answers, you approve", "Everyone's availability and shift cover", "650 student hours counter", "Several people and days at once", "Excel export and print (PDF)", "In Google Calendar, Apple or Outlook"] },
   conges: { name: "Time off", tagline: "Leave requests, approval and balances.", features: ["Online request, one-click approval", "Balances per person, working days and Belgian public holidays", "Team absence calendar", "Closed days blocked in Bookings and shown in Schedule"] },
-  commandes: { name: "Kiosk & table ordering", tagline: "Guests order on a kiosk or with a QR code.", features: ["Self-order kiosk on a tablet", "Ready-numbers screen for the room", "A printable QR code per table", "Online menu with photos and allergens", "Orders sent to the kitchen live", "Guests follow their order on their phone"] },
+  commandes: { name: "Table ordering", tagline: "Guests order from their table with a QR code.", features: ["A printable QR code per table", "Online menu with photos and allergens", "Orders sent to the kitchen live", "Guests follow their order on their phone"] },
+  borne: { name: "Order kiosk", tagline: "Guests order for themselves on a tablet at the counter.", features: ["Ordering on a tablet or computer, in three languages", "Photos, sizes, sauces and extras", "Ready-numbers screen for the room", "Orders sent to the kitchen live", "Guide to lock the tablet on the kiosk"] },
+  livraison: { name: "Delivery", tagline: "Guests order online, for delivery or takeaway.", features: ["Your own online ordering page, commission-free", "Maximum delivery area, with a fee and a minimum per zone", "Every delivery on a map, live", "Drivers: route, directions and one-tap calls", "Guests follow their order on their phone"] },
   paie: { name: "Payroll", tagline: "The month's hours, ready for your payroll provider.", features: ["Hours from Schedule, absences from Time off", "Meal vouchers, bonuses and mileage", "Indicative gross pay per person", "Excel export for Belgian payroll providers"] },
   ventes: { name: "Sales", tagline: "Prospect, then follow your leads to the signature.", features: ["Prospecting: call list, one-click outcomes, script and stats", "Leads in columns, drag from one stage to the next", "Today's follow-ups: nothing slips through", "One-click quote from a lead", "Revenue forecast and win rate"] },
   projets: { name: "Projects", tagline: "Projects, jobs and team tasks.", features: ["Tasks in columns, drag and drop", "Due dates and owners", "Time tracking: timer or quick entry", "Bill your time in one click"] },

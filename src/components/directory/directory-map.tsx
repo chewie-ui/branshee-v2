@@ -1,37 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { TILES, loadLeaflet, type LMap } from "@/components/maps/leaflet";
 import { spread } from "@/lib/geo";
 
 export type MapPoint = { id: string; name: string; type: string | null; city: string | null; rating: number | null; href: string; lat: number; lng: number };
-
-// Leaflet est servi par le site lui-même (public/vendor/leaflet) : aucun script tiers, seules les tuiles viennent d'OpenStreetMap.
-type LMap = { remove(): void; fitBounds(b: unknown, o?: unknown): void; setView(c: [number, number], z: number): void; scrollWheelZoom: { enable(): void }; on(e: string, f: () => void): void };
-type Leaflet = {
-  map(el: HTMLElement, o: object): LMap;
-  tileLayer(url: string, o: object): { addTo(m: LMap): void };
-  marker(c: [number, number], o: object): { addTo(m: LMap): { bindPopup(n: HTMLElement, o?: object): void } };
-  divIcon(o: object): unknown;
-  latLngBounds(c: [number, number][]): unknown;
-};
-let loading: Promise<Leaflet> | null = null;
-function loadLeaflet(): Promise<Leaflet> {
-  const w = window as unknown as { L?: Leaflet };
-  if (w.L) return Promise.resolve(w.L);
-  loading ??= new Promise<Leaflet>((ok, ko) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = "/vendor/leaflet/leaflet.css";
-    document.head.appendChild(css);
-    const js = document.createElement("script");
-    js.src = "/vendor/leaflet/leaflet.js";
-    js.async = true;
-    js.onload = () => (w.L ? ok(w.L) : ko(new Error("leaflet")));
-    js.onerror = () => { loading = null; ko(new Error("leaflet")); };
-    document.head.appendChild(js);
-  });
-  return loading;
-}
 
 /** Fiche qui s'ouvre au clic sur un repère. Construite en nœuds (jamais en HTML) : le nom d'un professionnel reste du texte. */
 function popup(p: MapPoint) {
@@ -60,7 +33,7 @@ export function DirectoryMap({ points }: { points: MapPoint[] }) {
       .then((L) => {
         if (off || !el.current) return;
         map = L.map(el.current, { scrollWheelZoom: false, attributionControl: true });
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>' }).addTo(map);
+        L.tileLayer(...TILES).addTo(map);
         const icon = L.divIcon({ className: "dm-pin", html: "<span></span>", iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] });
         const placed = spread(points);
         for (const p of placed) L.marker([p.lat, p.lng], { icon, title: p.name, alt: p.name, keyboard: true }).addTo(map).bindPopup(popup(p), { maxWidth: 240 });

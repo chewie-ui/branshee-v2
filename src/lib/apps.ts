@@ -14,7 +14,7 @@ export type AppId =
   | "rdv" | "clients" | "site" | "factures" | "employes" | "boutique" | "tel-ia" | "sur-mesure" | "reglages"
   // Apps à venir (page « bientôt » commune : /app/bientot/<id>)
   | "horaires" | "conges" | "commandes" | "paie" | "ventes" | "projets" | "interventions" | "stock" | "caisse" | "depenses" | "compta"
-  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "formation" | "vehicules";
+  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "formation" | "vehicules" | "borne" | "livraison";
 
 export type AppIcon = NavItem["icon"];
 
@@ -113,18 +113,50 @@ const UPCOMING: SkyApp[] = [
   {
     id: "commandes",
     category: "clients",
-    name: "Borne et commande à table",
-    tagline: "Vos clients commandent sur une borne ou avec un QR code.",
+    name: "Commande à table",
+    tagline: "Vos clients commandent depuis leur table avec un QR code.",
     icon: "qr",
     href: "/app/commandes",
     status: "active",
     billing: "included",
-    features: ["Borne de commande sur une tablette, au comptoir", "Écran des numéros prêts, pour la salle", "Un QR code par table, à imprimer", "Carte en ligne avec photos et allergènes", "Commandes reçues en cuisine en direct", "Le client suit sa commande sur son téléphone"],
+    features: ["Un QR code par table, à imprimer", "Carte en ligne avec photos et allergènes", "Commandes reçues en cuisine en direct", "Le client suit sa commande sur son téléphone"],
     nav: [
       { href: "/app/commandes", label: "En direct", icon: "qr" },
       { href: "/app/commandes/carte", label: "Carte", icon: "receipt" },
-      { href: "/app/commandes/borne", label: "Borne", icon: "layout" },
       { href: "/app/commandes/tables", label: "Tables", icon: "boxes" },
+    ],
+  },
+  {
+    id: "borne",
+    category: "clients",
+    name: "Borne de commande",
+    tagline: "Vos clients commandent eux-mêmes sur une tablette, au comptoir.",
+    icon: "kiosk",
+    href: "/app/borne",
+    status: "active",
+    billing: "included",
+    features: ["Commande sur une tablette ou un ordinateur, en trois langues", "Photos, tailles, sauces et suppléments", "Écran des numéros prêts, pour la salle", "Commandes reçues en cuisine en direct", "Guide pour bloquer la tablette sur la borne"],
+    nav: [
+      { href: "/app/borne", label: "Borne", icon: "kiosk" },
+      { href: "/app/borne/commandes", label: "En direct", icon: "checklist" },
+      { href: "/app/borne/carte", label: "Carte", icon: "receipt" },
+    ],
+  },
+  {
+    id: "livraison",
+    category: "clients",
+    name: "Livraison",
+    tagline: "Vos clients commandent en ligne : à livrer ou à emporter.",
+    icon: "bike",
+    href: "/app/livraison",
+    status: "active",
+    billing: "included",
+    features: ["Votre page de commande en ligne, sans commission", "Périmètre maximum, avec des frais et un minimum par zone", "Toutes les livraisons sur une carte, en direct", "Livreurs : tournée, itinéraire et appel en un clic", "Le client suit sa commande sur son téléphone"],
+    nav: [
+      { href: "/app/livraison", label: "En direct", icon: "map" },
+      { href: "/app/livraison/tournee", label: "Tournée", icon: "bike" },
+      { href: "/app/livraison/carte", label: "Carte", icon: "receipt" },
+      { href: "/app/livraison/reglages", label: "Zones et réglages", icon: "settings", permission: "settings.manage" },
     ],
   },
   {

@@ -787,6 +787,32 @@ export const emails = {
     };
   },
 
+  /** Livraison : confirmation au client (support durable : articles, total, adresse, vendeur). */
+  deliveryConfirm(p: { shopName: string; number: number; total: string; lines: string[]; address: string | null; when: string; pay: string; seller: string; url: string }) {
+    return {
+      subject: `Commande n° ${p.number} — ${p.shopName}`,
+      ...render({
+        preheader: `${p.when} · ${p.total}`,
+        title: "Votre commande est envoyée",
+        intro: `${p.shopName} a bien reçu votre commande n° ${p.number}. Vous pouvez suivre sa préparation en direct.`,
+        details: [{ label: "Articles", value: p.lines.join(", ") }, { label: "Total TVAC", value: p.total }, { label: p.address ? "Livraison" : "À emporter", value: p.address ? `${p.address} · ${p.when}` : p.when }, { label: "Paiement", value: p.pay }, { label: "Vendeur", value: p.seller }],
+        cta: { label: "Suivre ma commande", url: p.url },
+        footer: p.shopName,
+      }),
+    };
+  },
+  deliveryRefused(p: { shopName: string; number: number; phone: string | null }) {
+    return {
+      subject: `Commande n° ${p.number} annulée — ${p.shopName}`,
+      ...render({
+        preheader: "Votre commande ne sera pas préparée",
+        title: "Votre commande est annulée",
+        intro: `${p.shopName} ne peut malheureusement pas honorer votre commande n° ${p.number}. Vous n'avez rien à payer.${p.phone ? ` Pour toute question : ${p.phone}.` : ""}`,
+        footer: p.shopName,
+      }),
+    };
+  },
+
   /** Accusé de réception obligatoire d'une rétractation : son contenu, la date et l'heure. */
   shopWithdrawalAck(p: { shopName: string; number: number; when: string; name: string; email: string; items: string; url: string }) {
     return {

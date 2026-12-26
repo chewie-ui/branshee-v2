@@ -37,3 +37,17 @@ export function spread<T extends { lat: number; lng: number }>(points: T[]): T[]
     return { ...p, lat: p.lat + 0.00012 * Math.sqrt(n) * Math.cos(a), lng: p.lng + 0.00018 * Math.sqrt(n) * Math.sin(a) };
   });
 }
+
+/**
+ * Adresse de livraison (réponse détaillée) : seulement une rue ou un bâtiment, dans le bon code postal. Une commune seule ne suffit pas.
+ * `exact` : le numéro a été trouvé, pas seulement la rue.
+ */
+export function parseAddress(json: unknown, postalCode: string): { lat: number; lng: number; exact: boolean } | null {
+  const p = parseGeocode(json);
+  if (!p) return null;
+  const a = (json as { address?: { road?: string; pedestrian?: string; house_number?: string; postcode?: string } }[])[0]!.address ?? {};
+  if (!a.road && !a.pedestrian && !a.house_number) return null;
+  const digits = (s: string) => s.replace(/\W/g, "").toUpperCase();
+  if (a.postcode && digits(a.postcode) !== digits(postalCode)) return null;
+  return { ...p, exact: !!a.house_number };
+}

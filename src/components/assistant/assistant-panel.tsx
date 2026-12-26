@@ -16,7 +16,7 @@ import { AssistantToggle } from "@/components/assistant/assistant-toggle";
 
 const IDEAS = ["Qui ne m'a pas encore payé ?", "Combien j'ai vendu ce mois-ci ?", "Prépare un devis pour…", "Qu'est-ce que j'ai aujourd'hui ?"];
 // Écrans plein écran (caisse, cuisine) : pas de bouton flottant par-dessus.
-const HIDDEN = ["/app/caisse", "/app/commandes"];
+const HIDDEN = ["/app/caisse", "/app/commandes", "/app/borne", "/app/livraison"];
 const KEY = "sky-assistant";
 const PREFS = "sky-assistant-prefs";
 /** « Toujours autoriser » : types d'actions que la personne a autorisés une fois pour toutes (ce navigateur). */
@@ -159,7 +159,10 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
     window.history.replaceState(window.history.state, "", u);
   }, [asked]);
 
-  if (HIDDEN.some((p) => pathname.startsWith(p))) return null;
+  // Toujours avant la sortie : React exige les mêmes appels à chaque affichage, même quand l'assistant est caché.
+  const hidden = HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const launcher = useDodge(open || hidden);
+  if (hidden) return null;
 
   const say = (s: string) => {
     if (!voice || typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -353,7 +356,6 @@ export function AssistantPanel({ setup = false, mode = "assistant", firstName = 
     r.start();
   };
 
-  const launcher = useDodge(open);
   const busy = running || listening || speaking || !!gate;
 
   return (

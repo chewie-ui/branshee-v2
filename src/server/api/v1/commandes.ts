@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { addTables, deleteCategory, deleteMenuItem, deleteTable, moveCategory, regenerateTable, renameTable, saveCategory, saveMenuItem, setItemAvailable, setOrderPaid, setOrderStatus } from "@/server/actions/orders";
+import { MENU_APPS } from "@/lib/orders";
 import { bool, fail, forbidden, formData, invalid, str, type ApiRequest, type Route } from "@/server/api/http";
 import { currentContext, type AppContext } from "@/server/context";
 import { menuOf, recentOrders, tableOrigin, tablesOf } from "@/server/orders";
@@ -11,7 +12,7 @@ import { isLocked } from "@/server/plan";
 async function needOrders(): Promise<AppContext> {
   const ctx = await currentContext();
   if (!ctx) return fail(409, "no_establishment", "Créez ou rejoignez d'abord une entreprise.");
-  if (!ctx.canApp("commandes")) return forbidden();
+  if (!MENU_APPS.some((a) => ctx.canApp(a))) return forbidden();
   const method = (await headers()).get("x-method") ?? "POST";
   if (method !== "GET" && (await isLocked(ctx.business.id, ctx.business.brand))) return fail(402, "read_only", "Votre essai est terminé : abonnez-vous pour continuer à modifier.");
   return ctx;

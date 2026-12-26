@@ -792,6 +792,13 @@
       "when": 1797920000000,
       "tag": "0112_order_kiosks",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1797930000000,
+      "tag": "0113_delivery",
+      "breakpoints": true
     }
   ]
 }

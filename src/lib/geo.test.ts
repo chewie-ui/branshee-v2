@@ -27,3 +27,13 @@ test("spread : même adresse → repères écartés, les autres intacts", () => 
   assert.ok(Math.abs(r[1]!.lat - 50) < 0.001 && Math.abs(r[1]!.lng - 4) < 0.001);
   assert.deepEqual(r[2], { id: 3, lat: 51, lng: 4 });
 });
+
+test("adresse de livraison : une rue, dans le bon code postal", async () => {
+  const { parseAddress } = await import("./geo");
+  const r = (address: object) => [{ lat: "50.7167", lon: "4.6119", address }];
+  assert.deepEqual(parseAddress(r({ road: "Rue du Pont", house_number: "4", postcode: "1300" }), "1300"), { lat: 50.7167, lng: 4.6119, exact: true });
+  assert.equal(parseAddress(r({ road: "Rue du Pont", postcode: "1300" }), "1300")?.exact, false);
+  assert.equal(parseAddress(r({ road: "Rue du Pont", postcode: "1348" }), "1300"), null);
+  assert.equal(parseAddress(r({ postcode: "1300" }), "1300"), null);
+  assert.equal(parseAddress([], "1300"), null);
+});

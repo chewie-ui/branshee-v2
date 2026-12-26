@@ -26,7 +26,7 @@ export function KioskPanel({ url, qr, askPlace, canEdit, hasMenu }: { url: strin
       router.refresh();
     });
   if (!hasMenu)
-    return <Card className="p-8 text-center"><Tablet className="mx-auto size-10 text-muted" aria-hidden="true" /><p className="mt-3 text-lg font-semibold">{t("Commencez par votre carte")}</p><p className="mx-auto mt-1 max-w-md text-base text-muted">{t("Ajoutez vos plats avec leurs photos et leurs options. La borne les affichera automatiquement.")}</p><ButtonLink href="/app/commandes/carte" className="mt-5">{t("Ouvrir la carte")}</ButtonLink></Card>;
+    return <Card className="p-8 text-center"><Tablet className="mx-auto size-10 text-muted" aria-hidden="true" /><p className="mt-3 text-lg font-semibold">{t("Commencez par votre carte")}</p><p className="mx-auto mt-1 max-w-md text-base text-muted">{t("Ajoutez vos plats avec leurs photos et leurs options. La borne les affichera automatiquement.")}</p><ButtonLink href="/app/borne/carte" className="mt-5">{t("Ouvrir la carte")}</ButtonLink></Card>;
   if (!url)
     return (
       <Card className="p-8 text-center">

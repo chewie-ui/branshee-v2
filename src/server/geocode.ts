@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, users } from "@/db/schema";
-import { geoKey, parseGeocode } from "@/lib/geo";
+import { geoKey, parseAddress, parseGeocode } from "@/lib/geo";
 import { visible } from "@/server/site";
 
 /**
@@ -13,7 +13,44 @@ const URL_ = () => (process.env.GEOCODER_URL || "https://nominatim.openstreetmap
 let chain: Promise<unknown> = Promise.resolve();
 let pausedUntil = 0;
 
+/** Une requête par seconde au plus, toutes demandes confondues (règle d'usage du service). `maxWait` : au-delà, on renonce. */
+let free = 0;
+async function turn(maxWait = Infinity) {
+  const wait = Math.max(0, free - Date.now());
+  if (wait > maxWait) return false;
+  free = Math.max(free, Date.now()) + 1100;
+  if (wait) await new Promise((ok) => setTimeout(ok, wait));
+  return true;
+}
+
+export type FoundAddress = { lat: number; lng: number; exact: boolean };
+const cache = new Map<string, { at: number; v: FoundAddress | null }>();
+
+/**
+ * Adresse d'une livraison → point précis. null : rue introuvable à cet endroit ; "retry" : service indisponible.
+ * Seule l'adresse est envoyée (ni nom, ni téléphone). Le code postal trouvé doit être celui demandé.
+ */
+export async function findAddress(a: { street: string; postalCode: string; city: string; countryCode: string }): Promise<FoundAddress | null | "retry"> {
+  const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+  const q = new URLSearchParams({ format: "jsonv2", limit: "1", addressdetails: "1", street: clean(a.street), postalcode: clean(a.postalCode), city: clean(a.city), countrycodes: a.countryCode.toLowerCase() });
+  const key = q.toString().toLowerCase();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 3600_000) return hit.v;
+  if (!(await turn(6000))) return "retry";
+  try {
+    const res = await fetch(`${URL_()}?${q}`, { headers: { "User-Agent": "Skydev livraison (https://skydev.be)", "Accept-Language": "fr" }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return "retry";
+    const v = parseAddress(await res.json(), a.postalCode);
+    if (cache.size > 500) cache.delete(cache.keys().next().value!);
+    cache.set(key, { at: Date.now(), v });
+    return v;
+  } catch {
+    return "retry";
+  }
+}
+
 async function lookup(q: string): Promise<{ lat: number; lng: number } | null | "retry"> {
+  await turn();
   try {
     const res = await fetch(`${URL_()}?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`, {
       headers: { "User-Agent": "Skydev annuaire (https://skydev.be)", "Accept-Language": "fr" },
