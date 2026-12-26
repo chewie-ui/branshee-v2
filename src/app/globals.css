@@ -337,9 +337,13 @@ input::-webkit-datetime-edit { padding: 0; }
 [data-look="sky"][data-auth] main button[type="submit"].h-10 { font-size: 1.0625rem; font-weight: 600; }
 /* Jamais de texte coupé par « … » : il passe à la ligne. Exceptions : cases de l'agenda (hauteur fixe) et éléments marqués data-coupe. */
 [data-look="sky"] :is(main, aside) .truncate:not([class*="@container"], [data-coupe]) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
-[data-look="sky"] main nav:has(> a[class*="border-b-2"]) { display: flex; width: fit-content; max-width: 100%; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; border: 0; border-radius: 1rem; background: var(--surface-muted); scrollbar-width: none; }
-[data-look="sky"] main nav > a[class*="border-b-2"] { display: inline-flex; align-items: center; flex-shrink: 0; height: 2.5rem; margin: 0; padding: 0 1rem; border: 0; border-radius: 0.75rem; }
+[data-look="sky"] main nav:has(> a[class*="border-b-2"]) { display: flex; width: fit-content; max-width: 100%; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; border: 0; border-radius: 1.5rem; background: var(--surface-muted); scrollbar-width: none; }
+[data-look="sky"] main nav > a[class*="border-b-2"] { display: inline-flex; align-items: center; flex-shrink: 0; height: 2.5rem; margin: 0; padding: 0 1rem; border: 0; border-radius: 1.25rem; }
 [data-look="sky"] main nav > a[class*="border-b-2"][aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+/* Sélecteurs (onglets, périodes, affichages) : le choix actif suit l'arrondi du fond, à 4 px près (24 - 4 = 20). */
+[data-look="sky"] .bg-surface-muted.p-1:is(.rounded-lg, .rounded-xl):is(.inline-flex, .flex, .grid):not(.border) { border-radius: 1.5rem; }
+[data-look="sky"] .bg-surface-muted.p-1:is(.rounded-lg, .rounded-xl):is(.inline-flex, .flex, .grid):not(.border) > :is(a, button, label) { border-radius: 1.25rem; }
+[data-look="sky"] .bg-surface-muted.p-1:is(.rounded-lg, .rounded-xl):is(.inline-flex, .flex, .grid):not(.border) > a { display: inline-flex; align-items: center; justify-content: center; }
 /* Tableaux : pas de bandeau gris, des lignes plus hautes, un survol doux. */
 [data-look="sky"] main :is(thead, .bg-surface > .border-b.bg-surface-muted) { background: transparent; }
 [data-look="sky"] main :is(.bg-surface, .bg-surface *) > table > tbody > tr > td { padding-top: 0.875rem; padding-bottom: 0.875rem; }
