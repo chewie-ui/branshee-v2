@@ -2,10 +2,10 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, ne as not, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { activityLogs, members, shifts } from "@/db/schema";
+import { activityLogs, members, shiftOffers, shifts } from "@/db/schema";
 import { addDays, isDay, isTime, mondayOf, weekRangeLabel } from "@/lib/planning";
 import { requireContext, type AppContext } from "@/server/context";
 import { planningRights } from "@/server/planning";
@@ -63,6 +63,8 @@ export async function saveShift(input: z.input<typeof shiftSchema>): Promise<Res
   if (d.id) {
     const updated = await db.update(shifts).set({ ...values, memberId: d.memberIds[0]!, day: d.days[0]!, updatedAt: new Date() }).where(and(eq(shifts.id, d.id), eq(shifts.businessId, ctx.business.id))).returning({ id: shifts.id });
     if (!updated.length) return { ok: false, error: "Horaire introuvable." };
+    // Donné à quelqu'un d'autre : la recherche de remplaçant n'a plus de raison d'être.
+    await db.update(shiftOffers).set({ closedAt: new Date() }).where(and(eq(shiftOffers.fromShiftId, d.id), isNull(shiftOffers.closedAt), not(shiftOffers.fromMemberId, d.memberIds[0]!)));
     revalidatePath("/app/planning");
     return { ok: true, message: "Horaire modifié." };
   }

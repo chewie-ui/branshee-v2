@@ -79,15 +79,18 @@ const UPCOMING: SkyApp[] = [
     href: "/app/planning",
     status: "active",
     billing: "included",
-    features: ["Planning de la semaine, par personne ou jour par jour", "Congés : demande en ligne, validation en un clic, soldes par personne", "Pointage : arrivée, pauses et départ en un clic", "Export Excel, PDF, Google Agenda, Apple ou Outlook"],
+    features: ["Planning de la semaine, par personne ou jour par jour", "Shifts à prendre : vous proposez, l'équipe répond, vous validez", "Disponibilités de chacun et recherche de remplaçant", "Compteur des 650 heures étudiant", "Congés : demande en ligne, validation en un clic, soldes par personne", "Pointage : arrivée, pauses et départ en un clic", "Export Excel, PDF, Google Agenda, Apple ou Outlook"],
     nav: [
       { href: "/app/planning", label: "Planning", icon: "planning" },
+      { href: "/app/planning/shifts", label: "Shifts à prendre", icon: "calendar" },
+      { href: "/app/planning/disponibilites", label: "Disponibilités", icon: "checklist" },
       { href: "/app/conges", label: "Congés", icon: "plane", tabs: [
         { href: "/app/conges", label: "Demandes" },
         { href: "/app/conges/calendrier", label: "Calendrier" },
         { href: "/app/conges/soldes", label: "Soldes", permission: "availability.manageOthersTimeOff" },
       ] },
       { href: "/app/planning/pointage", label: "Pointage", icon: "clock" },
+      { href: "/app/planning/etudiants", label: "Étudiants", icon: "users", permission: "availability.manageOthersSchedule" },
     ],
   },
   {

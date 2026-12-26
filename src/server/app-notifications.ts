@@ -7,7 +7,7 @@ import { isStaging } from "@/lib/staging";
 export type AppNotification = { id: string; kind: string; title: string; body: string; url: string | null; read: boolean; at: string };
 
 /** Ce qui sonne aussi sur le téléphone, Skydev fermé. Tâches et exercices envoient déjà leur propre notification. */
-const ON_PHONE = ["message", "booking", "cancellation", "order", "connection"];
+const ON_PHONE = ["message", "booking", "cancellation", "order", "connection", "shift"];
 
 /**
  * Enregistre une notification pour l'espace professionnel de chaque utilisateur (cloche, bulle, notification de l'ordinateur, son).

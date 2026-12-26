@@ -130,3 +130,69 @@ export const timeclockSettings = pgTable("timeclock_settings", {
   kioskToken: text("kiosk_token").unique(),
   ...timestamps,
 });
+
+/**
+ * Shift à prendre : proposé par le responsable (`slots` places), ou par un membre qui cherche un remplaçant pour le sien
+ * (`fromShiftId`). Le shift n'entre au planning qu'une fois une candidature acceptée.
+ */
+export const shiftOffers = pgTable(
+  "shift_offers",
+  {
+    id: id(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    breakMinutes: smallint("break_minutes").notNull().default(0),
+    label: text("label"),
+    note: text("note"),
+    slots: smallint("slots").notNull().default(1),
+    /** Premier arrivé, premier servi : pas de validation du responsable. */
+    autoAccept: boolean("auto_accept").notNull().default(false),
+    fromShiftId: uuid("from_shift_id").references(() => shifts.id, { onDelete: "cascade" }),
+    fromMemberId: uuid("from_member_id").references(() => members.id, { onDelete: "cascade" }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("shift_offers_business_day_idx").on(t.businessId, t.day), uniqueIndex("shift_offers_one_per_shift_uq").on(t.fromShiftId).where(sql`${t.closedAt} is null`)],
+);
+
+/** Candidature d'un membre à un shift proposé. Acceptée, elle garde le shift créé (supprimé, la place se libère). */
+export const shiftClaims = pgTable(
+  "shift_claims",
+  {
+    id: id(),
+    offerId: uuid("offer_id").notNull().references(() => shiftOffers.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "accepted", "refused"] }).notNull().default("pending"),
+    shiftId: uuid("shift_id").references(() => shifts.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("shift_claims_offer_member_uq").on(t.offerId, t.memberId)],
+);
+
+/** Disponibilité indiquée par un membre pour un jour (heures vides = toute la journée). Sans ligne : rien d'indiqué. */
+export const memberAvailability = pgTable(
+  "member_availability",
+  {
+    id: id(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    available: boolean("available").notNull(),
+    startTime: time("start_time"),
+    endTime: time("end_time"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("member_availability_member_day_uq").on(t.memberId, t.day), index("member_availability_business_day_idx").on(t.businessId, t.day)],
+);
+
+/** Membres sous contrat étudiant, et heures déjà faites ailleurs pendant l'année `year` (contingent annuel). */
+export const studentWorkers = pgTable("student_workers", {
+  memberId: uuid("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  year: integer("year").notNull(),
+  hoursElsewhere: integer("hours_elsewhere").notNull().default(0),
+  ...timestamps,
+});

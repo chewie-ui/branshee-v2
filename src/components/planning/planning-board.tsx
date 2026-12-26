@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, ChevronLeft, ChevronRight, Copy, Download, Eraser, MoreHorizontal, Plus, Printer, Trash2 } from "lucide-react";
+import { Bell, CalendarPlus, ChevronLeft, ChevronRight, Copy, Download, Eraser, MoreHorizontal, Plus, Printer, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,6 +13,9 @@ import { cn } from "@/lib/cn";
 import { DAY_LABELS, DAY_SHORT, addDays, dayLabel, dayNum, fmtHours, overnight, shiftMinutes } from "@/lib/planning";
 import { clearWeek, copyPreviousWeek, deleteShift, planningFeedToken, regenerateFeedToken, saveShift } from "@/server/actions/planning";
 import type { PlanningAbsence, PlanningMember, ShiftView } from "@/server/planning";
+import { announceWeek } from "@/server/actions/shifts";
+import type { AvailabilityView } from "@/server/shifts";
+import { fits } from "@/lib/shifts";
 import { useT } from "@/components/app-locale";
 
 type R = { ok: true; message?: string; token?: string } | { ok: false; error: string };
@@ -29,7 +32,7 @@ const PRESETS = [
  * Planning de la semaine : vue « Équipe » (une ligne par personne) ou « Jour par jour ».
  * Le responsable ajoute, modifie et recopie ; chacun voit ses horaires et peut les mettre dans son agenda.
  */
-export function PlanningBoard({ monday, today, members, shifts, absences = [], canManage, origin }: { monday: string; today: string; members: PlanningMember[]; shifts: ShiftView[]; absences?: PlanningAbsence[]; canManage: boolean; origin: string }) {
+export function PlanningBoard({ monday, today, members, shifts, absences = [], availability = [], canManage, origin }: { monday: string; today: string; members: PlanningMember[]; shifts: ShiftView[]; absences?: PlanningAbsence[]; availability?: AvailabilityView[]; canManage: boolean; origin: string }) {
   const t = useT();
   const router = useRouter();
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)), [monday]);
@@ -122,6 +125,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
                   {canManage ? (
                     <MenuItem icon={<Copy />} onClick={() => { setMenu(false); run(() => copyPreviousWeek(monday)); }}>{t("Recopier la semaine précédente")}</MenuItem>
                   ) : null}
+                  {canManage && shifts.length ? <MenuItem icon={<Bell />} onClick={() => { setMenu(false); run(() => announceWeek(monday)); }}>{t("Prévenir l'équipe")}</MenuItem> : null}
                   <a role="menuitem" href={`/app/planning/export?semaine=${monday}`} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted"><Download aria-hidden="true" />{t("Exporter en Excel")}</a>
                   <a role="menuitem" href={`/imprimer/planning?semaine=${monday}`} target="_blank" rel="noopener" className="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-surface-muted [&_svg]:size-4 [&_svg]:text-muted"><Printer aria-hidden="true" />{t("Imprimer ou PDF")}</a>
                   <MenuItem icon={<CalendarPlus />} onClick={() => { setMenu(false); showFeed(); }}>{t("Ajouter à mon agenda")}</MenuItem>
@@ -189,6 +193,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
                     </th>
                     {days.map((d) => {
                       const list = mine.filter((s) => s.day === d);
+                      const av = availability.find((a) => a.memberId === m.id && a.day === d);
                       const off = absences.find((a) => a.memberId === m.id && a.day === d);
                       return (
                         <td key={d} className="px-1.5 py-2 align-top">
@@ -198,6 +203,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
                                 {t(off.label)}{off.period === "am" ? " (matin)" : off.period === "pm" ? " (après-midi)" : ""}{off.pending ? " · en attente" : ""}
                               </span>
                             ) : null}
+                            {av && !off ? <span className={cn("px-1 text-xs font-medium", av.available ? "text-success" : "text-danger")}>{av.available ? t("Disponible") : t("Non disponible")}{av.start ? <span className="block tabular-nums">{av.start}–{av.end}</span> : null}</span> : null}
                             {list.map((s) => chip(s))}
                             {canManage ? (
                               <button type="button" onClick={() => openNew(m.id, d)} className={cn("flex items-center justify-center rounded-md border border-dashed border-border text-muted transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent", list.length ? "h-6" : "min-h-12 flex-1")} aria-label={`Ajouter un horaire pour ${m.name}, ${dayLabel(d)}`}>
@@ -242,7 +248,7 @@ export function PlanningBoard({ monday, today, members, shifts, absences = [], c
         </div>
       )}
 
-      {draft ? <ShiftDialog draft={draft} setDraft={setDraft} members={members} days={days} error={formError} pending={pending} onSubmit={submit} onDelete={draft.id ? () => setConfirm({ id: draft.id! }) : undefined} /> : null}
+      {draft ? <ShiftDialog availability={availability} draft={draft} setDraft={setDraft} members={members} days={days} error={formError} pending={pending} onSubmit={submit} onDelete={draft.id ? () => setConfirm({ id: draft.id! }) : undefined} /> : null}
 
       <ConfirmDialog
         open={confirm !== null}
@@ -272,7 +278,7 @@ function MenuItem({ icon, children, onClick, danger = false }: { icon: React.Rea
   );
 }
 
-function ShiftDialog({ draft, setDraft, members, days, error, pending, onSubmit, onDelete }: { draft: Draft; setDraft: (d: Draft | null) => void; members: PlanningMember[]; days: string[]; error: string | null; pending: boolean; onSubmit: () => void; onDelete?: () => void }) {
+function ShiftDialog({ availability, draft, setDraft, members, days, error, pending, onSubmit, onDelete }: { availability: AvailabilityView[]; draft: Draft; setDraft: (d: Draft | null) => void; members: PlanningMember[]; days: string[]; error: string | null; pending: boolean; onSubmit: () => void; onDelete?: () => void }) {
   const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const editing = !!draft.id;
@@ -285,6 +291,8 @@ function ShiftDialog({ draft, setDraft, members, days, error, pending, onSubmit,
     return () => window.removeEventListener("keydown", onKey);
   }, [setDraft]);
   const minutes = /^\d\d:\d\d$/.test(draft.start) && /^\d\d:\d\d$/.test(draft.end) && draft.start !== draft.end ? shiftMinutes(draft.start, draft.end, Number(draft.breakMinutes) || 0) : 0;
+  // Prévenir, sans bloquer : le responsable peut s'être arrangé de vive voix.
+  const away = minutes ? members.filter((m) => draft.memberIds.includes(m.id) && draft.days.some((d) => fits({ day: d, start: draft.start, end: draft.end }, availability.find((a) => a.memberId === m.id && a.day === d)) === false)).map((m) => m.name) : [];
   const count = draft.memberIds.length * draft.days.length;
 
   return (
@@ -351,6 +359,7 @@ function ShiftDialog({ draft, setDraft, members, days, error, pending, onSubmit,
           <Field label={t("Note (facultatif)")} htmlFor="sh-note"><Input id="sh-note" value={draft.note} maxLength={300} onChange={(e) => set({ note: e.target.value })} /></Field>
         </div>
 
+        {away.length ? <p className="mt-4 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning" role="status">{t("En dehors des disponibilités indiquées :")} {away.join(", ")}.</p> : null}
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
