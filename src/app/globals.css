@@ -331,6 +331,8 @@ input::-webkit-datetime-edit { padding: 0; }
 [data-look="sky"] main :is(section, article, div, li, ul, ol, dl, form, details, a, button, label, aside, fieldset, table).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl):not([aria-pressed="true"], [aria-checked="true"]) { border-color: transparent; }
 /* Une carte dans une carte garde son contour : même couleur de fond, on ne la verrait plus. */
 [data-look="sky"] main .bg-surface :is(section, article, div, li, ul, ol, dl, form, details, a, button, label, aside, fieldset, table).border.border-border.bg-surface:is(.rounded-xl, .rounded-2xl) { border-color: var(--border); }
+/* Une adresse ou un code : un tiret de coupure se lirait comme un vrai caractère. */
+[data-look="sky"] :is(code, pre) { hyphens: none !important; overflow-wrap: anywhere; }
 /* Onglets d'une page : un seul style partout (pastille), plus de trait dessous. */
 /* Connexion et inscription : de grands champs et un grand bouton. */
 [data-look="sky"][data-auth] main :is(button, a, input, select).h-10 { height: 3.25rem; border-radius: 1rem; }

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, ExternalLink, RefreshCw, Tablet } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useT } from "@/components/app-locale";
 import { resetClockPin, setKiosk } from "@/server/actions/clock-kiosk";
@@ -25,12 +25,11 @@ export function KioskCard({ token, origin, people }: { token: string | null; ori
       <div className="space-y-4 p-5">
         {url ? (
           <>
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg bg-surface-muted px-3 py-2 text-xs">{url}</code>
-              <Button size="sm" variant="secondary" icon={<Copy className="size-4" aria-hidden="true" />} onClick={() => { void navigator.clipboard?.writeText(url); setMsg(t("Lien copié.")); }}>{t("Copier")}</Button>
-              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"><ExternalLink className="size-4" aria-hidden="true" />{t("Ouvrir")}</a>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
+              <ButtonLink href={url} target="_blank" rel="noopener noreferrer" icon={<ExternalLink className="size-4 shrink-0" aria-hidden="true" />}>{t("Ouvrir la borne")}</ButtonLink>
+              <Button variant="secondary" icon={<Copy className="size-4 shrink-0" aria-hidden="true" />} onClick={() => navigator.clipboard?.writeText(url).then(() => setMsg(t("Lien copié.")), () => setMsg(t("Copie impossible. Ouvrez la borne et copiez son adresse.")))}>{t("Copier le lien")}</Button>
             </div>
-            <p className="text-xs text-muted">{t("Ouvrez ce lien sur la tablette et ajoutez-le à l'écran d'accueil. Gardez-le pour vous : toute personne qui a le lien voit la borne (le code reste nécessaire pour pointer).")}</p>
+            <p className="text-xs text-muted">{t("Ouvrez la borne sur la tablette et ajoutez-la à l'écran d'accueil. Gardez le lien pour vous : toute personne qui l'a voit la borne (le code reste nécessaire pour pointer).")}</p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" icon={<RefreshCw className="size-4" aria-hidden="true" />} loading={pending} onClick={() => act(() => setKiosk("regenerate"))}>{t("Changer le lien")}</Button>
               <Button size="sm" variant="ghost" loading={pending} onClick={() => act(() => setKiosk("off"))}>{t("Désactiver la borne")}</Button>

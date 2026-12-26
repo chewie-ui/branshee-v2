@@ -5349,4 +5349,7 @@ export const EN: Record<string, string> = {
   "Votre équipe est prévenue. Ce shift reste le vôtre jusqu'à ce qu'un remplaçant soit accepté.": "Your team has been notified. This shift stays yours until someone is accepted to cover it.",
   "Ce shift est déjà complet.": "This shift is already full.",
   "Ce shift n'est plus proposé.": "This shift is no longer offered.",
+  "Ouvrir la borne": "Open the kiosk",
+  "Copie impossible. Ouvrez la borne et copiez son adresse.": "Could not copy. Open the kiosk and copy its address.",
+  "Ouvrez la borne sur la tablette et ajoutez-la à l'écran d'accueil. Gardez le lien pour vous : toute personne qui l'a voit la borne (le code reste nécessaire pour pointer).": "Open the kiosk on the tablet and add it to the home screen. Keep the link private: anyone who has it can see the kiosk (the code is still needed to clock in).",
 };

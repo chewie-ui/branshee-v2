@@ -53,7 +53,7 @@ export function ClockCard({ open, entries, shift, tz }: { open: ClockEntry | nul
         </p>
       ) : null}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),1fr))] gap-3">
         {state === "working" ? (
           <>
             <Button variant="secondary" className="h-14 text-base" icon={<Coffee className="size-5" aria-hidden="true" />} loading={pending} onClick={() => run(startBreak)}>{t("Commencer une pause")}</Button>
@@ -65,7 +65,7 @@ export function ClockCard({ open, entries, shift, tz }: { open: ClockEntry | nul
             <Button variant="danger" className="h-14 text-base" icon={<LogOut className="size-5" aria-hidden="true" />} loading={pending} onClick={() => run(clockOut)}>{t("Fin de service")}</Button>
           </>
         ) : (
-          <Button className="h-14 text-base sm:col-span-2" icon={<LogIn className="size-5" aria-hidden="true" />} loading={pending} onClick={() => run(clockIn)}>{doneToday.length ? t("Reprendre un service") : t("Commencer mon service")}</Button>
+          <Button className="h-14 text-base" icon={<LogIn className="size-5" aria-hidden="true" />} loading={pending} onClick={() => run(clockIn)}>{doneToday.length ? t("Reprendre un service") : t("Commencer mon service")}</Button>
         )}
       </div>
 
