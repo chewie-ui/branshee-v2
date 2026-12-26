@@ -35,6 +35,11 @@ const T = {
   },
 };
 
+/** Vidéo de présentation, hébergée chez nous (français seulement ; les sous-titres sont déjà dans l'image). */
+const VIDEOS: Partial<Record<string, { src: string; label: string }>> = {
+  horaires: { src: "/videos/pointage-tablette", label: "Vidéo : le pointage sur tablette avec Skydev" },
+};
+
 function load(slug: string, l: SiteLocale) {
   const base = storeAppBySlugAny(slug);
   if (!base) return null;
@@ -64,6 +69,7 @@ export default async function AppPage({ params }: { params: Params }) {
   const { app, store } = d;
   const signedIn = !!(await getSessionUser());
   const quote = app.billing === "quote";
+  const video = l === "fr" ? VIDEOS[app.id] : undefined;
   const metiers = metiersOfApp(app.id).map((m) => metierL(m, l));
   const related = store.avec
     .map((id) => { const a = appById(id); return { app: { ...a, ...appText(a, l) }, store: storeL(storeAppById(id), l) }; })
@@ -101,6 +107,12 @@ export default async function AppPage({ params }: { params: Params }) {
           </div>
           <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{store.titre}</h1>
           <p className="mt-4 max-w-prose text-lg text-muted">{store.intro}</p>
+          {video ? (
+            <video controls playsInline preload="none" poster={`${video.src}.jpg`} aria-label={video.label} className="mt-8 aspect-video w-full rounded-2xl border border-border bg-surface-muted">
+              <source src={`${video.src}.mp4`} type="video/mp4" />
+              <track kind="captions" src={`${video.src}.vtt`} srcLang="fr" label="Français" />
+            </video>
+          ) : null}
           {l === "en" && APP_REACH[app.id] === "be" ? (
             <p className="mt-4 flex max-w-prose gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning"><Globe2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{t.beNote}</p>
           ) : null}
