@@ -102,7 +102,7 @@ export function KioskSetup({ token }: { token: string }) {
                 <h3 className="mt-8 text-xl font-semibold">Pour bloquer</h3>
                 <Steps items={ipad ? [
                   <>Revenez dans la borne <b>Pointage</b>.</>,
-                  <>Appuyez <b>trois fois de suite</b> sur le bouton du haut de l&apos;iPad (ou sur le bouton rond, s&apos;il en a un).</>,
+                  <>Appuyez <b>trois fois de suite, vite,</b> sur le bouton de l&apos;iPad montré en couleur. C&apos;est un vrai bouton de la tablette, pas un bouton affiché à l&apos;écran.<IpadButtons /></>,
                   <>Touchez <b>{m.start}</b>.</>,
                 ] : [
                   <>Revenez dans la borne <b>Pointage</b>, puis affichez les applications récentes.</>,
@@ -110,15 +110,15 @@ export function KioskSetup({ token }: { token: string }) {
                 ]} />
                 <div className="mt-8 rounded-[22px] bg-surface p-5 text-lg sm:p-6">
                   <p className="font-semibold">Pour débloquer</p>
-                  <p className="mt-1 text-muted">{ipad ? `Appuyez trois fois sur le même bouton, saisissez votre code, puis touchez « ${m.end} ».` : "Faites le geste indiqué par la tablette, puis saisissez son code."}</p>
+                  <p className="mt-1 text-muted">{ipad ? `Appuyez encore trois fois sur ce même bouton de l'iPad, saisissez votre code, puis touchez « ${m.end} ».` : "Faites le geste indiqué par la tablette, puis saisissez son code."}</p>
                 </div>
                 <h3 className="mt-8 text-xl font-semibold">Si cela ne fonctionne pas</h3>
                 <ul className="mt-4 space-y-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed sm:p-6">
                   {ipad ? (
                     <>
-                      <li><b>Rien ne se passe après trois appuis :</b> vérifiez que l&apos;interrupteur « {m.guided} » est vert dans les réglages, puis appuyez plus vite. Si rien ne change, éteignez et rallumez l&apos;iPad.</li>
+                      <li><b>Rien ne se passe, ou l&apos;écran s&apos;éteint :</b> vérifiez que l&apos;interrupteur « {m.guided} » est vert dans les réglages, puis appuyez plus vite. Si rien ne change, éteignez et rallumez l&apos;iPad.</li>
                       <li><b>Un menu s&apos;affiche :</b> touchez « {m.guided} ».</li>
-                      <li><b>L&apos;iPad se bloque sur une autre application :</b> ouvrez d&apos;abord la borne Pointage, puis appuyez trois fois.</li>
+                      <li><b>L&apos;iPad se bloque sur une autre application :</b> ouvrez d&apos;abord la borne Pointage, puis appuyez trois fois sur le bouton de l&apos;iPad.</li>
                     </>
                   ) : <li><b>« {m.pin} » n&apos;apparaît pas :</b> vérifiez que l&apos;épinglage est activé dans les paramètres. Le nom du menu change selon la marque de la tablette.</li>}
                 </ul>
@@ -167,5 +167,32 @@ function ManagerCode({ token, onOk, onClose }: { token: string; onOk: () => void
         <button type="button" onClick={onClose} className={cn(BIG, "mt-5 w-full hover:bg-surface-muted")}>Retour à la borne</button>
       </div>
     </div>
+  );
+}
+
+/** Les deux sortes d'iPad, avec le bouton à utiliser en couleur. */
+function IpadButtons() {
+  const body = "fill-background stroke-border-strong";
+  return (
+    <span className="mt-4 grid grid-cols-2 gap-4 text-center text-base text-muted">
+      <span className="flex flex-col items-center gap-2">
+        <svg viewBox="0 0 120 150" className="h-36" aria-hidden="true">
+          <rect x="72" y="9" width="26" height="9" rx="4" className="fill-accent" />
+          <circle cx="85" cy="13" r="12" className="animate-ping fill-accent/30 motion-reduce:animate-none" style={{ transformOrigin: "85px 13px" }} />
+          <rect x="12" y="16" width="96" height="128" rx="12" strokeWidth="3" className={body} />
+          <rect x="21" y="25" width="78" height="110" rx="4" className="fill-surface" />
+        </svg>
+        <span>iPad sans bouton rond : <b className="text-text">le bouton qui l&apos;éteint, en haut sur le bord</b></span>
+      </span>
+      <span className="flex flex-col items-center gap-2">
+        <svg viewBox="0 0 120 150" className="h-36" aria-hidden="true">
+          <rect x="12" y="6" width="96" height="138" rx="12" strokeWidth="3" className={body} />
+          <rect x="21" y="19" width="78" height="100" rx="3" className="fill-surface" />
+          <circle cx="60" cy="131" r="12" className="animate-ping fill-accent/30 motion-reduce:animate-none" style={{ transformOrigin: "60px 131px" }} />
+          <circle cx="60" cy="131" r="8" className="fill-accent" />
+        </svg>
+        <span>iPad avec un bouton rond : <b className="text-text">ce bouton rond, sous l&apos;écran</b></span>
+      </span>
+    </span>
   );
 }
