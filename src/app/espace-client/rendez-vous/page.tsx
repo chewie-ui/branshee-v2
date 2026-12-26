@@ -53,8 +53,8 @@ export default async function MyAppointments() {
               <p className="text-base break-words text-muted">{address ?? (place.online ? "En ligne" : "Adresse à demander")}</p>
               <div className="mt-5 flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
                 {join ? <ButtonLink href={join} target="_blank" rel="noopener noreferrer" className="h-12 rounded-full px-6 text-base max-sm:col-span-2" icon={<Video className="size-5" aria-hidden="true" />}>Rejoindre la réunion</ButtonLink> : null}
-                <Link href={`/r/${a.token}?deplacer=1`} className={PILL}>Déplacer</Link>
-                <Link href={`/r/${a.token}`} className={PILL}>Annuler</Link>
+                <Link href={`/espace-client/rendez-vous/${a.token}?deplacer=1`} className={PILL}>Déplacer</Link>
+                <Link href={`/espace-client/rendez-vous/${a.token}`} className={PILL}>Annuler</Link>
                 {address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.business.name} ${address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
                 <div className="sm:w-40 [&_details>div]:right-0 [&_details>div]:left-auto [&_details>div]:w-60 [&_summary]:h-12 [&_summary]:rounded-full [&_summary]:text-base [&_summary]:font-semibold"><AddToCalendar compact labels={{ add: "Agenda", google: "Google Agenda", apple: "Apple Calendrier", other: "Autre (fichier .ics)" }} token={a.token} title={`${a.serviceName ?? "Rendez-vous"} — ${a.business.name}`} start={a.startsAt} end={a.endsAt} location={join ?? address} details={a.memberName ? `Avec ${a.memberName}` : null} /></div>
               </div>

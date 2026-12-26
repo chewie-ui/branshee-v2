@@ -12,10 +12,10 @@ export function OrderInvoiceForm({ token, labels, initial }: { token: string; la
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [company, setCompany] = useState("");
-  const input = "mt-1 h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const input = "mt-1 h-12 w-full rounded-2xl border border-border-strong bg-surface px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return (
     <form
-      className="mt-4 rounded-xl border border-border p-4 text-sm"
+      className="mt-5 rounded-2xl border border-border p-5 text-base"
       onSubmit={(e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -37,7 +37,7 @@ export function OrderInvoiceForm({ token, labels, initial }: { token: string; la
       <label className="mt-2 block">{labels.company}<input name="company" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="organization" className={input} /></label>
       {company.trim() ? <label className="mt-2 block">{labels.vat}<input name="vatNumber" required className={input} /></label> : null}
       {error ? <p className="mt-2 text-danger" role="alert">{error}</p> : null}
-      <button type="submit" disabled={pending} className="mt-3 inline-flex h-11 items-center rounded-lg bg-accent px-4 font-medium text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">{pending ? labels.busy : labels.submit}</button>
+      <button type="submit" disabled={pending} className="mt-3 inline-flex h-12 items-center rounded-full bg-accent px-6 font-semibold text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60">{pending ? labels.busy : labels.submit}</button>
     </form>
   );
 }

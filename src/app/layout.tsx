@@ -1,4 +1,3 @@
-import { BackToSpace } from "@/components/client/back-to-space";
 import { DialogMotion } from "@/components/dialog-motion";
 import type { Metadata } from "next";
 import "./globals.css";
@@ -41,7 +40,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Version de test — les e-mails, messages WhatsApp et notifications ne partent pas vers les clients.
           </div>
         ) : null}
-        <BackToSpace />
         {children}
         <DialogMotion />
       </body>

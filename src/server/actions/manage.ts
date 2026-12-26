@@ -36,6 +36,7 @@ export async function cancelByToken(token: string): Promise<{ ok: boolean; error
     });
   }
   revalidatePath(`/r/${token}`);
+  revalidatePath(`/espace-client/rendez-vous/${token}`);
   return { ok: true };
 }
 
@@ -97,5 +98,6 @@ export async function rescheduleByToken(token: string, date: string, time: strin
   const id = row.a.id;
   after(() => notifyRescheduledByCustomer(id, previous));
   revalidatePath(`/r/${token}`);
+  revalidatePath(`/espace-client/rendez-vous/${token}`);
   return { ok: true };
 }

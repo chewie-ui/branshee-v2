@@ -33,7 +33,7 @@ export default async function MyOrders() {
               const st = STATUS[o.status] ?? { label: o.status, tone: "neutral" as const };
               const code = o.fulfilment === "pickup" && !["pending_payment", "cancelled", "done"].includes(o.status);
               return (
-                <LinkRow key={o.id} href={`/commande/${o.token}`} lead={<Avatar name={o.business.name} src={o.business.photoUrl} size="lg" />} title={o.business.name}
+                <LinkRow key={o.id} href={`/espace-client/commandes/${o.token}`} lead={<Avatar name={o.business.name} src={o.business.photoUrl} size="lg" />} title={o.business.name}
                   sub={<><span className="block">{formatDay(o.createdAt, "Europe/Brussels", "d MMMM yyyy")}, {eur(o.totalCents)}</span><span className="mt-1 inline-flex"><Badge tone={st.tone}>{st.label}</Badge></span></>}
                   right={code ? <span className="shrink-0 text-right"><span className="block text-sm text-muted">Code</span><span className="block font-mono text-xl font-bold tracking-widest">{pickupCode(o.token)}</span></span> : null} />
               );

@@ -14,7 +14,7 @@ export default async function MyExercises() {
   return (
     <>
       <PageHeader title="Exercices" />
-      {plans.length ? <Card><ul className="divide-y divide-border">{plans.map((p) => <LinkRow key={p.token} href={`/exercices/${p.token}`} lead={<IconLead icon={p.doneToday ? Check : Dumbbell} tone={p.doneToday ? "success" : undefined} />} title={p.title} sub={`${p.business}. ${p.doneToday ? "Fait aujourd'hui" : "À faire aujourd'hui"}`} />)}</ul></Card>
+      {plans.length ? <Card><ul className="divide-y divide-border">{plans.map((p) => <LinkRow key={p.token} href={`/espace-client/programme/${p.token}`} lead={<IconLead icon={p.doneToday ? Check : Dumbbell} tone={p.doneToday ? "success" : undefined} />} title={p.title} sub={`${p.business}. ${p.doneToday ? "Fait aujourd'hui" : "À faire aujourd'hui"}`} />)}</ul></Card>
         : <EmptyCard icon={Dumbbell} title="Aucun programme en cours" text="Quand votre kinésithérapeute ou votre coach vous donne des exercices, ils apparaissent ici." />}
     </>
   );

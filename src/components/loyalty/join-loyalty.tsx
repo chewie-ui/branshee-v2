@@ -16,7 +16,7 @@ export function JoinLoyalty({ orderToken, businessId, label, busy, emailed, clas
     if (!r.ok) return setErr(r.error);
     // Carte ouverte depuis une commande sans compte vérifié : son lien part par e-mail, il n'est pas affiché ici.
     if (!r.token) return setSent(true);
-    window.location.href = `/fidelite/${r.token}`;
+    window.location.href = businessId ? `/espace-client/carte/${r.token}` : `/fidelite/${r.token}`;
   });
   if (sent) return <p className={`${className ?? ""} rounded-lg bg-success-soft px-3 py-2 text-sm text-success`} role="status">{emailed}</p>;
   return (

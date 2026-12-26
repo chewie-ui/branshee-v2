@@ -6,7 +6,6 @@ import { ArrowLeft, CalendarDays, Dumbbell, FileText, Gift, House, LogOut, Searc
 import { SKY_WIDTH } from "@/components/app/sky-nav";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/ui/avatar";
-import { FROM_SPACE } from "@/components/client/back-to-space";
 import { NotifBadge } from "@/components/ui/notif-badge";
 import type { BrandId } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -14,7 +13,7 @@ import { useSpacePath } from "@/lib/use-space-path";
 import { logout } from "@/server/actions/auth";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-type Item = { href: string; label: string; icon: LucideIcon; also?: string[] };
+type Item = { href: string; label: string; icon: LucideIcon; also?: string[]; /** Adresse des fiches de la rubrique, si ce n'est pas la sienne. */ sheet?: string };
 const HOME = "/espace-client", ACCOUNT = "/espace-client/parametres";
 
 /**
@@ -26,13 +25,14 @@ export function ClientShell({ brand, user, pro, exercises, badges, children }: {
   const items: Item[] = [
     { href: HOME, label: "Accueil", icon: House },
     { href: `${HOME}/rendez-vous`, label: "Rendez-vous", icon: CalendarDays },
-    ...(exercises ? [{ href: `${HOME}/exercices`, label: "Exercices", icon: Dumbbell }] : []),
+    ...(exercises ? [{ href: `${HOME}/exercices`, label: "Exercices", icon: Dumbbell, sheet: `${HOME}/programme` }] : []),
     { href: `${HOME}/documents`, label: "Documents et factures", icon: FileText },
     { href: `${HOME}/commandes`, label: "Commandes", icon: ShoppingBag },
-    { href: `${HOME}/fidelite`, label: "Fidélité", icon: Gift },
+    { href: `${HOME}/fidelite`, label: "Fidélité", icon: Gift, sheet: `${HOME}/carte` },
   ];
   const account: Item = { href: ACCOUNT, label: "Réglages", icon: Settings, also: [`${HOME}/personnalisation`] };
-  const on = (i: Item) => path === i.href || !!i.also?.includes(path);
+  const inside = (i: Item) => i.href !== HOME && path.startsWith(`${i.sheet ?? i.href}/`);
+  const on = (i: Item) => path === i.href || inside(i) || !!i.also?.includes(path);
   const row = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-base transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
   const link = (i: Item) => (
     <li key={i.href}>
@@ -43,13 +43,13 @@ export function ClientShell({ brand, user, pro, exercises, badges, children }: {
     </li>
   );
   const home = path === HOME;
-  // Les pages ouvertes d'ici (rendez-vous, commande, carte…) sauront où revenir.
-  useEffect(() => { try { sessionStorage.setItem(FROM_SPACE, path); } catch { /* stockage refusé : pas de bouton retour */ } }, [path]);
+  // Rubrique : retour à l'accueil. Fiche ouverte (un rendez-vous, une commande) : retour à sa liste.
+  const back = [...items, account].find(inside)?.href ?? HOME;
   return (
     <div data-look="sky" className="min-h-dvh">
       <header className="edge-top sticky top-0 z-30 bg-background print:hidden">
         <div className={cn(SKY_WIDTH, "flex h-16 items-center gap-4 lg:h-20")}>
-          {home ? null : <Link href={HOME} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />Retour</Link>}
+          {home ? null : <Link href={back} className={cn("-ml-2 flex h-11 items-center gap-2 rounded-full pr-3 pl-2 text-base font-medium lg:hidden", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />Retour</Link>}
           <div className={cn("flex shrink-0 items-center gap-4 lg:min-w-60", !home && "max-lg:hidden")}>
             <Link href={HOME} className={cn("flex h-11 items-center rounded-lg", FOCUS)} aria-label="Espace client, accueil"><Brand brand={brand} small /></Link>
             <span className="text-base text-muted">Espace client</span>
@@ -85,7 +85,7 @@ export function ClientShell({ brand, user, pro, exercises, badges, children }: {
 function BottomBar({ path }: { path: string }) {
   const items: { href: string; label: string; icon: LucideIcon; on: boolean }[] = [
     { href: HOME, label: "Accueil", icon: House, on: path === HOME },
-    { href: `${HOME}/rendez-vous`, label: "Rendez-vous", icon: CalendarDays, on: path === `${HOME}/rendez-vous` },
+    { href: `${HOME}/rendez-vous`, label: "Rendez-vous", icon: CalendarDays, on: path.startsWith(`${HOME}/rendez-vous`) },
     { href: "/annuaire", label: "Chercher", icon: Search, on: false },
     { href: ACCOUNT, label: "Compte", icon: UserRound, on: path === ACCOUNT || path === `${HOME}/personnalisation` },
   ];

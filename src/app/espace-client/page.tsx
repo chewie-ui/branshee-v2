@@ -54,7 +54,7 @@ export default async function ClientHome() {
             <p className="mt-2 text-lg break-words">{next.serviceName ? `${next.serviceName}, ` : ""}{next.business.name}</p>
             <p className="text-base break-words text-muted">{next.status === "pending" ? "En attente de confirmation" : (place.address ?? (place.online ? "En ligne" : ""))}</p>
             <div className="mt-5 flex flex-wrap gap-3 max-sm:[&>*]:grow">
-              <ButtonLink href={`/r/${next.token}`} className="h-12 rounded-full px-6 text-base">Voir ou déplacer</ButtonLink>
+              <ButtonLink href={`/espace-client/rendez-vous/${next.token}`} className="h-12 rounded-full px-6 text-base">Voir ou déplacer</ButtonLink>
               {place.address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${next.business.name} ${place.address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
             </div>
           </div>
@@ -64,8 +64,8 @@ export default async function ClientHome() {
 
       {todo ? (
         <ListCard title="À faire">
-          {plans.filter((p) => !p.doneToday).map((p) => <LinkRow key={p.token} href={`/exercices/${p.token}`} lead={<IconLead icon={Dumbbell} />} title={p.title} sub={`Vos exercices du jour, avec ${p.business}`} />)}
-          {openOrders.slice(0, 3).map((o) => <LinkRow key={o.id} href={`/commande/${o.token}`} lead={<IconLead icon={ShoppingBag} tone={o.status === "ready" ? "success" : undefined} />} title={o.status === "ready" ? "Votre commande est prête" : o.status === "pending_payment" ? "Commande à payer" : "Commande en cours"} sub={o.business.name} right={o.fulfilment === "pickup" && o.status !== "pending_payment" ? <span className="text-right"><span className="block text-sm text-muted">Code</span><span className="block font-mono text-lg font-bold tracking-widest">{pickupCode(o.token)}</span></span> : null} />)}
+          {plans.filter((p) => !p.doneToday).map((p) => <LinkRow key={p.token} href={`/espace-client/programme/${p.token}`} lead={<IconLead icon={Dumbbell} />} title={p.title} sub={`Vos exercices du jour, avec ${p.business}`} />)}
+          {openOrders.slice(0, 3).map((o) => <LinkRow key={o.id} href={`/espace-client/commandes/${o.token}`} lead={<IconLead icon={ShoppingBag} tone={o.status === "ready" ? "success" : undefined} />} title={o.status === "ready" ? "Votre commande est prête" : o.status === "pending_payment" ? "Commande à payer" : "Commande en cours"} sub={o.business.name} right={o.fulfilment === "pickup" && o.status !== "pending_payment" ? <span className="text-right"><span className="block text-sm text-muted">Code</span><span className="block font-mono text-lg font-bold tracking-widest">{pickupCode(o.token)}</span></span> : null} />)}
           {due.slice(0, 3).map((d) => <LinkRow key={d.id} external href={`/espace-client/factures/${d.id}`} lead={<IconLead icon={FileText} tone="warning" />} title="Facture à payer" sub={d.business.name} right={<span className="text-lg font-bold tabular-nums">{eur(d.ttcCents)}</span>} />)}
           {fresh.length ? <LinkRow href="/espace-client/documents" lead={<IconLead icon={Paperclip} />} title={fresh.length > 1 ? `${fresh.length} nouveaux documents` : "Un nouveau document"} sub={[...new Set(fresh.map((r) => r.business.name))].join(", ")} /> : null}
         </ListCard>
