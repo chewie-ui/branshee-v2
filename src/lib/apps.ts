@@ -146,8 +146,8 @@ const UPCOMING: SkyApp[] = [
     billing: "included",
     features: ["Votre liste de personnes à appeler, avec le résultat en un clic", "Les personnes intéressées et la date de leur relance", "Un rappel par e-mail chaque matin", "Devis et fiche client en un clic", "Vos résultats : clients gagnés, appels et raisons des refus"],
     nav: [
-      { href: "/app/ventes", label: "Clients intéressés", icon: "target", permission: "customers.view" },
       { href: "/app/ventes/prospection", label: "À contacter", icon: "phone", permission: "customers.view" },
+      { href: "/app/ventes", label: "Clients intéressés", icon: "target", permission: "customers.view" },
       { href: "/app/ventes/resultats", label: "Résultats", icon: "chart", permission: "customers.view" },
     ],
   },

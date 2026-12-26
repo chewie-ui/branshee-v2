@@ -37,6 +37,16 @@ export async function removeGoal(id: string): Promise<Result> {
   await db.delete(callGoals).where(and(eq(callGoals.id, id), eq(callGoals.memberId, m.id)));
   return done();
 }
+/** Nouvel ordre : le premier objectif est financé d'abord. */
+export async function orderGoals(ids: string[]): Promise<Result> {
+  const v = z.array(z.uuid()).min(1).max(20).safeParse(ids);
+  if (!v.success) return no("Demande invalide.");
+  const m = await me(); if ("error" in m) return no(m.error!);
+  await db.transaction(async (tx) => {
+    for (const [i, id] of [...new Set(v.data)].entries()) await tx.update(callGoals).set({ position: i + 1, updatedAt: new Date() }).where(and(eq(callGoals.id, id), eq(callGoals.memberId, m.id)));
+  });
+  return done();
+}
 export async function saveGoalSettings(input: { net: number; perClient: number }): Promise<Result> {
   const v = z.object({ net: z.number().min(1, "Indiquez ce qu'un client vous laisse par mois.").max(100_000), perClient: z.number().int().min(1, "Au moins 1 appel par client.").max(1000) }).safeParse(input);
   if (!v.success) return no(v.error.issues[0]?.message ?? "Vérifiez les champs.");

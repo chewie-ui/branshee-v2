@@ -5266,4 +5266,7 @@ export const EN: Record<string, string> = {
   "Autre montant": "Other amount",
   "Enregistré sur tous vos appareils.": "Saved on all your devices.",
   "Vos choix s'appliquent sur tous vos appareils.": "Your choices apply on all your devices.",
+  "Glissez un objectif pour changer l'ordre. Le premier est financé d'abord.": "Drag a goal to change the order. The first one is funded first.",
+  "Déplacer {nom} : flèches haut et bas": "Move {nom}: up and down arrows",
+  "Glisser pour changer l'ordre": "Drag to change the order",
 };
