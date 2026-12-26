@@ -68,13 +68,15 @@ export function ExpensesBoard({ year, years, rows, canManage, franchise, today, 
               {rows.map((r) => (
                 <li key={r.id}>
                   <button type="button" disabled={!canManage} onClick={() => { setMsg(null); setEdit(r); }} className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors enabled:hover:bg-surface-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default">
-                    <span className="w-14 shrink-0 text-sm text-muted tabular-nums">{fdate(r.date)}</span>
+                    <span className="w-11 shrink-0 text-sm text-muted tabular-nums sm:w-14">{fdate(r.date)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{r.supplier || r.category}</span>
                       <span className="block truncate text-sm text-muted">{r.description || r.category}</span>
                     </span>
-                    {r.hasProof ? <Paperclip className="size-4 shrink-0 text-muted" aria-label={t("Justificatif joint")} /> : <span className="shrink-0 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{t("Sans preuve")}</span>}
-                    <span className="w-24 shrink-0 text-right font-medium tabular-nums">{eur(r.amountCents)}</span>
+                    <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      {r.hasProof ? <Paperclip className="size-4 shrink-0 text-muted" aria-label={t("Justificatif joint")} /> : <span className="shrink-0 rounded bg-warning-soft px-1.5 text-[11px] font-semibold text-warning">{t("Sans preuve")}</span>}
+                      <span className="text-right font-medium tabular-nums sm:w-24">{eur(r.amountCents)}</span>
+                    </span>
                   </button>
                 </li>
               ))}

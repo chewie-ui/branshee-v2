@@ -125,7 +125,7 @@ async function seed(userId: string, profile?: DemoProfile) {
   await db.insert(appointments).values(plan.map(([d, h, m, c, s]) => {
     const start = at(d, h, m);
     s = s % svc.length;
-    return { businessId: bid, memberId: mid, serviceId: svc[s]!.id, customerId: cust[c]!.id, contactName: cust[c]!.name, startsAt: new Date(start), endsAt: new Date(start.getTime() + svc[s]!.durationMin * 60000), status: "confirmed" as const, manageToken: randomBytes(16).toString("base64url"), source: "online" as const };
+    return { businessId: bid, memberId: mid, serviceId: svc[s]!.id, customerId: cust[c]!.id, contactName: cust[c]!.name, startsAt: new Date(start), endsAt: new Date(start.getTime() + Math.min(60, svc[s]!.durationMin) * 60000), status: "confirmed" as const, manageToken: randomBytes(16).toString("base64url"), source: "online" as const };
   }));
 
   // Dossier d'un patient (notes chiffrées comme les vraies).

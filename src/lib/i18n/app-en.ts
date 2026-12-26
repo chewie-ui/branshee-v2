@@ -2896,6 +2896,8 @@ export const EN: Record<string, string> = {
   "Du nouveau chez nous": "Something new at ours",
   "Nos dates de fermeture": "Our closing dates",
   "Vous nous manquez": "We haven't seen you",
+  "Promotion": "Promotion",
+  "Une offre pour vous": "An offer for you",
   "Cela fait longtemps !": "It's been a while!",
   "Modifier la campagne": "Edit the campaign",
   "Objet de votre e-mail": "Your email subject",

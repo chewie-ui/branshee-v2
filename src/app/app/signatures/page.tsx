@@ -40,11 +40,13 @@ export default async function SignaturesPage() {
               const [label, cls] = state(s);
               return (
                 <li key={s.id}>
-                  <Link href={`/app/factures/${s.documentId}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm hover:bg-surface-muted/60">
-                    <span className="w-14 shrink-0 text-muted">{fmt.format(s.sentAt)}</span>
+                  <Link href={`/app/factures/${s.documentId}`} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-surface-muted/60">
+                    <span className="w-11 shrink-0 text-muted sm:w-14">{fmt.format(s.sentAt)}</span>
                     <span className="min-w-0 flex-1 truncate"><span className="font-medium tabular-nums">Devis {number}</span><span className="text-muted"> · {String(client?.name ?? s.email)}{s.signerName ? ` · signé par ${s.signerName}` : ""}</span></span>
-                    <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", cls)}>{label}</span>
-                    <span className="w-24 text-right font-medium tabular-nums">{eur(total)}</span>
+                    <span className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", cls)}>{label}</span>
+                      <span className="text-right font-medium tabular-nums sm:w-24">{eur(total)}</span>
+                    </span>
                   </Link>
                 </li>
               );

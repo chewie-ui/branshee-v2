@@ -18,6 +18,7 @@ type Stats = { sent: number; pending: number; failed: number; unsub: number };
 type Res = { ok: boolean; message?: string; error?: string; id?: string; count?: number };
 
 const IDEAS = [
+  { label: "Promotion", subject: "Une offre pour vous", body: "Bonjour {prenom},\n\nProfitez de … % sur … jusqu'au … .\n\nÀ très bientôt !" },
   { label: "Nouveauté", subject: "Du nouveau chez nous", body: "Bonjour {prenom},\n\nNous avons une nouveauté à vous annoncer : …\n\nÀ très bientôt !" },
   { label: "Congés", subject: "Nos dates de fermeture", body: "Bonjour {prenom},\n\nNous serons fermés du … au …. Pensez à réserver avant !\n\nBonne journée." },
   { label: "Vous nous manquez", subject: "Cela fait longtemps !", body: "Bonjour {prenom},\n\nCela fait un moment que nous ne vous avons pas vu. Envie de reprendre rendez-vous ?\n\nAu plaisir de vous revoir." },
