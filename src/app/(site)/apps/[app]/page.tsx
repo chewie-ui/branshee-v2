@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { ArrowRight, Check, ChevronRight, Globe2, Lightbulb } from "lucide-react";
-import { AppIcon } from "@/components/apps/app-icon";
+import { AppTile as ColorTile } from "@/components/apps/app-tile";
 import { AppTile, BillingBadge, ReachBadge, TRIAL_TEXT_L } from "@/components/store/store-parts";
 import { appById } from "@/lib/apps";
 import { APP_REACH, appText } from "@/lib/apps-i18n";
@@ -85,7 +85,7 @@ export default async function AppPage({ params }: { params: Params }) {
     <div className="tw mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav aria-label={t.crumb} className="flex flex-wrap items-center gap-1 text-sm text-muted">
-        <Link href={localize("/apps", l)} className="hover:text-text">Apps</Link>
+        <Link href={localize("/apps", l)} className="hover:text-text">{l === "en" ? "Apps" : "Applications"}</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
         <span aria-current="page" className="text-text">{app.name}</span>
       </nav>
@@ -93,7 +93,7 @@ export default async function AppPage({ params }: { params: Params }) {
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           <div className="flex items-center gap-3">
-            <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-foreground"><AppIcon icon={app.icon} className="size-6" /></span>
+            <ColorTile id={app.id} icon={app.icon} size="md" />
             <div>
               <p className="flex flex-wrap items-center gap-2 font-semibold">{app.name}<BillingBadge billing={app.billing} locale={l} /><ReachBadge id={app.id} locale={l} /></p>
               <p className="text-sm text-muted">{app.tagline}</p>

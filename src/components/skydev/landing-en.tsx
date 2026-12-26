@@ -82,7 +82,7 @@ export function SkydevLandingEn({ signedIn = false }: { signedIn?: boolean }) {
             <div className="prompt" style={{ display: "flex", flexDirection: "column", gap: 12, justifyContent: "center" }}>
               <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Have a project in mind?</p>
               <p style={{ margin: 0 }}>Tell me about it: I&apos;ll come back within 24 hours with a first estimate.</p>
-              <Link className="btn btn-white btn-sm" href="/en#contact" style={{ alignSelf: "flex-start" }}>Describe my project <ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
+              <Link className="btn btn-primary btn-sm" href="/en#contact" style={{ alignSelf: "flex-start" }}>Describe my project <ArrowRight className="ico ico-sm" aria-hidden="true" /></Link>
             </div>
           </div>
         </div>

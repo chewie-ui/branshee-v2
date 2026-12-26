@@ -49,7 +49,7 @@ export default async function MetierPage({ params }: { params: Params }) {
   return (
     <div className="tw mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <nav aria-label={t.crumb} className="flex flex-wrap items-center gap-1 text-sm text-muted">
-        <Link href={localize("/apps", l)} className="hover:text-text">Apps</Link>
+        <Link href={localize("/apps", l)} className="hover:text-text">{l === "en" ? "Apps" : "Applications"}</Link>
         <ChevronRight className="size-3.5" aria-hidden="true" />
         <span aria-current="page" className="text-text">{m.nom}</span>
       </nav>

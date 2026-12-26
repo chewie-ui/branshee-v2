@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check, Globe2, WandSparkles } from "lucide-react";
-import { AppIcon } from "@/components/apps/app-icon";
+import { AppTile as ColorTile } from "@/components/apps/app-tile";
 import { BILLING_LABEL, type SkyApp } from "@/lib/apps";
 import { APP_REACH, BILLING_LABEL_EN, REACH_LABEL } from "@/lib/apps-i18n";
 import { storeHrefL } from "@/lib/app-store-i18n";
@@ -36,7 +36,7 @@ export function AppTile({ app, store, note, locale = "fr" }: { app: SkyApp; stor
   return (
     <Link href={storeHrefL(app.id, locale)} className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <span className="flex items-start justify-between gap-3">
-        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-accent-soft text-accent-soft-foreground"><AppIcon icon={app.icon} /></span>
+        <ColorTile id={app.id} icon={app.icon} size="md" />
         <span className="flex flex-wrap justify-end gap-1.5"><ReachBadge id={app.id} locale={locale} /><BillingBadge billing={app.billing} locale={locale} /></span>
       </span>
       <span className="mt-4 font-semibold">{app.name}</span>
