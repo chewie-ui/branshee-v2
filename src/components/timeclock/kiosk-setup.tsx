@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Lock, Maximize, Share, X } from "lucide-react";
+import { cn } from "@/lib/cn";
+
+type Prompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
+/** Les menus portent le nom affiché par la tablette : beaucoup sont réglées en anglais. */
+const MENUS = {
+  fr: { add: "Sur l'écran d'accueil", ok: "Ajouter", settings: "Réglages", access: "Accessibilité", guided: "Accès guidé", codes: "Réglages des codes", sleep: "Verrouillage auto. de l'écran", never: "Jamais", start: "Démarrer", end: "Fin", aAdd: "Ajouter à l'écran d'accueil", aOk: "Installer", aSettings: "Paramètres", pin: "Épingler" },
+  en: { add: "Add to Home Screen", ok: "Add", settings: "Settings", access: "Accessibility", guided: "Guided Access", codes: "Passcode Settings", sleep: "Display Auto-Lock", never: "Never", start: "Start", end: "End", aAdd: "Add to Home screen", aOk: "Install", aSettings: "Settings", pin: "Pin" },
+};
+const DONE = "sky-borne-bloquee";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const BIG = cn("inline-flex min-h-14 items-center justify-center gap-3 rounded-full px-7 text-lg font-semibold transition-colors duration-150", FOCUS);
+
+/**
+ * Installer la borne : d'abord l'icône en plein écran, puis le blocage de la tablette. Le guide s'affiche sur la tablette
+ * elle-même et disparaît une fois terminé. Seul le système peut empêcher de quitter une application (Accès guidé, Épinglage).
+ */
+export function KioskSetup() {
+  const [device, setDevice] = useState<"ipad" | "android" | null>(null);
+  const [step, setStep] = useState<"install" | "lock" | null>(null);
+  const [open, setOpen] = useState(false);
+  const [prompt, setPrompt] = useState<Prompt | null>(null);
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const alone = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    let done = false;
+    try { done = localStorage.getItem(DONE) === "1"; } catch {}
+    /* eslint-disable react-hooks/set-state-in-effect -- connu seulement dans le navigateur */
+    setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : /Android/.test(ua) ? "android" : null);
+    setStep(!alone ? "install" : done ? null : "lock");
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const ready = (e: Event) => { e.preventDefault(); setPrompt(e as Prompt); };
+    window.addEventListener("beforeinstallprompt", ready);
+    return () => window.removeEventListener("beforeinstallprompt", ready);
+  }, []);
+  // L'écran reste allumé tant que la borne est affichée (si la tablette le permet).
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    const ask = () => { if (!document.hidden) void navigator.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {}); };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => { document.removeEventListener("visibilitychange", ask); void lock?.release().catch(() => {}); };
+  }, []);
+
+  if (!device || !step) return null;
+  const ipad = device === "ipad";
+  const m = MENUS[navigator.language.toLowerCase().startsWith("en") ? "en" : "fr"];
+  const finish = () => { try { localStorage.setItem(DONE, "1"); } catch {} setOpen(false); setStep(null); };
+  const start = async () => {
+    if (step === "install" && prompt) {
+      await prompt.prompt().catch(() => {});
+      await prompt.userChoice.catch(() => null);
+      setPrompt(null);
+    }
+    setOpen(true);
+  };
+  return (
+    <>
+      <button type="button" onClick={start} className={cn(BIG, "mt-10 bg-surface hover:bg-surface-muted")}>
+        {step === "install" ? <Maximize className="size-6" aria-hidden="true" /> : <Lock className="size-6" aria-hidden="true" />}
+        {step === "install" ? "Installer en plein écran" : "Bloquer cette tablette"}
+      </button>
+      {open ? (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-labelledby="borne-titre">
+          <div className="mx-auto w-full max-w-2xl px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-12">
+            <div className="flex justify-end"><button type="button" autoFocus onClick={() => setOpen(false)} className={cn("flex size-14 items-center justify-center rounded-full bg-surface transition-colors hover:bg-surface-muted", FOCUS)} aria-label="Fermer"><X className="size-6" aria-hidden="true" /></button></div>
+            {step === "install" ? (
+              <>
+                <h2 id="borne-titre" className="text-3xl font-bold tracking-tight">Installer la borne</h2>
+                <p className="mt-2 text-lg text-muted">Elle s&apos;ouvrira en plein écran, sans adresse ni onglets.</p>
+                <Steps items={ipad ? [
+                  <>Dans Safari, touchez le bouton Partager <Share className="inline size-6 align-text-bottom" aria-hidden="true" />.</>,
+                  <>Touchez <b>{m.add}</b>, puis <b>{m.ok}</b>.</>,
+                  <>Quittez Safari et ouvrez la nouvelle icône <b>Pointage</b>.</>,
+                ] : [
+                  <>Ouvrez le menu du navigateur (les trois points).</>,
+                  <>Touchez <b>{m.aAdd}</b>, puis <b>{m.aOk}</b>.</>,
+                  <>Quittez le navigateur et ouvrez la nouvelle icône <b>Pointage</b>.</>,
+                ]} />
+                <p className="mt-6 text-lg text-muted">Touchez ensuite « Bloquer cette tablette » dans la borne pour terminer.</p>
+              </>
+            ) : (
+              <>
+                <h2 id="borne-titre" className="text-3xl font-bold tracking-tight">Bloquer la tablette</h2>
+                <p className="mt-2 text-lg text-muted">Personne ne pourra quitter la borne sans votre code.</p>
+                <h3 className="mt-8 text-xl font-semibold">Une seule fois</h3>
+                <Steps items={ipad ? [
+                  <>Ouvrez <b>{m.settings}</b>, <b>{m.access}</b>, puis <b>{m.guided}</b>, et activez cette fonction.</>,
+                  <>Touchez <b>{m.codes}</b> et choisissez un code connu de vous seul.</>,
+                  <>Touchez <b>{m.sleep}</b> et choisissez <b>{m.never}</b>.</>,
+                ] : [
+                  <>Ouvrez <b>{m.aSettings}</b> et cherchez <b>{m.pin}</b>.</>,
+                  <>Activez l&apos;épinglage, et l&apos;option qui demande le code pour en sortir.</>,
+                ]} />
+                <h3 className="mt-8 text-xl font-semibold">Pour bloquer</h3>
+                <Steps items={ipad ? [
+                  <>Revenez dans la borne <b>Pointage</b>.</>,
+                  <>Appuyez <b>trois fois de suite</b> sur le bouton du haut de l&apos;iPad (ou sur le bouton rond, s&apos;il en a un).</>,
+                  <>Touchez <b>{m.start}</b>.</>,
+                ] : [
+                  <>Revenez dans la borne <b>Pointage</b>, puis affichez les applications récentes.</>,
+                  <>Touchez l&apos;icône de Pointage, puis <b>{m.pin}</b>.</>,
+                ]} />
+                <div className="mt-8 rounded-[22px] bg-surface p-5 text-lg sm:p-6">
+                  <p className="font-semibold">Pour débloquer</p>
+                  <p className="mt-1 text-muted">{ipad ? `Appuyez trois fois sur le même bouton, saisissez votre code, puis touchez « ${m.end} ».` : "Faites le geste indiqué par la tablette, puis saisissez son code."}</p>
+                </div>
+                <button type="button" onClick={finish} className={cn(BIG, "mt-8 w-full bg-accent text-accent-foreground hover:bg-accent-hover")}>C&apos;est fait</button>
+                <p className="mt-3 text-center text-base text-muted">Ce guide ne s&apos;affichera plus sur cette tablette.</p>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Steps({ items }: { items: React.ReactNode[] }) {
+  return <ol className="mt-4 space-y-3">{items.map((x, i) => <li key={i} className="flex items-start gap-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden="true">{i + 1}</span><span className="min-w-0 pt-0.5">{x}</span></li>)}</ol>;
+}

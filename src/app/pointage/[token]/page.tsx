@@ -5,7 +5,10 @@ import { db } from "@/db";
 import { businesses, clockEntries, members, timeclockSettings } from "@/db/schema";
 import { KioskPad } from "@/components/timeclock/kiosk-pad";
 
-export const metadata: Metadata = { title: "Pointage · Skydev", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  // Ajoutée à l'écran d'accueil, la borne s'ouvre seule et sans navigateur.
+  return { title: "Pointage · Skydev", robots: { index: false, follow: false }, manifest: `/pointage/${encodeURIComponent((await params).token)}/manifest.webmanifest`, appleWebApp: { capable: true, title: "Pointage", statusBarStyle: "default" } };
+}
 export const dynamic = "force-dynamic";
 
 /** Borne de pointage : tablette partagée, sans connexion. Lien secret créé par le responsable. */

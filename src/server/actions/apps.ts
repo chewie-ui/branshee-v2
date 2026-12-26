@@ -45,7 +45,7 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
   if (pinned && APPS.find((a) => a.id === appId)?.paused && !(await pausedInUse(ctx.business.id)).has(appId)) return { ok: false, error: "Cette application n'est pas disponible pour l'instant." };
   if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette application sera bientôt disponible." };
   const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
-  // Une application qui en regroupe d'autres (Comptabilité, Planning et congés) s'ajoute et se retire avec elles.
+  // Une application qui en regroupe d'autres (Comptabilité, Planning d'équipe) s'ajoute et se retire avec elles.
   const family = (id: string): string[] => APP_GROUPS.find((g) => g.includes(id as AppId)) ?? [id];
   // Ligne verrouillée le temps du changement : plusieurs retraits à la suite ne s'écrasent plus l'un l'autre.
   const r = await db.transaction(async (tx): Promise<Result> => {

@@ -1,3 +1,4 @@
+import QRCode from "qrcode";
 import { ClockBoard } from "@/components/timeclock/clock-board";
 import { ClockCard } from "@/components/timeclock/clock-card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,13 +21,14 @@ export default async function PointagePage({ searchParams }: { searchParams: Pro
   const rights = timeclockRights(ctx);
   const [mine, range, kiosk] = await Promise.all([myClock(ctx), clockRange(ctx, monday, addDays(monday, 6)), rights.manage ? kioskInfo(ctx) : null]);
   const origin = (process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
+  const qr = kiosk?.token ? await QRCode.toDataURL(`${origin}/pointage/${kiosk.token}`, { margin: 2, width: 336 }) : null;
   return (
     <>
       <PageHeader title={t("Pointage")} description={t("Arrivée, pauses et départ, en un clic.")} />
       <div className="min-w-0 space-y-6">
         <div className="grid gap-6 lg:grid-cols-2">
           <ClockCard open={mine.open} entries={mine.entries} shift={mine.shift} tz={tz} />
-          {kiosk ? <KioskCard token={kiosk.token} origin={origin} people={kiosk.people} /> : null}
+          {kiosk ? <KioskCard qr={qr} token={kiosk.token} origin={origin} people={kiosk.people} /> : null}
         </div>
         <ClockBoard monday={monday} today={today} team={range.team} entries={range.entries} planned={range.planned} tz={tz} canManage={rights.manage} showTeam={rights.viewTeam} />
       </div>

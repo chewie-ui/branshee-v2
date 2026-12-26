@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Coffee, Delete, LogIn, LogOut, Play, type LucideIcon } from "lucide-react";
 import { SKY_WIDTH } from "@/components/app/sky-nav";
+import { KioskSetup } from "@/components/timeclock/kiosk-setup";
 import { Brand } from "@/components/brand";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
@@ -104,7 +105,7 @@ export function KioskPad({ token, businessName, timezone, people }: { token: str
   const key = cn("flex h-16 items-center justify-center rounded-2xl bg-surface-muted text-2xl font-semibold transition-[background-color,transform] duration-150 select-none hover:bg-border active:scale-95 motion-reduce:active:scale-100 disabled:opacity-50", FOCUS);
 
   return (
-    <div data-look="sky" className="flex min-h-dvh flex-col">
+    <div data-look="sky" className="flex min-h-dvh flex-col overscroll-none select-none [-webkit-touch-callout:none]">
       <header className="edge-top">
         <div className={cn(SKY_WIDTH, "flex min-h-20 items-center justify-between gap-4 py-3")}>
           <span className="origin-left scale-125"><Brand brand="skydev" /></span>
@@ -134,6 +135,7 @@ export function KioskPad({ token, businessName, timezone, people }: { token: str
                 </ul>
               </section>
             ) : <p className="mt-10 text-lg text-muted">Ajoutez d&apos;abord les membres de votre équipe dans Skydev.</p>}
+            <KioskSetup />
           </>
         ) : (
           <section className="w-full max-w-md" aria-label={`Pointage de ${who.name}`}>

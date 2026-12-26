@@ -99,7 +99,7 @@ export const storeAppBySlug = (slug: string) => BY_SLUG.get(slug) ?? null;
 export const storeAppById = (id: AppId) => STORE_APPS.find((s) => s.id === id)!;
 export const storeHref = (id: AppId) => `/apps/${storeAppById(id).slug}`;
 
-/** Hors catalogue : retirée pour l'instant, ou réunie avec une autre (Congés dans Planning et congés). */
+/** Hors catalogue : retirée pour l'instant, ou réunie avec une autre (Congés dans Planning d'équipe). */
 export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || app.id === "conges";
 
 /** Apps visibles dans le catalogue public : actives, hors Réglages. */

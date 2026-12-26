@@ -73,8 +73,8 @@ const UPCOMING: SkyApp[] = [
   {
     id: "horaires",
     category: "equipe",
-    name: "Planning et congés",
-    tagline: "Les horaires et les congés de votre équipe, au même endroit.",
+    name: "Planning d'équipe",
+    tagline: "Horaires, shifts, congés et pointage de votre équipe.",
     icon: "planning",
     href: "/app/planning",
     status: "active",
@@ -658,7 +658,7 @@ export function appGrants(appId: string): PermissionKey[] {
     if (n.permission) keys.add(n.permission);
     for (const tb of n.tabs ?? []) if (tb.permission) keys.add(tb.permission);
   }
-  // Valider les congés des autres reste un droit du grade : ouvrir « Planning et congés » à quelqu'un ne le donne pas.
+  // Valider les congés des autres reste un droit du grade : ouvrir « Planning d'équipe » à quelqu'un ne le donne pas.
   return [...keys].filter((k) => !NOT_GRANTED_BY_APP.has(k) && !(appId === "horaires" && k === "availability.manageOthersTimeOff"));
 }
 
