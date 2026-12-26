@@ -48,7 +48,7 @@ export async function deleteMyReview(reviewId: string): Promise<Result> {
   if (!id.success) return { ok: false, error: "Avis introuvable." };
   const deleted = await db.delete(reviews).where(and(eq(reviews.id, id.data), eq(reviews.userId, s.user.id))).returning({ businessId: reviews.businessId });
   if (!deleted.length) return { ok: false, error: "Avis introuvable." };
-  revalidatePath("/espace-client/avis");
+  revalidatePath("/espace-client/rendez-vous");
   return { ok: true, message: "Avis supprimé." };
 }
 

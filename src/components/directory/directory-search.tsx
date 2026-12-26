@@ -15,7 +15,7 @@ export function DirectorySearch({ q = "", ou = "", big = false }: { q?: string; 
   const formRef = useRef<HTMLFormElement>(null);
   return (
     <form ref={formRef} role="search" action="/annuaire" className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-surface p-2 shadow-sm sm:grid-cols-[1.2fr_1fr_auto]">
-      <Suggest name="q" type="quoi" initial={q} label="Quoi : métier, prestation ou nom" placeholder="Coiffeur, kiné, massage, nom…" icon={<Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />} h={h} />
+      <Suggest name="q" type="quoi" initial={q} label="Quoi : métier, prestation ou nom" placeholder="Coiffeur, kiné, massage, nom" icon={<Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />} h={h} />
       <Suggest name="ou" type="ou" initial={ou} label="Où : ville ou code postal" placeholder="Ville ou code postal" icon={<MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />} h={h} onPick={() => formRef.current?.requestSubmit()} />
       <button type="submit" className={`${h} inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-px`}>
         <Search className="size-4" aria-hidden="true" />

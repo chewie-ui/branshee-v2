@@ -64,7 +64,7 @@ export function PersonalizationForm({ notifications = true, pushKey = "" }: { no
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted" role="status" aria-live="polite">
-        {saved === "error" ? <span className="text-danger">{t("Pas pu enregistrer : vérifiez votre connexion et réessayez.")}</span> : saved === "ok" ? t("Enregistré. Ces réglages sont à vous : chaque membre de l'équipe a les siens, sur tous ses appareils.") : t("Ces réglages sont à vous : chaque membre de l'équipe a les siens, sur tous ses appareils.")}
+        {saved === "error" ? <span className="text-danger">{t("Pas pu enregistrer : vérifiez votre connexion et réessayez.")}</span> : !notifications ? (saved === "ok" ? t("Enregistré sur tous vos appareils.") : t("Vos choix s'appliquent sur tous vos appareils.")) : saved === "ok" ? t("Enregistré. Ces réglages sont à vous : chaque membre de l'équipe a les siens, sur tous ses appareils.") : t("Ces réglages sont à vous : chaque membre de l'équipe a les siens, sur tous ses appareils.")}
       </p>
 
       <Card>

@@ -671,7 +671,6 @@ export const EN: Record<string, string> = {
   "Ou saisissez la clé :": "Or type the key:",
   "Activer": "Turn on",
   "Activer la double authentification": "Turn on two-factor authentication",
-  "Supprimer mon compte…": "Delete my account…",
   "Recevoir un code de confirmation": "Get a confirmation code",
   "Supprimer définitivement": "Delete permanently",
   "Utilisé pour pré-remplir vos réservations.": "Used to pre-fill your bookings.",
@@ -5265,4 +5264,6 @@ export const EN: Record<string, string> = {
   "Épuisé": "Sold out",
   "Mes articles": "My items",
   "Autre montant": "Other amount",
+  "Enregistré sur tous vos appareils.": "Saved on all your devices.",
+  "Vos choix s'appliquent sur tous vos appareils.": "Your choices apply on all your devices.",
 };

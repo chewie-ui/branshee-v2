@@ -295,7 +295,7 @@ export function DeleteAccountCard({ hasPassword, ownsBusiness }: { hasPassword: 
     <Card className="border-danger/30">
       <CardHeader title={t("Supprimer mon compte")} description={ownsBusiness ? t("Vos établissements seront fermés et retirés de {brand}. Cette action est définitive.", { brand: brandName }) : t("Votre compte et vos avis seront supprimés. Cette action est définitive.")} />
       <div className="space-y-4 p-5">
-        {step === "idle" ? <Button variant="danger" size="sm" onClick={() => setStep("confirm")}>{t("Supprimer mon compte…")}</Button> : null}
+        {step === "idle" ? <Button variant="danger" size="sm" onClick={() => setStep("confirm")}>{t("Supprimer mon compte")}</Button> : null}
         {step === "confirm" ? (
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(() => requestAccountDeletion(password), (r) => r.ok && setStep("code")); }}>
             {hasPassword ? (

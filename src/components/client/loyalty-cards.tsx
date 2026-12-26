@@ -17,7 +17,7 @@ export function LoyaltyCards({ cards }: { cards: CardRow[] }) {
         const shown = Math.min(c.stamps, c.goal);
         return (
           <li key={c.token}>
-            <Link href={`/fidelite/${c.token}`} className="block rounded-2xl p-4 transition-opacity duration-150 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" style={{ background: col.card, color: col.text }}>
+            <Link href={`/fidelite/${c.token}`} className="block h-full rounded-2xl p-5 transition-opacity duration-150 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" style={{ background: col.card, color: col.text }}>
               <span className="flex items-center gap-3">
                 {logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
