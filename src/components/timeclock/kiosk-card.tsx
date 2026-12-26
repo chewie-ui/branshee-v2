@@ -29,7 +29,7 @@ export function KioskCard({ qr, token, origin, people }: { /** Le lien de la bor
               <div className="flex items-center gap-4 rounded-2xl bg-surface-muted p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element -- image générée, sans fichier */}
                 <img src={qr} alt={t("Code QR de la borne")} width={112} height={112} className="size-28 shrink-0 rounded-xl bg-white" />
-                <p className="text-base">{t("Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent.")}</p>
+                <p className="text-base">{t("Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent. Sur un ordinateur, cliquez sur « Ouvrir la borne ».")}</p>
               </div>
             ) : null}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">

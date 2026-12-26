@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { FullscreenButton } from "@/components/timeclock/kiosk-setup";
 import { Brand } from "@/components/brand";
 import { cn } from "@/lib/cn";
 
@@ -17,7 +18,7 @@ export function NumbersBoard({ name, preparing, ready }: { name: string; prepari
   );
   return (
     <div data-look="sky" className="flex min-h-dvh flex-col bg-background p-5 select-none sm:p-8">
-      <header className="mb-6 flex items-center justify-between gap-4"><p className="text-2xl font-semibold tracking-tight break-words">{name}</p><Brand brand="skydev" /></header>
+      <header className="mb-6 flex items-center justify-between gap-4"><p className="text-2xl font-semibold tracking-tight break-words">{name}</p><span className="flex items-center gap-4"><FullscreenButton /><Brand brand="skydev" /></span></header>
       <main className="grid flex-1 gap-5 md:grid-cols-2">{column("En préparation", preparing, false)}{column("Prête", ready, true)}</main>
     </div>
   );

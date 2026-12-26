@@ -5353,7 +5353,7 @@ export const EN: Record<string, string> = {
   "Copie impossible. Ouvrez la borne et copiez son adresse.": "Could not copy. Open the kiosk and copy its address.",
   "Ouvrez la borne sur la tablette et ajoutez-la à l'écran d'accueil. Gardez le lien pour vous : toute personne qui l'a voit la borne (le code reste nécessaire pour pointer).": "Open the kiosk on the tablet and add it to the home screen. Keep the link private: anyone who has it can see the kiosk (the code is still needed to clock in).",
   "Code QR de la borne": "Kiosk QR code",
-  "Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent.": "Scan this code with the tablet's camera. The steps to install and lock it appear there.",
+  "Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent. Sur un ordinateur, cliquez sur « Ouvrir la borne ».": "Scan this code with the tablet's camera. The steps to install and lock it appear there. On a computer, click \"Open the kiosk\".",
   "Gardez le lien pour vous : toute personne qui l'a voit la borne. Le code personnel reste nécessaire pour pointer.": "Keep the link private: anyone who has it can see the kiosk. The personal code is still needed to clock in.",
   "Horaires, shifts, congés et pointage de votre équipe.": "Your team's hours, shifts, leave and time clock.",
   "Borne": "Kiosk",

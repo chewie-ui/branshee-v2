@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Check, Delete, Info, Lock, Maximize, Share, X } from "lucide-react";
+import { Check, Copy, Delete, Info, Lock, Maximize, Share, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { LOCKED_PARAM, edgeShortcut, goFullscreen } from "@/lib/kiosk-screen";
 import { kioskManager } from "@/server/actions/clock-kiosk";
 
 type Prompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
@@ -20,7 +21,7 @@ const BIG = cn("inline-flex min-h-14 items-center justify-center gap-3 rounded-f
  * elle-même ; une fois terminé, le bouton « i » le rouvre avec le code d'un responsable. Seul le système peut empêcher de quitter une application (Accès guidé, Épinglage).
  */
 export function KioskSetup({ token, name = "Pointage", className }: { token: string; /** Nom de l'icône sur l'écran d'accueil. */ name?: string; className?: string }) {
-  const [device, setDevice] = useState<"ipad" | "android" | null>(null);
+  const [device, setDevice] = useState<"ipad" | "android" | "pc" | null>(null);
   const [step, setStep] = useState<"install" | "lock" | null>(null);
   const [done, setDone] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -30,13 +31,17 @@ export function KioskSetup({ token, name = "Pointage", className }: { token: str
     const ua = navigator.userAgent;
     const alone = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     /* eslint-disable react-hooks/set-state-in-effect -- connu seulement dans le navigateur */
-    setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : /Android/.test(ua) ? "android" : null);
+    setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : /Android/.test(ua) ? "android" : "pc");
     setStep(alone ? "lock" : "install");
-    try { setDone(alone && localStorage.getItem(DONE_KEY(name)) === "1"); } catch {}
+    const locked = new URLSearchParams(location.search).has(LOCKED_PARAM);
+    try { setDone(locked || (alone && localStorage.getItem(DONE_KEY(name)) === "1")); } catch { setDone(locked); }
     /* eslint-enable react-hooks/set-state-in-effect */
     const ready = (e: Event) => { e.preventDefault(); setPrompt(e as Prompt); };
     window.addEventListener("beforeinstallprompt", ready);
-    return () => window.removeEventListener("beforeinstallprompt", ready);
+    // Ordinateur : en plein écran, le grand bouton laisse la place au « i ».
+    const full = () => setDone(!!document.fullscreenElement || locked);
+    document.addEventListener("fullscreenchange", full);
+    return () => { window.removeEventListener("beforeinstallprompt", ready); document.removeEventListener("fullscreenchange", full); };
   }, [name]);
   // L'écran reste allumé tant que la borne est affichée (si la tablette le permet).
   useEffect(() => {
@@ -48,12 +53,13 @@ export function KioskSetup({ token, name = "Pointage", className }: { token: str
   }, []);
 
   if (!device || !step) return null;
+  const pc = device === "pc";
   const ipad = device === "ipad";
   const m = MENUS[navigator.language.toLowerCase().startsWith("en") ? "en" : "fr"];
   const finish = () => { try { localStorage.setItem(DONE_KEY(name), "1"); } catch {} setOpen(false); setDone(true); };
   const info = async () => { const r = await kioskManager(token, null).catch(() => null); if (r?.ok) setOpen(true); else setAsk(true); };
   const start = async () => {
-    if (step === "install" && prompt) {
+    if (step === "install" && prompt && !pc) {
       await prompt.prompt().catch(() => {});
       await prompt.userChoice.catch(() => null);
       setPrompt(null);
@@ -63,15 +69,15 @@ export function KioskSetup({ token, name = "Pointage", className }: { token: str
   return (
     <>
       {done ? <button type="button" onClick={info} className={cn("fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text", FOCUS)} aria-label="Guide pour le responsable"><Info className="size-7" aria-hidden="true" /></button> : <button type="button" onClick={start} className={cn(BIG, className ?? "mt-10", "bg-surface hover:bg-surface-muted")}>
-        {step === "install" ? <Maximize className="size-6" aria-hidden="true" /> : <Lock className="size-6" aria-hidden="true" />}
-        {step === "install" ? "Installer en plein écran" : "Bloquer cette tablette"}
+        {step === "install" || pc ? <Maximize className="size-6" aria-hidden="true" /> : <Lock className="size-6" aria-hidden="true" />}
+        {pc ? "Mettre en plein écran" : step === "install" ? "Installer en plein écran" : "Bloquer cette tablette"}
       </button>}
       {ask ? <ManagerCode token={token} onClose={() => setAsk(false)} onOk={() => { setAsk(false); setOpen(true); }} /> : null}
       {open ? (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-labelledby="borne-titre">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-background text-left" role="dialog" aria-modal="true" aria-labelledby="borne-titre">
           <div className="mx-auto w-full max-w-2xl px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-12">
             <div className="flex justify-end"><button type="button" autoFocus onClick={() => setOpen(false)} className={cn("flex size-14 items-center justify-center rounded-full bg-surface transition-colors hover:bg-surface-muted", FOCUS)} aria-label="Fermer"><X className="size-6" aria-hidden="true" /></button></div>
-            {step === "install" ? (
+            {pc ? <PcGuide path={`/${name === "Pointage" ? "pointage" : "borne"}/${token}`} name={name} onClose={() => setOpen(false)} /> : step === "install" ? (
               <>
                 <h2 id="borne-titre" className="text-3xl font-bold tracking-tight">Installer la borne</h2>
                 <p className="mt-2 text-lg text-muted">Elle s&apos;ouvrira en plein écran, sans adresse ni onglets.</p>
@@ -195,4 +201,55 @@ function IpadButtons() {
       </span>
     </span>
   );
+}
+
+/** Ordinateur : plein écran tout de suite, ou vrai blocage avec le mode kiosque de Windows (éditions Professionnel et supérieures). */
+function PcGuide({ path, name, onClose }: { path: string; name: string; onClose: () => void }) {
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const url = `${location.origin}${path}?${LOCKED_PARAM}=1`;
+  const en = navigator.language.toLowerCase().startsWith("en");
+  const w = en ? { settings: "Settings", accounts: "Accounts", others: "Other users", kiosk: "Set up a kiosk", go: "Get started", fresh: "New", link: "Shortcut" } : { settings: "Paramètres", accounts: "Comptes", others: "Autres utilisateurs", kiosk: "Borne", go: "Prise en main", fresh: "Nouveau", link: "Raccourci" };
+  const copy = (text: string, ok: string) => navigator.clipboard.writeText(text).then(() => setNote({ ok: true, text: ok }), () => setNote({ ok: false, text: "Copie impossible. Autorisez le presse-papiers dans le navigateur, puis réessayez." }));
+  const small = cn("mt-3 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-surface-muted px-5 text-base font-semibold transition-colors hover:bg-border", FOCUS);
+  return (
+    <>
+      <h2 id="borne-titre" className="text-3xl font-bold tracking-tight">La borne sur un ordinateur</h2>
+      <button type="button" onClick={() => goFullscreen().then(onClose, () => setNote({ ok: false, text: "Ce navigateur refuse le plein écran. Utilisez Chrome ou Edge, ou appuyez sur F11." }))} className={cn(BIG, "mt-6 w-full bg-accent text-accent-foreground hover:bg-accent-hover")}><Maximize className="size-6" aria-hidden="true" />Plein écran maintenant</button>
+      <p className="mt-3 text-lg text-muted">Pour en sortir, maintenez la touche Échap. Le plein écran cache le reste, mais n&apos;empêche pas une personne de quitter la borne avec le clavier.</p>
+      {note ? <p className={cn("sticky top-4 z-10 mt-4 rounded-2xl px-5 py-4 text-lg", note.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={note.ok ? "status" : "alert"}>{note.text}</p> : null}
+
+      <h3 className="mt-10 text-2xl font-bold tracking-tight">Bloquer vraiment l&apos;ordinateur</h3>
+      <p className="mt-1 text-lg text-muted">Avec Windows Professionnel, Entreprise ou Éducation (à vérifier dans <b>{w.settings}</b>, <b>{en ? "System" : "Système"}</b>, <b>{en ? "About" : "Informations système"}</b>). Au démarrage de cette session, seule la borne s&apos;ouvre.</p>
+      <Steps items={[
+        <>Copiez le lien de la borne.<br /><button type="button" className={small} onClick={() => copy(url, "Lien copié.")}><Copy className="size-5" aria-hidden="true" />Copier le lien</button></>,
+        <>Vérifiez que votre session Windows a un <b>mot de passe</b> : c&apos;est lui qui protège l&apos;ordinateur.</>,
+        <>Ouvrez <b>{w.settings}</b>, <b>{w.accounts}</b>, puis <b>{w.others}</b>.</>,
+        <>À côté de <b>{w.kiosk}</b>{en ? null : <> (ou <b>Configurer un kiosque</b>, selon la version de Windows)</>}, cliquez sur <b>{w.go}</b> et donnez le nom <b>{name}</b>.</>,
+        <>Choisissez <b>Microsoft Edge</b>, puis l&apos;affichage du site en plein écran (pas le navigateur public), et collez le lien.</>,
+        <>Déconnectez-vous de Windows et ouvrez la session <b>{name}</b>.</>,
+      ]} />
+      <div className="mt-6 rounded-[22px] bg-surface p-5 text-lg sm:p-6"><p className="font-semibold">Pour débloquer</p><p className="mt-1 text-muted">Appuyez sur Ctrl + Alt + Suppr, puis ouvrez votre session avec votre mot de passe.</p></div>
+
+      <h3 className="mt-10 text-2xl font-bold tracking-tight">Windows Famille ou Mac</h3>
+      <p className="mt-1 text-lg text-muted">Ces ordinateurs ne proposent pas ce blocage. Utilisez le plein écran et, avec un écran tactile, rangez le clavier et la souris.</p>
+      <p className="mt-3 text-lg text-muted">Sur Windows Famille, un raccourci ouvre la borne directement en plein écran :</p>
+      <Steps items={[
+        <>Copiez le raccourci.<br /><button type="button" className={small} onClick={() => copy(edgeShortcut(url), "Raccourci copié.")}><Copy className="size-5" aria-hidden="true" />Copier le raccourci</button></>,
+        <>Sur le bureau, faites un clic droit, puis <b>{w.fresh}</b> et <b>{w.link}</b>.</>,
+        <>Collez-le, donnez le nom <b>{name}</b>, puis ouvrez-le. Pour le fermer : Alt + F4.</>,
+      ]} />
+    </>
+  );
+}
+
+/** Écran des numéros (télévision, ordinateur) : un bouton discret, absent une fois en plein écran. */
+export function FullscreenButton() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const on = () => setShow(document.fullscreenEnabled && !document.fullscreenElement && !window.matchMedia("(display-mode: fullscreen)").matches && !new URLSearchParams(location.search).has(LOCKED_PARAM));
+    on();
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  return show ? <button type="button" onClick={() => void goFullscreen().catch(() => {})} className={cn(BIG, "min-h-12 bg-surface px-5 text-base hover:bg-surface-muted")}><Maximize className="size-5" aria-hidden="true" />Plein écran</button> : null;
 }
