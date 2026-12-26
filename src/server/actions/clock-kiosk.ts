@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLogs, businesses, clockEntries, members, timeclockSettings } from "@/db/schema";
+import { activityLogs, businesses, clockEntries, grades, members, timeclockSettings } from "@/db/schema";
+import { can } from "@/lib/permissions";
 import { clientIp } from "@/lib/client-ip";
 import { clockState, dayIn, workedMinutes } from "@/lib/timeclock";
 import { rateLimit } from "@/server/auth/rate-limit";
@@ -104,4 +105,20 @@ export async function kioskClock(token: string, memberId: string, pin: string, a
   const rows = await db.select().from(clockEntries).where(and(eq(clockEntries.memberId, m.id), sql`(${clockEntries.day} = ${today} or ${clockEntries.clockOut} is null)`));
   const cur = rows.find((r) => !r.clockOut) ?? rows.sort((a, b) => +b.clockIn - +a.clockIn)[0] ?? null;
   return { ok: true, name: m.name, state: clockState(cur), minutesToday: rows.reduce((a, r) => a + workedMinutes(r, now), 0), message };
+}
+
+/**
+ * Sur la borne : le code d'un responsable rouvre le guide d'installation. Aucune donnée n'est donnée en retour.
+ * Si aucun responsable n'a encore de code, le guide s'ouvre directement : il n'y a alors aucun code à demander.
+ */
+export async function kioskManager(token: string, pin: string | null): Promise<{ ok: boolean; error?: string }> {
+  const biz = await kioskBusiness(token);
+  if (!biz) return { ok: false, error: "Cette borne n'est plus active. Demandez un nouveau lien au responsable." };
+  const team = await db.select({ owner: members.isOwner, hash: members.clockPinHash, permissions: grades.permissions }).from(members).leftJoin(grades, eq(grades.id, members.gradeId)).where(and(eq(members.businessId, biz.id), eq(members.isActive, true), eq(members.status, "active")));
+  const hashes = team.filter((m) => m.hash && (m.owner || can(m.permissions, "availability.manageOthersSchedule", false))).map((m) => m.hash!);
+  if (!hashes.length) return { ok: true };
+  if (pin === null) return { ok: false };
+  // Compté pour toute la borne : ce champ ne doit pas servir à deviner le code d'un responsable.
+  if (!rateLimit(`kiosk-manager:${biz.id}`, 6, 15 * 60_000).ok) return { ok: false, error: "Trop d'essais. Réessayez dans 15 minutes." };
+  return isPin(pin) && hashes.some((h) => checkPin(pin, h)) ? { ok: true } : { ok: false, error: "Code incorrect. Saisissez le code de pointage d'un responsable." };
 }

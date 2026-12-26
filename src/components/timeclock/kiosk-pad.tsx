@@ -135,7 +135,7 @@ export function KioskPad({ token, businessName, timezone, people }: { token: str
                 </ul>
               </section>
             ) : <p className="mt-10 text-lg text-muted">Ajoutez d&apos;abord les membres de votre équipe dans Skydev.</p>}
-            <KioskSetup />
+            <KioskSetup token={token} />
           </>
         ) : (
           <section className="w-full max-w-md" aria-label={`Pointage de ${who.name}`}>

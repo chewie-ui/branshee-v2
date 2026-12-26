@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Lock, Maximize, Share, X } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Check, Delete, Info, Lock, Maximize, Share, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { kioskManager } from "@/server/actions/clock-kiosk";
 
 type Prompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
 /** Les menus portent le nom affiché par la tablette : beaucoup sont réglées en anglais. */
@@ -16,21 +17,22 @@ const BIG = cn("inline-flex min-h-14 items-center justify-center gap-3 rounded-f
 
 /**
  * Installer la borne : d'abord l'icône en plein écran, puis le blocage de la tablette. Le guide s'affiche sur la tablette
- * elle-même et disparaît une fois terminé. Seul le système peut empêcher de quitter une application (Accès guidé, Épinglage).
+ * elle-même ; une fois terminé, le bouton « i » le rouvre avec le code d'un responsable. Seul le système peut empêcher de quitter une application (Accès guidé, Épinglage).
  */
-export function KioskSetup() {
+export function KioskSetup({ token }: { token: string }) {
   const [device, setDevice] = useState<"ipad" | "android" | null>(null);
   const [step, setStep] = useState<"install" | "lock" | null>(null);
+  const [done, setDone] = useState(false);
+  const [ask, setAsk] = useState(false);
   const [open, setOpen] = useState(false);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   useEffect(() => {
     const ua = navigator.userAgent;
     const alone = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    let done = false;
-    try { done = localStorage.getItem(DONE) === "1"; } catch {}
     /* eslint-disable react-hooks/set-state-in-effect -- connu seulement dans le navigateur */
     setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : /Android/.test(ua) ? "android" : null);
-    setStep(!alone ? "install" : done ? null : "lock");
+    setStep(alone ? "lock" : "install");
+    try { setDone(alone && localStorage.getItem(DONE) === "1"); } catch {}
     /* eslint-enable react-hooks/set-state-in-effect */
     const ready = (e: Event) => { e.preventDefault(); setPrompt(e as Prompt); };
     window.addEventListener("beforeinstallprompt", ready);
@@ -48,7 +50,8 @@ export function KioskSetup() {
   if (!device || !step) return null;
   const ipad = device === "ipad";
   const m = MENUS[navigator.language.toLowerCase().startsWith("en") ? "en" : "fr"];
-  const finish = () => { try { localStorage.setItem(DONE, "1"); } catch {} setOpen(false); setStep(null); };
+  const finish = () => { try { localStorage.setItem(DONE, "1"); } catch {} setOpen(false); setDone(true); };
+  const info = async () => { const r = await kioskManager(token, null).catch(() => null); if (r?.ok) setOpen(true); else setAsk(true); };
   const start = async () => {
     if (step === "install" && prompt) {
       await prompt.prompt().catch(() => {});
@@ -59,10 +62,11 @@ export function KioskSetup() {
   };
   return (
     <>
-      <button type="button" onClick={start} className={cn(BIG, "mt-10 bg-surface hover:bg-surface-muted")}>
+      {done ? <button type="button" onClick={info} className={cn("fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text", FOCUS)} aria-label="Guide pour le responsable"><Info className="size-7" aria-hidden="true" /></button> : <button type="button" onClick={start} className={cn(BIG, "mt-10 bg-surface hover:bg-surface-muted")}>
         {step === "install" ? <Maximize className="size-6" aria-hidden="true" /> : <Lock className="size-6" aria-hidden="true" />}
         {step === "install" ? "Installer en plein écran" : "Bloquer cette tablette"}
-      </button>
+      </button>}
+      {ask ? <ManagerCode token={token} onClose={() => setAsk(false)} onOk={() => { setAsk(false); setOpen(true); }} /> : null}
       {open ? (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-background" role="dialog" aria-modal="true" aria-labelledby="borne-titre">
           <div className="mx-auto w-full max-w-2xl px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-12">
@@ -108,8 +112,18 @@ export function KioskSetup() {
                   <p className="font-semibold">Pour débloquer</p>
                   <p className="mt-1 text-muted">{ipad ? `Appuyez trois fois sur le même bouton, saisissez votre code, puis touchez « ${m.end} ».` : "Faites le geste indiqué par la tablette, puis saisissez son code."}</p>
                 </div>
+                <h3 className="mt-8 text-xl font-semibold">Si cela ne fonctionne pas</h3>
+                <ul className="mt-4 space-y-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed sm:p-6">
+                  {ipad ? (
+                    <>
+                      <li><b>Rien ne se passe après trois appuis :</b> vérifiez que l&apos;interrupteur « {m.guided} » est vert dans les réglages, puis appuyez plus vite. Si rien ne change, éteignez et rallumez l&apos;iPad.</li>
+                      <li><b>Un menu s&apos;affiche :</b> touchez « {m.guided} ».</li>
+                      <li><b>L&apos;iPad se bloque sur une autre application :</b> ouvrez d&apos;abord la borne Pointage, puis appuyez trois fois.</li>
+                    </>
+                  ) : <li><b>« {m.pin} » n&apos;apparaît pas :</b> vérifiez que l&apos;épinglage est activé dans les paramètres. Le nom du menu change selon la marque de la tablette.</li>}
+                </ul>
                 <button type="button" onClick={finish} className={cn(BIG, "mt-8 w-full bg-accent text-accent-foreground hover:bg-accent-hover")}>C&apos;est fait</button>
-                <p className="mt-3 text-center text-base text-muted">Ce guide ne s&apos;affichera plus sur cette tablette.</p>
+                <p className="mt-3 text-center text-base text-muted">Pour retrouver ce guide : le bouton « i » en bas à droite de la borne, avec le code de pointage du responsable.</p>
               </>
             )}
           </div>
@@ -121,4 +135,37 @@ export function KioskSetup() {
 
 function Steps({ items }: { items: React.ReactNode[] }) {
   return <ol className="mt-4 space-y-3">{items.map((x, i) => <li key={i} className="flex items-start gap-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden="true">{i + 1}</span><span className="min-w-0 pt-0.5">{x}</span></li>)}</ol>;
+}
+
+/** Code de pointage d'un responsable, sur un pavé de chiffres (le clavier peut être coupé sur une tablette bloquée). */
+function ManagerCode({ token, onOk, onClose }: { token: string; onOk: () => void; onClose: () => void }) {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const send = () =>
+    start(async () => {
+      const r = await kioskManager(token, pin).catch(() => ({ ok: false, error: "Pas de connexion. Vérifiez le Wi-Fi de la tablette, puis réessayez." }));
+      if (r.ok) return onOk();
+      setPin("");
+      setError(r.error ?? "Code incorrect.");
+    });
+  const key = cn("flex h-16 items-center justify-center rounded-2xl bg-surface-muted text-2xl font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-50", FOCUS);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background p-4" role="dialog" aria-modal="true" aria-labelledby="resp-titre">
+      <div className="w-full max-w-md rounded-[22px] bg-surface p-6 text-center">
+        <h2 id="resp-titre" className="text-2xl font-bold tracking-tight">Réservé au responsable</h2>
+        <p className={cn("mt-2 min-h-14 text-lg", error ? "font-medium text-danger" : "text-muted")} role={error ? "alert" : undefined}>{error ?? "Saisissez votre code de pointage pour ouvrir le guide."}</p>
+        <div className="mt-3 flex h-5 items-center justify-center gap-4" role="status" aria-label={`${pin.length} chiffres saisis`}>
+          {Array.from({ length: Math.max(4, pin.length) }, (_, i) => <span key={i} className={cn("size-5 rounded-full", i < pin.length ? "bg-accent" : "bg-border-strong/60", pending && "animate-pulse")} />)}
+        </div>
+        <div className="mt-6 grid grid-cols-3 gap-3">
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <button key={d} type="button" disabled={pending} className={key} onClick={() => { setError(null); setPin((p) => (p.length < 6 ? p + d : p)); }}>{d}</button>)}
+          <button type="button" disabled={pending || !pin} className={key} onClick={() => setPin((p) => p.slice(0, -1))} aria-label="Effacer le dernier chiffre"><Delete className="size-7" aria-hidden="true" /></button>
+          <button type="button" disabled={pending} className={key} onClick={() => { setError(null); setPin((p) => (p.length < 6 ? p + "0" : p)); }}>0</button>
+          <button type="button" disabled={pending || pin.length < 4} className={cn(key, "bg-accent text-accent-foreground hover:bg-accent-hover")} onClick={send} aria-label="Valider"><Check className="size-7" strokeWidth={2.5} aria-hidden="true" /></button>
+        </div>
+        <button type="button" onClick={onClose} className={cn(BIG, "mt-5 w-full hover:bg-surface-muted")}>Retour à la borne</button>
+      </div>
+    </div>
+  );
 }
