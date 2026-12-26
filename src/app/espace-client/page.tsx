@@ -5,6 +5,7 @@ import { AppTile } from "@/components/apps/app-tile";
 import { EmptyCard, IconLead, LinkRow, ListCard, PILL, cap } from "@/components/client/client-ui";
 import { LoyaltyCards } from "@/components/client/loyalty-cards";
 import { DirectorySearch } from "@/components/directory/directory-search";
+import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { placeOf } from "@/lib/place";
@@ -46,15 +47,18 @@ export default async function ClientHome() {
       <h1 className="text-2xl font-semibold tracking-tight">Bonjour {user.fullName.split(" ")[0]}</h1>
 
       {next && place ? (
-        <Card className="p-6">
-          <h2 className="text-base text-muted">Votre prochain rendez-vous</h2>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-balance sm:text-3xl">{cap(formatDay(next.startsAt, tz, "EEEE d MMMM"))} à {formatTime(next.startsAt, tz)}</p>
-          <p className="mt-2 text-lg break-words">{next.serviceName ? `${next.serviceName}, ` : ""}{next.business.name}</p>
-          <p className="text-base break-words text-muted">{next.status === "pending" ? "En attente de confirmation" : (place.address ?? (place.online ? "En ligne" : ""))}</p>
-          <div className="mt-5 flex flex-wrap gap-3 max-sm:[&>*]:grow">
-            <ButtonLink href={`/r/${next.token}`} className="h-12 rounded-full px-6 text-base">Voir ou déplacer</ButtonLink>
-            {place.address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${next.business.name} ${place.address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
+        <Card className="relative p-6 sm:flex sm:items-center sm:gap-8">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base text-muted max-sm:pr-16">Votre prochain rendez-vous</h2>
+            <p className="mt-1 text-2xl font-bold tracking-tight max-sm:pr-16 sm:text-3xl">{cap(formatDay(next.startsAt, tz, "EEEE d MMMM"))} à {formatTime(next.startsAt, tz)}</p>
+            <p className="mt-2 text-lg break-words">{next.serviceName ? `${next.serviceName}, ` : ""}{next.business.name}</p>
+            <p className="text-base break-words text-muted">{next.status === "pending" ? "En attente de confirmation" : (place.address ?? (place.online ? "En ligne" : ""))}</p>
+            <div className="mt-5 flex flex-wrap gap-3 max-sm:[&>*]:grow">
+              <ButtonLink href={`/r/${next.token}`} className="h-12 rounded-full px-6 text-base">Voir ou déplacer</ButtonLink>
+              {place.address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${next.business.name} ${place.address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
+            </div>
           </div>
+          <Avatar name={next.business.name} src={next.business.photoUrl} size="lg" className="size-14 text-lg max-sm:absolute max-sm:top-5 max-sm:right-5 sm:size-32 sm:text-4xl" />
         </Card>
       ) : null}
 

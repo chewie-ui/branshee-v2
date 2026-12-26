@@ -43,20 +43,23 @@ export default async function MyAppointments() {
         const place = placeOf(a.business, a.svc), address = place.address, tz = a.business.timezone;
         const join = a.status === "confirmed" ? place.meetingUrl : null;
         return (
-          <Card key={a.id} className="p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <p className="min-w-0 text-2xl font-bold tracking-tight text-balance">{cap(formatDay(a.startsAt, tz, "EEEE d MMMM"))} à {formatTime(a.startsAt, tz)}</p>
-              {a.status === "pending" ? <Badge tone="warning">En attente de confirmation</Badge> : null}
+          <Card key={a.id} className="relative p-6 sm:flex sm:items-center sm:gap-8">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3 max-sm:pr-16">
+                <p className="min-w-0 text-2xl font-bold tracking-tight text-balance">{cap(formatDay(a.startsAt, tz, "EEEE d MMMM"))} à {formatTime(a.startsAt, tz)}</p>
+                {a.status === "pending" ? <Badge tone="warning">En attente de confirmation</Badge> : null}
+              </div>
+              <p className="mt-2 text-lg break-words">{a.serviceName ? `${a.serviceName}, ` : ""}{a.business.name}{a.memberName && a.memberName !== a.business.name ? `, avec ${a.memberName}` : ""}</p>
+              <p className="text-base break-words text-muted">{address ?? (place.online ? "En ligne" : "Adresse à demander")}</p>
+              <div className="mt-5 flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
+                {join ? <ButtonLink href={join} target="_blank" rel="noopener noreferrer" className="h-12 rounded-full px-6 text-base max-sm:col-span-2" icon={<Video className="size-5" aria-hidden="true" />}>Rejoindre la réunion</ButtonLink> : null}
+                <Link href={`/r/${a.token}?deplacer=1`} className={PILL}>Déplacer</Link>
+                <Link href={`/r/${a.token}`} className={PILL}>Annuler</Link>
+                {address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.business.name} ${address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
+                <div className="sm:w-40 [&_details>div]:right-0 [&_details>div]:left-auto [&_details>div]:w-60 [&_summary]:h-12 [&_summary]:rounded-full [&_summary]:text-base [&_summary]:font-semibold"><AddToCalendar compact labels={{ add: "Agenda", google: "Google Agenda", apple: "Apple Calendrier", other: "Autre (fichier .ics)" }} token={a.token} title={`${a.serviceName ?? "Rendez-vous"} — ${a.business.name}`} start={a.startsAt} end={a.endsAt} location={join ?? address} details={a.memberName ? `Avec ${a.memberName}` : null} /></div>
+              </div>
             </div>
-            <p className="mt-2 text-lg break-words">{a.serviceName ? `${a.serviceName}, ` : ""}{a.business.name}{a.memberName && a.memberName !== a.business.name ? `, avec ${a.memberName}` : ""}</p>
-            <p className="text-base break-words text-muted">{address ?? (place.online ? "En ligne" : "Adresse à demander")}</p>
-            <div className="mt-5 flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2">
-              {join ? <ButtonLink href={join} target="_blank" rel="noopener noreferrer" className="h-12 rounded-full px-6 text-base max-sm:col-span-2" icon={<Video className="size-5" aria-hidden="true" />}>Rejoindre la réunion</ButtonLink> : null}
-              <Link href={`/r/${a.token}?deplacer=1`} className={PILL}>Déplacer</Link>
-              <Link href={`/r/${a.token}`} className={PILL}>Annuler</Link>
-              {address ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${a.business.name} ${address}`)}`} target="_blank" rel="noopener noreferrer" className={PILL}><Navigation className="size-5" aria-hidden="true" />Itinéraire</a> : null}
-              <div className="sm:w-40 [&_details>div]:right-0 [&_details>div]:left-auto [&_details>div]:w-60 [&_summary]:h-12 [&_summary]:rounded-full [&_summary]:text-base [&_summary]:font-semibold"><AddToCalendar compact labels={{ add: "Agenda", google: "Google Agenda", apple: "Apple Calendrier", other: "Autre (fichier .ics)" }} token={a.token} title={`${a.serviceName ?? "Rendez-vous"} — ${a.business.name}`} start={a.startsAt} end={a.endsAt} location={join ?? address} details={a.memberName ? `Avec ${a.memberName}` : null} /></div>
-            </div>
+            <Avatar name={a.business.name} src={a.business.photoUrl} size="lg" className="size-14 text-lg max-sm:absolute max-sm:top-5 max-sm:right-5 sm:size-28 sm:text-3xl" />
           </Card>
         );
       }) : <EmptyCard icon={CalendarDays} title="Aucun rendez-vous prévu" text={`Les rendez-vous pris avec l'adresse ${user.email} apparaissent ici.`}><ButtonLink href="/annuaire" className="h-12 rounded-full px-6 text-base">Trouver un professionnel</ButtonLink></EmptyCard>}
