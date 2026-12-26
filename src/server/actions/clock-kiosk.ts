@@ -12,6 +12,7 @@ import { clockState, dayIn, workedMinutes } from "@/lib/timeclock";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { PIN_LOCK_MS, PIN_MAX_FAILS, checkPin, hashPin, isPin } from "@/server/clock-pin";
 import { requireContext } from "@/server/context";
+import { kioskByToken } from "@/server/orders";
 import { timeclockRights } from "@/server/timeclock";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
@@ -112,7 +113,7 @@ export async function kioskClock(token: string, memberId: string, pin: string, a
  * Si aucun responsable n'a encore de code, le guide s'ouvre directement : il n'y a alors aucun code à demander.
  */
 export async function kioskManager(token: string, pin: string | null): Promise<{ ok: boolean; error?: string }> {
-  const biz = await kioskBusiness(token);
+  const biz = (await kioskBusiness(token)) ?? (await kioskByToken(String(token)))?.business;
   if (!biz) return { ok: false, error: "Cette borne n'est plus active. Demandez un nouveau lien au responsable." };
   const team = await db.select({ owner: members.isOwner, hash: members.clockPinHash, permissions: grades.permissions }).from(members).leftJoin(grades, eq(grades.id, members.gradeId)).where(and(eq(members.businessId, biz.id), eq(members.isActive, true), eq(members.status, "active")));
   const hashes = team.filter((m) => m.hash && (m.owner || can(m.permissions, "availability.manageOthersSchedule", false))).map((m) => m.hash!);

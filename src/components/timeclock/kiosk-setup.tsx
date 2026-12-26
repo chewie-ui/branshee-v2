@@ -11,7 +11,7 @@ const MENUS = {
   fr: { add: "Sur l'écran d'accueil", ok: "Ajouter", settings: "Réglages", access: "Accessibilité", guided: "Accès guidé", codes: "Réglages des codes", sleep: "Verrouillage auto. de l'écran", never: "Jamais", start: "Démarrer", end: "Fin", aAdd: "Ajouter à l'écran d'accueil", aOk: "Installer", aSettings: "Paramètres", pin: "Épingler" },
   en: { add: "Add to Home Screen", ok: "Add", settings: "Settings", access: "Accessibility", guided: "Guided Access", codes: "Passcode Settings", sleep: "Display Auto-Lock", never: "Never", start: "Start", end: "End", aAdd: "Add to Home screen", aOk: "Install", aSettings: "Settings", pin: "Pin" },
 };
-const DONE = "sky-borne-bloquee";
+const DONE_KEY = (name: string) => (name === "Pointage" ? "sky-borne-bloquee" : `sky-borne-bloquee-${name.toLowerCase()}`);
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BIG = cn("inline-flex min-h-14 items-center justify-center gap-3 rounded-full px-7 text-lg font-semibold transition-colors duration-150", FOCUS);
 
@@ -19,7 +19,7 @@ const BIG = cn("inline-flex min-h-14 items-center justify-center gap-3 rounded-f
  * Installer la borne : d'abord l'icône en plein écran, puis le blocage de la tablette. Le guide s'affiche sur la tablette
  * elle-même ; une fois terminé, le bouton « i » le rouvre avec le code d'un responsable. Seul le système peut empêcher de quitter une application (Accès guidé, Épinglage).
  */
-export function KioskSetup({ token }: { token: string }) {
+export function KioskSetup({ token, name = "Pointage", className }: { token: string; /** Nom de l'icône sur l'écran d'accueil. */ name?: string; className?: string }) {
   const [device, setDevice] = useState<"ipad" | "android" | null>(null);
   const [step, setStep] = useState<"install" | "lock" | null>(null);
   const [done, setDone] = useState(false);
@@ -32,12 +32,12 @@ export function KioskSetup({ token }: { token: string }) {
     /* eslint-disable react-hooks/set-state-in-effect -- connu seulement dans le navigateur */
     setDevice(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ipad" : /Android/.test(ua) ? "android" : null);
     setStep(alone ? "lock" : "install");
-    try { setDone(alone && localStorage.getItem(DONE) === "1"); } catch {}
+    try { setDone(alone && localStorage.getItem(DONE_KEY(name)) === "1"); } catch {}
     /* eslint-enable react-hooks/set-state-in-effect */
     const ready = (e: Event) => { e.preventDefault(); setPrompt(e as Prompt); };
     window.addEventListener("beforeinstallprompt", ready);
     return () => window.removeEventListener("beforeinstallprompt", ready);
-  }, []);
+  }, [name]);
   // L'écran reste allumé tant que la borne est affichée (si la tablette le permet).
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;
@@ -50,7 +50,7 @@ export function KioskSetup({ token }: { token: string }) {
   if (!device || !step) return null;
   const ipad = device === "ipad";
   const m = MENUS[navigator.language.toLowerCase().startsWith("en") ? "en" : "fr"];
-  const finish = () => { try { localStorage.setItem(DONE, "1"); } catch {} setOpen(false); setDone(true); };
+  const finish = () => { try { localStorage.setItem(DONE_KEY(name), "1"); } catch {} setOpen(false); setDone(true); };
   const info = async () => { const r = await kioskManager(token, null).catch(() => null); if (r?.ok) setOpen(true); else setAsk(true); };
   const start = async () => {
     if (step === "install" && prompt) {
@@ -62,7 +62,7 @@ export function KioskSetup({ token }: { token: string }) {
   };
   return (
     <>
-      {done ? <button type="button" onClick={info} className={cn("fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text", FOCUS)} aria-label="Guide pour le responsable"><Info className="size-7" aria-hidden="true" /></button> : <button type="button" onClick={start} className={cn(BIG, "mt-10 bg-surface hover:bg-surface-muted")}>
+      {done ? <button type="button" onClick={info} className={cn("fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-text", FOCUS)} aria-label="Guide pour le responsable"><Info className="size-7" aria-hidden="true" /></button> : <button type="button" onClick={start} className={cn(BIG, className ?? "mt-10", "bg-surface hover:bg-surface-muted")}>
         {step === "install" ? <Maximize className="size-6" aria-hidden="true" /> : <Lock className="size-6" aria-hidden="true" />}
         {step === "install" ? "Installer en plein écran" : "Bloquer cette tablette"}
       </button>}
@@ -78,11 +78,11 @@ export function KioskSetup({ token }: { token: string }) {
                 <Steps items={ipad ? [
                   <>Dans Safari, touchez le bouton Partager <Share className="inline size-6 align-text-bottom" aria-hidden="true" />.</>,
                   <>Touchez <b>{m.add}</b>, puis <b>{m.ok}</b>.</>,
-                  <>Quittez Safari et ouvrez la nouvelle icône <b>Pointage</b>.</>,
+                  <>Quittez Safari et ouvrez la nouvelle icône <b>{name}</b>.</>,
                 ] : [
                   <>Ouvrez le menu du navigateur (les trois points).</>,
                   <>Touchez <b>{m.aAdd}</b>, puis <b>{m.aOk}</b>.</>,
-                  <>Quittez le navigateur et ouvrez la nouvelle icône <b>Pointage</b>.</>,
+                  <>Quittez le navigateur et ouvrez la nouvelle icône <b>{name}</b>.</>,
                 ]} />
                 <p className="mt-6 text-lg text-muted">Touchez ensuite « Bloquer cette tablette » dans la borne pour terminer.</p>
               </>
@@ -101,12 +101,12 @@ export function KioskSetup({ token }: { token: string }) {
                 ]} />
                 <h3 className="mt-8 text-xl font-semibold">Pour bloquer</h3>
                 <Steps items={ipad ? [
-                  <>Revenez dans la borne <b>Pointage</b>.</>,
+                  <>Revenez dans la borne <b>{name}</b>.</>,
                   <>Appuyez <b>trois fois de suite, vite,</b> sur le bouton de l&apos;iPad montré en couleur. C&apos;est un vrai bouton de la tablette, pas un bouton affiché à l&apos;écran.<IpadButtons /></>,
                   <>Touchez <b>{m.start}</b>.</>,
                 ] : [
-                  <>Revenez dans la borne <b>Pointage</b>, puis affichez les applications récentes.</>,
-                  <>Touchez l&apos;icône de Pointage, puis <b>{m.pin}</b>.</>,
+                  <>Revenez dans la borne <b>{name}</b>, puis affichez les applications récentes.</>,
+                  <>Touchez l&apos;icône de {name}, puis <b>{m.pin}</b>.</>,
                 ]} />
                 <div className="mt-8 rounded-[22px] bg-surface p-5 text-lg sm:p-6">
                   <p className="font-semibold">Pour débloquer</p>
@@ -118,7 +118,7 @@ export function KioskSetup({ token }: { token: string }) {
                     <>
                       <li><b>Rien ne se passe, ou l&apos;écran s&apos;éteint :</b> vérifiez que l&apos;interrupteur « {m.guided} » est vert dans les réglages, puis appuyez plus vite. Si rien ne change, éteignez et rallumez l&apos;iPad.</li>
                       <li><b>Un menu s&apos;affiche :</b> touchez « {m.guided} ».</li>
-                      <li><b>L&apos;iPad se bloque sur une autre application :</b> ouvrez d&apos;abord la borne Pointage, puis appuyez trois fois sur le bouton de l&apos;iPad.</li>
+                      <li><b>L&apos;iPad se bloque sur une autre application :</b> ouvrez d&apos;abord la borne {name}, puis appuyez trois fois sur le bouton de l&apos;iPad.</li>
                     </>
                   ) : <li><b>« {m.pin} » n&apos;apparaît pas :</b> vérifiez que l&apos;épinglage est activé dans les paramètres. Le nom du menu change selon la marque de la tablette.</li>}
                 </ul>

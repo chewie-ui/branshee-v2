@@ -34,6 +34,8 @@ export const menuItems = pgTable(
     photoUrl: text("photo_url"),
     available: boolean("available").notNull().default(true),
     position: integer("position").notNull().default(0),
+    /** Sauces, tailles, suppléments… (même format que les produits de la boutique, voir lib/product-options). */
+    options: jsonb("options").$type<import("@/lib/product-options").OptionGroup[]>().notNull().default([]),
     ...timestamps,
   },
   (t) => [index("menu_items_business_idx").on(t.businessId)],
@@ -83,3 +85,12 @@ export const tableOrders = pgTable(
   },
   (t) => [index("table_orders_business_idx").on(t.businessId, t.createdAt), uniqueIndex("table_orders_track_uq").on(t.trackToken)],
 );
+
+/** Borne de commande : une tablette au comptoir, avec la même carte que les tables. `token` nul = borne éteinte. */
+export const orderKiosks = pgTable("order_kiosks", {
+  businessId: uuid("business_id").primaryKey().references(() => businesses.id, { onDelete: "cascade" }),
+  token: text("token").unique(),
+  /** Demander « Sur place » ou « À emporter » au début de la commande. */
+  askPlace: boolean("ask_place").notNull().default(true),
+  ...timestamps,
+});

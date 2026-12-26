@@ -77,6 +77,7 @@ export function OrdersBoard({ orders, hasTables, canEdit, tz }: { orders: OrderV
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link href="/app/commandes/carte" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("1. La carte")}</Link>
             <Link href="/app/commandes/tables" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("2. Les tables et QR codes")}</Link>
+            <Link href="/app/commandes/borne" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("Ou une borne au comptoir")}</Link>
           </div>
         ) : <p className="mt-3 text-sm text-muted">{t("Demandez au responsable de préparer la carte et les tables.")}</p>}
       </Card>

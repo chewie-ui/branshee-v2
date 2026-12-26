@@ -1,18 +1,20 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNull } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { isLocked } from "@/server/plan";
-import { businesses, diningTables, menuCategories, menuItems, tableOrders } from "@/db/schema";
+import { businesses, diningTables, menuCategories, menuItems, orderKiosks, tableOrders, type OrderLine } from "@/db/schema";
+import { priceSelection, type OptionGroup } from "@/lib/product-options";
 
 export type MenuCategoryView = { id: string; name: string; position: number };
-export type MenuItemView = { id: string; categoryId: string | null; name: string; description: string | null; priceCents: number; tags: string | null; photoUrl: string | null; available: boolean; position: number };
+export type MenuItemView = { id: string; categoryId: string | null; name: string; description: string | null; priceCents: number; tags: string | null; photoUrl: string | null; available: boolean; position: number; options: OptionGroup[] };
 
 /** Carte complète d'un établissement (catégories et plats, dans l'ordre choisi). */
 export async function menuOf(businessId: string, opts: { onlyAvailable?: boolean } = {}) {
   const [cats, items] = await Promise.all([
     db.select({ id: menuCategories.id, name: menuCategories.name, position: menuCategories.position }).from(menuCategories).where(eq(menuCategories.businessId, businessId)).orderBy(asc(menuCategories.position), asc(menuCategories.createdAt)),
     db
-      .select({ id: menuItems.id, categoryId: menuItems.categoryId, name: menuItems.name, description: menuItems.description, priceCents: menuItems.priceCents, tags: menuItems.tags, photoUrl: menuItems.photoUrl, available: menuItems.available, position: menuItems.position })
+      .select({ id: menuItems.id, categoryId: menuItems.categoryId, name: menuItems.name, description: menuItems.description, priceCents: menuItems.priceCents, tags: menuItems.tags, photoUrl: menuItems.photoUrl, available: menuItems.available, position: menuItems.position, options: menuItems.options })
       .from(menuItems)
       .where(and(eq(menuItems.businessId, businessId), opts.onlyAvailable ? eq(menuItems.available, true) : undefined))
       .orderBy(asc(menuItems.position), asc(menuItems.createdAt)),
@@ -45,3 +47,52 @@ export async function tablesOf(businessId: string) {
 
 /** Adresse publique des QR codes (le site Skydev). */
 export const tableOrigin = () => (process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
+
+const LINE_ERROR = "Un plat de votre commande n'est plus disponible. Retirez-le et renvoyez.";
+
+/** Enregistre une commande (table ou borne) : prix et options relus dans la carte, jamais pris au navigateur ; numéro du jour sans doublon. */
+export async function createOrder(biz: { id: string; timezone: string | null }, place: { tableId: string | null; label: string }, input: { lines: { itemId: string; qty: number; choices?: string[]; note?: string }[]; name?: string; note?: string }): Promise<{ ok: true; number: number; track: string } | { ok: false; error: string }> {
+  const ids = [...new Set(input.lines.map((l) => l.itemId))];
+  const items = await db.select().from(menuItems).where(and(eq(menuItems.businessId, biz.id), inArray(menuItems.id, ids), eq(menuItems.available, true)));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const lines: OrderLine[] = [];
+  for (const l of input.lines) {
+    const it = byId.get(l.itemId);
+    const sel = it ? priceSelection(it.options, l.choices ?? []) : null;
+    if (!it || !sel) return { ok: false, error: LINE_ERROR };
+    const note = [sel.label, l.note].filter(Boolean).join(" · ");
+    lines.push({ itemId: it.id, name: it.name, priceCents: it.priceCents + sel.extraCents, qty: l.qty, ...(note ? { note } : {}) });
+  }
+  const total = lines.reduce((a, l) => a + l.priceCents * l.qty, 0);
+  const track = randomBytes(18).toString("base64url");
+  // Numéro du jour (dans le fuseau de l'établissement), attribué sous verrou pour ne jamais avoir deux fois le même.
+  const tz = biz.timezone || "Europe/Brussels";
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const number = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`orders:${biz.id}`}))`);
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(tableOrders)
+      .where(and(eq(tableOrders.businessId, biz.id), gte(tableOrders.createdAt, sql`(${day}::date)::timestamp at time zone ${tz}`)));
+    await tx.insert(tableOrders).values({ businessId: biz.id, tableId: place.tableId, tableLabel: place.label, number: n + 1, lines, totalCents: total, customerName: input.name || null, note: input.note || null, trackToken: track });
+    return n + 1;
+  });
+  return { ok: true, number, track };
+}
+
+/** Borne publique (lien secret) : allumée, établissement ouvert et abonnement en cours. */
+export async function kioskByToken(token: string) {
+  if (!/^[\w-]{20,64}$/.test(token)) return null;
+  const [row] = await db
+    .select({ askPlace: orderKiosks.askPlace, business: { id: businesses.id, name: businesses.name, timezone: businesses.timezone, photoUrl: businesses.photoUrl } })
+    .from(orderKiosks)
+    .innerJoin(businesses, eq(businesses.id, orderKiosks.businessId))
+    .where(and(eq(orderKiosks.token, token), isNotNull(orderKiosks.token), isNull(businesses.deletedAt), isNull(businesses.pausedAt)));
+  if (!row || (await isLocked(row.business.id))) return null;
+  return row;
+}
+
+export async function kioskOf(businessId: string) {
+  const [k] = await db.select({ token: orderKiosks.token, askPlace: orderKiosks.askPlace }).from(orderKiosks).where(eq(orderKiosks.businessId, businessId));
+  return k ?? { token: null, askPlace: true };
+}

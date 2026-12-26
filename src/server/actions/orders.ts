@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { diningTables, menuCategories, menuItems, tableOrders } from "@/db/schema";
+import { diningTables, menuCategories, menuItems, orderKiosks, tableOrders } from "@/db/schema";
 import { ORDER_STATUS, isOrderStatus } from "@/lib/orders";
+import { optionGroupsSchema, type OptionGroup } from "@/lib/product-options";
 import { requireContext, type AppContext } from "@/server/context";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 
@@ -74,6 +75,7 @@ const itemSchema = z.object({
   categoryId: z.uuid().optional().or(z.literal("").transform(() => undefined)),
   tags: z.string().trim().max(120),
   removePhoto: z.literal("1").optional(),
+  options: z.string().max(40000).optional(),
 });
 
 /** Ajouter ou modifier un plat, avec sa photo (facultative). */
@@ -88,6 +90,15 @@ export async function saveMenuItem(fd: FormData): Promise<Result> {
     const [c] = await db.select({ id: menuCategories.id }).from(menuCategories).where(and(eq(menuCategories.id, d.categoryId), eq(menuCategories.businessId, ctx.business.id)));
     if (!c) return { ok: false, error: "Rubrique introuvable." };
   }
+  // Absentes du formulaire (application mobile) : les options en place ne changent pas.
+  let options: OptionGroup[] | undefined;
+  if (d.options) {
+    let raw: unknown;
+    try { raw = JSON.parse(d.options); } catch { return { ok: false, error: "Options illisibles." }; }
+    const o = optionGroupsSchema.safeParse(raw);
+    if (!o.success) return { ok: false, error: o.error.issues[0]?.message ?? "Vérifiez les options." };
+    options = o.data;
+  }
   let photoUrl: string | undefined;
   const file = fd.get("photo");
   if (file instanceof File && file.size > 0) {
@@ -98,7 +109,7 @@ export async function saveMenuItem(fd: FormData): Promise<Result> {
       return { ok: false, error: "Photo : JPG, PNG, WebP ou GIF." };
     }
   }
-  const values = { name: d.name, description: d.description || null, priceCents: d.price, categoryId: d.categoryId ?? null, tags: d.tags || null, updatedAt: new Date() };
+  const values = { name: d.name, description: d.description || null, priceCents: d.price, categoryId: d.categoryId ?? null, tags: d.tags || null, ...(options ? { options } : {}), updatedAt: new Date() };
   if (d.id) {
     const [old] = await db.select({ photo: menuItems.photoUrl }).from(menuItems).where(and(eq(menuItems.id, d.id), eq(menuItems.businessId, ctx.business.id)));
     if (!old) return { ok: false, error: "Plat introuvable." };
@@ -184,6 +195,30 @@ export async function deleteTable(id: string): Promise<Result> {
   await db.delete(diningTables).where(and(eq(diningTables.id, id), eq(diningTables.businessId, ctx.business.id)));
   refresh();
   return { ok: true, message: "Table supprimée." };
+}
+
+/* ───────── Borne ───────── */
+
+/** Allumer la borne (lien secret), changer le lien (l'ancien ne marche plus) ou l'éteindre. */
+export async function setOrderKiosk(mode: "on" | "regenerate" | "off"): Promise<Result> {
+  const { ctx, error } = await editor();
+  if (error) return error;
+  if (mode === "on") {
+    const [cur] = await db.select({ t: orderKiosks.token }).from(orderKiosks).where(eq(orderKiosks.businessId, ctx.business.id));
+    if (cur?.t) return { ok: true, message: "La borne est déjà active." };
+  }
+  const token = mode === "off" ? null : randomBytes(24).toString("base64url");
+  await db.insert(orderKiosks).values({ businessId: ctx.business.id, token }).onConflictDoUpdate({ target: orderKiosks.businessId, set: { token, updatedAt: new Date() } });
+  refresh();
+  return { ok: true, message: mode === "off" ? "Borne désactivée." : mode === "regenerate" ? "Nouveau lien créé : l'ancien ne fonctionne plus." : "Borne activée." };
+}
+
+export async function setKioskAskPlace(on: boolean): Promise<Result> {
+  const { ctx, error } = await editor();
+  if (error) return error;
+  await db.update(orderKiosks).set({ askPlace: on === true, updatedAt: new Date() }).where(eq(orderKiosks.businessId, ctx.business.id));
+  refresh();
+  return { ok: true };
 }
 
 /* ───────── Suivi des commandes ───────── */

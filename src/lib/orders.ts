@@ -1,3 +1,5 @@
+import { priceSelection, type OptionGroup } from "@/lib/product-options";
+
 /** App Commande à table : statuts et petits calculs (purs). */
 export const ORDER_STATUS = {
   new: { label: "Nouvelle", next: "preparing" },
@@ -22,3 +24,13 @@ export const MAX_LINES = 40;
 export const MAX_QTY = 20;
 
 export const eur = (cents: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
+
+/** Panier : une ligne par plat et par choix d'options, clé « plat » ou « plat|choix1,choix2 ». */
+export const cartKey = (itemId: string, choices: string[] = []) => (choices.length ? `${itemId}|${[...choices].sort().join(",")}` : itemId);
+export function cartLine<T extends { id: string; priceCents: number; options: OptionGroup[] }>(key: string, byId: Map<string, T>) {
+  const [id, raw] = key.split("|");
+  const item = byId.get(id!);
+  const choices = raw ? raw.split(",") : [];
+  const sel = item ? priceSelection(item.options, choices) : null;
+  return item && sel ? { item, choices, unitCents: item.priceCents + sel.extraCents, label: sel.label } : null;
+}

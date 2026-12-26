@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, ImagePlus, Pencil, Plus, Trash2 } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
+import { OptionsEditor } from "@/components/stock/options-editor";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { cn } from "@/lib/cn";
 import { eur } from "@/lib/orders";
@@ -148,7 +149,8 @@ function ItemDialog({ item, defaultCategory, categories, onClose, onDone }: { it
           <Field label={t("Description (facultatif)")} htmlFor="it-desc" className="sm:col-span-2"><Input id="it-desc" name="description" defaultValue={item?.description ?? ""} maxLength={300} /></Field>
           <Field label={t("Allergènes et mentions (facultatif)")} htmlFor="it-tags" hint={t("Ex. : végétarien, gluten, lactose")} className="sm:col-span-2"><Input id="it-tags" name="tags" defaultValue={item?.tags ?? ""} maxLength={120} /></Field>
         </div>
-        <div className="mt-4">
+        <div className="mt-5 border-t border-border pt-5"><OptionsEditor initial={item?.options ?? []} /></div>
+        <div className="mt-5 border-t border-border pt-5">
           <p className="text-sm font-medium">Photo</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label htmlFor="it-photo" className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-surface-muted focus-within:outline-2 focus-within:outline-accent">

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Check, ChefHat, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { MAX_QTY } from "@/lib/orders";
+import { MAX_QTY, cartKey, cartLine } from "@/lib/orders";
+import { OptionPicker } from "@/components/orders/option-picker";
 import { fill, type PublicTexts } from "@/i18n/public-pages";
 import { placeTableOrder } from "@/server/actions/table-order";
 import type { MenuCategoryView, MenuItemView } from "@/server/orders";
@@ -38,16 +39,18 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
   }, [cart, token]);
 
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const lines = Object.entries(cart).filter(([id, l]) => l.qty > 0 && byId.has(id));
+  const [opt, setOpt] = useState<MenuItemView | null>(null);
+  const line = (key: string) => cartLine(key, byId);
+  const lines = Object.entries(cart).filter(([key, l]) => l.qty > 0 && line(key));
   const count = lines.reduce((a, [, l]) => a + l.qty, 0);
-  const total = lines.reduce((a, [id, l]) => a + byId.get(id)!.priceCents * l.qty, 0);
+  const total = lines.reduce((a, [id, l]) => a + line(id)!.unitCents * l.qty, 0);
   const add = (id: string, d: number) => setCart((c) => ({ ...c, [id]: { qty: Math.max(0, Math.min(MAX_QTY, (c[id]?.qty ?? 0) + d)), note: c[id]?.note ?? "" } }));
   const groups = [...categories.map((c) => ({ id: c.id, name: c.name, items: items.filter((i) => i.categoryId === c.id) })), { id: "autres", name: categories.length ? tx.others : tx.menu, items: items.filter((i) => !i.categoryId || !categories.some((c) => c.id === i.categoryId)) }].filter((g) => g.items.length);
 
   const send = () =>
     start(async () => {
       setError(null);
-      const r = await placeTableOrder({ token, lines: lines.map(([itemId, l]) => ({ itemId, qty: l.qty, note: l.note || undefined })), name, note }).catch(() => ({ ok: false as const, error: tx.sendError }));
+      const r = await placeTableOrder({ token, lines: lines.map(([key, l]) => ({ itemId: line(key)!.item.id, choices: line(key)!.choices, qty: l.qty, note: l.note || undefined })), name, note }).catch(() => ({ ok: false as const, error: tx.sendError }));
       if (!r.ok) return setError(r.error);
       const s = { number: r.number, track: r.track };
       setSent(s);
@@ -87,7 +90,7 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
             <h2 id={`h-${g.id}`} className="mb-3 text-base font-semibold">{g.name}</h2>
             <ul className="space-y-3">
               {g.items.map((it) => {
-                const q = cart[it.id]?.qty ?? 0;
+                const q = lines.filter(([k]) => line(k)!.item.id === it.id).reduce((a, [, l]) => a + l.qty, 0);
                 return (
                   <li key={it.id} className={cn("flex gap-3 rounded-xl border bg-surface p-3", q ? "border-accent" : "border-border")}>
                     {it.photoUrl ? (
@@ -100,15 +103,15 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
                       {it.tags ? <p className="mt-1 text-xs text-muted">{it.tags}</p> : null}
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <span className="font-semibold tabular-nums">{eur(it.priceCents)}</span>
-                        {q ? (
+                        {q && !it.options.length ? (
                           <span className="inline-flex items-center rounded-full border border-border-strong">
                             <button type="button" onClick={() => add(it.id, -1)} className="flex size-11 items-center justify-center" aria-label={fill(tx.lessAria, { name: it.name })}><Minus className="size-4" aria-hidden="true" /></button>
                             <span className="w-6 text-center font-semibold tabular-nums" aria-live="polite">{q}</span>
                             <button type="button" onClick={() => add(it.id, 1)} className="flex size-11 items-center justify-center" aria-label={fill(tx.moreAria, { name: it.name })}><Plus className="size-4" aria-hidden="true" /></button>
                           </span>
                         ) : (
-                          <button type="button" onClick={() => add(it.id, 1)} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={fill(tx.addAria, { name: it.name })}>
-                            <Plus className="size-4" aria-hidden="true" />{tx.add}
+                          <button type="button" onClick={() => (it.options.length ? setOpt(it) : add(it.id, 1))} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={fill(tx.addAria, { name: it.name })}>
+                            <Plus className="size-4" aria-hidden="true" />{tx.add}{q ? ` (${q})` : ""}
                           </button>
                         )}
                       </div>
@@ -130,6 +133,7 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
         </div>
       ) : null}
 
+      {opt ? <OptionPicker key={opt.id} item={opt} eur={eur} tx={{ required: tx.optRequired, optional: tx.optOptional, upTo: tx.optUpTo, add: tx.add, close: tx.close }} onClose={() => setOpt(null)} onAdd={(c) => { add(cartKey(opt.id, c), 1); setOpt(null); }} /> : null}
       {open ? (
         <div className="fixed inset-0 z-30 flex items-end justify-center" role="dialog" aria-modal="true" aria-labelledby="cart-title">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label={tx.close} tabIndex={-1} onClick={() => setOpen(false)} />
@@ -140,17 +144,17 @@ export function TableMenu({ token, businessName, photoUrl, tableLabel, categorie
             </div>
             <ul className="mt-3 divide-y divide-border">
               {lines.map(([id, l]) => {
-                const it = byId.get(id)!;
+                const { item: it, unitCents, label } = line(id)!;
                 return (
                   <li key={id} className="py-3">
                     <div className="flex items-center gap-3">
-                      <span className="min-w-0 flex-1 font-medium">{it.name}</span>
+                      <span className="min-w-0 flex-1 font-medium">{it.name}{label ? <span className="block text-sm font-normal text-muted">{label}</span> : null}</span>
                       <span className="inline-flex items-center rounded-full border border-border-strong">
                         <button type="button" onClick={() => add(id, -1)} className="flex size-10 items-center justify-center" aria-label={fill(tx.lessAria, { name: it.name })}><Minus className="size-4" aria-hidden="true" /></button>
                         <span className="w-6 text-center tabular-nums">{l.qty}</span>
                         <button type="button" onClick={() => add(id, 1)} className="flex size-10 items-center justify-center" aria-label={fill(tx.moreAria, { name: it.name })}><Plus className="size-4" aria-hidden="true" /></button>
                       </span>
-                      <span className="w-20 text-right tabular-nums">{eur(it.priceCents * l.qty)}</span>
+                      <span className="w-20 text-right tabular-nums">{eur(unitCents * l.qty)}</span>
                     </div>
                     <input value={l.note} maxLength={120} onChange={(e) => setCart((c) => ({ ...c, [id]: { ...c[id]!, note: e.target.value } }))} placeholder={tx.precision} aria-label={fill(tx.precisionAria, { name: it.name })} className="mt-2 h-10 w-full rounded-lg border border-border px-3 text-sm" />
                   </li>
