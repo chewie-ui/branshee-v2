@@ -446,3 +446,16 @@ input::-webkit-datetime-edit { padding: 0; }
 .rdv-bloc:focus-visible { z-index: 6; box-shadow: 0 0 0 2px var(--rdv); }
 .rdv-plein:focus-visible { background-color: color-mix(in srgb, var(--rdv) 32%, var(--surface)); }
 @media (prefers-reduced-motion: reduce) { .rdv-bloc { transition: none; } .rdv-bloc:hover, .rdv-bloc:active { transform: none; } }
+
+/*
+ * Listes bord à bord dans une carte arrondie : au survol, le fond de la première et de la dernière ligne suit l'arrondi.
+ * On arrondit la ligne au lieu de couper la carte (overflow), pour que les menus et les bulles d'aide puissent en sortir.
+ */
+.bg-surface.border:is(section, article, div) { --coin: 0.6875rem; }
+[data-look="sky"] .bg-surface.border:is(section, article, div) { --coin: 1.3125rem; }
+.bg-surface.border:is(section, article, div) > ul.divide-y:last-child > li:last-child { border-bottom-left-radius: var(--coin); border-bottom-right-radius: var(--coin); }
+.bg-surface.border:is(section, article, div) > ul.divide-y:first-child > li:first-child { border-top-left-radius: var(--coin); border-top-right-radius: var(--coin); }
+.bg-surface.border:is(section, article, div) > ul.divide-y > li:is(:first-child, :last-child) > :is(a, button):only-child { border-radius: inherit; }
+/* Même chose pour un tableau dans une carte (il défile de côté sur téléphone : là, on peut couper). */
+.bg-surface.border:is(section, article, div) > div.overflow-x-auto:last-child { border-bottom-left-radius: var(--coin); border-bottom-right-radius: var(--coin); }
+.bg-surface.border:is(section, article, div) > div.overflow-x-auto:first-child { border-top-left-radius: var(--coin); border-top-right-radius: var(--coin); }

@@ -53,11 +53,17 @@ export async function plansToFollow(businessId: string, tz: string) {
 /** Ce que le patient ouvre avec son lien. */
 export async function planByToken(token: string) {
   if (!/^[0-9a-f]{40}$/.test(token)) return null;
-  const [r] = await db.select({ p: exercisePlans, b: { id: businesses.id, name: businesses.name, phone: businesses.phone, tz: businesses.timezone, deletedAt: businesses.deletedAt }, c: { firstName: customers.firstName, language: customers.language } })
+  const [r] = await db.select({ p: exercisePlans, b: { id: businesses.id, name: businesses.name, phone: businesses.phone, tz: businesses.timezone, deletedAt: businesses.deletedAt }, c: { userId: customers.userId, firstName: customers.firstName, language: customers.language } })
     .from(exercisePlans).innerJoin(businesses, eq(businesses.id, exercisePlans.businessId)).innerJoin(customers, eq(customers.id, exercisePlans.customerId)).where(eq(exercisePlans.token, token));
   if (!r || r.b.deletedAt) return null;
   const v = view(r.p, (await logsOf([r.p.id])).get(r.p.id)!, todayIn(r.b.tz));
   return v ? { plan: v, business: r.b, customer: r.c, createdById: r.p.createdById, customerId: r.p.customerId } : null;
+}
+
+/** Programme terminé, mais le même pro en a donné un nouveau : l'ancien lien (ou l'icône du téléphone) y mène. */
+export async function newerPlan(businessId: string, customerId: string, token: string) {
+  const [p] = await db.select({ token: exercisePlans.token }).from(exercisePlans).where(and(eq(exercisePlans.businessId, businessId), eq(exercisePlans.customerId, customerId), eq(exercisePlans.status, "active"))).orderBy(desc(exercisePlans.createdAt)).limit(1);
+  return p && p.token !== token ? p.token : null;
 }
 
 /** Espace client : ses programmes en cours, tous pros confondus. */

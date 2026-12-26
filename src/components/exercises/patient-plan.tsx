@@ -30,7 +30,7 @@ function Scale({ label, value, onChange, disabled, limits, low, high }: { label:
 }
 
 /** Le programme du patient, un jour à la fois : cocher, noter sa douleur, valider. Tout s'enregistre automatiquement. */
-export function PatientPlan(p: P) {
+export function PatientPlan({ children, ...p }: P & { children?: React.ReactNode }) {
   const x = patientText(p.locale);
   const [logs, setLogs] = useState(p.logs);
   const lastDay = p.endsOn && p.endsOn < p.today ? p.endsOn : p.today;
@@ -146,6 +146,7 @@ export function PatientPlan(p: P) {
         ) : <p role="status" className="min-h-6 text-center text-base text-muted">{save.state === "saving" ? x.saving : save.state === "saved" ? x.saved : ""}</p>}
       </section>
 
+      {children}
       <section className={cn(CARD, "space-y-4")}>
         <h2 className="text-xl font-bold tracking-tight">{x.calendar}</h2>
         <DaysCalendar logs={logs} startsOn={p.startsOn} endsOn={p.endsOn} today={p.today} locale={p.locale} limits={p.content} selected={day} onSelect={(d) => { setDay(d); document.getElementById("jour")?.scrollIntoView({ block: "center", behavior: "smooth" }); }} words={{ validated: x.validated, missed: x.missed, today: x.today }} />
