@@ -22,7 +22,6 @@ const WORK = [
   { url: "https://from-arusha.com", name: "From Arusha", what: "Boutique en ligne" },
   { url: "https://coachennutrition.be", name: "Coach en nutrition", what: "Nutrition et yoga" },
   { url: "https://filroses.eu", name: "Fil Roses", what: "Catalogue de roses" },
-  { url: "https://branshee.com", name: "Branshee", what: "Le logiciel à l'origine de l'application Rendez-vous" },
 ];
 
 const JOBS = [
