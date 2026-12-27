@@ -8,7 +8,7 @@ import { kioskOf, menuOf, recentOrders, tablesOf } from "@/server/orders";
 
 type App = (typeof MENU_APPS)[number];
 
-/** Carte des plats, commune aux applications Commande à table, Borne et Livraison. */
+/** Carte des plats, commune aux applications Commande sur place et Livraison. */
 export async function MenuPage({ app }: { app: App }) {
   const t = await appT();
   const ctx = await requireContext(undefined, { app });

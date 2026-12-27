@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Banknote, Bell, BellOff, QrCode, X } from "lucide-react";
+import { ArrowRight, Banknote, Bell, BellOff, QrCode, ReceiptText, Tablet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { ORDER_STATUS, eur, isOrderStatus } from "@/lib/orders";
+import { ORDER_STATUS, eur, isOrderStatus, type MENU_APPS } from "@/lib/orders";
 import { setOrderPaid, setOrderStatus } from "@/server/actions/orders";
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
@@ -37,8 +37,16 @@ function beep() {
   } catch {}
 }
 
+/** Premiers pas : la carte, puis les endroits où l'on commande. */
+const START = [
+  { app: "commandes", href: "/app/commandes/carte", icon: ReceiptText, title: "La carte", text: "Vos plats, leurs prix et leurs options." },
+  { app: "commandes", href: "/app/commandes/tables", icon: QrCode, title: "À table", text: "Un QR code à poser sur chaque table." },
+  { app: "commandes", href: "/app/commandes/borne", icon: Tablet, title: "Au comptoir", text: "Une borne sur une tablette." },
+  { app: "livraison", href: "/app/livraison/carte", icon: ReceiptText, title: "La carte", text: "Vos plats, leurs prix et leurs options." },
+];
+
 /** Tableau de la cuisine : colonnes par statut, actualisation automatique, encaissement. */
-export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: "commandes" | "borne" | "livraison"; orders: OrderView[]; hasTables: boolean; canEdit: boolean; tz: string }) {
+export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: (typeof MENU_APPS)[number]; orders: OrderView[]; hasTables: boolean; canEdit: boolean; tz: string }) {
   const t = useT();
   const router = useRouter();
   const [sound, setSound] = useState(false);
@@ -67,20 +75,25 @@ export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: "com
   const unpaid = orders.filter((o) => o.status !== "cancelled" && !o.paid).reduce((a, o) => a + o.totalCents, 0);
   const cancelled = orders.filter((o) => o.status === "cancelled");
 
-  if (!hasTables && app === "borne")
-    return <Card className="p-8 text-center"><QrCode className="mx-auto size-10 text-muted" aria-hidden="true" /><p className="mt-3 text-lg font-semibold">{t("Aucune commande pour l'instant")}</p><p className="mx-auto mt-1 max-w-md text-base text-muted">{t("Activez votre borne : les commandes de vos clients arriveront ici.")}</p><Link href="/app/borne" className="mt-5 inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("Ouvrir la borne")}</Link></Card>;
   if (!hasTables)
     return (
-      <Card className="p-8 text-center">
-        <QrCode className="mx-auto size-10 text-muted" aria-hidden="true" />
-        <p className="mt-3 font-medium">{t("Commencez par votre carte et vos tables")}</p>
-        <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Ajoutez vos plats, créez vos tables puis imprimez les QR codes. Vos clients les scannent et commandent depuis leur téléphone : les commandes arrivent ici.")}</p>
+      <Card className="p-8 text-center sm:p-10">
+        <QrCode className="mx-auto size-12 text-accent" aria-hidden="true" />
+        <p className="mt-4 text-2xl font-bold tracking-tight">{t("Aucune commande pour l'instant")}</p>
+        <p className="mx-auto mt-2 max-w-xl text-base text-balance text-muted">{t("Préparez votre carte, puis choisissez où vos clients commandent. Leurs commandes arriveront ici.")}</p>
         {canEdit ? (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link href="/app/commandes/carte" className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted">{t("1. La carte")}</Link>
-            <Link href="/app/commandes/tables" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover">{t("2. Les tables et QR codes")}</Link>
-          </div>
-        ) : <p className="mt-3 text-sm text-muted">{t("Demandez au responsable de préparer la carte et les tables.")}</p>}
+          <ul className="mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
+            {START.filter((x) => app === "commandes" || x.app === app).map((x) => (
+              <li key={x.href}>
+                <Link href={x.href} className="flex h-full flex-col rounded-[22px] bg-surface-muted p-5 transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <x.icon className="size-7 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="mt-3 text-lg font-semibold">{t(x.title)}</span>
+                  <span className="mt-1 text-base text-muted">{t(x.text)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-4 text-base text-muted">{t("Demandez au responsable de préparer la carte.")}</p>}
       </Card>
     );
 

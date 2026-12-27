@@ -113,34 +113,33 @@ const UPCOMING: SkyApp[] = [
   {
     id: "commandes",
     category: "clients",
-    name: "Commande à table",
-    tagline: "Vos clients commandent depuis leur table avec un QR code.",
+    name: "Commande sur place",
+    tagline: "Vos clients commandent à table avec un QR code, ou au comptoir sur une borne.",
     icon: "qr",
     href: "/app/commandes",
     status: "active",
     billing: "included",
-    features: ["Un QR code par table, à imprimer", "Carte en ligne avec photos et allergènes", "Commandes reçues en cuisine en direct", "Le client suit sa commande sur son téléphone"],
+    features: ["Un QR code par table, à imprimer", "Une borne au comptoir, sur une tablette ou un ordinateur, en trois langues", "Une seule carte : photos, tailles, sauces, suppléments et allergènes", "Toutes les commandes reçues en cuisine, en direct", "Écran des numéros prêts, pour la salle", "Le client à table suit sa commande sur son téléphone"],
     nav: [
-      { href: "/app/commandes", label: "En direct", icon: "qr" },
+      { href: "/app/commandes", label: "En direct", icon: "checklist" },
       { href: "/app/commandes/carte", label: "Carte", icon: "receipt" },
-      { href: "/app/commandes/tables", label: "Tables", icon: "boxes" },
+      { href: "/app/commandes/tables", label: "Tables", icon: "qr" },
+      { href: "/app/commandes/borne", label: "Borne", icon: "kiosk" },
     ],
   },
   {
+    // Réunie avec Commande sur place : même carte, mêmes commandes. Gardée pour les accès déjà donnés et les anciens liens.
     id: "borne",
+    mergedInto: "commandes",
     category: "clients",
     name: "Borne de commande",
     tagline: "Vos clients commandent eux-mêmes sur une tablette, au comptoir.",
     icon: "kiosk",
-    href: "/app/borne",
+    href: "/app/commandes/borne",
     status: "active",
     billing: "included",
-    features: ["Commande sur une tablette ou un ordinateur, en trois langues", "Photos, tailles, sauces et suppléments", "Écran des numéros prêts, pour la salle", "Commandes reçues en cuisine en direct", "Guide pour bloquer la tablette sur la borne"],
-    nav: [
-      { href: "/app/borne", label: "Borne", icon: "kiosk" },
-      { href: "/app/borne/commandes", label: "En direct", icon: "checklist" },
-      { href: "/app/borne/carte", label: "Carte", icon: "receipt" },
-    ],
+    features: [],
+    nav: [{ href: "/app/borne", label: "Borne", icon: "kiosk" }],
   },
   {
     id: "livraison",
@@ -592,7 +591,7 @@ export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
 /** Apps affichées seules (hors celles regroupées dans une autre). */
 export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto && !a.paused);
 /** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
-export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"]];
+export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"], ["commandes", "borne"]];
 
 export const BILLING_LABEL: Record<SkyApp["billing"], string> = {
   included: "Inclus",

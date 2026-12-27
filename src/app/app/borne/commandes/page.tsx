@@ -1,9 +1,6 @@
-import { OrdersPage } from "@/components/orders/shared-pages";
-import { appMetadata } from "@/server/app-locale";
+import { redirect } from "next/navigation";
 
-export const generateMetadata = appMetadata("Commandes");
-export const dynamic = "force-dynamic";
-
+/** Ancienne adresse : la borne fait maintenant partie de Commande sur place. */
 export default function Page() {
-  return <OrdersPage app="borne" />;
+  redirect("/app/commandes");
 }

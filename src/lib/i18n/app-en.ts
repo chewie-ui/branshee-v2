@@ -5582,4 +5582,12 @@ export const EN: Record<string, string> = {
   "L'adresse est incorrecte, ou la page a été déplacée.": "The address is incorrect, or the page has been moved.",
   "Page précédente": "Previous page",
   "Ouvrir mon espace": "Open my space",
+  "Préparez votre carte, puis choisissez où vos clients commandent. Leurs commandes arriveront ici.": "Prepare your menu, then choose where guests order. Their orders will arrive here.",
+  "Vos plats, leurs prix et leurs options.": "Your dishes, their prices and options.",
+  "À table": "At the table",
+  "Un QR code à poser sur chaque table.": "A QR code to place on each table.",
+  "Une borne sur une tablette.": "A kiosk on a tablet.",
+  "Demandez au responsable de préparer la carte.": "Ask the manager to prepare the menu.",
+  "Tester la table": "Test the table",
+  "Lien": "Link",
 };

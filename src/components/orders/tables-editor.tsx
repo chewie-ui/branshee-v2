@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Pencil, Plus, Printer, RefreshCw, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Pencil, Plus, Printer, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -39,9 +39,9 @@ export function TablesEditor({ tables, canEdit }: { tables: Row[]; canEdit: bool
       {canEdit ? (
         <Card className="p-5">
           <form className="grid gap-3 sm:grid-cols-[1fr_120px_120px_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); run(() => addTables({ prefix, from: Number(from) || 1, count: Number(count) || 1 }), () => setFrom(String((Number(from) || 1) + (Number(count) || 1)))); }}>
-            <Field label="Nom" htmlFor="tb-prefix"><Input id="tb-prefix" value={prefix} onChange={(e) => setPrefix(e.target.value)} maxLength={30} placeholder={t("Table, Terrasse…")} /></Field>
+            <Field label={t("Nom")} htmlFor="tb-prefix"><Input id="tb-prefix" value={prefix} onChange={(e) => setPrefix(e.target.value)} maxLength={30} placeholder={t("Table, Terrasse…")} /></Field>
             <Field label={t("À partir du n°")} htmlFor="tb-from"><Input id="tb-from" inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value.replace(/\D/g, ""))} /></Field>
-            <Field label="Combien" htmlFor="tb-count"><Input id="tb-count" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} /></Field>
+            <Field label={t("Combien")} htmlFor="tb-count"><Input id="tb-count" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} /></Field>
             <Button type="submit" loading={pending} icon={<Plus className="size-4" aria-hidden="true" />}>{t("Ajouter")}</Button>
           </form>
         </Card>
@@ -49,13 +49,13 @@ export function TablesEditor({ tables, canEdit }: { tables: Row[]; canEdit: bool
       {tables.length ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-muted">{tables.length} table{tables.length > 1 ? "s" : ""}</p>
+            <p className="text-base text-muted">{tables.length} table{tables.length > 1 ? "s" : ""}</p>
             <a href="/imprimer/tables" target="_blank" rel="noopener" className="ml-auto inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Printer className="size-4" aria-hidden="true" />{t("Imprimer les QR codes")}</a>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {tables.map((tp) => (
               <li key={tp.id}>
-                <Card className="p-4">
+                <Card className="flex h-full flex-col p-5">
                   {rename?.id === tp.id ? (
                     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => renameTable(tp.id, rename.label), () => setRename(null)); }}>
                       <label htmlFor={`tn-${tp.id}`} className="sr-only">{t("Nom de la table")}</label>
@@ -64,19 +64,19 @@ export function TablesEditor({ tables, canEdit }: { tables: Row[]; canEdit: bool
                     </form>
                   ) : (
                     <div className="flex items-center gap-1">
-                      <p className="min-w-0 flex-1 truncate font-semibold">{t(tp.label)}</p>
-                      {canEdit ? <button type="button" onClick={() => setRename({ id: tp.id, label: tp.label })} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted" aria-label={`Renommer ${tp.label}`}><Pencil className="size-4" aria-hidden="true" /></button> : null}
+                      <p className="min-w-0 flex-1 text-lg font-semibold break-words">{t(tp.label)}</p>
+                      {canEdit ? <button type="button" onClick={() => setRename({ id: tp.id, label: tp.label })} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted" aria-label={`Renommer ${tp.label}`}><Pencil className="size-4" aria-hidden="true" /></button> : null}
                     </div>
                   )}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={tp.qr} alt={`QR code de ${tp.label}`} className="mx-auto mt-3 size-40" />
-                  <div className="mt-3 flex flex-wrap justify-center gap-1">
-                    <button type="button" onClick={() => { navigator.clipboard?.writeText(tp.url).then(() => setMsg({ ok: true, text: `Lien de ${tp.label} copié.` }), () => {}); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted hover:bg-surface-muted hover:text-text"><Copy className="size-4" aria-hidden="true" />Lien</button>
-                    <a href={tp.url} target="_blank" rel="noopener" className="inline-flex h-9 items-center rounded-lg px-2 text-sm text-muted hover:bg-surface-muted hover:text-text">Tester</a>
+                  <img src={tp.qr} alt={`QR code de ${tp.label}`} className="mx-auto mt-3 size-44 rounded-xl bg-white" />
+                  <a href={tp.url} target="_blank" rel="noopener" className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-full bg-surface-muted px-4 text-base font-semibold transition-colors duration-150 hover:bg-accent-soft hover:text-accent-soft-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ExternalLink className="size-5" aria-hidden="true" />{t("Tester la table")}</a>
+                  <div className="mt-2 flex flex-wrap justify-center gap-1">
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText(tp.url).then(() => setMsg({ ok: true, text: `Lien de ${tp.label} copié.` }), () => {}); }} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-base text-muted hover:bg-surface-muted hover:text-text"><Copy className="size-4" aria-hidden="true" />{t("Lien")}</button>
                     {canEdit ? (
                       <>
-                        <button type="button" onClick={() => setConfirm({ kind: "regen", row: tp })} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-muted hover:bg-surface-muted hover:text-text"><RefreshCw className="size-4" aria-hidden="true" />{t("Nouveau QR")}</button>
-                        <button type="button" onClick={() => setConfirm({ kind: "delete", row: tp })} className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-muted hover:text-danger" aria-label={`Supprimer ${tp.label}`}><Trash2 className="size-4" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => setConfirm({ kind: "regen", row: tp })} className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-base text-muted hover:bg-surface-muted hover:text-text"><RefreshCw className="size-4" aria-hidden="true" />{t("Nouveau QR")}</button>
+                        <button type="button" onClick={() => setConfirm({ kind: "delete", row: tp })} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-danger" aria-label={`Supprimer ${tp.label}`}><Trash2 className="size-4" aria-hidden="true" /></button>
                       </>
                     ) : null}
                   </div>

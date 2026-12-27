@@ -16,7 +16,7 @@ import { AssistantToggle } from "@/components/assistant/assistant-toggle";
 
 const IDEAS = ["Qui ne m'a pas encore payé ?", "Combien j'ai vendu ce mois-ci ?", "Prépare un devis pour…", "Qu'est-ce que j'ai aujourd'hui ?"];
 // Écrans plein écran (caisse, cuisine) : pas de bouton flottant par-dessus.
-const HIDDEN = ["/app/caisse", "/app/commandes", "/app/borne", "/app/livraison"];
+const HIDDEN = ["/app/caisse", "/app/commandes", "/app/livraison"];
 const KEY = "sky-assistant";
 const PREFS = "sky-assistant-prefs";
 /** « Toujours autoriser » : types d'actions que la personne a autorisés une fois pour toutes (ce navigateur). */

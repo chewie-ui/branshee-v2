@@ -1,9 +1,6 @@
-import { MenuPage } from "@/components/orders/shared-pages";
-import { appMetadata } from "@/server/app-locale";
+import { redirect } from "next/navigation";
 
-export const generateMetadata = appMetadata("Carte");
-
-/** La même carte que la commande à table : un seul endroit à tenir à jour. */
+/** Ancienne adresse : la borne fait maintenant partie de Commande sur place. */
 export default function Page() {
-  return <MenuPage app="borne" />;
+  redirect("/app/commandes/carte");
 }
