@@ -199,3 +199,6 @@ export function totalsOf(docs: AdminDoc[]) {
   }
   return { ht, vat, ttc, open, paid };
 }
+
+/** Vraies factures à garder : émises, de plus de 0 €, avec les notes de crédit. Ni brouillon, ni annulée, ni essai à 0 €. */
+export const toKeep = (d: AdminDoc) => !!d.pdf && !!d.number && d.ttcCents > 0 && ["paid", "open", "uncollectible", "issued"].includes(d.status);

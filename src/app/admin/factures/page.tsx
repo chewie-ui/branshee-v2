@@ -9,7 +9,7 @@ import { formatDay } from "@/lib/time";
 import { requireSuperadmin } from "@/server/admin";
 import { PeppolSendButton, PeppolToggle } from "@/components/admin/admin-actions";
 import { peppolSettings, peppolStatusByStripeId } from "@/server/peppol";
-import { filterDocs, listAdminDocuments, STATUS_LABEL, totalsOf, type AdminDoc } from "@/server/admin-invoices";
+import { filterDocs, listAdminDocuments, STATUS_LABEL, toKeep, totalsOf, type AdminDoc } from "@/server/admin-invoices";
 
 export const metadata: Metadata = { title: "Factures" };
 
@@ -60,6 +60,7 @@ export default async function AdminInvoices({ searchParams }: { searchParams: Pr
     rejected: { text: "Peppol : refusée", tone: "danger" },
     not_on_peppol: { text: "Client pas sur Peppol", tone: "warning" },
   };
+  const pdfCount = filterDocs(docs, { period }).filter(toKeep).length;
   const exportHref = `/admin/factures/export${period ? `?periode=${period}` : ""}`;
 
   return (
@@ -68,10 +69,18 @@ export default async function AdminInvoices({ searchParams }: { searchParams: Pr
         title="Factures"
         description="Toutes les factures et notes de crédit de vos clients (Stripe)."
         action={
-          <a href={exportHref} className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            <Download className="size-4" aria-hidden="true" />
-            Exporter pour le comptable (CSV)
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a href={exportHref} className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Download className="size-4" aria-hidden="true" />
+              Tableau (Excel)
+            </a>
+            {pdfCount ? (
+              <a href={`/admin/factures/zip${period ? `?periode=${period}` : ""}`} download className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <Download className="size-4" aria-hidden="true" />
+                Télécharger {pdfCount > 1 ? `les ${pdfCount} factures` : "la facture"} (PDF){period.length === 7 ? ` · ${formatDay(new Date(`${period}-15T12:00:00Z`), TZ, "MMMM yyyy")}` : ""}
+              </a>
+            ) : null}
+          </div>
         }
       />
 

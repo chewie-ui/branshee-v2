@@ -34,5 +34,5 @@ export async function GET(req: Request) {
       r.businessName,
     ]),
   );
-  return csvResponse(`branshee-factures-${period || new Date().toISOString().slice(0, 10)}.csv`, csv);
+  return csvResponse(`skydev-factures-${period || new Date().toISOString().slice(0, 10)}.csv`, csv);
 }
