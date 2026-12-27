@@ -79,3 +79,9 @@ test("Vente Stripe → comptabilité : montants recoupés, particulier compris, 
   assert.match(bad.reason!, /TVAC différent/);
   assert.equal(bad.fallback!.amount, paidInvoice.total + 1);
 });
+
+test("vente Stripe à 0 € (essai) : acceptée sans vérification à faire", () => {
+  const r = stripeSaleOf({ kind: "invoice", inv: { ...paidInvoice, total: 0, total_excluding_tax: 0 } }, rates);
+  assert.equal(r.reason, null);
+  assert.deepEqual([r.sale?.amount, r.sale?.vat, r.sale?.vatLines], [0, 0, []]);
+});

@@ -1,8 +1,8 @@
 import "server-only";
 import type Stripe from "stripe";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { externalSales, invoiceSettings } from "@/db/schema";
+import { businesses, externalSales, invoiceSettings } from "@/db/schema";
 import { stripeSaleOf, type StripeCreditNoteLike, type StripeInvoiceLike } from "@/lib/peppol-stripe";
 import { enterpriseNumber } from "@/lib/ubl";
 import { stripe } from "@/server/payments";
@@ -16,8 +16,8 @@ export async function ownBusinessId(): Promise<string | null> {
   if (process.env.SKYDEV_OWN_BUSINESS_ID) return process.env.SKYDEV_OWN_BUSINESS_ID;
   const ent = enterpriseNumber({ vat: skydevSeller().vatNumber });
   if (!ent) return null;
-  const rows = await db.select({ id: invoiceSettings.businessId }).from(invoiceSettings).where(sql`regexp_replace(coalesce(${invoiceSettings.bce}, '') || ' ' || coalesce(${invoiceSettings.vatNumber}, ''), '[^0-9 ]', '', 'g') ~ ${`(^| )0?${ent.replace(/^0/, "")}( |$)`}`);
-  // Une seule entreprise doit correspondre : sinon on ne devine pas.
+  const rows = await db.select({ id: invoiceSettings.businessId }).from(invoiceSettings).innerJoin(businesses, eq(businesses.id, invoiceSettings.businessId)).where(and(isNull(businesses.deletedAt), sql`regexp_replace(coalesce(${invoiceSettings.bce}, '') || ' ' || coalesce(${invoiceSettings.vatNumber}, ''), '[^0-9 ]', '', 'g') ~ ${`(^| )0?${ent.replace(/^0/, "")}( |$)`}`));
+  // Un espace supprimé garde son numéro : il ne compte pas. Une seule entreprise doit correspondre : sinon on ne devine pas.
   return rows.length === 1 ? rows[0]!.id : null;
 }
 
@@ -34,6 +34,20 @@ async function upsert(businessId: string, stripeId: string, r: ReturnType<typeof
   // Une vente déjà vérifiée à la main n'est jamais écrasée.
   await db.insert(externalSales).values(values).onConflictDoUpdate({ target: externalSales.stripeId, set: values, setWhere: sql`${externalSales.validatedById} IS NULL` });
   return true;
+}
+
+/** PDF d'une facture ou note de crédit Stripe déjà notée dans la comptabilité (`null` : introuvable). */
+export async function stripeSalePdf(stripeId: string): Promise<Buffer | null> {
+  const s = stripe();
+  if (!s) return null;
+  try {
+    const url = stripeId.startsWith("cn_") ? (await s.creditNotes.retrieve(stripeId)).pdf : (await s.invoices.retrieve(stripeId)).invoice_pdf;
+    if (!url) return null;
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000), redirect: "follow" });
+    return res.ok && (res.headers.get("content-type") ?? "").includes("pdf") ? Buffer.from(await res.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Une facture Stripe (webhook) : enregistrée dans la comptabilité de Skydev si elle est émise ; retirée si annulée. */

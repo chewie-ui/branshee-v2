@@ -188,6 +188,8 @@ export function stripeSaleOf(doc: { kind: "invoice"; inv: StripeInvoiceLike } | 
   const fallback: StripeSale = { ...base, vatLines: [], amount: sign * src.total, vat: src.ex == null ? 0 : sign * (src.total - src.ex) };
   if (!src.number) return { sale: null, reason: "document sans numéro", fallback: null };
   if (src.currency.toLowerCase() !== "eur") return { sale: null, reason: "montant hors euro : à convertir", fallback };
+  // Facture à 0 € (essai, mois offert) : rien à déclarer, rien à vérifier.
+  if (src.total === 0) return { sale: { ...fallback, vat: 0 }, reason: null, fallback };
   if (src.more) return { sale: null, reason: "trop de lignes pour être lues", fallback };
   const l = linesOf(src.data, rates);
   if (l.reason) return { sale: null, reason: l.reason, fallback };

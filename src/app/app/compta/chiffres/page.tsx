@@ -74,7 +74,10 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <div className="inline-flex flex-wrap rounded-lg bg-surface-muted p-1" role="group" aria-label={t("Période")}>
           {choices.map(([l, p]) => <Link key={l} href={`/app/compta/chiffres?p=${periodKey(p)}`} aria-current={periodKey(p) === periodKey(period) ? "page" : undefined} className={cn("h-8 rounded-md px-3 text-sm leading-8 font-medium", periodKey(p) === periodKey(period) ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</Link>)}
         </div>
-        <a href={`/app/compta/export?p=${periodKey(period)}`} download className="ml-auto inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />{t("Export pour le comptable")}</a>
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <a href={`/app/compta/export?p=${periodKey(period)}`} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />{t("Journal (Excel)")}</a>
+          <a href={`/app/compta/dossier?p=${periodKey(period)}`} download className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />{t("Télécharger toutes les factures")}</a>
+        </div>
       </div>
       <h2 className="mb-3 text-lg font-semibold first-letter:uppercase">{t(range.label)}</h2>
 

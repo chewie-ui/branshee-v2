@@ -5619,4 +5619,9 @@ export const EN: Record<string, string> = {
   "Rouvrir « {titre} »": "Reopen “{titre}”",
   "Terminer « {titre} »": "Complete “{titre}”",
   "Cette personne ne fait plus partie de l'équipe.": "This person is no longer on the team.",
+  "Toutes vos factures en un clic": "All your invoices in one click",
+  "Un seul fichier : les factures de vente, les justificatifs de dépenses et le journal pour votre comptable.": "A single file: sales invoices, expense receipts and the journal for your accountant.",
+  "Télécharger les factures": "Download the invoices",
+  "Télécharger toutes les factures": "Download all invoices",
+  "Journal (Excel)": "Journal (Excel)",
 };

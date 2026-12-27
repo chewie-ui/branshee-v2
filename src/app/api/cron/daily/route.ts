@@ -26,6 +26,8 @@ export async function POST(req: Request) {
     await recordError({ source: "cron", message: `${label} : ${e instanceof Error ? e.message : String(e)}`, detail: e instanceof Error ? e.stack : null, path: "/api/cron/daily" });
     return -1;
   });
+  // Rattrapage des seules ventes Stripe, sans relancer les e-mails du jour.
+  if (new URL(req.url).searchParams.get("seulement") === "ventes-stripe") return Response.json({ stripeSales: await run("ventes Stripe → compta Skydev", syncStripeSales) });
   return Response.json(await trackJob("daily", async () => ({
     onboardingNudges: await run("relances", sendOnboardingNudges),
     createBusinessNudges: await run("créez votre établissement", sendCreateBusinessNudges),
