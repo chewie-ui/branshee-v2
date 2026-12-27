@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { cn } from "@/lib/cn";
+import { useKeyboardInset } from "@/lib/use-keyboard-inset";
 import { chatList, createChannel, deleteChannel, deleteMessage, fetchMessages, openDirect, reactToMessage, type ChatRead } from "@/server/actions/chat";
 import { intlLocale } from "@/lib/i18n/app";
 import { useT } from "@/components/app-locale";
@@ -130,6 +131,7 @@ export function ChatApp({ initialChannels, team, me, initial, asked, canManage, 
     if (!mobileList) { back(); scrollDown(); }
     return () => document.removeEventListener("visibilitychange", back);
   }, [mobileList, load, refreshList, seen, scrollDown]);
+  useKeyboardInset();
   // Message ajouté, clavier du téléphone, bandeau, champ qui grandit : on reste en bas si on y était.
   // iPhone : à la fermeture du clavier, la page reste parfois décalée. On la remet en place.
   useEffect(() => {

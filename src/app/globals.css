@@ -243,7 +243,9 @@ body {
 @media (min-height: 30rem) and (max-width: 63.99rem) {
   html:has([data-look="sky"] [data-fill]) { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html:has([data-look="sky"] [data-fill]) body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
-  [data-look="sky"].min-h-dvh:has([data-fill]) { position: fixed; inset: var(--top-edge) 0 0; height: auto; min-height: 0; }
+  [data-look="sky"].min-h-dvh:has([data-fill]) { position: fixed; inset: calc(var(--top-edge) + var(--vv-top, 0px)) 0 var(--keyboard, 0px); height: auto; min-height: 0; }
+  /* Clavier ouvert (voir useKeyboardInset) : la barre d'écriture se pose dessus, sans la marge du bas de l'écran. */
+  html[data-keyboard] [data-look="sky"]:has([data-fill]) { padding-bottom: 0; }
 }
 /* Messagerie sur téléphone : la barre flotte sur le même fond que la discussion. */
 @media (max-width: 39.99rem) { [data-look="sky"]:has([data-fill]) { background: var(--surface); --bar-back: var(--surface); } }
