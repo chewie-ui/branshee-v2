@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Archive, CalendarDays, Check, Flag, Hash, ListChecks, Lock, Pencil, Plus, Repeat, Trash2, UserPlus, UserRound, Users, X } from "lucide-react";
+import { Archive, CalendarDays, Check, Flag, FolderKanban, Hash, ListChecks, Lock, Pencil, Plus, Repeat, Trash2, UserPlus, UserRound, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { LIST_COLORS, PRIORITY_LABEL, byPriority, RECURRENCE_LABEL, dueLabel, dueText, addDays, parseQuickAdd, withoutMention, type Recurrence } from "@/lib/todos";
+import { colorClass } from "@/lib/projects";
+import { moveTask } from "@/server/actions/projects";
 import { addTask, archiveList, deleteTask, saveList, toggleTask, updateTask } from "@/server/actions/todos";
 import { useT } from "@/components/app-locale";
 import { QuickInput } from "@/components/todos/quick-input";
@@ -16,7 +18,7 @@ import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/
 import { useTasks } from "@/components/todos/use-tasks";
 import { TaskThread } from "@/components/todos/task-thread";
 
-export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null };
+export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null; /** Tâche d'un projet : elle s'ouvre dans son projet. */ project?: { id: string; name: string; color: string } };
 export type TodoList = { id: string; name: string; color: string; visibility: string; createdBy: string | null; open: number; memberIds?: string[] };
 type Person = { id: string; name: string };
 type Res = { ok: boolean; message?: string; error?: string; id?: string };
@@ -29,6 +31,9 @@ export const PRIO_CHIP: Record<number, string> = { 1: "bg-danger-soft text-dange
 const PRIO_TEXT: Record<number, string> = { 1: "text-danger", 2: "text-warning", 3: "text-muted", 4: "text-muted" };
 export const PrioFlag = ({ p, className }: { p: number; className?: string }) => <Flag className={cn("size-4 shrink-0", PRIO_TEXT[p], p < 3 && "fill-current", className)} aria-hidden="true" />;
 export const initials = (n: string) => n.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+
+/** Le projet d'une tâche, à toucher pour l'ouvrir. */
+export const ProjectChip = ({ p }: { p: NonNullable<TodoTask["project"]> }) => <span className="inline-flex items-center gap-1.5"><FolderKanban className="size-3.5 shrink-0" aria-hidden="true" /><span className={cn("size-2 shrink-0 rounded-full", colorClass(p.color))} aria-hidden="true" /><span className="break-words">{p.name}</span></span>;
 
 const Face = ({ name, me }: { name: string; me: boolean }) => <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text ring-1 ring-border-strong")}>{initials(name)}</span>;
 
@@ -69,7 +74,7 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
     });
   const toggle = (tp: TodoTask) => {
     setOptimistic((o) => ({ ...o, [tp.id]: !tp.completedAt }));
-    run(() => toggleTask(tp.id), () => setTimeout(() => setOptimistic((o) => { const n = { ...o }; delete n[tp.id]; return n; }), 600));
+    run(() => (tp.project ? moveTask(tp.id, tp.completedAt || optimistic[tp.id] ? "todo" : "done") : toggleTask(tp.id)), () => setTimeout(() => setOptimistic((o) => { const n = { ...o }; delete n[tp.id]; return n; }), 600));
   };
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,6 +215,20 @@ export function TodoBoard({ title, view, tasks: served, given = [], doneWeek, su
               const due = tp.dueDate ? dueLabel(tp.dueDate, today) : null;
               const l = tp.listId ? listName.get(tp.listId) : null;
               const isDone = done(tp);
+              if (tp.project) return (
+                <li key={tp.id} className="group flex items-start gap-3 border-b border-border/60 py-2.5">
+                  <button type="button" onClick={() => toggle(tp)} aria-label={t(isDone ? "Rouvrir « {titre} »" : "Terminer « {titre} »", { titre: tp.title })} aria-pressed={isDone} className={cn("relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors after:absolute after:-inset-3 sky:max-sm:size-6", PRIO_RING[4], isDone && cn(PRIO_FILL[4], "border-transparent text-white"))}>
+                    <Check className={cn("size-3", isDone ? "opacity-100" : "opacity-0 group-hover:opacity-60")} aria-hidden="true" />
+                  </button>
+                  <Link href={`/app/projets/${tp.project.id}`} className="min-w-0 flex-1 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    <span className={cn("block text-sm", isDone && "text-muted line-through")}>{tp.title}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+                      {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(dueText(tp.dueDate!, today))}</span> : null}
+                      <ProjectChip p={tp.project} />
+                    </span>
+                  </Link>
+                </li>
+              );
               return (
                 <li key={tp.id} className="group flex items-start gap-3 border-b border-border/60 py-2.5">
                   <button type="button" onClick={() => toggle(tp)} aria-label={isDone ? `Rouvrir « ${tp.title} »` : `Terminer « ${tp.title} »`} aria-pressed={isDone} className={cn("relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors after:absolute after:-inset-3 sky:max-sm:size-6", PRIO_RING[tp.priority] ?? PRIO_RING[4], isDone && cn(PRIO_FILL[tp.priority], "border-transparent text-white"))}>

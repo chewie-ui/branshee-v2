@@ -8,6 +8,7 @@ import { tr } from "@/lib/i18n/app";
 import { chatOverview } from "@/server/chat";
 import type { AppContext } from "@/server/context";
 import { byPriority } from "@/lib/todos";
+import { projectTodos } from "@/server/projects";
 import { tasksFor } from "@/server/todos";
 import { todayBoard } from "@/server/routines";
 import { toLearn } from "@/server/training";
@@ -27,7 +28,7 @@ export async function homeBrief(ctx: AppContext, apps: Set<string>, start: HomeT
   const [asks, late, tasks, chat, learn, board] = await Promise.all([
     safe(apps.has("rdv") && ctx.can("appointments.manage"), () => db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, b), eq(appointments.kind, "appointment"), eq(appointments.status, "pending"), sql`${appointments.startsAt} > now()`))),
     safe(apps.has("compta") && ctx.can("invoices.view"), () => db.select({ n: count(), cents: sql<number>`coalesce(sum(${salesDocuments.ttcCents}), 0)::int` }).from(salesDocuments).where(and(eq(salesDocuments.businessId, b), eq(salesDocuments.docType, "invoice"), eq(salesDocuments.status, "sent"), lt(salesDocuments.dueDate, today)))),
-    safe(apps.has("taches"), () => tasksFor(ctx, { kind: "home" }, today, false).then((r) => byPriority(r.top.map((x) => ({ ...x, completedAt: null }))))),
+    safe(apps.has("taches"), () => Promise.all([tasksFor(ctx, { kind: "home" }, today, false), ctx.canApp("projets") ? projectTodos(b, ctx.member.id) : []]).then(([r, p]) => byPriority([...r.top.map((x) => ({ ...x, completedAt: null })), ...p.filter((x) => x.dueDate && x.dueDate <= today).map((x) => ({ ...x, completedAt: null }))]))),
     safe(apps.has("messagerie"), () => chatOverview(ctx).then((r) => r.channels.reduce((n, c) => n + c.unread, 0))),
     safe(apps.has("formation"), () => toLearn(ctx)),
     safe(apps.has("taches"), () => todayBoard(b, ctx.business.timezone, t).then((r) => r.rows.filter((x) => !x.done))),

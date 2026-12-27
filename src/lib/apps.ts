@@ -196,7 +196,9 @@ const UPCOMING: SkyApp[] = [
     ],
   },
   {
+    // Réunie avec Tâches et projets : une tâche de projet est une tâche. Gardée pour les accès, les anciens liens et la page publique.
     id: "projets",
+    mergedInto: "taches",
     category: "operations",
     name: "Projets",
     tagline: "Projets, chantiers et tâches de l'équipe.",
@@ -207,7 +209,6 @@ const UPCOMING: SkyApp[] = [
     features: ["Tâches en colonnes, à glisser", "Échéances et responsables", "Temps passé : chrono ou saisie rapide", "Facturation du temps en un clic"],
     nav: [
       { href: "/app/projets", label: "Projets", icon: "kanban" },
-      { href: "/app/projets/mes-taches", label: "Mes tâches", icon: "today" },
       { href: "/app/projets/temps", label: "Mon temps", icon: "timer" },
     ],
   },
@@ -384,22 +385,26 @@ const UPCOMING: SkyApp[] = [
   {
     id: "taches",
     category: "equipe",
-    name: "Tâches",
-    tagline: "Vos tâches et celles de l'équipe, au même endroit.",
+    name: "Tâches et projets",
+    tagline: "Vos tâches, vos projets et vos chantiers, seul ou en équipe.",
     icon: "checklist",
     href: "/app/taches",
     status: "active",
     billing: "included",
-    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Listes communes ou privées, sous-tâches, priorités", "Tâches confiées à un collègue, prévenu par e-mail", "Discussion et historique sur chaque tâche", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
+    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Qui fait quoi : tâches confiées à un collègue, qui est prévenu", "Projets et chantiers en colonnes, avec échéances et responsables", "Temps passé : chrono ou saisie rapide, facturé en un clic", "Listes communes ou privées, sous-tâches, priorités", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
     nav: [
       { href: "/app/taches", label: "Mes tâches", icon: "today" },
       { href: "/app/taches/equipe", label: "Qui fait quoi", icon: "team" },
+      { href: "/app/projets", label: "Projets", icon: "kanban", tabs: [
+        { href: "/app/projets", label: "Tous les projets" },
+        { href: "/app/projets/temps", label: "Mon temps" },
+      ] },
+      { href: "/app/taches/listes", label: "Listes", icon: "checklist" },
       { href: "/app/taches/routines", label: "Routines", icon: "history", tabs: [
         { href: "/app/taches/routines", label: "Aujourd'hui" },
         { href: "/app/taches/routines/toutes", label: "Toutes" },
         { href: "/app/taches/routines/tablette", label: "Tablette", permission: "settings.manage" },
       ] },
-      { href: "/app/taches/listes", label: "Listes", icon: "checklist" },
     ],
   },
   {
@@ -600,7 +605,7 @@ export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
 /** Apps affichées seules (hors celles regroupées dans une autre). */
 export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto && !a.paused);
 /** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
-export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"], ["commandes", "borne"]];
+export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"], ["commandes", "borne"], ["taches", "projets"]];
 /** Apps ajoutées et retirées de l'accueil ensemble. Livraison suit Commandes, sans partager son accès. */
 export const APP_FAMILIES: AppId[][] = APP_GROUPS.map((g) => (g.includes("commandes") ? [...g, "livraison"] : g));
 /** Accès réglé à part, dans les grades et les fiches, pour une partie d'une application réunie. */

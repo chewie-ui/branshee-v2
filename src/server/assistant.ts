@@ -381,7 +381,7 @@ const TOOLS: Tool[] = [
     input_schema: { type: "object", properties: {} },
     async run(ctx) {
       const rows = await tasksOf(ctx.business.id, ctx.member.id);
-      return { lien: "/app/projets/mes-taches", taches: rows.slice(0, 25).map((t) => ({ titre: t.title, projet: t.projectName, statut: t.status, echeance: t.dueDate })) };
+      return { lien: "/app/taches", taches: rows.slice(0, 25).map((t) => ({ titre: t.title, projet: t.projectName, statut: t.status, echeance: t.dueDate })) };
     },
   },
 ];

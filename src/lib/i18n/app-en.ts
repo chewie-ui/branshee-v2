@@ -5615,4 +5615,8 @@ export const EN: Record<string, string> = {
   "Commandes : livraisons et tournée": "Orders: deliveries and route",
   "Cette personne n'a pas accès aux livraisons.": "This person does not have access to deliveries.",
   "Activé": "On",
+  "Tous les projets": "All projects",
+  "Rouvrir « {titre} »": "Reopen “{titre}”",
+  "Terminer « {titre} »": "Complete “{titre}”",
+  "Cette personne ne fait plus partie de l'équipe.": "This person is no longer on the team.",
 };

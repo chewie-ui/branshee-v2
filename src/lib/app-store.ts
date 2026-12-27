@@ -54,7 +54,7 @@ const TAGS: Record<AppId, string[]> = {
   fidelite: ["Café", "Boulangerie", "Salon de coiffure", "Restaurant", "Commerçant", "Institut de beauté"],
   signature: ["Artisan", "Entrepreneur", "Consultant", "Agence", "Courtier"],
   documents: ["Architecte", "Entrepreneur", "Comptable", "Agence", "Cabinet"],
-  taches: ["Tous les métiers", "PME", "Agence", "Artisan"],
+  taches: ["Tous les métiers", "Entrepreneur", "PME", "Agence", "Architecte", "Artisan", "Bureau d'études"],
   formation: ["Restaurant", "Boulangerie", "Snack", "Commerce avec équipe", "Salon de coiffure", "Garage", "PME"],
   messagerie: ["PME", "Commerce avec équipe", "Restaurant", "Équipe terrain"],
   reglages: [],
@@ -87,7 +87,7 @@ const STORE_BASE: Omit<StoreApp, "tags">[] = [
   { id: "fidelite", slug: "fidelite", titre: "Carte de fidélité et cartes cadeaux", description: "Carte à tampons sur le téléphone du client, QR code à scanner, récompense au choix et cartes cadeaux utilisables en plusieurs fois.", intro: "Une carte à tampons sans papier : le client scanne un QR code et gagne son tampon. Vous vendez aussi des cartes cadeaux, suivies au centime.", usages: ["« Le 10e café offert »", "Vendre des cartes cadeaux pour les fêtes", "Donner un tampon automatique après un rendez-vous"], avec: ["caisse", "marketing", "avis"] },
   { id: "signature", slug: "signature-electronique", titre: "Signature électronique", description: "Faites signer vos devis en ligne, sur téléphone et sans compte, avec une preuve complète. Devis signé, prêt à facturer.", intro: "Envoyez le devis, le client le signe sur son téléphone. Vous savez s'il l'a ouvert, signé ou refusé, et la facture se fait en un clic.", usages: ["Faire signer un devis de travaux le soir même", "Garder une preuve de l'accord", "Arrêter d'imprimer et scanner"], avec: ["factures", "ventes"] },
   { id: "documents", slug: "documents", titre: "Documents partagés", description: "Tous vos fichiers en dossiers, chiffrés sur nos serveurs, partage par lien avec date d'expiration et recherche.", intro: "Les fichiers de votre entreprise rangés au même endroit, accessibles par l'équipe, et partageables avec un client par un simple lien.", usages: ["Partager des plans avec un client", "Ranger les contrats et attestations", "Retrouver un fichier en tapant son nom"], avec: ["projets", "clients"] },
-  { id: "taches", slug: "taches", titre: "Tâches de l'équipe", description: "Vos tâches et celles de l'équipe : ajout rapide, listes communes, tâches confiées à un collègue, récurrences.", intro: "Notez une tâche en une ligne, confiez-la à un collègue qui est prévenu, et retrouvez chaque matin ce qu'il y a à faire.", usages: ["« Appeler Marc demain 14h »", "Une check-list d'ouverture du magasin chaque lundi", "Partager les tâches d'un chantier"], avec: ["projets", "messagerie"] },
+  { id: "taches", slug: "taches", titre: "Tâches, projets et chantiers de l'équipe", description: "Vos tâches et vos projets au même endroit : ajout rapide, tâches confiées à un collègue, chantiers en colonnes, temps passé et facturé.", intro: "Notez une tâche en une ligne et confiez-la à un collègue, qui est prévenu. Pour un chantier ou un projet, organisez les étapes, suivez le temps passé et facturez-le. Tout ce qui vous attend est sur une seule page.", usages: ["« Appeler Marc demain 14h »", "Suivre un chantier étape par étape et facturer les heures", "Une check-list d'ouverture du magasin chaque lundi"], avec: ["factures", "messagerie", "horaires"] },
   { id: "formation", slug: "formation-equipe", titre: "Formation de l'équipe en vidéo", description: "Formez vos employés avec des fiches vidéo : gestes, grammages et étapes, quantités recalculées, QR code au poste de travail et suivi des acquis de chacun.", intro: "Filmez le geste une seule fois : toute l'équipe retrouve la vidéo, les grammages et les étapes sur son téléphone, sans pancartes ni classeurs.", usages: ["Un restaurant qui montre comment monter chaque plat, au gramme près", "Une boulangerie qui forme un étudiant avant son premier jour", "Coller un QR code au poste de travail"], avec: ["horaires", "taches", "employes"] },
   { id: "messagerie", slug: "messagerie", titre: "Messagerie d'équipe", description: "Discutez avec votre équipe sans WhatsApp : salons, messages privés, séparé de vos messages personnels.", intro: "Des groupes par sujet et des messages privés : vos échanges professionnels restent séparés de votre vie privée.", usages: ["Un salon par chantier ou par magasin", "Prévenir l'équipe d'un changement", "Garder l'historique quand quelqu'un part"], avec: ["taches", "employes"] },
   { id: "sur-mesure", slug: "sur-mesure", titre: "Fonctions et applications sur mesure", description: "Il vous manque une fonctionnalité ? Nous l'ajoutons à votre espace Skydev, ou nous créons votre site, votre application ou votre logiciel métier.", intro: "Vous avez une méthode de travail particulière ? Décrivez ce qui vous manque : nous l'ajoutons à votre espace, en lien avec vos clients et vos données. Prix fixe annoncé avant de commencer.", usages: ["Un suivi des réparations pour un garage", "Un formulaire d'inscription pour un club", "Un outil interne qui remplace un tableur"], avec: ["clients", "site"] },
@@ -104,9 +104,9 @@ export const storeAppById = (id: AppId) => STORE_APPS.find((s) => s.id === id)!;
 export const storeHref = (id: AppId) => `/apps/${storeAppById(id).slug}`;
 
 /** Hors catalogue : retirée pour l'instant, ou réunie avec une autre (Congés dans Planning d'équipe). */
-export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || ["conges", "borne", "livraison"].includes(app.id);
-/** Réunie avec Commandes, mais sa page publique reste : on la cherche sur Google. */
-export const KEPT_PAGES: AppId[] = ["livraison"];
+export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || ["conges", "borne", "livraison", "projets"].includes(app.id);
+/** Réunies avec une autre application, mais leur page publique reste : on les cherche sur Google. */
+export const KEPT_PAGES: AppId[] = ["livraison", "projets"];
 
 /** Apps visibles dans le catalogue public : actives, hors Réglages. */
 export function storeApps(): { app: SkyApp; store: StoreApp }[] {
@@ -202,7 +202,7 @@ const ALL_METIERS: Metier[] = [
     apps: [
       { id: "factures", pourquoi: "Devis et factures conformes." },
       { id: "signature", pourquoi: "Devis signé en ligne par le client." },
-      { id: "projets", pourquoi: "Chantiers en étapes, temps passé." },
+      { id: "taches", pourquoi: "Chantiers en étapes, temps passé." },
       { id: "interventions", pourquoi: "Bons d'intervention signés sur place." },
       { id: "depenses", pourquoi: "Tickets de matériaux en photo." },
       { id: "documents", pourquoi: "Plans et photos partagés avec le client." },
@@ -292,7 +292,6 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   commandes: "commande table qr menu carte restaurant cuisine serveur allergene borne kiosque tablette comptoir self-service friterie snack fast-food file attente numero livraison livrer livreur emporter take away takeaway repas pizza zone tournee uber deliveroo commande en ligne",
   paie: "paie salaire fiche secretariat social prestation cheque-repas prime kilometre",
   ventes: "vente prospect prospection appel pipeline piste commercial relance chiffre affaires signer",
-  projets: "projet chantier tache kanban temps passe suivi etape",
   interventions: "intervention technicien depannage reparation terrain bon signature photo chantier entretien",
   stock: "stock inventaire produit piece quantite code-barre reception rupture entrepot",
   caisse: "caisse encaisser payer paiement ticket comptoir vente especes carte terminal z cloture",
@@ -303,7 +302,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   fidelite: "fidelite carte tampon point recompense cadeau bon cadeau",
   signature: "signature signer electronique devis contrat accord",
   documents: "document fichier dossier partage pdf stockage cloud drive",
-  taches: "tache todo to-do liste rappel oubli checklist routine quotidien menage nettoyage ouverture fermeture tablette poubelle",
+  taches: "tache todo to-do liste rappel oubli checklist routine quotidien menage nettoyage ouverture fermeture tablette poubelle projet chantier kanban temps passe suivi etape chrono",
   formation: "formation former apprendre recette fiche technique grammage video tuto tutoriel procedure mode emploi employe nouveau etudiant pancarte cuisine",
   messagerie: "message messagerie chat discussion whatsapp equipe",
 };

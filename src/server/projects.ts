@@ -1,4 +1,5 @@
 import "server-only";
+import type { TodoTask } from "@/components/todos/todo-board";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, members, projectTasks, projects, timeEntries } from "@/db/schema";
@@ -73,6 +74,21 @@ export async function tasksOf(businessId: string, memberId: string) {
     .where(and(eq(projectTasks.businessId, businessId), eq(projectTasks.assigneeMemberId, memberId), ne(projectTasks.status, "done"), eq(projects.status, "active")))
     .orderBy(sql`${projectTasks.dueDate} asc nulls last`, asc(projectTasks.createdAt))
     .limit(300);
+}
+
+/**
+ * Tâches de projets en cours, au format des autres tâches : elles se rangent avec elles dans « Mes tâches » et « Qui fait quoi ».
+ * `memberId` : seulement celles confiées à cette personne.
+ */
+export async function projectTodos(businessId: string, memberId?: string): Promise<TodoTask[]> {
+  const rows = await db
+    .select({ id: projectTasks.id, title: projectTasks.title, notes: projectTasks.description, dueDate: projectTasks.dueDate, assignee: projectTasks.assigneeMemberId, projectId: projects.id, name: projects.name, color: projects.color })
+    .from(projectTasks)
+    .innerJoin(projects, eq(projects.id, projectTasks.projectId))
+    .where(and(eq(projectTasks.businessId, businessId), memberId ? eq(projectTasks.assigneeMemberId, memberId) : undefined, ne(projectTasks.status, "done"), eq(projects.status, "active")))
+    .orderBy(sql`${projectTasks.dueDate} asc nulls last`, asc(projectTasks.createdAt))
+    .limit(500);
+  return rows.map(({ projectId, name, color, ...x }) => ({ ...x, dueTime: null, priority: 4, recurrence: null, listId: null, parentId: null, createdBy: null, completedAt: null, project: { id: projectId, name, color } }));
 }
 
 /** Temps d'une personne sur une période (feuille de temps). */

@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { members, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
+import { members, projects, projectTasks, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
 import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
@@ -146,6 +146,9 @@ export async function clearLate(to: "today" | "none"): Promise<Result> {
     await db.update(todoTasks).set({ dueDate: due, ...(due ? {} : { dueTime: null }), updatedAt: new Date() }).where(inArray(todoTasks.id, mine.map((t) => t.id)));
     await db.insert(todoActivity).values(mine.map((t) => ({ businessId: ctx.business.id, taskId: t.id, memberId: me, kind: "due", meta: { from: t.dueDate, to: due } }))).catch((e: unknown) => console.error("[tâches] historique :", e instanceof Error ? e.message : e));
   }
+  // Celles de mes projets en cours, affichées avec les autres.
+  if (ctx.canApp("projets"))
+    await db.update(projectTasks).set({ dueDate: due, updatedAt: new Date() }).where(and(eq(projectTasks.businessId, ctx.business.id), eq(projectTasks.assigneeMemberId, me), lt(projectTasks.dueDate, today), ne(projectTasks.status, "done"), inArray(projectTasks.projectId, db.select({ id: projects.id }).from(projects).where(and(eq(projects.businessId, ctx.business.id), eq(projects.status, "active"))))));
   refresh(ctx);
   return { ok: true };
 }

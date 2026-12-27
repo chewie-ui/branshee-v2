@@ -16,7 +16,8 @@ import { saveDocument } from "@/server/actions/invoicing";
 type Result = { ok: true; message?: string; id?: string; url?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
 const NOT_FOUND = { ok: false as const, error: "Introuvable." };
-const refresh = () => revalidatePath("/app/projets", "layout");
+/** Les tâches de projets s'affichent aussi dans « Mes tâches » et « Qui fait quoi ». */
+const refresh = () => { revalidatePath("/app/projets", "layout"); revalidatePath("/app/taches", "layout"); };
 const day = z.union([z.literal(""), z.iso.date()]).transform((v) => v || null);
 const opt = (max: number) => z.string().trim().max(max).transform((v) => v || null);
 const minutes = z.union([z.literal(""), z.number().int().min(0).max(100_000)]).transform((v) => (v === "" ? null : v));
@@ -133,6 +134,21 @@ export async function moveTask(id: string, status: string): Promise<Result> {
   if (error) return error;
   if (!z.uuid().safeParse(id).success || !isTaskStatus(status)) return NOT_FOUND;
   const done = await db.update(projectTasks).set({ status, completedAt: status === "done" ? new Date() : null, updatedAt: new Date() }).where(and(eq(projectTasks.id, id), eq(projectTasks.businessId, ctx.business.id))).returning({ id: projectTasks.id });
+  if (!done.length) return NOT_FOUND;
+  refresh();
+  return { ok: true };
+}
+
+/** Confier une tâche de projet à quelqu'un (ou à personne), depuis « Qui fait quoi ». */
+export async function assignProjectTask(id: string, memberId: string | null): Promise<Result> {
+  const { ctx, error } = await member();
+  if (error) return error;
+  if (!z.uuid().safeParse(id).success || (memberId !== null && !z.uuid().safeParse(memberId).success)) return NOT_FOUND;
+  if (memberId) {
+    const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active")));
+    if (!m) return { ok: false, error: "Cette personne ne fait plus partie de l'équipe." };
+  }
+  const done = await db.update(projectTasks).set({ assigneeMemberId: memberId, updatedAt: new Date() }).where(and(eq(projectTasks.id, id), eq(projectTasks.businessId, ctx.business.id))).returning({ id: projectTasks.id });
   if (!done.length) return NOT_FOUND;
   refresh();
   return { ok: true };

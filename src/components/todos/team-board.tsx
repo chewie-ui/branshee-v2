@@ -1,22 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { CalendarClock, Check, History, ListChecks, MessageSquare, Plus, Repeat, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 import { eventLine, shortDay } from "@/components/todos/event-line";
 import { QuickInput } from "@/components/todos/quick-input";
-import { DOT, PRIO_CHIP, PrioFlag, TaskDetail, initials, type TodoList, type TodoTask } from "@/components/todos/todo-board";
+import { DOT, PRIO_CHIP, PrioFlag, ProjectChip, TaskDetail, initials, type TodoList, type TodoTask } from "@/components/todos/todo-board";
 import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
 import { useTasks } from "@/components/todos/use-tasks";
 import { PRIORITY_LABEL, byPriority, RECURRENCE_LABEL, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { intlLocale } from "@/lib/i18n/app";
+import { assignProjectTask, moveTask } from "@/server/actions/projects";
 import { addTask, toggleTask, updateTask } from "@/server/actions/todos";
 import type { TeamActivity } from "@/server/todos";
 
 export type DoneTask = TodoTask & { completedBy: string | null };
 type Person = { id: string; name: string };
-type Res = { ok: true } | { ok: false; error: string };
+type Res = { ok: true; message?: string } | { ok: false; error: string };
 
 /**
  * Qui fait quoi : une colonne par personne, plus une colonne pour ce qui n'est confié à personne.
@@ -44,9 +46,9 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
     });
   const give = (id: string, to: string) => {
     const task = list.find((x) => x.id === id);
-    if (task && (task.assignee ?? "") !== to) run(() => apply({ id, set: { assignee: to || null } }), () => updateTask(id, { assigneeId: to || null }));
+    if (task && (task.assignee ?? "") !== to) run(() => apply({ id, set: { assignee: to || null } }), () => (task.project ? assignProjectTask(id, to || null) : updateTask(id, { assigneeId: to || null })));
   };
-  const finish = (x: TodoTask) => run(() => { if (!x.recurrence) apply({ id: x.id, set: { completedAt: new Date().toISOString() } }); }, () => toggleTask(x.id));
+  const finish = (x: TodoTask) => run(() => { if (!x.recurrence) apply({ id: x.id, set: { completedAt: new Date().toISOString() } }); }, () => (x.project ? moveTask(x.id, "done") : toggleTask(x.id)));
   const add = (text: string, assignee: string | null, failed: () => void) => {
     const id = crypto.randomUUID();
     const q = parseQuickAdd(text, today, lists, team);
@@ -110,7 +112,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
                           <span className="flex size-5 items-center justify-center rounded-full border-2 border-border-strong bg-surface group-hover:border-accent"><Check className="size-3 text-accent opacity-0 group-hover:opacity-100" aria-hidden="true" /></span>
                         </button>
                         <div className="min-w-0 flex-1 py-1.5">
-                          <button type="button" onClick={() => setDetail(x.id)} className="block w-full text-left text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</button>
+                          {x.project ? <Link href={`/app/projets/${x.project.id}`} draggable={false} className="block text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</Link> : <button type="button" onClick={() => setDetail(x.id)} className="block w-full text-left text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</button>}
                           {x.notes ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{x.notes}</p> : null}
                           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted empty:hidden">
                             {x.dueDate ? <span className={cn("inline-flex items-center gap-1", isLate && "text-danger")}><CalendarClock className="size-3.5" aria-hidden="true" />{t(dueText(x.dueDate, today))}{x.dueTime ? ` ${x.dueTime}` : ""}</span> : null}
@@ -118,6 +120,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
                             {x.recurrence ? <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" aria-hidden="true" />{t(RECURRENCE_LABEL[x.recurrence as Recurrence])}</span> : null}
                             {kids.length ? <span className="inline-flex items-center gap-1 tabular-nums"><ListChecks className="size-3.5" aria-label={t("Sous-tâches")} />{kids.filter((s) => s.completedAt).length}/{kids.length}</span> : null}
                             {comments[x.id] ? <span className="inline-flex items-center gap-1 tabular-nums"><MessageSquare className="size-3.5" aria-label={t("Messages")} />{comments[x.id]}</span> : null}
+                            {x.project ? <ProjectChip p={x.project} /> : null}
                             {l && l.id !== listId ? <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
                             {x.createdBy && x.createdBy !== x.assignee && x.createdBy !== me && who(x.createdBy) ? <span>{t("par")} {who(x.createdBy)}</span> : null}
                           </p>
