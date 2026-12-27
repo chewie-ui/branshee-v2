@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
+import { useSheetDone } from "@/components/settings/rows";
 import { useT } from "@/components/app-locale";
 import { cn } from "@/lib/cn";
 import { saveBillingDetails } from "@/server/actions/billing-methods";
@@ -25,6 +26,7 @@ export function BillingDetailsForm({ initial, canManage }: { initial: BillingDet
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
+  const done = useSheetDone();
   const [v, setV] = useState({ name: initial?.name ?? "", line1: initial?.line1 ?? "", postalCode: initial?.postalCode ?? "", city: initial?.city ?? "", country: initial?.country || "BE", vat: initial?.vat ?? "" });
   const [err, setErr] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -32,7 +34,7 @@ export function BillingDetailsForm({ initial, canManage }: { initial: BillingDet
   const missing = !initial?.line1;
 
   return (
-    <Card id="coordonnees">
+    <Card>
       <CardHeader
         title={t("Coordonnées de facturation")}
         description={t("Imprimées sur vos factures. Indépendant ou société assujetti à la TVA : ajoutez votre numéro de TVA, il est obligatoire sur une facture entre professionnels.")}
@@ -47,7 +49,7 @@ export function BillingDetailsForm({ initial, canManage }: { initial: BillingDet
             const r = await saveBillingDetails(v);
             setErr(r.ok ? {} : (r.fieldErrors ?? {}));
             setMsg({ ok: r.ok, text: (r.ok ? r.message : r.error) ?? "" });
-            if (r.ok) router.refresh();
+            if (r.ok) { router.refresh(); done(); }
           });
         }}
       >
@@ -58,14 +60,14 @@ export function BillingDetailsForm({ initial, canManage }: { initial: BillingDet
         <Field label={t("Rue et numéro")} htmlFor="bd-line1" error={err.line1}>
           <Input id="bd-line1" value={v.line1} onChange={set("line1")} autoComplete="address-line1" disabled={!canManage} required />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-[8rem_1fr_12rem]">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Code postal")} htmlFor="bd-pc" error={err.postalCode}>
             <Input id="bd-pc" value={v.postalCode} onChange={set("postalCode")} autoComplete="postal-code" disabled={!canManage} required />
           </Field>
           <Field label={t("Ville")} htmlFor="bd-city" error={err.city}>
             <Input id="bd-city" value={v.city} onChange={set("city")} autoComplete="address-level2" disabled={!canManage} required />
           </Field>
-          <Field label={t("Pays")} htmlFor="bd-country" error={err.country}>
+          <Field className="sm:col-span-2" label={t("Pays")} htmlFor="bd-country" error={err.country}>
             <Select id="bd-country" value={v.country} onChange={set("country")} disabled={!canManage}>
               {COUNTRIES.map(([c, label]) => (
                 <option key={c} value={c}>{t(label)}</option>

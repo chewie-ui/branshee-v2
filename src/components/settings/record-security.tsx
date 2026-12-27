@@ -1,39 +1,37 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, ShieldCheck } from "lucide-react";
-import { Card, CardHeader } from "@/components/ui/card";
+import { FileDown, FolderDown, Lock } from "lucide-react";
+import { LinkRow, PlainRow, Rows } from "@/components/settings/rows";
 import { Select } from "@/components/ui/field";
+import { useT } from "@/components/app-locale";
+import { cn } from "@/lib/cn";
 import { saveAutoLock } from "@/server/actions/physio";
 
-/** Sécurité des dossiers patients : verrouillage après inactivité et export du journal des accès. */
+/** Sécurité des dossiers : verrouillage après inactivité et export du journal des accès. */
 export function RecordSecurity({ minutes, canManage, canExportAll = false }: { minutes: number | null; canManage: boolean; canExportAll?: boolean }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const t = useT();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <Card>
-      <CardHeader title="Sécurité des dossiers" description="Chaque ouverture, modification, impression et export d'un dossier est enregistré avec la personne et l'heure." />
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end">
-        <label className="block text-sm font-medium" htmlFor="autolock">
-          Verrouiller la session après
-          <Select
-            id="autolock"
-            className="mt-1.5 sm:w-56"
-            disabled={!canManage || pending}
-            defaultValue={minutes ? String(minutes) : "none"}
-            onChange={(e) => {
-              const v = e.target.value === "none" ? null : Number(e.target.value);
-              start(async () => { const r = await saveAutoLock(v); setMsg(r.ok ? r.message : r.error); });
-            }}
-          >
-            <option value="none">Jamais</option>
-            {[5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{m} minutes sans activité{m === 15 ? " (recommandé)" : ""}</option>)}
-          </Select>
-        </label>
-        <a href="/app/reglages/journal/acces" download className="inline-flex h-11 items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />Journal des accès (CSV)</a>
-        {canExportAll ? <a href="/app/clients/export-dossiers" download className="inline-flex h-11 items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted"><Download className="size-4" aria-hidden="true" />Tous les dossiers (JSON)</a> : null}
-      </div>
-      {msg ? <p className="flex items-center gap-1.5 px-5 pb-5 text-sm text-success" role="status"><ShieldCheck className="size-4" aria-hidden="true" />{msg}</p> : null}
-    </Card>
+    <Rows title={t("Sécurité des dossiers")}>
+      <PlainRow icon={<Lock />} title={t("Verrouillage automatique")} value={msg ? <span role="status" className={cn(msg.ok ? "text-success" : "text-danger")}>{t(msg.text)}</span> : t("Demande le mot de passe après un moment sans activité")}>
+        <Select
+          aria-label={t("Verrouiller la session après")}
+          className="sm:w-64"
+          disabled={!canManage || pending}
+          defaultValue={minutes ? String(minutes) : "none"}
+          onChange={(e) => {
+            const v = e.target.value === "none" ? null : Number(e.target.value);
+            start(async () => { const r = await saveAutoLock(v); setMsg({ ok: r.ok, text: r.ok ? r.message : r.error }); });
+          }}
+        >
+          <option value="none">{t("Jamais")}</option>
+          {[5, 10, 15, 30, 60].map((m) => <option key={m} value={m}>{t("{n} minutes", { n: m })}{m === 15 ? ` (${t("recommandé")})` : ""}</option>)}
+        </Select>
+      </PlainRow>
+      <LinkRow download href="/app/reglages/journal/acces" icon={<FileDown />} title={t("Journal des accès")} value={t("Qui a ouvert, modifié ou imprimé un dossier (CSV)")} />
+      {canExportAll ? <LinkRow download href="/app/clients/export-dossiers" icon={<FolderDown />} title={t("Tous les dossiers")} value={t("Une copie complète de vos dossiers (JSON)")} /> : null}
+    </Rows>
   );
 }

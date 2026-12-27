@@ -22,6 +22,12 @@ export const SETTINGS_SECTIONS = [
 /** Barre latérale de Skydev, sur grand écran : une icône par rubrique, comme dans les applications. */
 const ICONS: Record<string, LucideIcon> = { etablissement: Store, "site-connecte": Globe, assistant: Sparkles, abonnement: CreditCard, factures: ReceiptText, personnalisation: Palette, journal: History };
 
+/** Téléphone : la rubrique ouverte est amenée au milieu de la barre. */
+const showTab = (el: HTMLElement | null) => {
+  const bar = el?.parentElement;
+  if (el && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
+};
+
 /** hide : sections masquées (Skydev : les réglages propres à une application sont dans l'application, ex. RDV › Réglages). */
 /** allow : sections que ce membre peut ouvrir (calculé côté serveur selon son grade) ; absent = toutes. */
 export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: string; label: string }[]; hide?: string[]; allow?: string[] }) {
@@ -39,6 +45,7 @@ export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: 
           <Link
             key={s.href}
             href={s.href}
+            ref={on ? showTab : undefined}
             aria-current={on ? "page" : undefined}
             className={cn("rounded-lg px-3 py-2 text-sm sky:lg:gap-3 sky:lg:rounded-xl font-medium whitespace-nowrap transition-colors sky:flex sky:min-h-11 sky:items-center sky:text-base sky:max-lg:rounded-full sky:max-lg:px-4 sky:lg:min-h-10", on ? "bg-surface text-text shadow-sm ring-1 ring-border sky:shadow-none sky:ring-0 sky:max-lg:bg-text sky:max-lg:text-background sky:lg:bg-surface-muted sky:lg:font-semibold" : "text-muted hover:bg-surface hover:text-text sky:max-lg:bg-surface sky:lg:hover:bg-surface-muted")}
           >

@@ -465,3 +465,12 @@ input::-webkit-datetime-edit { padding: 0; }
 /* Même chose pour un tableau dans une carte (il défile de côté sur téléphone : là, on peut couper). */
 .bg-surface.border:is(section, article, div) > div.overflow-x-auto:last-child { border-bottom-left-radius: var(--coin); border-bottom-right-radius: var(--coin); }
 .bg-surface.border:is(section, article, div) > div.overflow-x-auto:first-child { border-top-left-radius: var(--coin); border-top-right-radius: var(--coin); }
+
+/* Fenêtre d'un réglage (components/settings/rows.tsx) : le titre est en haut de la fenêtre, le formulaire n'a donc plus sa carte. */
+[data-sheet-body] section:is(.bg-surface, .rounded-xl).border { border: 0; border-radius: 0; background: transparent; }
+[data-sheet-body] section > header { border: 0; padding: 0 0 1.25rem; }
+[data-sheet-body] section > header h2 { display: none; }
+[data-sheet-body] section > header:not(:has(p, button, span)) { display: none; }
+[data-sheet-body] section > :is(div, form).p-5 { padding: 0; }
+[data-sheet-body] [data-save-bar] { position: static; margin: 0; border: 0; padding: 0; background: none; box-shadow: none; justify-content: flex-start; }
+[data-sheet-body] :is(form, div) > button[type="submit"] { min-width: 9rem; }

@@ -12,6 +12,7 @@ import { addGalleryImages, saveGallery, saveLocation, saveProfile, saveSections,
 import type { PageSection } from "@/db/schema";
 import { LANGUAGES } from "@/lib/languages";
 import { SaveBar } from "./editors";
+import { useSheetDone } from "@/components/settings/rows";
 import { useT } from "@/components/app-locale";
 
 type Status = { ok: boolean; msg: string } | null;
@@ -153,6 +154,7 @@ export function LocationEditor({ initial, title, description, compact = false }:
   const { pending, status, setStatus, run } = useSaver();
   const set = (patch: Partial<Loc>) => { setV((x) => ({ ...x, ...patch })); setStatus(null); };
   const dirty = JSON.stringify(v) !== JSON.stringify(saved);
+  const done = useSheetDone();
   const fullAddress = [v.address, [v.postalCode, v.city].filter(Boolean).join(" "), v.country].filter(Boolean).join(", ");
 
   return (
@@ -222,7 +224,7 @@ export function LocationEditor({ initial, title, description, compact = false }:
           <iframe title={t("Aperçu de la carte")} src={`https://www.google.com/maps?q=${encodeURIComponent(fullAddress)}&output=embed`} className="h-48 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         ) : null}
       </div>
-      <SaveBar dirty={dirty} pending={pending} status={status} onReset={() => { setV(saved); setStatus(null); }} onSave={() => run(() => saveLocation(v), compact ? "Adresse enregistrée." : t("Localisation enregistrée."), () => setSaved(v))} />
+      <SaveBar dirty={dirty} pending={pending} status={status} onReset={() => { setV(saved); setStatus(null); }} onSave={() => run(() => saveLocation(v), compact ? "Adresse enregistrée." : t("Localisation enregistrée."), () => { setSaved(v); done(); })} />
     </Card>
   );
 }

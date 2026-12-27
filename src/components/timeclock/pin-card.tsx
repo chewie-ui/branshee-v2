@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { useSheetDone } from "@/components/settings/rows";
 import { useT } from "@/components/app-locale";
 import { setMyClockPin } from "@/server/actions/clock-kiosk";
 
@@ -14,6 +15,7 @@ export function ClockPinCard({ hasPin }: { hasPin: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [has, setHas] = useState(hasPin);
   const [pending, start] = useTransition();
+  const done = useSheetDone();
   return (
     <Card>
       <CardHeader title={t("Code de pointage")} description={has ? t("Votre code est enregistré. Vous pouvez le changer à tout moment.") : t("Le code à saisir sur la tablette de pointage de votre lieu de travail (4 à 6 chiffres).")} />
@@ -24,7 +26,7 @@ export function ClockPinCard({ hasPin }: { hasPin: boolean }) {
           start(async () => {
             const r = await setMyClockPin(pin);
             setMsg(r.ok ? { ok: true, text: r.message ?? "" } : { ok: false, text: r.error });
-            if (r.ok) { setPin(""); setHas(true); }
+            if (r.ok) { setPin(""); setHas(true); done(); }
           });
         }}
       >

@@ -1,6 +1,7 @@
 import { Download, ExternalLink, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { RowIcon } from "@/components/settings/rows";
 import { appT } from "@/server/app-locale";
 import { businessInvoices } from "@/server/billing-invoices";
 
@@ -8,7 +9,7 @@ const money = (c: number, cur: string) => new Intl.NumberFormat("fr-BE", { style
 const day = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" }).format(new Date(iso));
 
 /** « Vos factures » : chaque facture de l'abonnement, en PDF, avec le paiement en ligne si elle est à payer. */
-export async function BillingInvoices({ businessId, brand }: { businessId: string; brand: string }) {
+export async function BillingInvoices({ businessId }: { businessId: string }) {
   const [t, invoices] = await Promise.all([appT(), businessInvoices(businessId)]);
   const STATUS = {
     paid: { label: t("Payée"), tone: "success" as const },
@@ -25,22 +26,20 @@ export async function BillingInvoices({ businessId, brand }: { businessId: strin
       : STATUS[i.status];
   return (
     <Card id="factures">
-      <CardHeader title={t("Vos factures")} description={t("Les factures de votre abonnement {brand} et les notes de crédit (remboursements), à télécharger en PDF. Elles vous sont aussi envoyées par e-mail.", { brand })} />
+      <h2 className="px-5 pt-5 pb-1 text-lg font-semibold sm:px-6">{t("Vos factures")}</h2>
       {invoices.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 p-6 text-center text-sm text-muted">
-          <FileText className="size-8" aria-hidden="true" />
-          <p>{t("Aucune facture pour l'instant : la première arrive au premier paiement de votre abonnement.")}</p>
-        </div>
+        <p className="px-5 pt-1 pb-6 text-base text-muted sm:px-6">{t("Aucune facture pour l'instant : la première arrive au premier paiement de votre abonnement.")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="mt-2 divide-y divide-border">
           {invoices.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+            <li key={i.id} className="flex flex-wrap items-center gap-3 min-h-20 px-5 py-4 sm:px-6">
+              <RowIcon><FileText /></RowIcon>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{i.kind === "credit_note" ? t("Note de crédit") : t("Facture")} {i.number ?? ""}</p>
-                <p className="text-xs text-muted">{day(i.date)}{i.ofInvoice ? ` · ${t("sur la facture {n}", { n: i.ofInvoice })}` : ""}</p>
+                <p className="text-base font-semibold">{i.kind === "credit_note" ? t("Note de crédit") : t("Facture")} {i.number ?? ""}</p>
+                <p className="text-base text-muted">{day(i.date)}{i.ofInvoice ? ` · ${t("sur la facture {n}", { n: i.ofInvoice })}` : ""}</p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold tabular-nums">{money(i.totalCents, i.currency)}</span>
+                <span className="text-base font-semibold tabular-nums">{money(i.totalCents, i.currency)}</span>
                 <Badge tone={statusOf(i).tone}>{statusOf(i).label}</Badge>
                 {i.payUrl ? (
                   <a href={i.payUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -48,7 +47,7 @@ export async function BillingInvoices({ businessId, brand }: { businessId: strin
                   </a>
                 ) : null}
                 {i.pdf ? (
-                  <a href={i.pdf} target="_blank" rel="noopener noreferrer" aria-label={t("Télécharger la facture {n} en PDF", { n: i.number ?? "" })} className="inline-flex size-11 items-center justify-center rounded-lg border border-border-strong transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <a href={i.pdf} target="_blank" rel="noopener noreferrer" aria-label={t("Télécharger la facture {n} en PDF", { n: i.number ?? "" })} className="inline-flex size-11 items-center justify-center rounded-full bg-surface-muted transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                     <Download className="size-4" aria-hidden="true" />
                   </a>
                 ) : null}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { useLeaveGuard } from "@/components/ui/unsaved-bar";
 import { Button } from "@/components/ui/button";
 import type { SettingsState } from "@/server/actions/settings";
 import { submitKeepingValues } from "@/lib/form";
 import { useT } from "@/components/app-locale";
 import { cn } from "@/lib/cn";
+import { useSheetDone } from "./rows";
 
 type Action = (prev: SettingsState, fd: FormData) => Promise<SettingsState>;
 
@@ -22,11 +23,13 @@ export function SettingsForm({ action, children }: { action: Action; children: (
     if (state?.ok) setDirty(false);
   }
   useLeaveGuard(dirty);
+  const done = useSheetDone();
+  useEffect(() => { if (state?.ok) done(); }, [state, done]);
   return (
     <form onSubmit={submitKeepingValues(formAction)} onInput={() => setDirty(true)} onChange={() => setDirty(true)} className="space-y-6" noValidate>
       {children(state?.fieldErrors ?? {})}
       {/* Collée en bas seulement quand il y a quelque chose à enregistrer : sinon elle recouvrait le contenu pour rien. */}
-      <div className={cn("-mx-4 flex flex-col-reverse gap-3 px-4 py-3 sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:px-0", dirty && "sticky bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur sm:bottom-20 sm:rounded-xl sm:border sm:bg-surface sm:px-5 sm:shadow-lg")}>
+      <div data-save-bar className={cn("-mx-4 flex flex-col-reverse gap-3 px-4 py-3 sm:mx-0 sm:flex-row sm:items-center sm:justify-end sm:px-0", dirty && "sticky bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur sm:bottom-20 sm:rounded-xl sm:border sm:bg-surface sm:px-5 sm:shadow-lg")}>
         {state?.error ? (
           <p className="text-sm text-danger sm:mr-auto" role="alert">{t(state.error)}</p>
         ) : dirty ? (

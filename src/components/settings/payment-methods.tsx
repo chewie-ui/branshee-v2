@@ -7,7 +7,8 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { CreditCard, Landmark, Lock, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { RowIcon } from "@/components/settings/rows";
 import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 import { finishAddPaymentMethod, removePaymentMethod, setDefaultPaymentMethod, startAddPaymentMethod } from "@/server/actions/billing-methods";
@@ -52,30 +53,26 @@ export function PaymentMethods({ methods, canManage, enabled }: { methods: Payme
 
   return (
     <Card id="paiement">
-      <CardHeader
-        title={t("Moyens de paiement")}
-        description={t("La carte ou le compte prélevé pour votre abonnement. Ajoutez-en plusieurs : celui « par défaut » est utilisé, les autres servent de secours.")}
-        action={canManage && enabled && !secret ? <Button size="sm" onClick={openAdd} loading={busyId === "add"} icon={<Plus className="size-4" aria-hidden="true" />}>{t("Ajouter")}</Button> : null}
-      />
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-1 sm:px-6">
+        <h2 className="text-lg font-semibold">{t("Moyens de paiement")}</h2>
+        {canManage && enabled && !secret ? <Button variant="secondary" onClick={openAdd} loading={busyId === "add"} icon={<Plus className="size-4" aria-hidden="true" />}>{t("Ajouter")}</Button> : null}
+      </header>
       {methods.length === 0 && !secret ? (
-        <div className="flex flex-col items-center gap-2 p-6 text-center text-sm text-muted">
-          <CreditCard className="size-8" aria-hidden="true" />
-          <p>{enabled ? t("Aucun moyen de paiement enregistré.") : t("Le paiement n'est pas encore configuré sur ce serveur.")}</p>
-        </div>
+        <p className="px-5 pt-1 pb-6 text-base text-muted sm:px-6">{enabled ? t("Aucune carte enregistrée. Ajoutez la carte ou le compte à prélever pour votre abonnement.") : t("Le paiement n'est pas encore configuré sur ce serveur.")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="mt-2 divide-y divide-border">
           {methods.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
-                {m.kind === "sepa" ? <Landmark className="size-5" aria-hidden="true" /> : <CreditCard className="size-5" aria-hidden="true" />}
-              </span>
+            <li key={m.id} className="flex flex-wrap items-center gap-3 min-h-20 px-5 py-4 sm:px-6">
+              <RowIcon>
+                {m.kind === "sepa" ? <Landmark /> : <CreditCard />}
+              </RowIcon>
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                   {m.label}
                   {m.isDefault ? <Badge tone="accent">{t("Par défaut")}</Badge> : null}
                   {m.expired ? <Badge tone="danger">{t("Expirée")}</Badge> : null}
                 </p>
-                {m.detail ? <p className="text-xs text-muted">{t(m.detail)}</p> : null}
+                {m.detail ? <p className="text-base text-muted">{t(m.detail)}</p> : null}
               </div>
               {canManage ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +95,7 @@ export function PaymentMethods({ methods, canManage, enabled }: { methods: Payme
         </ul>
       )}
       {secret ? (
-        <div className={cn("p-5", methods.length ? "border-t border-border" : "")}>
+        <div className={cn("p-5 sm:px-6", methods.length ? "border-t border-border" : "")}>
           <Elements stripe={getStripe()} options={{ clientSecret: secret, locale: "fr", appearance: { theme: "stripe", variables: { colorPrimary: accent() } } }}>
             <AddForm
               onCancel={() => setSecret(null)}

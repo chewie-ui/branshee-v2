@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Bot, Check, CreditCard, Globe, MessageSquareText, Minus, PhoneCall, Plus, WandSparkles } from "lucide-react";
+import { Bot, Check, ChevronDown, CreditCard, Gift, Globe, MessageSquareText, Minus, PhoneCall, Plus, WandSparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { LinkRow, RowIcon, Rows } from "@/components/settings/rows";
 import { cn } from "@/lib/cn";
 import { eur, excludingVat, type Plan } from "@/lib/plans";
 import { PUBLIC_PRICING, SKYDEV_ADDONS, SKYDEV_FEATURES, SKYDEV_NAME, USER_TIERS, teamQuote, tierLabels, type UserPricing } from "@/lib/skydev-plans";
@@ -79,16 +79,15 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
     <div className="space-y-6">
       {/* État de l'abonnement */}
       <Card>
-        <CardHeader title={t("Votre abonnement")} />
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-2xl font-semibold tracking-tight">{trial ? `Essai gratuit` : paid && planName ? planName : current.source === "granted" && planName ? `${planName} (accès offert)` : t("Aucun abonnement")}</p>
+              <h2 className="text-3xl font-bold tracking-tight">{trial ? t("Essai gratuit") : paid && planName ? planName : current.source === "granted" && planName ? t("{plan} (accès offert)", { plan: planName }) : t("Aucun abonnement")}</h2>
               {trial ? <Badge tone="accent">encore {daysLeft(current.grantedUntil!)} jour{daysLeft(current.grantedUntil!) > 1 ? "s" : ""}</Badge> : null}
               {paid && current.status === "past_due" ? <Badge tone="danger">{t("Paiement en retard")}</Badge> : null}
               {paid && current.cancelAtPeriodEnd ? <Badge tone="warning">{t("Résilié")}</Badge> : null}
             </div>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-2 max-w-prose text-base text-muted">
               {trial
                 ? `Toutes les applications sont ouvertes jusqu'au ${fmtDate(current.grantedUntil)}. Choisissez un abonnement pour continuer ensuite : le paiement commence le jour où vous vous abonnez.`
                 : paid
@@ -106,127 +105,134 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
           </div>
           {paid && canManage ? (
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/app/reglages/factures" variant="secondary" size="sm">{t("Factures et cartes")}</ButtonLink>
+              <ButtonLink href="/app/reglages/factures" variant="secondary">{t("Factures et cartes")}</ButtonLink>
               {current.cancelAtPeriodEnd ? (
-                <Button size="sm" loading={busy === "resume"} onClick={() => run("resume", resumePlan)}>{t("Reprendre")}</Button>
+                <Button loading={busy === "resume"} onClick={() => run("resume", resumePlan)}>{t("Reprendre")}</Button>
               ) : (
-                <Button variant="ghost" size="sm" loading={busy === "cancel"} onClick={() => run("cancel", cancelPlan)}>{t("Résilier")}</Button>
+                <Button variant="ghost" loading={busy === "cancel"} onClick={() => run("cancel", cancelPlan)}>{t("Résilier")}</Button>
               )}
             </div>
           ) : null}
         </div>
-        {msg ? <p className={cn("border-t border-border px-5 py-3 text-sm", msg.ok ? "text-success" : "text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
+        {msg ? <p className={cn("border-t border-border px-6 py-4 text-base sm:px-8", msg.ok ? "text-success" : "text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
       </Card>
 
       {/* Abonnement unique, prix par utilisateur dégressif */}
       <Card>
-        <CardHeader
-          title={paid ? t("Votre tarif") : t("Un abonnement pour toutes les applications")}
-          description={custom ? t("Vous payez par personne de l'équipe, à votre tarif personnalisé. Sans engagement, résiliable en un clic.") : t("Vous payez par personne de l'équipe, et chaque personne ajoutée coûte moins cher que la précédente. Sans engagement, résiliable en un clic.")}
-        />
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5 lg:grid-cols-[1fr_minmax(0,320px)]">
-          <div className="space-y-5">
-            {!enabled ? <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">{t("Le paiement n'est pas encore configuré sur ce serveur (prix Stripe Skydev).")}</p> : null}
-            <div className="inline-flex rounded-lg bg-surface-muted p-1" role="radiogroup" aria-label={t("Période")}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-7 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="space-y-7">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">{paid ? t("Votre tarif") : t("Toutes les applications, un seul prix")}</h2>
+              <p className="mt-1 text-base text-muted">{custom ? t("Par personne de l'équipe, à votre tarif personnalisé. Sans engagement.") : t("Par personne de l'équipe, de moins en moins cher. Sans engagement.")}</p>
+            </div>
+            {!enabled ? <p className="rounded-2xl bg-warning-soft p-4 text-base text-warning">{t("Le paiement n'est pas encore configuré sur ce serveur (prix Stripe Skydev).")}</p> : null}
+            <div className="inline-flex rounded-full bg-surface-muted p-1" role="radiogroup" aria-label={t("Période")}>
               {(["month", "year"] as const).map((i) => (
-                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval_(i)} className={cn("h-9 rounded-md px-4 text-sm font-medium sky:max-sm:px-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-accent", interval === i ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>
+                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval_(i)} className={cn("h-11 rounded-full px-5 text-base font-semibold whitespace-nowrap transition-colors duration-150 max-sm:px-3 max-sm:text-sm focus-visible:outline-2 focus-visible:outline-accent", interval === i ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>
                   {i === "month" ? t("Mensuel") : t("Annuel · 2 mois offerts")}
                 </button>
               ))}
             </div>
-
             <div>
-              <p className="text-sm font-medium" id="users-label">{t("Calculer le prix pour")}</p>
+              <p className="text-base font-semibold" id="users-label">{t("Calculer le prix pour")}</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center rounded-lg border border-border-strong" role="group" aria-labelledby="users-label">
-                  <button type="button" className="flex size-11 items-center justify-center text-muted hover:text-text disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("Une personne de moins")} disabled={users <= 1} onClick={() => setUsers((n) => Math.max(1, n - 1))}><Minus className="size-4" aria-hidden="true" /></button>
-                  <span className="w-10 text-center text-lg font-semibold tabular-nums" aria-live="polite">{users}</span>
-                  <button type="button" className="flex size-11 items-center justify-center text-muted hover:text-text disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("Une personne de plus")} disabled={users >= 50} onClick={() => setUsers((n) => Math.min(50, n + 1))}><Plus className="size-4" aria-hidden="true" /></button>
+                <div className="inline-flex items-center rounded-full bg-surface-muted p-1" role="group" aria-labelledby="users-label">
+                  <button type="button" className="flex size-11 items-center justify-center rounded-full bg-surface text-text hover:text-text disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("Une personne de moins")} disabled={users <= 1} onClick={() => setUsers((n) => Math.max(1, n - 1))}><Minus className="size-4" aria-hidden="true" /></button>
+                  <span className="w-14 text-center text-2xl font-bold tabular-nums" aria-live="polite">{users}</span>
+                  <button type="button" className="flex size-11 items-center justify-center rounded-full bg-surface text-text hover:text-text disabled:cursor-not-allowed disabled:opacity-40" aria-label={t("Une personne de plus")} disabled={users >= 50} onClick={() => setUsers((n) => Math.min(50, n + 1))}><Plus className="size-4" aria-hidden="true" /></button>
                 </div>
                 {users !== teamUsers ? (
-                  <span className="text-sm text-muted">Simulation. Vous payez pour les {teamUsers} personne{teamUsers > 1 ? "s" : ""} de votre équipe ; le prix suit quand vous en ajoutez dans Employés. <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => setUsers(teamUsers)}>Revenir à {teamUsers}</button></span>
+                  <span className="text-base text-muted">Simulation. Vous payez pour les {teamUsers} personne{teamUsers > 1 ? "s" : ""} de votre équipe ; le prix suit quand vous en ajoutez dans Employés. <button type="button" className="font-medium text-accent hover:text-accent-hover" onClick={() => setUsers(teamUsers)}>Revenir à {teamUsers}</button></span>
                 ) : (
-                  <span className="text-sm text-muted">{teamUsers === 1 ? t("Aucun collaborateur pour l'instant") : t("Votre équipe actuelle")}</span>
+                  <span className="text-base text-muted">{teamUsers === 1 ? t("Aucun collaborateur pour l'instant") : t("Votre équipe actuelle")}</span>
                 )}
               </div>
             </div>
 
             {pricing.offered ? (
-              <p className="rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-sm text-success">{pricing.offered} utilisateur{pricing.offered > 1 ? "s" : ""} offert{pricing.offered > 1 ? "s" : ""} par l&apos;équipe Skydev : {pricing.offered > 1 ? "ils ne sont" : "il n'est"} pas facturé{pricing.offered > 1 ? "s" : ""}.</p>
+              <p className="rounded-2xl bg-success-soft px-4 py-3 text-base text-success">{pricing.offered} utilisateur{pricing.offered > 1 ? "s" : ""} offert{pricing.offered > 1 ? "s" : ""} par l&apos;équipe Skydev : {pricing.offered > 1 ? "ils ne sont" : "il n'est"} pas facturé{pricing.offered > 1 ? "s" : ""}.</p>
             ) : null}
+          </div>
+          {/* Sur téléphone, le prix vient juste après le choix ; la liste ensuite. */}
+          <div className="space-y-7 max-lg:order-last">
+            <ul className="space-y-3 text-base">
+              {SKYDEV_FEATURES.map((f) => (
+                <li key={f} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />{t(f)}</li>
+              ))}
+            </ul>
+            <details className="group">
+              <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-full text-base font-semibold text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{t("Voir le prix de chaque personne")}<ChevronDown className="size-5 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" /></summary>
+              <div className="pt-3">
             {custom ? (
               <ol className="grid grid-cols-2 gap-2 text-sm">
-                <li className="rounded-lg border border-accent bg-accent-soft px-3 py-2 text-accent-soft-foreground"><span className="block text-xs">{t("1er utilisateur")}</span><span className="font-semibold tabular-nums">{eur(pricing.first!)}</span></li>
-                <li className={cn("rounded-lg border px-3 py-2", price.billed > 1 ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border text-muted")}><span className="block text-xs">{t("Chaque utilisateur en plus")}</span><span className="font-semibold tabular-nums">{eur(pricing.extra ?? pricing.first!)}</span>{price.billed > 2 ? <span className="text-xs"> × {price.billed - 1}</span> : null}</li>
+                <li className="rounded-2xl border border-accent bg-accent-soft px-4 py-3 text-accent-soft-foreground"><span className="block text-sm">{t("1er utilisateur")}</span><span className="font-semibold tabular-nums">{eur(pricing.first!)}</span></li>
+                <li className={cn("rounded-2xl border px-4 py-3", price.billed > 1 ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border text-muted")}><span className="block text-sm">{t("Chaque utilisateur en plus")}</span><span className="font-semibold tabular-nums">{eur(pricing.extra ?? pricing.first!)}</span>{price.billed > 2 ? <span className="text-sm"> × {price.billed - 1}</span> : null}</li>
               </ol>
             ) : (
-            <ol className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <ol className="grid grid-cols-2 gap-2 text-base sm:grid-cols-4">
               {tierLabels().map((tp, i) => {
                 const used = i < USER_TIERS.length - 1 ? price.billed > i : price.billed >= USER_TIERS.length;
                 const count = i < USER_TIERS.length - 1 ? (price.billed > i ? 1 : 0) : Math.max(0, price.billed - (USER_TIERS.length - 1));
                 return (
-                  <li key={tp.label} className={cn("rounded-lg border px-3 py-2", used ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border text-muted")}>
-                    <span className="block text-xs">{t(tp.label)}</span>
+                  <li key={tp.label} className={cn("rounded-2xl border px-4 py-3", used ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border text-muted")}>
+                    <span className="block text-sm">{t(tp.label)}</span>
                     <span className="font-semibold tabular-nums">{eur(tp.price)}</span>
-                    {i === USER_TIERS.length - 1 && count > 1 ? <span className="text-xs"> × {count}</span> : null}
+                    {i === USER_TIERS.length - 1 && count > 1 ? <span className="text-sm"> × {count}</span> : null}
                   </li>
                 );
               })}
             </ol>
             )}
-            <ul className="space-y-2 text-sm">
-              {SKYDEV_FEATURES.map((f) => (
-                <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{t(f)}</li>
-              ))}
-            </ul>
+              </div>
+            </details>
           </div>
 
-          <div className="flex flex-col rounded-xl border border-border-strong p-5">
-            <p className="text-sm text-muted">{simulating ? "Simulation : " : ""}{price.users} utilisateur{price.users > 1 ? "s" : ""}{price.offered ? ` dont ${price.offered} offert${price.offered > 1 ? "s" : ""}` : ""}</p>
+          <div className="flex flex-col self-start rounded-[22px] lg:col-start-2 lg:row-span-2 lg:row-start-1 bg-surface-muted p-6">
+            <p className="text-base text-muted">{simulating ? "Simulation : " : ""}{price.users > 1 ? t("{n} personnes", { n: price.users }) : t("1 personne")}{price.offered ? ` dont ${price.offered} offert${price.offered > 1 ? "s" : ""}` : ""}</p>
             <p className="mt-1">
-              <span className="text-3xl font-semibold tracking-tight tabular-nums">{eur(interval === "year" ? price.yearly / 12 : price.monthly)}</span>
-              <span className="text-sm text-muted"> {t("TVAC / mois")}</span>
+              <span className="text-5xl font-bold tracking-tight tabular-nums">{eur(interval === "year" ? price.yearly / 12 : price.monthly)}</span>
+              <span className="text-base text-muted"> {t("TVAC / mois")}</span>
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               {interval === "year" ? `Facturé ${eur(price.yearly)} TVAC par an · ` : ""}
               {excludingVat(interval === "year" ? price.yearly / 12 : price.monthly)} HTVA / mois
             </p>
-            {price.users > 1 ? <p className="mt-2 text-sm text-muted">Soit {eur(price.perUser)} par personne en moyenne.</p> : null}
-            <p className="mt-3 text-sm text-muted">
+            {price.users > 1 ? <p className="mt-2 text-base text-muted">{t("Soit {price} par personne en moyenne.", { price: eur(price.perUser) })}</p> : null}
+            <p className="mt-3 text-base text-muted">
               {t("Prochaine personne ajoutée :")} <span className="font-medium text-text">{price.next ? `${eur(price.next)} / mois` : t("offerte")}</span>.
             </p>
-            <div className="mt-auto pt-5">
+            <div className="pt-5">
               {simulating && !paid ? (
-                <p className="mb-3 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+                <p className="mb-3 rounded-2xl bg-surface px-4 py-3 text-base">
                   Aujourd&apos;hui, pour votre équipe de {teamUsers} personne{teamUsers > 1 ? "s" : ""} : <span className="font-medium">{eur(teamMonthly)} TVAC / mois</span>.
                 </p>
               ) : null}
               {canManage && !paid && savedCard ? (
                 <div className="space-y-2">
-                  <Button className="w-full" disabled={!enabled || !!busy} loading={busy === "card"} icon={<CreditCard className="size-4" aria-hidden="true" />} onClick={() => run("card", () => choosePlan({ plan: "pro_plus", interval, savedCard: savedCard.id }))}>
+                  <Button className="h-12 w-full rounded-full text-base" disabled={!enabled || !!busy} loading={busy === "card"} icon={<CreditCard className="size-4" aria-hidden="true" />} onClick={() => run("card", () => choosePlan({ plan: "pro_plus", interval, savedCard: savedCard.id }))}>
                     {t("Payer en un clic · {card}", { card: savedCard.label })}
                   </Button>
-                  <Button className="w-full" variant="secondary" disabled={!enabled || !!busy} loading={busy === "plan"} onClick={() => run("plan", () => choosePlan({ plan: "pro_plus", interval }))}>
+                  <Button className="h-12 w-full rounded-full text-base" variant="secondary" disabled={!enabled || !!busy} loading={busy === "plan"} onClick={() => run("plan", () => choosePlan({ plan: "pro_plus", interval }))}>
                     {t("Payer avec une autre carte (Stripe)")}
                   </Button>
-                  <p className="text-center text-xs text-muted">{`${teamUsers} utilisateur${teamUsers > 1 ? "s" : ""} · ${eur(teamMonthly)} TVAC / ${t("mois")}${interval === "year" ? ` · ${t("payé à l'année")}` : ""}`}</p>
+                  <p className="text-center text-sm text-muted">{`${teamUsers} utilisateur${teamUsers > 1 ? "s" : ""} · ${eur(teamMonthly)} TVAC / ${t("mois")}${interval === "year" ? ` · ${t("payé à l'année")}` : ""}`}</p>
                 </div>
               ) : canManage ? (
-                <Button className="w-full" variant={isCurrent ? "secondary" : "primary"} disabled={isCurrent || !enabled} loading={busy === "plan"} onClick={() => run("plan", () => choosePlan({ plan: "pro_plus", interval }))}>
-                  {isCurrent ? t("Votre abonnement") : paid ? (interval === "year" ? t("Passer à l'annuel") : t("Passer au mensuel")) : `S'abonner · ${eur(teamMonthly)} / mois`}
+                <Button className="h-12 w-full rounded-full text-base" variant={isCurrent ? "secondary" : "primary"} disabled={isCurrent || !enabled} loading={busy === "plan"} onClick={() => run("plan", () => choosePlan({ plan: "pro_plus", interval }))}>
+                  {isCurrent ? t("Votre abonnement") : paid ? (interval === "year" ? t("Passer à l'annuel") : t("Passer au mensuel")) : t("S'abonner · {price} / mois", { price: eur(teamMonthly) })}
                 </Button>
               ) : (
-                <p className="text-sm text-muted">{t("Seul le titulaire du compte peut gérer l'abonnement.")}</p>
+                <p className="text-base text-muted">{t("Seul le titulaire du compte peut gérer l'abonnement.")}</p>
               )}
               {canManage && !paid ? (
-                <p className="mt-3 text-xs text-muted">
+                <p className="mt-3 text-sm text-muted">
                   {t("Le nom, l'adresse et le n° de TVA pour la facture vous seront demandés au moment du paiement.")}
                 </p>
               ) : null}
-              <p className="mt-3 text-xs text-muted">
+              <p className="mt-3 text-sm text-muted">
                 {paid
                   ? t("Lorsque vous ajoutez ou retirez une personne dans Employés, l'abonnement est adapté automatiquement, au prorata.")
-                  : `L'abonnement se base sur votre équipe actuelle (${teamUsers} personne${teamUsers > 1 ? "s" : ""}). Ensuite, il suit les ajouts et retraits dans Employés, au prorata.`}
+                  : t("L'abonnement suit votre équipe : les ajouts et retraits dans Employés sont comptés au prorata.")}
               </p>
             </div>
           </div>
@@ -235,16 +241,18 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
 
       {/* Options */}
       <Card>
-        <CardHeader title={t("Options")} description={t("Elles s'ajoutent à votre abonnement, sur la même facture. Vous les retirez quand vous voulez.")} />
+        <div className="px-5 pt-5 pb-2 sm:px-6">
+          <h2 className="text-lg font-semibold">{t("Options")}</h2>
+          <p className="text-base text-muted">{lockedReason ?? t("Sur la même facture. Vous les retirez quand vous voulez.")}</p>
+        </div>
         <div className="divide-y divide-border">
-          {lockedReason ? <p className="bg-surface-muted px-5 py-3 text-sm text-muted">{lockedReason}</p> : null}
           <AddonRow
             icon={<Bot />}
             title={t(SKYDEV_ADDONS.assistant_ia.label)}
             price={`${eur(SKYDEV_ADDONS.assistant_ia.monthly)} TVAC / mois`}
             text={`${t(SKYDEV_ADDONS.assistant_ia.description)}${!aiUser && aiTestLeft != null ? ` ${t("Reste de votre essai :")} ${new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).format(aiTestLeft)}.` : ""}`}
             active={aiUser}
-            action={canManage ? <Button size="sm" variant={aiUser ? "ghost" : "primary"} disabled={!paid} loading={busy === "ai"} onClick={() => run("ai", () => setModuleAddon("assistant_ia", !aiUser))}>{aiUser ? t("Retirer") : t("Ajouter")}</Button> : null}
+            action={canManage ? <Button variant={aiUser ? "ghost" : "primary"} disabled={!paid} loading={busy === "ai"} onClick={() => run("ai", () => setModuleAddon("assistant_ia", !aiUser))}>{aiUser ? t("Retirer") : t("Ajouter")}</Button> : null}
           />
           {telIa ? (
           <AddonRow
@@ -253,7 +261,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             price={`${eur(SKYDEV_ADDONS.tel_ia.monthly)} TVAC / mois`}
             text={t(SKYDEV_ADDONS.tel_ia.description)}
             active={telIa}
-            action={canManage ? <Button size="sm" variant={telIa ? "ghost" : "primary"} disabled={!paid} loading={busy === "tel"} onClick={() => run("tel", () => setModuleAddon("tel_ia", !telIa))}>{telIa ? t("Retirer") : t("Ajouter")}</Button> : null}
+            action={canManage ? <Button variant={telIa ? "ghost" : "primary"} disabled={!paid} loading={busy === "tel"} onClick={() => run("tel", () => setModuleAddon("tel_ia", !telIa))}>{telIa ? t("Retirer") : t("Ajouter")}</Button> : null}
           />
           ) : null}
           <AddonRow
@@ -262,20 +270,16 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             price={`${eur(SKYDEV_ADDONS.domain.monthly)} TVAC / mois`}
             text={t(SKYDEV_ADDONS.domain.description)}
             active={current.customUrlAddon}
-            action={canManage ? <Button size="sm" variant={current.customUrlAddon ? "ghost" : "secondary"} disabled={!paid} loading={busy === "domain"} onClick={() => run("domain", () => setCustomUrlAddon(!current.customUrlAddon))}>{current.customUrlAddon ? t("Retirer") : t("Ajouter")}</Button> : null}
+            action={canManage ? <Button variant={current.customUrlAddon ? "ghost" : "secondary"} disabled={!paid} loading={busy === "domain"} onClick={() => run("domain", () => setCustomUrlAddon(!current.customUrlAddon))}>{current.customUrlAddon ? t("Retirer") : t("Ajouter")}</Button> : null}
           />
-          <AddonRow icon={<MessageSquareText />} title={t("Rappels WhatsApp")} price={t("Packs de crédits")} text={t("Des messages WhatsApp en plus de ceux inclus dans votre abonnement, achetés quand vous en avez besoin.")} action={<ButtonLink href="/app/reglages/sms" size="sm" variant="secondary">{t("Gérer WhatsApp")}</ButtonLink>} />
+          <AddonRow icon={<MessageSquareText />} title={t("Rappels WhatsApp")} price={t("Packs de crédits")} text={t("Des messages WhatsApp en plus de ceux inclus dans votre abonnement, achetés quand vous en avez besoin.")} action={<ButtonLink href="/app/reglages/sms" variant="secondary">{t("Gérer WhatsApp")}</ButtonLink>} />
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent [&_svg]:size-5" aria-hidden="true"><WandSparkles /></div>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{t("Besoin de plus ? Tout est possible sur mesure.")}</p>
-          <p className="text-sm text-muted">{t("Site unique, application mobile, logiciel métier, automatisation : prix fixe annoncé avant de commencer.")}</p>
-        </div>
-        <Link href="/app/sur-mesure" className="text-sm font-medium text-accent hover:text-accent-hover">{t("Décrire mon projet")}</Link>
-      </Card>
+      <Rows>
+        {canManage ? <LinkRow href="/app/parrainage" icon={<Gift />} title={t("Payez moins en invitant")} value={t("1 mois offert pour chaque professionnel qui s'abonne grâce à vous.")} /> : null}
+        <LinkRow href="/app/sur-mesure" icon={<WandSparkles />} title={t("Besoin de plus ? Tout est possible sur mesure.")} value={t("Site unique, application mobile, logiciel métier, automatisation : prix fixe annoncé avant de commencer.")} />
+      </Rows>
     </div>
   );
 }
@@ -283,17 +287,17 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
 function AddonRow({ icon, title, price, text, active, action }: { icon: React.ReactNode; title: string; price: string; text: string; active?: boolean; action?: React.ReactNode }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent [&_svg]:size-5" aria-hidden="true">{icon}</div>
+    <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:flex-nowrap sm:px-6">
+      <RowIcon>{icon}</RowIcon>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-medium">{title}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-base font-semibold">{title}</p>
           {active ? <Badge tone="success">{t("Actif")}</Badge> : null}
-          <span className="text-sm text-muted">{price}</span>
+          <span className="text-base text-muted">{price}</span>
         </div>
-        <p className="mt-0.5 text-sm text-muted">{text}</p>
+        <p className="mt-0.5 text-base text-muted">{text}</p>
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="shrink-0 max-sm:w-full max-sm:[&>*]:w-full">{action}</div> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PersonalizationProvider } from "@/components/app/personalization";
+import { BrandNameProvider } from "@/components/brand-context";
 import { ClientShell } from "@/components/client/client-shell";
 import { SpaceUrlFix } from "@/components/space-url-fix";
 import { cleanPrefs } from "@/lib/ui-prefs";
@@ -22,7 +23,7 @@ export default async function ClientLayout({ children }: { children: ReactNode }
     <PersonalizationProvider initial={cleanPrefs(user.uiPrefs)} notifications={false}>
       <SpaceUrlFix />
       <ClientShell brand={brand.id} user={{ name: user.fullName, email: user.email, avatarUrl: user.avatarUrl }} pro={pro} exercises={plans.length > 0} badges={{ "/espace-client/exercices": plans.filter((p) => !p.doneToday).length, "/espace-client/documents": shares.filter((r) => !r.s.seenAt).length }}>
-        {children}
+        <BrandNameProvider name={brand.name}>{children}</BrandNameProvider>
       </ClientShell>
     </PersonalizationProvider>
   );

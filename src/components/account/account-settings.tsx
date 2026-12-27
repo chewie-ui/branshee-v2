@@ -9,6 +9,8 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { cn } from "@/lib/cn";
+import { LOCALES } from "@/lib/locale-names";
+import { useSheetDone } from "@/components/settings/rows";
 import { useT } from "@/components/app-locale";
 import {
   changePassword,
@@ -29,13 +31,14 @@ function useAction() {
   const t = useT();
   const [pending, start] = useTransition();
   const [status, setStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const done = useSheetDone();
   const run = (fn: () => Promise<R>, after?: (r: R) => void) =>
     start(async () => {
       const r = await fn();
       setStatus(r.ok ? { ok: true, msg: t(r.message ?? "Enregistré.") } : { ok: false, msg: t(r.error) });
       after?.(r);
     });
-  return { pending, status, setStatus, run };
+  return { pending, status, setStatus, run, done };
 }
 
 function Status({ s }: { s: { ok: boolean; msg: string } | null }) {
@@ -49,7 +52,7 @@ export function ProfileCard({ p, client }: { p: ProfileData; client: boolean }) 
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState(p.avatarUrl);
   const [removed, setRemoved] = useState(false);
-  const { pending, status, run } = useAction();
+  const { pending, status, run, done } = useAction();
   return (
     <Card>
       <CardHeader title={t("Profil")} description={client ? t("Utilisé pour pré-remplir vos réservations.") : t("Votre nom et votre photo, visibles par votre équipe.")} />
@@ -59,7 +62,7 @@ export function ProfileCard({ p, client }: { p: ProfileData; client: boolean }) 
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           if (removed) fd.set("removeAvatar", "1");
-          run(() => updateProfile(fd));
+          run(() => updateProfile(fd), (r) => { if (r.ok) done(); });
         }}
       >
         <div className="flex items-center gap-4">
@@ -132,12 +135,12 @@ export function ProfileCard({ p, client }: { p: ProfileData; client: boolean }) 
 
 export function EmailCard({ email, hasPassword }: { email: string; hasPassword: boolean }) {
   const t = useT();
-  const [step, setStep] = useState<"idle" | "form" | "code">("idle");
+  const [step, setStep] = useState<"idle" | "form" | "code">("form");
   const [newEmail, setNewEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [current, setCurrent] = useState(email);
-  const { pending, status, setStatus, run } = useAction();
+  const { pending, status, setStatus, run, done } = useAction();
   return (
     <Card>
       <CardHeader title={t("Adresse e-mail")} description={t("Sert à vous connecter et à recevoir vos confirmations.")} />
@@ -161,7 +164,7 @@ export function EmailCard({ email, hasPassword }: { email: string; hasPassword: 
           </form>
         ) : null}
         {step === "code" ? (
-          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(() => confirmEmailChange(code), (r) => { if (r.ok) { setCurrent(newEmail.toLowerCase()); setStep("idle"); setCode(""); } }); }}>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(() => confirmEmailChange(code), (r) => { if (r.ok) { setCurrent(newEmail.toLowerCase()); setStep("idle"); setCode(""); done(); } }); }}>
             <Field label={`Code reçu sur ${newEmail}`} htmlFor="em-code">
               <Input id="em-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} required className="w-36 tracking-widest" />
             </Field>
@@ -178,11 +181,11 @@ export function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
   const t = useT();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
-  const { pending, status, run } = useAction();
+  const { pending, status, run, done } = useAction();
   return (
     <Card>
       <CardHeader title={t("Mot de passe")} description={hasPassword ? t("Changer de mot de passe déconnecte vos autres appareils.") : t("Vous vous connectez avec Google : vous pouvez aussi définir un mot de passe.")} />
-      <form className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run(() => changePassword({ current, next }), (r) => { if (r.ok) { setCurrent(""); setNext(""); } }); }}>
+      <form className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run(() => changePassword({ current, next }), (r) => { if (r.ok) { setCurrent(""); setNext(""); done(); } }); }}>
         {hasPassword ? (
           <Field label={t("Mot de passe actuel")} htmlFor="pw-cur">
             <PasswordInput id="pw-cur" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" />
@@ -259,23 +262,14 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
   );
 }
 
-const LOCALES = [
-  { v: "fr", l: "Français" },
-  { v: "en", l: "English" },
-  { v: "nl", l: "Nederlands" },
-  { v: "de", l: "Deutsch" },
-  { v: "es", l: "Español" },
-  { v: "it", l: "Italiano" },
-];
-
 export function LanguageCard({ locale }: { locale: string }) {
   const t = useT();
-  const { pending, status, run } = useAction();
+  const { pending, status, run, done } = useAction();
   return (
     <Card>
       <CardHeader title={t("Langue")} description={t("Langue de l'interface et des e-mails que vous recevez.")} />
       <div className="flex flex-wrap items-center gap-3 p-5">
-        <Select defaultValue={locale} onChange={(e) => run(() => setLocale(e.target.value))} disabled={pending} className="w-56" aria-label={t("Langue")}>
+        <Select defaultValue={locale} onChange={(e) => run(() => setLocale(e.target.value), (r) => { if (r.ok) done(); })} disabled={pending} className="w-56" aria-label={t("Langue")}>
           {LOCALES.map((l) => <option key={l.v} value={l.v}>{l.l}</option>)}
         </Select>
         <Status s={status} />
@@ -287,12 +281,12 @@ export function LanguageCard({ locale }: { locale: string }) {
 export function DeleteAccountCard({ hasPassword, ownsBusiness }: { hasPassword: boolean; ownsBusiness: boolean }) {
   const t = useT();
   const brandName = useBrandName();
-  const [step, setStep] = useState<"idle" | "confirm" | "code">("idle");
+  const [step, setStep] = useState<"idle" | "confirm" | "code">("confirm");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const { pending, status, run } = useAction();
   return (
-    <Card className="border-danger/30">
+    <Card>
       <CardHeader title={t("Supprimer mon compte")} description={ownsBusiness ? t("Vos établissements seront fermés et retirés de {brand}. Cette action est définitive.", { brand: brandName }) : t("Votre compte et vos avis seront supprimés. Cette action est définitive.")} />
       <div className="space-y-4 p-5">
         {step === "idle" ? <Button variant="danger" size="sm" onClick={() => setStep("confirm")}>{t("Supprimer mon compte")}</Button> : null}
@@ -304,7 +298,6 @@ export function DeleteAccountCard({ hasPassword, ownsBusiness }: { hasPassword: 
               </Field>
             ) : null}
             <Button type="submit" variant="danger" size="sm" loading={pending}>{t("Recevoir un code de confirmation")}</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setStep("idle")}>{t("Annuler")}</Button>
           </form>
         ) : null}
         {step === "code" ? (

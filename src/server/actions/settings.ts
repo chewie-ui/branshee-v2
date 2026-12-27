@@ -29,29 +29,20 @@ const businessSchema = z.object({
 
 export async function saveBusinessInfo(_prev: SettingsState, fd: FormData): Promise<SettingsState> {
   const ctx = await requireContext("business.manage", { write: true });
-  const parsed = businessSchema.safeParse({
-    name: str(fd, "name"),
-    businessType: str(fd, "businessType"),
-    description: str(fd, "description"),
-    email: str(fd, "email").toLowerCase(),
-    phone: str(fd, "phone"),
-  });
-  if (!parsed.success) return fail(parsed.error);
-  const v = parsed.data;
-  // Métier obligatoire, choisi dans la liste (officielle + validés par l'équipe).
-  const job = await allowedProfession(v.businessType, { allActivities: ctx.business.brand === "skydev" });
-  if (!job) return { error: "Vérifiez les champs indiqués.", fieldErrors: { businessType: "Choisissez un métier dans la liste." } };
-
-  await db
-    .update(businesses)
-    .set({
-      name: v.name,
-      businessType: job,
-      description: v.description || null,
-      email: v.email || null,
-      phone: v.phone || null,
-    })
-    .where(eq(businesses.id, ctx.business.id));
+  // Deux fenêtres, deux enregistrements : un ancien métier hors liste ne doit pas empêcher de changer de téléphone.
+  if (str(fd, "part") === "contact") {
+    const parsed = businessSchema.pick({ email: true, phone: true }).safeParse({ email: str(fd, "email").toLowerCase(), phone: str(fd, "phone") });
+    if (!parsed.success) return fail(parsed.error);
+    await db.update(businesses).set({ email: parsed.data.email || null, phone: parsed.data.phone || null }).where(eq(businesses.id, ctx.business.id));
+  } else {
+    const parsed = businessSchema.pick({ name: true, businessType: true, description: true }).safeParse({ name: str(fd, "name"), businessType: str(fd, "businessType"), description: str(fd, "description") });
+    if (!parsed.success) return fail(parsed.error);
+    const v = parsed.data;
+    // Métier obligatoire, choisi dans la liste (officielle + validés par l'équipe).
+    const job = await allowedProfession(v.businessType, { allActivities: ctx.business.brand === "skydev" });
+    if (!job) return { error: "Vérifiez les champs indiqués.", fieldErrors: { businessType: "Choisissez un métier dans la liste." } };
+    await db.update(businesses).set({ name: v.name, businessType: job, description: v.description || null }).where(eq(businesses.id, ctx.business.id));
+  }
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "settings.business", description: "Infos de l'établissement modifiées" });
   revalidatePath("/app", "layout");
   return { ok: true };

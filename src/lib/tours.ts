@@ -118,8 +118,8 @@ export const TOURS: Tour[] = [
     title: "Modifier mon profil",
     desc: "Changer votre nom, votre photo et vos informations de compte.",
     steps: [
-      { path: "^/app/compte$", go: "/app/compte", target: "#pf-name", title: "Votre profil personnel", body: "Nom, téléphone et photo : ils servent à votre équipe et sur votre profil public." },
-      { path: "^/app/compte$", go: "/app/compte", target: SAVE, title: "Enregistrez", body: "Sur la même page : e-mail, mot de passe et double authentification." },
+      { path: "^/app/compte$", go: "/app/compte", target: "#profil", title: "Votre profil personnel", body: "Nom, téléphone et photo : ils servent à votre équipe et sur votre profil public." },
+      { path: "^/app/compte$", go: "/app/compte", target: "#mot-de-passe", title: "Votre connexion", body: "Sur la même page : e-mail, mot de passe et double authentification." },
     ],
   },
   {

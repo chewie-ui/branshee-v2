@@ -1,6 +1,3 @@
-import Link from "next/link";
-import { ArrowRight, Gift } from "lucide-react";
-import type { Metadata } from "next";
 import { FeatureStatusPage } from "@/components/feature-status";
 import { featureStatus } from "@/server/features";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -53,15 +50,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     const savedCard = canManage && !paidNow && !ctx.impersonating ? await listPaymentMethods(ctx).then(({ methods }) => methods.find((m) => m.isDefault && !m.expired) ?? methods.find((m) => m.kind === "card" && !m.expired) ?? null).catch(() => null) : null;
     return (
       <div className="space-y-6">
-        {sp.bloque && current.source === "free" ? <p className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger" role="alert"><b>{t("Votre essai gratuit est terminé.")}</b> Votre espace est en lecture seule : choisissez votre abonnement ci-dessous pour continuer à créer et modifier. Toutes vos données sont conservées.{canManage ? null : " Demandez au responsable de l'entreprise de s'abonner."}</p> : null}
-        {notice ? <p className={notice.ok ? "rounded-lg bg-success-soft p-3 text-sm text-success" : "rounded-lg bg-warning-soft p-3 text-sm text-warning"} role="status">{notice.ok ? t("Merci ! Votre abonnement Skydev est actif.") : t(notice.text)}</p> : null}
-        {canManage ? (
-          <Link href="/app/parrainage" className="flex items-center gap-3 rounded-xl border border-accent/20 bg-accent-soft p-4 text-sm text-accent-soft-foreground transition-colors duration-150 hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent">
-            <Gift className="size-5 shrink-0" aria-hidden="true" />
-            <span className="min-w-0 flex-1"><b>{t("Payez moins en invitant :")}</b> {t("1 mois offert pour chaque professionnel qui s'abonne grâce à vous.")}</span>
-            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
-        ) : null}
+        {sp.bloque && current.source === "free" ? <p className="rounded-2xl bg-danger-soft p-4 text-base text-danger" role="alert"><b>{t("Votre essai gratuit est terminé.")}</b> Votre espace est en lecture seule : choisissez votre abonnement ci-dessous pour continuer à créer et modifier. Toutes vos données sont conservées.{canManage ? null : " Demandez au responsable de l'entreprise de s'abonner."}</p> : null}
+        {notice ? <p className={notice.ok ? "rounded-2xl bg-success-soft p-4 text-base text-success" : "rounded-2xl bg-warning-soft p-4 text-base text-warning"} role="status">{notice.ok ? t("Merci ! Votre abonnement Skydev est actif.") : t(notice.text)}</p> : null}
         <SkydevBillingPanel
           aiTestLeft={(await aiAddonStatus(ctx.business.id)).testLeftMicro / 1_000_000}
           canManage={canManage}
@@ -83,7 +73,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      {notice ? <p className={notice.ok ? "rounded-lg bg-success-soft p-3 text-sm text-success" : "rounded-lg bg-warning-soft p-3 text-sm text-warning"} role="status">{t(notice.text)}</p> : null}
+      {notice ? <p className={notice.ok ? "rounded-2xl bg-success-soft p-4 text-base text-success" : "rounded-2xl bg-warning-soft p-4 text-base text-warning"} role="status">{t(notice.text)}</p> : null}
       <BillingPanel
         lockedCents={row?.lockedCents ?? null}
         canManage={canManage}
