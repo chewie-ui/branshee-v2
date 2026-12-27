@@ -474,3 +474,10 @@ input::-webkit-datetime-edit { padding: 0; }
 [data-sheet-body] section > :is(div, form).p-5 { padding: 0; }
 [data-sheet-body] [data-save-bar] { position: static; margin: 0; border: 0; padding: 0; background: none; box-shadow: none; justify-content: flex-start; }
 [data-sheet-body] :is(form, div) > button[type="submit"] { min-width: 9rem; }
+
+/* Page introuvable : l'aiguille de la boussole cherche le nord, puis se pose. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes needle-seek { 0% { transform: rotate(-200deg); } 35% { transform: rotate(70deg); } 55% { transform: rotate(-35deg); } 75% { transform: rotate(18deg); } 90% { transform: rotate(-6deg); } }
+  [data-needle] { animation: needle-seek 2.4s cubic-bezier(0.45, 0, 0.3, 1) both; }
+}
+[data-needle] { transform-origin: 50% 50%; transform-box: view-box; }

@@ -5578,4 +5578,8 @@ export const EN: Record<string, string> = {
   "S'abonner · {price} / mois": "Subscribe · {price} / month",
   "L'abonnement suit votre équipe : les ajouts et retraits dans Employés sont comptés au prorata.": "Your subscription follows your team: people added or removed in Employees are charged pro rata.",
   "{plan} (accès offert)": "{plan} (free access)",
+  "Cette page n'existe pas": "This page does not exist",
+  "L'adresse est incorrecte, ou la page a été déplacée.": "The address is incorrect, or the page has been moved.",
+  "Page précédente": "Previous page",
+  "Ouvrir mon espace": "Open my space",
 };

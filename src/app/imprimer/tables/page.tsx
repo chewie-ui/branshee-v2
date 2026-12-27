@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { PrintToolbar } from "@/components/invoicing/print-toolbar";
 import { requireContext } from "@/server/context";
-import { tableOrigin, tablesOf } from "@/server/orders";
+import { tablesOf, tableUrl } from "@/server/orders";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { absolute: "QR codes des tables" }, robots: { index: false } };
@@ -10,9 +10,8 @@ export const metadata: Metadata = { title: { absolute: "QR codes des tables" }, 
 /** Planche A4 des QR codes (6 par page), à découper et poser sur les tables. */
 export default async function PrintTables() {
   const ctx = await requireContext(undefined, { app: "commandes" });
-  const origin = tableOrigin();
   const tables = (await tablesOf(ctx.business.id)).filter((t) => t.active);
-  const cards = await Promise.all(tables.map(async (t) => ({ id: t.id, label: t.label, qr: await QRCode.toDataURL(`${origin}/t/${t.token}`, { margin: 1, width: 480, errorCorrectionLevel: "M" }) })));
+  const cards = await Promise.all(tables.map(async (t) => ({ id: t.id, label: t.label, qr: await QRCode.toDataURL(tableUrl(t.token), { margin: 1, width: 480, errorCorrectionLevel: "M" }) })));
   return (
     <div className="min-h-dvh bg-surface-muted py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4; margin: 10mm; } @media print { html, body { background: #fff; } }`}</style>

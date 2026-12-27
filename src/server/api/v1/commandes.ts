@@ -4,7 +4,7 @@ import { addTables, deleteCategory, deleteMenuItem, deleteTable, moveCategory, r
 import { MENU_APPS } from "@/lib/orders";
 import { bool, fail, forbidden, formData, invalid, str, type ApiRequest, type Route } from "@/server/api/http";
 import { currentContext, type AppContext } from "@/server/context";
-import { menuOf, recentOrders, tableOrigin, tablesOf } from "@/server/orders";
+import { menuOf, recentOrders, tablesOf, tableUrl } from "@/server/orders";
 import { isLocked } from "@/server/plan";
 
 /** API mobile de l'application Commande à table (Skydev) : commandes en direct, carte, tables et QR codes. */
@@ -83,9 +83,8 @@ export const commandesRoutes: Route[] = [
     path: "/tables",
     handler: async () => {
       const ctx = await needOrders();
-      const origin = tableOrigin();
       const tables = await tablesOf(ctx.business.id);
-      return { canEdit: canEdit(ctx), tables: tables.map((t) => ({ id: t.id, label: t.label, url: `${origin}/t/${t.token}` })) };
+      return { canEdit: canEdit(ctx), tables: tables.map((t) => ({ id: t.id, label: t.label, url: tableUrl(t.token) })) };
     },
   },
   {

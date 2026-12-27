@@ -92,6 +92,8 @@ const nextConfig: NextConfig = {
       ["/forms", "/app/prestations/questions"],
       ["/group-sessions", "/app/prestations"],
       ["/dashboard", "/app"],
+      // QR codes et liens de table copiés entre le 10 novembre et le 27 décembre 2026 : l'adresse était fausse.
+      ["/tp/:token", "/t/:token"],
     ];
     // Jamais sur pro.skydev.be / client.skydev.be : là, /demarrer, /parrainage, /demandes… sont les adresses courtes des pages.
     const spaces = [{ type: "host" as const, value: "(?:pro|client)\\.skydev\\.(?:be|localhost)(?::\\d+)?" }];

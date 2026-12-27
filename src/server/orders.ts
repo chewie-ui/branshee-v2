@@ -47,6 +47,8 @@ export async function tablesOf(businessId: string) {
 
 /** Adresse publique des QR codes (le site Skydev). */
 export const tableOrigin = () => (process.env.SKYDEV_APP_URL ?? process.env.APP_URL ?? "https://skydev.be").replace(/\/$/, "");
+/** Adresse ouverte par le QR code d'une table : la même à l'écran, à l'impression et dans l'application mobile. */
+export const tableUrl = (token: string) => `${tableOrigin()}/t/${token}`;
 
 const LINE_ERROR = "Un plat de votre commande n'est plus disponible. Retirez-le et renvoyez.";
 
