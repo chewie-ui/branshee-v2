@@ -10,6 +10,7 @@ import { grades, members, users } from "@/db/schema";
 import { EditMemberForm } from "@/components/team/member-forms";
 import { MemberAccess, type MemberAccessState } from "@/components/team/member-access";
 import { currentBrand } from "@/server/brand";
+import { ReservedNote } from "@/components/team/reserved-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { appMetadata } from "@/server/app-locale";
@@ -66,6 +67,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           isSelf: m.id === ctx.member.id,
         }}
       />
+      {appRows ? <ReservedNote businessId={ctx.business.id} apps={await visibleApps(ctx)} /> : null}
       {appRows ? <MemberApps memberId={m.id} name={m.displayName} gradeName={grade?.name ?? null} apps={appRows} extra={m.extraApps ?? []} /> : null}
     </div>
   );

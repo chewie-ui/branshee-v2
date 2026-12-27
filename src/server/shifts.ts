@@ -6,7 +6,7 @@ import { can } from "@/lib/permissions";
 import { addDays, shiftMinutes, todayIn } from "@/lib/planning";
 import { STUDENT_HOURS, fits, overlaps, type DayAvailability } from "@/lib/shifts";
 import { recordAppNotifications } from "@/server/app-notifications";
-import { gradeOpens } from "@/server/apps";
+import { adminOnlyApps, memberOpens } from "@/server/apps";
 import type { AppContext } from "@/server/context";
 import { planningRights } from "@/server/planning";
 
@@ -136,13 +136,14 @@ export async function teamForStudents(ctx: AppContext) {
 /** Prévient par l'application (et sur le téléphone) les personnes de l'équipe qui ont le planning : toutes, les responsables, ou une liste. */
 export async function notifyShift(ctx: AppContext, to: "team" | "managers" | string[], n: { title: string; body: string; url?: string }) {
   try {
+    const reserved = await adminOnlyApps(ctx.business.id);
     const rows = await db
       .select({ id: members.id, userId: members.userId, owner: members.isOwner, extra: members.extraApps, permissions: grades.permissions, appAccess: grades.appAccess })
       .from(members)
       .leftJoin(grades, eq(grades.id, members.gradeId))
       .where(and(eq(members.businessId, ctx.business.id), eq(members.status, "active"), eq(members.isActive, true), isNotNull(members.userId)));
     const users = rows
-      .filter((m) => m.id !== ctx.member.id && (m.owner || m.extra?.includes("horaires") || gradeOpens(m.permissions, m.appAccess, "horaires")))
+      .filter((m) => m.id !== ctx.member.id && memberOpens(m, "horaires", reserved))
       .filter((m) => (Array.isArray(to) ? to.includes(m.id) : to === "team" || m.owner || can(m.permissions, "availability.manageOthersSchedule", false)))
       .map((m) => m.userId!);
     await recordAppNotifications(users, { kind: "shift", title: n.title, body: n.body, url: n.url ?? "/app/planning/shifts", businessId: ctx.business.id });

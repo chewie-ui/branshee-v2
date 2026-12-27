@@ -83,7 +83,7 @@ export const businesses = pgTable(
     isDemo: boolean("is_demo").notNull().default(false),
     /** Masquée de l'annuaire (comptes de test, fiches pas sérieuses) : la page reste accessible par son lien. */
     hiddenFromDirectory: boolean("hidden_from_directory").notNull().default(false),
-    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; rdvGuideClosedAt?: string; rdvShareClosedAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[]; /** Commander à table : activé ou non par le responsable (absent : activé dès qu'il y a des tables). */ orderTables?: boolean; paidDetails?: { legalName: string; street: string; zip: string; city: string; country: string; bce: string; vatNumber: string } }>().notNull().default({}),
+    onboarding: jsonb("onboarding").$type<{ linkSharedAt?: string; dismissedAt?: string; appsSetupAt?: string; rdvSetupAt?: string; rdvGuideClosedAt?: string; rdvShareClosedAt?: string; teamSize?: string; needs?: string[]; hiddenApps?: string[]; /** Applications ouvertes aux seuls administrateurs (titulaire et grades qui gèrent les réglages). */ adminOnlyApps?: string[]; /** Commander à table : activé ou non par le responsable (absent : activé dès qu'il y a des tables). */ orderTables?: boolean; paidDetails?: { legalName: string; street: string; zip: string; city: string; country: string; bce: string; vatNumber: string } }>().notNull().default({}),
 
     /**
      * Marque de l'établissement (« skydev » ou « branshee »), fixée à la création. C'est elle, et jamais

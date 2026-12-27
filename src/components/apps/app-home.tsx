@@ -4,8 +4,9 @@ import { NotifBadge } from "@/components/ui/notif-badge";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Minus, Pin, PinOff, Plus, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ExternalLink, Minus, Pin, PinOff, Plus, ShieldCheck, SlidersHorizontal, Trash2 } from "lucide-react";
 import type { VisibleApp } from "@/server/apps";
+import { AppContextMenu, AppMenuItems, menuKeys, type AppMenuItem } from "@/components/apps/app-menu";
 import { AppTile } from "@/components/apps/app-tile";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
@@ -13,7 +14,7 @@ import { useLongPress } from "@/components/apps/use-long-press";
 import { useTileDrag } from "@/components/apps/use-tile-drag";
 import { APP_NEEDS } from "@/lib/apps";
 import { cn } from "@/lib/cn";
-import { setAppOrder, setAppPinned, setFavoriteApp } from "@/server/actions/apps";
+import { setAppAdminOnly, setAppOrder, setAppPinned, setFavoriteApp } from "@/server/actions/apps";
 import { useT } from "@/components/app-locale";
 import type { T } from "@/lib/i18n/app";
 
@@ -96,7 +97,46 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
   // Au doigt, un appui long sur une application propose de l'épingler (pas de survol sur téléphone).
   const [held, setHeld] = useState<string | null>(null);
   const press = useLongPress(setHeld);
+  // À la souris, le clic droit ouvre le même choix à côté du pointeur (Maj + clic droit : menu du navigateur).
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const menuApp = menu ? pinned.find((a) => a.id === menu.id) : undefined;
+  const openMenu = (e: React.MouseEvent<HTMLElement>, id: string) => {
+    if (e.shiftKey) return;
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect(), keyboard = !e.clientX && !e.clientY;
+    setMenu({ id, x: keyboard ? r.left + r.width / 2 : e.clientX, y: keyboard ? r.top + r.height / 2 : e.clientY });
+  };
+  const [only, setOnly] = useState<Record<string, boolean>>({});
+  const isReserved = (app: VisibleApp) => only[app.id] ?? !!app.reserved;
+  const reserve = (app: VisibleApp, on: boolean) => {
+    setNote(null);
+    setOnly((o) => ({ ...o, [app.id]: on }));
+    start(async () => {
+      const r = await setAppAdminOnly(app.id, on).catch(() => ({ ok: false as const, error: t("Pas de connexion : l'accès n'a pas changé.") }));
+      if (!r.ok) { setOnly((o) => ({ ...o, [app.id]: !on })); setNote(r.error); }
+      router.refresh();
+    });
+  };
+  const choices = (app: VisibleApp): AppMenuItem[] => {
+    const fav = favs[app.id] ?? app.fav;
+    return [
+      { id: "tab", label: t("Ouvrir dans un nouvel onglet"), icon: ExternalLink, href: app.href },
+      { id: "pin", label: fav ? t("Désépingler") : t("Épingler en premier"), icon: fav ? PinOff : Pin, onSelect: () => favToggle(app.id, !fav) },
+      ...(canEdit
+        ? [
+            { id: "admin", label: t("Réserver aux administrateurs"), icon: ShieldCheck, checked: isReserved(app), onSelect: () => reserve(app, !isReserved(app)), separated: true },
+            { id: "edit", label: t("Modifier l'accueil"), icon: SlidersHorizontal, onSelect: () => { setOrder(null); setEditing(true); } },
+            { id: "del", label: t("Supprimer"), icon: Trash2, danger: true, separated: true, onSelect: () => setBoth({ app, with: pinned.filter((a) => APP_NEEDS[a.id]?.includes(app.id)) }) },
+          ]
+        : []),
+    ];
+  };
   const heldApp = held ? pinned.find((a) => a.id === held) : undefined;
+
+  const withMenu = (id: string) => {
+    const p = press(id);
+    return { ...p, onContextMenu: (e: React.MouseEvent<HTMLElement>) => { p.onContextMenu(e); if (!e.defaultPrevented) openMenu(e, id); } };
+  };
 
   const tile = (app: VisibleApp) => {
     const tag = tagOf(app, t), n = badges[app.id] ?? 0;
@@ -107,6 +147,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
           {n && !editing ? <NotifBadge n={n} size="lg" className="absolute -top-2 -right-2 ring-[3px] ring-background" label={t("{n} en attente", { n })} /> : null}
         </span>
         <span className="line-clamp-2 max-w-full text-base leading-tight font-semibold break-words text-text">{app.name}</span>
+        {isReserved(app) && canEdit && !editing ? <span className="-mt-1.5 flex items-center gap-1 text-sm text-muted"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" />{t("Administrateurs")}</span> : null}
         {tag ? <span className="-mt-1.5 text-sm text-muted">{tag}</span> : null}
         {editing && canEdit && app.hiddenFor?.length ? <LockNote app={app} t={t} /> : null}
       </>
@@ -123,7 +164,7 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
               key={app.id}
               data-app-id={app.id}
               className={cn("group/tile relative select-none [-webkit-touch-callout:none]", editing && "touch-pan-y", dragId === app.id && "z-10")}
-              {...(editing ? { onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => onPointerDown(e, app.id), onContextMenu: (e: React.MouseEvent) => e.preventDefault() } : app.id !== "reglages" ? press(app.id) : {})}
+              {...(editing ? { onPointerDown: (e: React.PointerEvent<HTMLLIElement>) => onPointerDown(e, app.id), onContextMenu: (e: React.MouseEvent) => e.preventDefault() } : app.id !== "reglages" ? withMenu(app.id) : {})}
             >
               {editing ? (
                 <div
@@ -180,12 +221,12 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       {heldApp ? (
         <AppSheet
           app={heldApp}
-          fav={favs[heldApp.id] ?? heldApp.fav}
-          onPin={(fav) => { setHeld(null); favToggle(heldApp.id, fav); }}
-          onEdit={canEdit ? () => { setHeld(null); setOrder(null); setEditing(true); } : undefined}
+          items={choices(heldApp)}
           onClose={() => setHeld(null)}
         />
       ) : null}
+
+      {menu && menuApp && !editing ? <AppContextMenu key={`${menu.id}-${menu.x}-${menu.y}`} label={menuApp.name} x={menu.x} y={menu.y} items={choices(menuApp)} onClose={() => setMenu(null)} /> : null}
 
       {focus && !editing ? (
         <p className="mt-8 text-center text-sm text-muted">
@@ -199,12 +240,13 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       {both ? (
         <ConfirmDialog
           open
-          title={t("Retirer {app} et {autres} ?", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
-          confirmLabel={t("Retirer les deux")}
+          title={both.with.length ? t("Retirer {app} et {autres} ?", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") }) : t("Supprimer {app} ?", { app: both.app.name })}
+          confirmLabel={both.with.length ? t("Retirer les deux") : t("Supprimer")}
+          danger={!both.with.length}
           onCancel={() => setBoth(null)}
           onConfirm={() => remove([both.app, ...both.with])}
         >
-          {t("{autres} ne peut pas fonctionner sans {app}. Vos données sont conservées : vous les retrouverez en ajoutant de nouveau les applications.", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") })}
+          {both.with.length ? t("{autres} ne peut pas fonctionner sans {app}. Vos données sont conservées : vous les retrouverez en ajoutant de nouveau les applications.", { app: both.app.name, autres: both.with.map((a) => a.name).join(", ") }) : t("L'application disparaît de l'accueil pour toute l'équipe. Vos données sont conservées : vous les retrouverez en l'ajoutant de nouveau.")}
         </ConfirmDialog>
       ) : null}
       {editing ? <p className="mt-6 text-center text-sm text-muted">{t("Glissez les applications pour changer leur ordre. Le « − » les retire de l'accueil.")}</p> : null}
@@ -223,11 +265,8 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
   );
 }
 
-const ROW = "flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
-
 /** Appui long sur une application : ses choix s'ouvrent en bas de l'écran, sous le pouce. */
-function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: boolean; onPin: (fav: boolean) => void; onEdit?: () => void; onClose: () => void }) {
-  const t = useT();
+function AppSheet({ app, items, onClose }: { app: VisibleApp; items: AppMenuItem[]; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   // Le doigt qui vient d'ouvrir se relâche au-dessus : ce clic-là ne compte pas, il faut un nouvel appui.
@@ -247,11 +286,7 @@ function AppSheet({ app, fav, onPin, onEdit, onClose }: { app: VisibleApp; fav: 
           <AppTile id={app.id} icon={app.icon} size="sm" />
           <p className="min-w-0 text-lg leading-tight font-semibold break-words">{app.name}</p>
         </div>
-        <button type="button" className={ROW} onClick={() => onPin(!fav)}>
-          {fav ? <PinOff className="size-5 text-muted" aria-hidden="true" /> : <Pin className="size-5 text-muted" aria-hidden="true" />}
-          {fav ? t("Désépingler") : t("Épingler en premier")}
-        </button>
-        {onEdit ? <button type="button" className={ROW} onClick={onEdit}><SlidersHorizontal className="size-5 text-muted" aria-hidden="true" />{t("Modifier l'accueil")}</button> : null}
+        <div role="menu" aria-label={app.name} onKeyDown={menuKeys}><AppMenuItems items={items} large onDone={onClose} /></div>
       </div>
     </div>
   );

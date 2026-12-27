@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { businesses, chatReads, grades, members, users } from "@/db/schema";
 import { clientWord } from "@/lib/terminology";
 import { tr } from "@/lib/i18n/app";
-import { gradeOpens } from "@/server/apps";
+import { adminOnlyApps, memberOpens } from "@/server/apps";
 import type { AppContext } from "@/server/context";
 import { sendWebPush } from "@/server/web-push";
 
@@ -30,6 +30,7 @@ export async function pushChatMessage(ctx: AppContext, c: { id: string; kind: st
   try {
     // Le temps que les écrans ouverts sur la discussion la marquent comme lue.
     await new Promise((r) => setTimeout(r, 5000));
+    const reserved = await adminOnlyApps(ctx.business.id);
     const rows = await db
       .select({ id: members.id, userId: members.userId, owner: members.isOwner, extra: members.extraApps, permissions: grades.permissions, appAccess: grades.appAccess })
       .from(members)
@@ -37,7 +38,7 @@ export async function pushChatMessage(ctx: AppContext, c: { id: string; kind: st
       .where(and(eq(members.businessId, ctx.business.id), eq(members.status, "active"), eq(members.isActive, true), isNotNull(members.userId)));
     const direct = c.kind === "direct" ? (c.directKey ?? "").split(":") : null;
     const read = new Set((await db.select({ m: chatReads.memberId, at: chatReads.lastReadAt }).from(chatReads).where(eq(chatReads.channelId, c.id))).filter((r) => r.at >= at).map((r) => r.m));
-    const to = rows.filter((m) => m.id !== ctx.member.id && !read.has(m.id) && (direct ? direct.includes(m.id) : true) && (m.owner || m.extra?.includes("messagerie") || gradeOpens(m.permissions, m.appAccess, "messagerie")));
+    const to = rows.filter((m) => m.id !== ctx.member.id && !read.has(m.id) && (direct ? direct.includes(m.id) : true) && memberOpens(m, "messagerie", reserved));
     await pushTo(ctx.business.id, to.map((m) => m.userId!), {
       ...(direct ? { title: "{nom} vous a écrit", vars: { nom: ctx.user.name } } : { title: "{nom} dans {groupe}", vars: { nom: ctx.user.name, groupe: c.name ?? "Général" } }),
       body: body.slice(0, 160), url: `/app/messagerie?c=${c.id}`, tag: `chat-${c.id}`,

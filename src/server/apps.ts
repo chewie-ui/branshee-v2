@@ -35,7 +35,7 @@ export const pausedInUse = cache(async (businessId: string): Promise<Set<string>
   return new Set([w && "site", v && "vehicules", i && "interventions", d && "documents", m && "tel-ia"].filter((x): x is string => !!x));
 });
 
-export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette application (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean };
+export type VisibleApp ={ id: SkyApp["id"]; name: string; icon: AppIcon; href: string; nav: AppNavItem[]; match?: string[]; status: SkyApp["status"]; soon: boolean; soonNote: string | null; billing: SkyApp["billing"]; tagline: string; category: SkyApp["category"]; pinned: boolean; fav: boolean; available: boolean; /** Pour le responsable : grades qui ne voient pas cette application (vide = toute l'équipe la voit). */ hiddenFor?: string[]; openTo?: string[]; adminOnly?: boolean; reserved?: boolean };
 
 /**
  * Apps visibles pour ce membre : chaque application ne garde que les menus permis (permissions, menus masqués
@@ -111,11 +111,23 @@ export function gradeOpens(permissions: Permissions | null, appAccess: string[] 
   return listed && app.nav.some((n) => !n.permission || can(permissions, n.permission, false));
 }
 
+/** Applications de l'entreprise réservées aux administrateurs. */
+export const adminOnlyApps = cache(async (businessId: string) => new Set((await db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, businessId)))[0]?.o.adminOnlyApps ?? []));
+
+/** Un membre reçoit-il ce qui concerne cette application (notifications, tournées…) ? Même règle que `canApp`. */
+export function memberOpens(m: { owner: boolean; extra: string[] | null; permissions: Permissions | null; appAccess: string[] | null }, id: string, reserved: Set<string>) {
+  if (m.owner) return true;
+  if (reserved.has(id) && !can(m.permissions, "settings.manage", false)) return false;
+  return !!m.extra?.includes(id) || gradeOpens(m.permissions, m.appAccess, id);
+}
+
 /**
  * Pour l'accueil du responsable : quelles applications ne sont pas ouvertes à toute l'équipe ?
  * Un grade voit une application si elle fait partie de ses applications (ou « toutes ») ET qu'au moins un de ses menus lui est permis.
  */
 export async function markRestricted(businessId: string, apps: VisibleApp[]): Promise<VisibleApp[]> {
+  const reserved = await adminOnlyApps(businessId);
+  apps = apps.map((a) => (reserved.has(a.id) ? { ...a, reserved: true, adminOnly: true, hiddenFor: ["team"] } : a));
   // Seulement les grades vraiment portés par quelqu'un de l'équipe : seul, on ne voit aucun bouclier.
   const used = await db.selectDistinct({ id: members.gradeId }).from(members).where(and(eq(members.businessId, businessId), eq(members.isOwner, false), eq(members.isActive, true), isNotNull(members.gradeId)));
   const ids = used.map((u) => u.id!).filter(Boolean);
@@ -125,7 +137,7 @@ export async function markRestricted(businessId: string, apps: VisibleApp[]): Pr
   // Personnes à qui l'application est ouverte en plus de leur grade.
   const extras = await db.select({ name: members.displayName, apps: members.extraApps }).from(members).where(and(eq(members.businessId, businessId), eq(members.isOwner, false), isNotNull(members.extraApps)));
   return apps.map((a) => {
-    if (a.id === "reglages") return a;
+    if (a.id === "reglages" || a.reserved) return a;
     const hiddenFor = gs.filter((g) => !opens(g, a.id)).map((g) => g.name);
     const openTo = extras.filter((m) => m.apps?.includes(a.id)).map((m) => m.name);
     return hiddenFor.length ? { ...a, hiddenFor, openTo, adminOnly: hiddenFor.length === gs.length && !openTo.length } : a;

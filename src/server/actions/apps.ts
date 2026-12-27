@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { businesses, members } from "@/db/schema";
+import { activityLogs, businesses, members } from "@/db/schema";
 import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_FAMILIES, APP_NEEDS } from "@/lib/apps";
 import { recommendedApps } from "@/lib/app-store";
 import { pausedInUse } from "@/server/apps";
@@ -63,6 +63,24 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
   });
   if (r.ok) revalidatePath("/app", "layout");
   return r;
+}
+
+/** Réserver une application aux administrateurs (titulaire et grades qui gèrent les réglages), ou la rouvrir à l'équipe selon les grades. */
+export async function setAppAdminOnly(appId: string, only: boolean): Promise<Result> {
+  const ctx = await requireContext(undefined, { allowLocked: true });
+  if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul un administrateur peut changer cet accès." };
+  if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
+  // Une application qui en regroupe d'autres (Comptabilité, Planning d'équipe) se ferme et se rouvre avec elles.
+  const family = APP_FAMILIES.find((g) => g.includes(appId as AppId)) ?? [appId];
+  await db.transaction(async (tx) => {
+    const [b] = await tx.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)).for("update");
+    const list = new Set(b?.o.adminOnlyApps ?? []);
+    for (const x of family) if (only) list.add(x); else list.delete(x);
+    await tx.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ adminOnlyApps: [...list] })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
+  });
+  await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: "team.apps", description: `${APPS.find((a) => a.id === appId)!.name} : ${only ? "réservée aux administrateurs" : "rouverte à l'équipe"}` });
+  revalidatePath("/app", "layout");
+  return { ok: true };
 }
 
 /** Épingler une application en favori (préférence personnelle) : elle passe en tête de l'accueil et dans les raccourcis. */

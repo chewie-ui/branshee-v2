@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { grades, members, trainingGuides, trainingReads } from "@/db/schema";
 import { can } from "@/lib/permissions";
+import { adminOnlyApps } from "@/server/apps";
 import type { AppContext } from "@/server/context";
 
 /** Qui écrit les fiches : le responsable et ceux qui gèrent l'équipe. Les autres les apprennent. */
@@ -49,7 +50,8 @@ export async function teamProgress(ctx: AppContext) {
     db.select({ guideId: trainingReads.guideId, memberId: trainingReads.memberId, version: trainingReads.version, at: trainingReads.readAt }).from(trainingReads).innerJoin(trainingGuides, eq(trainingGuides.id, trainingReads.guideId)).where(eq(trainingGuides.businessId, ctx.business.id)),
   ]);
   // Ni ceux qui écrivent les fiches, ni ceux dont le grade n'ouvre pas l'app.
-  const team = people.filter((p) => !can(p.permissions, "team.manage") && (!p.access || p.access.includes("formation") || p.extra?.includes("formation")));
+  const reserved = await adminOnlyApps(ctx.business.id);
+  const team = people.filter((p) => !can(p.permissions, "team.manage") && (!reserved.has("formation") || can(p.permissions, "settings.manage")) && (!p.access || p.access.includes("formation") || p.extra?.includes("formation")));
   return {
     total: guides.length,
     team: team.map((p) => {

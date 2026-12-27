@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { grades } from "@/db/schema";
 import { GradeForm } from "@/components/team/grade-form";
 import { withDefaults } from "@/lib/permissions";
+import { ReservedNote } from "@/components/team/reserved-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { currentBrand } from "@/server/brand";
@@ -33,6 +34,7 @@ export default async function EditGradePage({ params }: { params: Promise<{ id: 
         Grades
       </Link>
       <PageHeader title={g.name} />
+      {apps ? <ReservedNote businessId={ctx.business.id} apps={await visibleApps(ctx)} /> : null}
       <GradeForm id={g.id} name={g.name} permissions={withDefaults(g.permissions)} isBuiltIn={g.isBuiltIn} apps={apps} />
     </div>
   );

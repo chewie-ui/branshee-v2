@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { businesses, deliveries, deliverySettings, grades, invoiceSettings, members, tableOrders } from "@/db/schema";
 import { DEFAULT_ZONES, fullAddress, stageOf, type DeliveryStage } from "@/lib/delivery";
 import { eur } from "@/lib/orders";
-import { gradeOpens } from "@/server/apps";
+import { adminOnlyApps, memberOpens } from "@/server/apps";
 import { recordAppNotifications } from "@/server/app-notifications";
 import { emails } from "@/server/email/templates";
 import { sendEmail } from "@/server/email/mailer";
@@ -79,13 +79,14 @@ export async function liveDeliveries(businessId: string): Promise<DeliveryView[]
 
 /** Membres qui peuvent ouvrir l'application Livraison (livreurs possibles et personnes prévenues). */
 export async function deliveryTeam(businessId: string) {
+  const reserved = await adminOnlyApps(businessId);
   const rows = await db
     .select({ id: members.id, name: members.displayName, userId: members.userId, owner: members.isOwner, extra: members.extraApps, permissions: grades.permissions, appAccess: grades.appAccess })
     .from(members)
     .leftJoin(grades, eq(grades.id, members.gradeId))
     .where(and(eq(members.businessId, businessId), eq(members.status, "active"), eq(members.isActive, true), isNotNull(members.userId)))
     .orderBy(asc(members.displayName));
-  return rows.filter((m) => m.owner || m.extra?.includes("livraison") || gradeOpens(m.permissions, m.appAccess, "livraison")).map((m) => ({ id: m.id, name: m.name, userId: m.userId! }));
+  return rows.filter((m) => memberOpens(m, "livraison", reserved)).map((m) => ({ id: m.id, name: m.name, userId: m.userId! }));
 }
 
 export async function notifyDelivery(businessId: string, to: "team" | string, n: { title: string; body: string; url?: string }) {

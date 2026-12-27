@@ -25,6 +25,8 @@ export type AppContext = {
   canApp: (appId: string) => boolean;
   /** Apps que l'entreprise n'a pas activées : fermées aux membres qui ne gèrent pas les applications (vide pour le responsable). */
   offApps: string[];
+  /** Applications que l\'entreprise réserve à ses administrateurs (vide pour un administrateur). */
+  reservedApps: string[];
   /** Session ouverte par l'équipe Branshee (supervision acceptée par le pro). */
   impersonating: boolean;
 };
@@ -44,6 +46,9 @@ function contextOf(user: AppContext["user"], rows: Row[], row: Row, impersonatin
   const manager = isOwner || can(permissions, "settings.manage", isOwner);
   const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));
   for (const g of APP_FAMILIES) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  // Réservées aux administrateurs : fermées à tous les autres, même si leur grade ou un accès personnel les ouvre.
+  const reserved = manager ? [] : ((row.business.onboarding as { adminOnlyApps?: string[] } | null)?.adminOnlyApps ?? []);
+  for (const x of reserved) off.add(x);
   off.delete("reglages");
   return {
     user,
@@ -55,6 +60,7 @@ function contextOf(user: AppContext["user"], rows: Row[], row: Row, impersonatin
     appAccess,
     canApp: (appId) => !off.has(appId) && (!appAccess || appAccess.includes(appId) || APP_GROUPS.some((g) => g.includes(appId as AppId) && g.some((x) => appAccess.includes(x)))),
     offApps: [...off],
+    reservedApps: reserved,
     impersonating,
   };
 }
@@ -106,6 +112,7 @@ export function canOpen(ctx: AppContext, path: string): boolean {
   if (!ctx.appAccess && !ctx.offApps.length) return true;
   const app = path.startsWith("/app/") && path !== "/app/acces-refuse" ? appForPath(APPS, path) : null;
   if (!app || app.id === "reglages" || ctx.canApp(app.id)) return true;
+  if (ctx.reservedApps.includes(app.id)) return false;
   // Page partagée entre apps (ex. Patients, ouverte depuis RDV) : permise si une application accessible la contient.
   return APPS.some((a) => ctx.canApp(a.id) && [...a.nav.flatMap((n) => [n.href, ...((n as { tabs?: { href: string }[] }).tabs ?? []).map((t) => t.href)]), ...(a.match ?? [])].some((x) => path === x || path.startsWith(x + "/")));
 }
