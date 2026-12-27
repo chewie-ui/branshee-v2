@@ -19,7 +19,6 @@ const WORK = [
   { url: "https://from-arusha.com", name: "From Arusha", what: "Online store" },
   { url: "https://coachennutrition.be", name: "Coach en nutrition", what: "Nutrition and yoga" },
   { url: "https://filroses.eu", name: "Fil Roses", what: "Rose catalogue" },
-  { url: "https://branshee.com", name: "Branshee", what: "Booking SaaS" },
 ];
 
 const STEPS = [
