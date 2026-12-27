@@ -25,6 +25,7 @@ export type AppContext = {
   canApp: (appId: string) => boolean;
   /** Apps que l'entreprise n'a pas activées : fermées aux membres qui ne gèrent pas les apps (vide pour le responsable). */
   offApps: string[];
+  reservedApps: string[];
   /** Session ouverte par l'équipe Branshee (supervision acceptée par le pro). */
   impersonating: boolean;
 };
@@ -63,6 +64,9 @@ const resolveContext = cache(async (): Promise<Resolved> => {
   const manager = isOwner || can(permissions, "settings.manage", isOwner);
   const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));
   for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  // Réservées aux administrateurs depuis la nouvelle version : fermées ici aussi.
+  const reserved = manager ? [] : ((row.business.onboarding as { adminOnlyApps?: string[] } | null)?.adminOnlyApps ?? []);
+  for (const x of reserved) off.add(x);
   off.delete("reglages");
 
   return {
@@ -77,6 +81,7 @@ const resolveContext = cache(async (): Promise<Resolved> => {
       appAccess,
       canApp: (appId) => !off.has(appId) && (!appAccess || appAccess.includes(appId) || APP_GROUPS.some((g) => g.includes(appId as AppId) && g.some((x) => appAccess.includes(x)))),
       offApps: [...off],
+      reservedApps: reserved,
       impersonating: !!session.impersonatedById,
     },
   };
@@ -113,7 +118,7 @@ export async function requireContext(permission?: PermissionKey, opts: { allowLo
     const app = path.startsWith("/app/") && path !== "/app/acces-refuse" ? appForPath(APPS, path) : null;
     // Page partagée entre apps (ex. Patients, ouverte depuis RDV) : permise si une app accessible la contient.
     const reachable = (p: string) => APPS.some((a) => r.ctx.canApp(a.id) && [...a.nav.flatMap((n) => [n.href, ...((n as { tabs?: { href: string }[] }).tabs ?? []).map((t) => t.href)]), ...(a.match ?? [])].some((x) => p === x || p.startsWith(x + "/")));
-    if (app && app.id !== "reglages" && !r.ctx.canApp(app.id) && !reachable(path)) redirect("/app/acces-refuse");
+    if (app && app.id !== "reglages" && !r.ctx.canApp(app.id) && (r.ctx.reservedApps.includes(app.id) || !reachable(path))) redirect("/app/acces-refuse");
   }
   // Lecture seule (essai Skydev terminé) : toute action d'app ou d'écriture (`app` ou `write`) envoyée en POST est refusée,
   // qu'elle vienne d'un bouton, d'un formulaire sans JavaScript ou de l'API. Les pages (GET et rendu après une action) passent.
