@@ -20,7 +20,7 @@ export const CUSTOMER_STATUS: Record<OrderStatus, string> = {
   cancelled: "Commande annulée : adressez-vous au personnel",
 };
 
-/** Deux applications (Commande sur place, Livraison), une seule carte et un seul suivi des commandes. */
+/** Deux accès (Commandes, Livraison), une seule carte et un seul suivi des commandes. */
 export const MENU_APPS = ["commandes", "livraison"] as const;
 
 export const MAX_LINES = 40;

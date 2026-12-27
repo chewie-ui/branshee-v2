@@ -5,11 +5,13 @@ import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { diningTables, menuCategories, menuItems, orderKiosks, tableOrders } from "@/db/schema";
+import { businesses, deliverySettings, diningTables, menuCategories, menuItems, orderKiosks, tableOrders } from "@/db/schema";
 import { MENU_APPS, ORDER_STATUS, isOrderStatus } from "@/lib/orders";
 import { optionGroupsSchema, type OptionGroup } from "@/lib/product-options";
+import { appAvailableIn } from "@/lib/apps-i18n";
 import { requireContext, type AppContext } from "@/server/context";
 import { afterOrderStatus } from "@/server/delivery";
+import { orderModes, showDelivery } from "@/server/order-modes";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 
 type Result = { ok: true; message?: string; id?: string } | { ok: false; error: string };
@@ -165,6 +167,7 @@ export async function addTables(input: { prefix: string; from: number; count: nu
   }
   if (!rows.length) return { ok: false, error: skipped > 1 ? "Ces tables existent déjà." : "Cette table existe déjà." };
   await db.insert(diningTables).values(rows);
+  await setTables(ctx.business.id, true);
   refresh();
   return { ok: true, message: `${rows.length} table${rows.length > 1 ? "s" : ""} ajoutée${rows.length > 1 ? "s" : ""}.${skipped ? ` ${skipped} déjà existante${skipped > 1 ? "s" : ""}, ignorée${skipped > 1 ? "s" : ""}.` : ""}` };
 }
@@ -220,6 +223,47 @@ export async function setKioskAskPlace(on: boolean): Promise<Result> {
   await db.update(orderKiosks).set({ askPlace: on === true, updatedAt: new Date() }).where(eq(orderKiosks.businessId, ctx.business.id));
   refresh();
   return { ok: true };
+}
+
+/* ───────── Où commander ───────── */
+
+const setTables = (businessId: string, on: boolean) => db.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ orderTables: on })}::jsonb` }).where(eq(businesses.id, businessId));
+
+/**
+ * Activer ou désactiver une façon de commander. Rien n'est effacé : tables, zones et heures restent pour la prochaine fois.
+ * `goto` : la page où terminer l'installation.
+ */
+export async function setOrderMode(mode: "table" | "counter" | "online", on: boolean): Promise<Result & { goto?: string }> {
+  const { ctx, error } = await editor();
+  if (error) return error;
+  if (!["table", "counter", "online"].includes(mode) || typeof on !== "boolean" || !ctx.canApp(mode === "online" ? "livraison" : "commandes")) return { ok: false, error: "Action impossible." };
+  const biz = ctx.business.id;
+  if (mode === "table") {
+    await setTables(biz, on);
+    refresh();
+    if (!on) return { ok: true, message: "Commande à table désactivée." };
+    const [any] = await db.select({ id: diningTables.id }).from(diningTables).where(eq(diningTables.businessId, biz)).limit(1);
+    return { ok: true, message: "Commande à table activée.", ...(any ? {} : { goto: "/app/commandes/tables" }) };
+  }
+  if (mode === "counter") {
+    const was = (await orderModes(biz)).counter;
+    const r = await setOrderKiosk(on ? "on" : "off");
+    return r.ok && on && !was ? { ...r, goto: "/app/commandes/borne" } : r;
+  }
+  if (!on) {
+    await db.update(deliverySettings).set({ enabled: false, updatedAt: new Date() }).where(eq(deliverySettings.businessId, biz));
+    refresh();
+    return { ok: true, message: "Commande en ligne désactivée." };
+  }
+  if (!appAvailableIn("livraison", ctx.business.countryCode ?? "BE")) return { ok: false, error: "La commande en ligne n'est pas disponible dans votre pays." };
+  // Déjà réglée une fois (heures, paiement et, pour livrer, l'adresse) : elle rouvre tout de suite. Sinon, il faut d'abord la régler.
+  const [s] = await db.select().from(deliverySettings).where(eq(deliverySettings.businessId, biz));
+  const ready = !!s && Object.keys(s.hours).length > 0 && (s.delivery || s.pickup) && (s.payCash || s.payCard) && (!s.delivery || (s.lat != null && s.lng != null));
+  if (!ready) return { ok: true, goto: "/app/livraison/reglages?activer=1" };
+  await db.update(deliverySettings).set({ enabled: true, updatedAt: new Date() }).where(eq(deliverySettings.businessId, biz));
+  await showDelivery(biz);
+  refresh();
+  return { ok: true, message: "Commande en ligne activée." };
 }
 
 /* ───────── Suivi des commandes ───────── */

@@ -6,7 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { businesses, members } from "@/db/schema";
-import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_GROUPS, APP_NEEDS } from "@/lib/apps";
+import { ALWAYS_SHOWN, APPS, NEEDS, TEAM_SIZES, hiddenAppsFor, type AppId, type NeedId, type TeamSize, APP_FAMILIES, APP_NEEDS } from "@/lib/apps";
 import { recommendedApps } from "@/lib/app-store";
 import { pausedInUse } from "@/server/apps";
 import { requireContext } from "@/server/context";
@@ -46,7 +46,7 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
   if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette application sera bientôt disponible." };
   const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
   // Une application qui en regroupe d'autres (Comptabilité, Planning d'équipe) s'ajoute et se retire avec elles.
-  const family = (id: string): string[] => APP_GROUPS.find((g) => g.includes(id as AppId)) ?? [id];
+  const family = (id: string): string[] => APP_FAMILIES.find((g) => g.includes(id as AppId)) ?? [id];
   // Ligne verrouillée le temps du changement : plusieurs retraits à la suite ne s'écrasent plus l'un l'autre.
   const r = await db.transaction(async (tx): Promise<Result> => {
     const [b] = await tx.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id)).for("update");

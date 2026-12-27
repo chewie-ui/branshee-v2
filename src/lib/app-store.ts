@@ -40,7 +40,7 @@ const TAGS: Record<AppId, string[]> = {
   conges: ["PME", "Commerce avec équipe", "Restaurant", "Cabinet", "Garage"],
   borne: ["Friterie", "Snack", "Fast-food", "Restaurant", "Boulangerie", "Food truck"],
   livraison: ["Friterie", "Pizzeria", "Snack", "Restaurant", "Traiteur", "Sushi"],
-  commandes: ["Friterie", "Snack", "Restaurant", "Bar", "Fast-food", "Food truck", "Café", "Boulangerie", "Hôtel"],
+  commandes: ["Friterie", "Snack", "Restaurant", "Pizzeria", "Bar", "Fast-food", "Food truck", "Café", "Boulangerie", "Traiteur", "Sushi", "Hôtel"],
   paie: ["PME", "Restaurant", "Commerce avec équipe", "Employeur"],
   ventes: ["Consultant", "Agence", "Commercial", "Freelance", "Courtier", "Entreprise B2B"],
   projets: ["Entrepreneur", "Agence", "Architecte", "Artisan", "Bureau d'études"],
@@ -71,7 +71,7 @@ const STORE_BASE: Omit<StoreApp, "tags">[] = [
   { id: "tel-ia", slug: "telephone-ia", titre: "Réceptionniste IA au téléphone", description: "Une IA répond lorsque vous êtes occupé, traite les questions courantes et vous envoie le résumé de chaque appel.", intro: "Lorsque vous ne pouvez pas répondre, une IA prend l'appel à votre place et utilise vos informations : horaires, adresse, prestations. Vous recevez un résumé de l'appel par e-mail.", usages: ["Ne plus perdre un client parce que vous étiez occupé", "Répondre aux mêmes questions à votre place", "Garder votre numéro actuel"], avec: ["rdv", "clients"] },
   { id: "horaires", slug: "planning", titre: "Planning d'équipe", description: "Les horaires de votre équipe semaine par semaine, export Excel et PDF, synchronisés dans Google Agenda, Apple ou Outlook.", intro: "Faites le planning de la semaine en quelques minutes, par personne ou jour par jour. Chacun le retrouve dans son agenda habituel.", usages: ["Organiser les horaires d'un magasin ou d'un restaurant", "Imprimer le planning pour l'arrière-boutique", "Voir les absences prévues en même temps"], avec: ["conges", "paie", "employes"] },
   { id: "conges", slug: "conges", titre: "Gestion des congés", description: "Demandes de congés en ligne, validation en un clic, soldes par personne et jours fériés belges. Calendrier des absences de l'équipe.", intro: "Vos employés demandent leurs congés en ligne et vous les validez en un clic. Les soldes sont calculés automatiquement et les absences apparaissent dans l'agenda et dans le planning.", usages: ["Ne plus noter les congés sur papier", "Voir qui est absent avant d'accepter une demande", "Bloquer l'agenda des rendez-vous pendant une fermeture"], avec: ["horaires", "paie", "employes"] },
-  { id: "commandes", slug: "commande-sur-place", titre: "Commande à table par QR code et borne de commande", description: "Vos clients commandent à table avec un QR code, ou au comptoir sur une borne. Une seule carte, et la cuisine reçoit tout en direct.", intro: "À table, le client scanne un QR code et commande sur son téléphone. Au comptoir, il commande sur une tablette et reçoit un numéro. Vous n'encodez votre carte qu'une fois, et toutes les commandes arrivent sur le même écran.", usages: ["Une friterie qui réduit la file aux heures de pointe", "Un restaurant qui gagne du temps au service", "Un snack qui n'oublie plus une sauce"], avec: ["livraison", "caisse", "fidelite"] },
+  { id: "commandes", slug: "commandes-restaurant", titre: "Commandes de restaurant : à table, sur borne et en ligne", description: "QR code à table, borne au comptoir, livraison et à emporter : activez ce que vous utilisez. Une seule carte, une seule cuisine, sans commission.", intro: "Vos clients commandent où ils veulent : à table avec un QR code, au comptoir sur une borne, ou en ligne, à livrer ou à emporter. Vous activez seulement ce dont vous avez besoin. La carte est la même partout et toutes les commandes arrivent sur le même écran.", usages: ["Une friterie qui réduit la file avec une borne", "Un restaurant qui prend les commandes à table", "Une pizzeria qui livre sans payer de commission à une plateforme"], avec: ["caisse", "stock", "fidelite"] },
   { id: "borne", slug: "borne-de-commande", titre: "Borne de commande sur tablette", description: "Vos clients commandent eux-mêmes sur une tablette au comptoir : photos, tailles, sauces, numéro de commande. La cuisine reçoit tout en direct.", intro: "Une tablette suffit : le client choisit ses plats, reçoit un numéro et paie au comptoir. La commande arrive directement en cuisine, et un écran affiche les numéros prêts.", usages: ["Une friterie qui réduit la file aux heures de pointe", "Un snack qui n'oublie plus une sauce", "Une boulangerie qui prend les commandes de sandwichs"], avec: ["commandes", "caisse"] },
   { id: "livraison", slug: "livraison-de-repas", titre: "Livraison et commande à emporter", description: "Votre propre page de commande en ligne, sans commission : zones de livraison, frais et minimum, carte des livraisons en direct et suivi pour le client.", intro: "Vos clients commandent sur votre page, à livrer ou à emporter. Vous fixez le périmètre et les frais, vous voyez toutes les livraisons sur une carte et le livreur ouvre son itinéraire en un clic.", usages: ["Une pizzeria qui livre sans payer de commission à une plateforme", "Une friterie qui prend les commandes à emporter à l'avance", "Un traiteur qui organise sa tournée du soir"], avec: ["commandes", "caisse", "fidelite"] },
   { id: "paie", slug: "pre-paie", titre: "Pré-paie pour le secrétariat social", description: "Les prestations du mois, chèques-repas, primes et kilomètres, prêts pour Partena, SD Worx, Securex ou Acerta en un export.", intro: "Les heures viennent du planning, les absences des congés. À la fin du mois, vous exportez tout pour votre secrétariat social, sans recopier.", usages: ["Envoyer les prestations du mois en un fichier", "Ajouter primes et kilomètres au bon endroit", "Avoir un brut indicatif par personne"], avec: ["horaires", "conges", "employes"] },
@@ -104,7 +104,9 @@ export const storeAppById = (id: AppId) => STORE_APPS.find((s) => s.id === id)!;
 export const storeHref = (id: AppId) => `/apps/${storeAppById(id).slug}`;
 
 /** Hors catalogue : retirée pour l'instant, ou réunie avec une autre (Congés dans Planning d'équipe). */
-export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || app.id === "conges" || app.id === "borne";
+export const offCatalog = (app: Pick<SkyApp, "id" | "paused">) => !!app.paused || ["conges", "borne", "livraison"].includes(app.id);
+/** Réunie avec Commandes, mais sa page publique reste : on la cherche sur Google. */
+export const KEPT_PAGES: AppId[] = ["livraison"];
 
 /** Apps visibles dans le catalogue public : actives, hors Réglages. */
 export function storeApps(): { app: SkyApp; store: StoreApp }[] {
@@ -168,11 +170,10 @@ const ALL_METIERS: Metier[] = [
   },
   {
     slug: "restaurant", nom: "Restaurant et bar", un: "un restaurant", titre: "Logiciel pour restaurant, bar et snack",
-    description: "Commande à table par QR code, caisse, stock, planning du personnel et fidélité : le logiciel tout-en-un pour l'horeca.",
+    description: "Commandes à table, sur borne et en ligne, caisse, stock, planning du personnel et fidélité : le logiciel tout-en-un pour l'horeca.",
     intro: "Les clients commandent depuis leur table, la cuisine reçoit tout en direct, et la caisse, le stock et le planning de l'équipe suivent.",
     apps: [
-      { id: "commandes", pourquoi: "Commande à table par QR code, ou sur une borne au comptoir." },
-      { id: "livraison", pourquoi: "Commandes en ligne à livrer ou à emporter, sans commission." },
+      { id: "commandes", pourquoi: "À table par QR code, sur une borne, à livrer ou à emporter." },
       { id: "caisse", pourquoi: "Encaissement, tickets et clôture du soir." },
       { id: "stock", pourquoi: "Boissons et ingrédients suivis." },
       { id: "horaires", pourquoi: "Planning de l'équipe de salle et de cuisine." },
@@ -288,8 +289,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   "tel-ia": "telephone appel repondeur ia intelligence artificielle standard secretaire decrocher manque",
   horaires: "conge vacances absence maladie solde ferie planning horaire semaine shift service tournee roulement",
   conges: "conge vacances absence maladie recuperation solde jour ferie",
-  livraison: "livraison livrer livreur emporter take away takeaway repas pizza friterie zone tournee uber deliveroo commande en ligne",
-  commandes: "commande table qr menu carte restaurant cuisine serveur allergene borne kiosque tablette comptoir self-service friterie snack fast-food file attente numero",
+  commandes: "commande table qr menu carte restaurant cuisine serveur allergene borne kiosque tablette comptoir self-service friterie snack fast-food file attente numero livraison livrer livreur emporter take away takeaway repas pizza zone tournee uber deliveroo commande en ligne",
   paie: "paie salaire fiche secretariat social prestation cheque-repas prime kilometre",
   ventes: "vente prospect prospection appel pipeline piste commercial relance chiffre affaires signer",
   projets: "projet chantier tache kanban temps passe suivi etape",

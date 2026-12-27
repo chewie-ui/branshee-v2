@@ -5,5 +5,5 @@ export const generateMetadata = appMetadata("Commandes");
 export const dynamic = "force-dynamic";
 
 export default function Page() {
-  return <OrdersPage app="commandes" />;
+  return <OrdersPage />;
 }

@@ -20,7 +20,7 @@ const cents = (s: string) => Math.round(num(s) * 100);
 const show = (n: number) => String(n).replace(".", ",");
 const money = (c: number) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100)).replace(".", ",");
 
-export function DeliverySettingsForm({ initial, origin, url, qr, hasMenu, place }: { initial: SettingsInitial; origin: Point | null; url: string; qr: string; hasMenu: boolean; place: string | null }) {
+export function DeliverySettingsForm({ initial, live, origin, url, qr, hasMenu, place }: { initial: SettingsInitial; /** La page est ouverte aux clients. */ live: boolean; origin: Point | null; url: string; qr: string; hasMenu: boolean; place: string | null }) {
   const t = useT();
   const router = useRouter();
   const [f, setF] = useState(initial);
@@ -54,8 +54,8 @@ export function DeliverySettingsForm({ initial, origin, url, qr, hasMenu, place 
         <CardHeader title={t("Votre page de commande")} />
         <div className="space-y-5 p-5">
           {toggle("enabled", t("Recevoir des commandes en ligne"), hasMenu ? undefined : t("Votre carte est vide : ajoutez vos plats pour que vos clients puissent commander."))}
-          {!hasMenu ? <ButtonLink href="/app/livraison/carte" variant="secondary">{t("Ouvrir la carte")}</ButtonLink> : null}
-          {initial.enabled ? (
+          {!hasMenu ? <ButtonLink href="/app/commandes/carte" variant="secondary">{t("Ouvrir la carte")}</ButtonLink> : null}
+          {live ? (
             <div className="flex flex-wrap items-center gap-5 rounded-2xl bg-surface-muted p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- image générée, sans fichier */}
               <img src={qr} alt={t("Code QR de votre page de commande")} width={112} height={112} className="size-28 rounded-xl bg-white" />

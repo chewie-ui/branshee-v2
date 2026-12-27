@@ -6,7 +6,7 @@ import { AppTile as ColorTile } from "@/components/apps/app-tile";
 import { AppTile, BillingBadge, ReachBadge, TRIAL_TEXT_L } from "@/components/store/store-parts";
 import { appById } from "@/lib/apps";
 import { APP_REACH, appText } from "@/lib/apps-i18n";
-import { metiersOfApp, offCatalog, storeAppById } from "@/lib/app-store";
+import { KEPT_PAGES, metiersOfApp, offCatalog, storeAppById } from "@/lib/app-store";
 import { metierHrefL, metierL, storeAppBySlugAny, storeHrefL, storeL } from "@/lib/app-store-i18n";
 import { localize, type SiteLocale } from "@/lib/site-locale";
 import { currentBrand } from "@/server/brand";
@@ -63,7 +63,7 @@ export default async function AppPage({ params }: { params: Params }) {
   const d = load((await params).app, l);
   if (!d) notFound();
   // App retirée pour l'instant, ou réunie avec une autre : renvoi provisoire (l'adresse pourra resservir).
-  if (offCatalog(d.app)) redirect(d.app.mergedInto ? storeHrefL(d.app.mergedInto, l) : d.app.id === "site" ? (l === "fr" ? "/sur-mesure/creation-site-internet" : localize("/sur-mesure", l)) : localize("/apps", l));
+  if (offCatalog(d.app) && !KEPT_PAGES.includes(d.app.id)) redirect(d.app.mergedInto ? storeHrefL(d.app.mergedInto, l) : d.app.id === "site" ? (l === "fr" ? "/sur-mesure/creation-site-internet" : localize("/sur-mesure", l)) : localize("/apps", l));
   // Le sur mesure a ses propres pages.
   if (d.app.billing === "quote") permanentRedirect(localize("/sur-mesure", l));
   const { app, store } = d;

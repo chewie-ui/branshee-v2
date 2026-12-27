@@ -113,22 +113,29 @@ const UPCOMING: SkyApp[] = [
   {
     id: "commandes",
     category: "clients",
-    name: "Commande sur place",
-    tagline: "Vos clients commandent à table avec un QR code, ou au comptoir sur une borne.",
+    name: "Commandes",
+    tagline: "Vos clients commandent à table, sur une borne ou en ligne : à livrer ou à emporter.",
     icon: "qr",
     href: "/app/commandes",
     status: "active",
     billing: "included",
-    features: ["Un QR code par table, à imprimer", "Une borne au comptoir, sur une tablette ou un ordinateur, en trois langues", "Une seule carte : photos, tailles, sauces, suppléments et allergènes", "Toutes les commandes reçues en cuisine, en direct", "Écran des numéros prêts, pour la salle", "Le client à table suit sa commande sur son téléphone"],
+    features: ["À table : un QR code par table, à imprimer", "Au comptoir : une borne sur tablette, en trois langues, avec l'écran des numéros prêts", "En ligne : votre page de commande, à livrer ou à emporter, sans commission", "Une seule carte : photos, tailles, sauces, suppléments et allergènes", "Toutes les commandes reçues en cuisine, en direct", "Livreurs : zones, tournée, itinéraire et suivi pour le client"],
+    // Tables, Borne, Livraison et Tournée n'apparaissent que si le responsable les a activées (voir orderModes).
     nav: [
       { href: "/app/commandes", label: "En direct", icon: "checklist" },
       { href: "/app/commandes/carte", label: "Carte", icon: "receipt" },
       { href: "/app/commandes/tables", label: "Tables", icon: "qr" },
       { href: "/app/commandes/borne", label: "Borne", icon: "kiosk" },
+      { href: "/app/livraison", label: "Livraison", icon: "bike", tabs: [
+        { href: "/app/livraison", label: "En cours" },
+        { href: "/app/livraison/reglages", label: "Zones et réglages", permission: "settings.manage" },
+      ] },
+      { href: "/app/livraison/tournee", label: "Tournée", icon: "map" },
+      { href: "/app/commandes/ou-commander", label: "Où commander", icon: "settings", permission: "settings.manage" },
     ],
   },
   {
-    // Réunie avec Commande sur place : même carte, mêmes commandes. Gardée pour les accès déjà donnés et les anciens liens.
+    // Réunie avec Commandes : même carte, mêmes commandes. Gardée pour les accès déjà donnés et les anciens liens.
     id: "borne",
     mergedInto: "commandes",
     category: "clients",
@@ -142,7 +149,9 @@ const UPCOMING: SkyApp[] = [
     nav: [{ href: "/app/borne", label: "Borne", icon: "kiosk" }],
   },
   {
+    // Réunie avec Commandes, mais son accès se règle à part : un livreur ne voit pas les tables, un serveur ne voit pas les adresses.
     id: "livraison",
+    mergedInto: "commandes",
     category: "clients",
     name: "Livraison",
     tagline: "Vos clients commandent en ligne : à livrer ou à emporter.",
@@ -592,6 +601,10 @@ export const appById = (id: AppId) => APPS.find((a) => a.id === id)!;
 export const SHOWN_APPS = APPS.filter((a) => !a.mergedInto && !a.paused);
 /** Apps regroupées : l'accès à l'une donne l'accès aux autres (les grades existants restent valables). */
 export const APP_GROUPS: AppId[][] = [["compta", "factures", "depenses", "signature"], ["horaires", "conges"], ["commandes", "borne"]];
+/** Apps ajoutées et retirées de l'accueil ensemble. Livraison suit Commandes, sans partager son accès. */
+export const APP_FAMILIES: AppId[][] = APP_GROUPS.map((g) => (g.includes("commandes") ? [...g, "livraison"] : g));
+/** Accès réglé à part, dans les grades et les fiches, pour une partie d'une application réunie. */
+export const ACCESS_PARTS: Partial<Record<AppId, { id: AppId; name: string }[]>> = { commandes: [{ id: "livraison", name: "Commandes : livraisons et tournée" }] };
 
 export const BILLING_LABEL: Record<SkyApp["billing"], string> = {
   included: "Inclus",

@@ -26,13 +26,13 @@ export async function menuOf(businessId: string, opts: { onlyAvailable?: boolean
 export async function tableByToken(token: string) {
   if (!/^[\w-]{10,40}$/.test(token)) return null;
   const [row] = await db
-    .select({ table: diningTables, business: { id: businesses.id, name: businesses.name, timezone: businesses.timezone, photoUrl: businesses.photoUrl } })
+    .select({ table: diningTables, business: { id: businesses.id, name: businesses.name, timezone: businesses.timezone, photoUrl: businesses.photoUrl }, onboarding: businesses.onboarding })
     .from(diningTables)
     .innerJoin(businesses, eq(businesses.id, diningTables.businessId))
     .where(and(eq(diningTables.token, token), eq(diningTables.active, true), isNull(businesses.deletedAt), isNull(businesses.pausedAt)));
   // Espace Skydev en lecture seule (essai terminé) : la commande à table est fermée.
-  if (!row || (await isLocked(row.business.id))) return null;
-  return row;
+  if (!row || row.onboarding.orderTables === false || (await isLocked(row.business.id))) return null;
+  return { table: row.table, business: row.business };
 }
 
 /** Commandes des dernières 24 heures (tableau de la cuisine). */

@@ -5,15 +5,26 @@ import { and, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activityLogs, sites, businessModules, businesses, documents, grades, interventions, members, vehicles } from "@/db/schema";
 import { can, type Permissions } from "@/lib/permissions";
-import { APPS, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
+import { APPS, APP_FAMILIES, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord, isPatientProfession } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
+import { orderModes, type OrderModes } from "@/server/order-modes";
 import { hiddenNavHrefs, soonApps } from "@/server/features";
 import { appAvailableIn, appText } from "@/lib/apps-i18n";
 import { tr } from "@/lib/i18n/app";
 
 /** App indispensable à une autre : son raccourci reste dans les menus même si elle est rangée hors de l'accueil. */
 const NAV_NEEDS: Partial<Record<SkyApp["id"], SkyApp["id"]>> = { boutique: "stock" };
+
+/** Menu de Commandes : Tables, Borne, Livraison et Tournée suivent ce que le responsable a activé. */
+function orderNav(href: string, m: OrderModes, country: string) {
+  if (href === "/app/commandes/tables") return m.table;
+  if (href === "/app/commandes/borne") return m.counter;
+  if (href.startsWith("/app/livraison") && !appAvailableIn("livraison", country)) return false;
+  if (href === "/app/livraison/tournee") return (m.online && m.drivers) || m.pending;
+  if (href.startsWith("/app/livraison")) return m.online || m.pending;
+  return true;
+}
 
 /** Apps retirées du catalogue que cette entreprise utilise déjà (elle a des données dedans). */
 export const pausedInUse = cache(async (businessId: string): Promise<Set<string>> => {
@@ -47,11 +58,11 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   // Apps rangées hors de l'accueil (questionnaire de départ ou choix du responsable).
   const off = new Set(biz?.o.hiddenApps ?? []);
   // Comptabilité reste visible si au moins une des applications qu'elle regroupe l'était.
-  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  for (const g of APP_FAMILIES) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const clients = t(clientWord(ctx.business.businessType, { plural: true, capitalize: true }));
   // Apps retirées pour l'instant : gardées seulement là où elles servent déjà.
-  const kept = await pausedInUse(ctx.business.id);
-  return APPS.filter((a) => (a.paused ? kept.has(a.id) : !a.mergedInto)).filter((a) => ctx.canApp(a.id)).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
+  const [kept, modes] = await Promise.all([pausedInUse(ctx.business.id), orderModes(ctx.business.id)]);
+  return APPS.filter((a) => (a.paused ? kept.has(a.id) : !a.mergedInto)).filter((a) => ctx.canApp(a.id) || (a.id === "commandes" && ctx.canApp("livraison"))).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
     id: a.id,
     name: a.id === "clients" ? clients : appText(a, locale).name,
     icon: a.icon,
@@ -72,6 +83,8 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
       .filter((i) => !hidden.has(i.href))
       .filter((i) => i.href !== "/app/clients/exercices" || givesExercises(ctx.business.businessType))
       .filter((i) => i.href !== "/app/clients/reception" || isPatientProfession(ctx.business.businessType))
+      // Commandes : seulement ce que l'entreprise utilise, et ce que ce membre peut ouvrir.
+      .filter((i) => a.id !== "commandes" || (ctx.canApp(i.href.startsWith("/app/livraison") ? "livraison" : "commandes") && orderNav(i.href, modes, country)))
       .filter((i) => i.href !== "/app/demandes" || (opts.pending ?? 0) > 0)
       // Raccourci vers une autre application (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
       // Boutique › Produits et stock reste toujours là : la boutique ne marche pas sans le Stock, même rangé hors de l'accueil.

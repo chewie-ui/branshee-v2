@@ -11,9 +11,9 @@ import { withDefaults } from "@/lib/permissions";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { currentBrand } from "@/server/brand";
-import { appNeedsAdmin } from "@/lib/apps";
+import { ACCESS_PARTS, appNeedsAdmin } from "@/lib/apps";
 import { gradeOpens, visibleApps } from "@/server/apps";
-import { appMetadata } from "@/server/app-locale";
+import { appMetadata, appT } from "@/server/app-locale";
 
 export const generateMetadata = appMetadata("Modifier le grade");
 
@@ -23,8 +23,9 @@ export default async function EditGradePage({ params }: { params: Promise<{ id: 
   if (!id.success) notFound();
   const [g] = await db.select().from(grades).where(and(eq(grades.id, id.data), eq(grades.businessId, ctx.business.id)));
   if (!g) notFound();
+  const t = await appT();
   // Seulement les applications installées dans l'entreprise, allumées si le grade les voit aujourd'hui.
-  const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, on: gradeOpens(g.permissions, g.appAccess ?? null, a.id), needsAdmin: appNeedsAdmin(a.id) })) : undefined;
+  const apps = (await currentBrand()).id === "skydev" ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").flatMap((a) => [{ id: a.id, name: a.name }, ...(ACCESS_PARTS[a.id] ?? []).map((p) => ({ id: p.id, name: t(p.name) }))]).map((a) => ({ id: a.id as string, name: a.name, on: gradeOpens(g.permissions, g.appAccess ?? null, a.id), needsAdmin: appNeedsAdmin(a.id) })) : undefined;
   return (
     <div>
       <Link href="/app/equipe/grades" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-text">

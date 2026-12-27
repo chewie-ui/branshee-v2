@@ -16,7 +16,7 @@ import { appMetadata } from "@/server/app-locale";
 import { appT } from "@/server/app-locale";
 import { MemberApps } from "@/components/team/member-apps";
 import { gradeOpens, visibleApps } from "@/server/apps";
-import { appNeedsAdmin } from "@/lib/apps";
+import { ACCESS_PARTS, appNeedsAdmin } from "@/lib/apps";
 
 export const generateMetadata = appMetadata("Membre de l'équipe");
 
@@ -36,7 +36,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   // Skydev : apps en plus de son grade, pour cette personne seulement.
   const grade = list.find((g) => g.id === m.gradeId) ?? null;
   const appRows = (await currentBrand()).id === "skydev" && !m.isOwner && ctx.can("team.manage")
-    ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").map((a) => ({ id: a.id as string, name: a.name, viaGrade: !!grade && gradeOpens(grade.permissions, grade.appAccess, a.id), needsAdmin: appNeedsAdmin(a.id) }))
+    ? (await visibleApps(ctx)).filter((a) => a.id !== "reglages").flatMap((a) => [{ id: a.id, name: a.name }, ...(ACCESS_PARTS[a.id] ?? []).map((p) => ({ id: p.id, name: t(p.name) }))]).map((a) => ({ id: a.id as string, name: a.name, viaGrade: !!grade && gradeOpens(grade.permissions, grade.appAccess, a.id), needsAdmin: appNeedsAdmin(a.id) }))
     : null;
 
   return (

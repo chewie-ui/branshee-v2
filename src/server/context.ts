@@ -1,4 +1,4 @@
-import { withAppGrants, APP_GROUPS, type AppId } from "@/lib/apps";
+import { withAppGrants, APP_FAMILIES, APP_GROUPS, type AppId } from "@/lib/apps";
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
@@ -43,7 +43,7 @@ function contextOf(user: AppContext["user"], rows: Row[], row: Row, impersonatin
   // Une entreprise = un seul jeu d'applications : celles que le responsable n'a pas activées sont fermées à l'équipe.
   const manager = isOwner || can(permissions, "settings.manage", isOwner);
   const off = new Set<string>(manager ? [] : ((row.business.onboarding as { hiddenApps?: string[] } | null)?.hiddenApps ?? []));
-  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  for (const g of APP_FAMILIES) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   off.delete("reglages");
   return {
     user,

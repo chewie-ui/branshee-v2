@@ -4,7 +4,7 @@ import { Languages, LayoutGrid, LockKeyhole, Mail, Palette, ShieldCheck, Timer, 
 import { db } from "@/db";
 import { businesses, grades, members } from "@/db/schema";
 import { visibleApps } from "@/server/apps";
-import { SHOWN_APPS, APP_GROUPS } from "@/lib/apps";
+import { SHOWN_APPS, APP_FAMILIES } from "@/lib/apps";
 import { EditRow, LinkRow, Rows } from "@/components/settings/rows";
 import { Avatar } from "@/components/ui/avatar";
 import { localeName } from "@/lib/locale-names";
@@ -26,7 +26,7 @@ export default async function AccountPage() {
   // Apps activées par l'entreprise mais fermées à ce membre par son grade.
   const [bz] = await db.select({ o: businesses.onboarding }).from(businesses).where(eq(businesses.id, ctx.business.id));
   const off = new Set<string>((bz?.o as { hiddenApps?: string[] } | null)?.hiddenApps ?? []);
-  for (const g of APP_GROUPS) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
+  for (const g of APP_FAMILIES) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const mine = new Set(myApps.map((a) => a.id as string));
   const closed = SHOWN_APPS.filter((a) => a.id !== "reglages" && a.billing !== "system" && a.billing !== "quote" && !off.has(a.id) && !mine.has(a.id)).map((a) => a.name);
   const u = (await getSessionUser())!.user;

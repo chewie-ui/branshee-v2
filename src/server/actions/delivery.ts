@@ -9,6 +9,7 @@ import { MAX_KM, MAX_ZONES, cleanHours, sortZones } from "@/lib/delivery";
 import { MENU_APPS, eur } from "@/lib/orders";
 import { requireContext } from "@/server/context";
 import { businessPlace, deliverySettingsOf, deliveryTeam, notifyDelivery, originOf } from "@/server/delivery";
+import { showDelivery } from "@/server/order-modes";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -58,6 +59,7 @@ export async function saveDeliverySettings(input: z.input<typeof schema>): Promi
   if (d.enabled && d.delivery && !origin) return { ok: false, error: "Votre adresse n'a pas été trouvée sur la carte. Vérifiez-la dans vos réglages, puis réessayez." };
   const values = { ...d, zones, hours, lat: origin?.lat ?? null, lng: origin?.lng ?? null, updatedAt: new Date() };
   await db.insert(deliverySettings).values({ businessId: ctx.business.id, ...values }).onConflictDoUpdate({ target: deliverySettings.businessId, set: values });
+  if (d.enabled) await showDelivery(ctx.business.id);
   refresh();
   return { ok: true, message: "Réglages enregistrés." };
 }
@@ -109,7 +111,7 @@ export async function assignDriver(id: string, memberId: string | null): Promise
   if (row.d.mode !== "delivery") return { ok: false, error: "Cette commande est à emporter." };
   const team = await deliveryTeam(ctx.business.id);
   const who = memberId ? team.find((m) => m.id === memberId) : null;
-  if (memberId && !who) return { ok: false, error: "Cette personne n'a pas accès à l'application Livraison." };
+  if (memberId && !who) return { ok: false, error: "Cette personne n'a pas accès aux livraisons." };
   await db.update(deliveries).set({ driverId: who?.id ?? null, updatedAt: new Date() }).where(eq(deliveries.orderId, id));
   if (who && who.id !== ctx.member.id && who.id !== row.d.driverId) await notifyDelivery(ctx.business.id, who.id, { title: `Livraison n° ${row.number}`, body: `${row.d.city ?? ""} · ${eur(row.total)}`, url: "/app/livraison/tournee" });
   refresh();

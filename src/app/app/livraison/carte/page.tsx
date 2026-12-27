@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation";
 import { MenuPage } from "@/components/orders/shared-pages";
 import { appMetadata } from "@/server/app-locale";
+import { requireContext } from "@/server/context";
 
 export const generateMetadata = appMetadata("Carte");
 
-/** La même carte que la commande à table : un seul endroit à tenir à jour. */
-export default function Page() {
+/** Ancienne adresse de la carte. Elle reste ouverte à qui n'a accès qu'aux livraisons. */
+export default async function Page() {
+  const ctx = await requireContext(undefined, { app: "livraison" });
+  if (ctx.canApp("commandes")) redirect("/app/commandes/carte");
   return <MenuPage app="livraison" />;
 }

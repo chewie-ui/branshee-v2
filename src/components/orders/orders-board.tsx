@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Banknote, Bell, BellOff, QrCode, ReceiptText, Tablet, X } from "lucide-react";
+import { ArrowRight, Banknote, Bell, BellOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
-import { ORDER_STATUS, eur, isOrderStatus, type MENU_APPS } from "@/lib/orders";
+import { ORDER_STATUS, eur, isOrderStatus } from "@/lib/orders";
 import { setOrderPaid, setOrderStatus } from "@/server/actions/orders";
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
@@ -37,16 +36,8 @@ function beep() {
   } catch {}
 }
 
-/** Premiers pas : la carte, puis les endroits où l'on commande. */
-const START = [
-  { app: "commandes", href: "/app/commandes/carte", icon: ReceiptText, title: "La carte", text: "Vos plats, leurs prix et leurs options." },
-  { app: "commandes", href: "/app/commandes/tables", icon: QrCode, title: "À table", text: "Un QR code à poser sur chaque table." },
-  { app: "commandes", href: "/app/commandes/borne", icon: Tablet, title: "Au comptoir", text: "Une borne sur une tablette." },
-  { app: "livraison", href: "/app/livraison/carte", icon: ReceiptText, title: "La carte", text: "Vos plats, leurs prix et leurs options." },
-];
-
 /** Tableau de la cuisine : colonnes par statut, actualisation automatique, encaissement. */
-export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: (typeof MENU_APPS)[number]; orders: OrderView[]; hasTables: boolean; canEdit: boolean; tz: string }) {
+export function OrdersBoard({ orders, tz }: { orders: OrderView[]; tz: string }) {
   const t = useT();
   const router = useRouter();
   const [sound, setSound] = useState(false);
@@ -74,28 +65,6 @@ export function OrdersBoard({ app, orders, hasTables, canEdit, tz }: { app: (typ
   const time = (iso: string) => new Intl.DateTimeFormat(intlLocale(t.locale), { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   const unpaid = orders.filter((o) => o.status !== "cancelled" && !o.paid).reduce((a, o) => a + o.totalCents, 0);
   const cancelled = orders.filter((o) => o.status === "cancelled");
-
-  if (!hasTables)
-    return (
-      <Card className="p-8 text-center sm:p-10">
-        <QrCode className="mx-auto size-12 text-accent" aria-hidden="true" />
-        <p className="mt-4 text-2xl font-bold tracking-tight">{t("Aucune commande pour l'instant")}</p>
-        <p className="mx-auto mt-2 max-w-xl text-base text-balance text-muted">{t("Préparez votre carte, puis choisissez où vos clients commandent. Leurs commandes arriveront ici.")}</p>
-        {canEdit ? (
-          <ul className="mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
-            {START.filter((x) => app === "commandes" || x.app === app).map((x) => (
-              <li key={x.href}>
-                <Link href={x.href} className="flex h-full flex-col rounded-[22px] bg-surface-muted p-5 transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <x.icon className="size-7 text-accent" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="mt-3 text-lg font-semibold">{t(x.title)}</span>
-                  <span className="mt-1 text-base text-muted">{t(x.text)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="mt-4 text-base text-muted">{t("Demandez au responsable de préparer la carte.")}</p>}
-      </Card>
-    );
 
   return (
     <div className="space-y-4">

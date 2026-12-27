@@ -1,4 +1,4 @@
-import { METIERS, storeApps } from "@/lib/app-store";
+import { KEPT_PAGES, METIERS, storeApps } from "@/lib/app-store";
 import { appPagePath } from "@/lib/brand";
 import type { MetadataRoute } from "next";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
@@ -60,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${base}/apps`, changeFrequency: "weekly", priority: 0.9 },
           ...storeApps().filter(({ app }) => app.billing !== "quote").map(({ store }) => ({ url: `${base}/apps/${store.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
           ...METIERS.map((m) => ({ url: `${base}/logiciel/${m.slug}`, changeFrequency: "monthly" as const, priority: 0.8 })),
+          ...KEPT_PAGES.flatMap((id) => [storeHrefL(id, "fr"), storeHrefL(id, "en")]).map((u) => ({ url: `${base}${u}`, changeFrequency: "monthly" as const, priority: 0.7 })),
           // Site anglais (/en) : accueil, sur mesure, app store, métiers.
           { url: `${base}/en`, changeFrequency: "weekly", priority: 0.9 },
           { url: `${base}/en/custom`, changeFrequency: "monthly", priority: 0.8 },
