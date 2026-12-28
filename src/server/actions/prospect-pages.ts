@@ -33,7 +33,7 @@ export async function saveProspectPage(id: string | null, raw: unknown): Promise
     return { ok: true, message: "Page mise à jour.", ...r };
   }
   for (let i = 0; i < 5; i++) {
-    const slug = prospectSlug(d.businessName, randomBytes(6).toString("base64url"));
+    const slug = prospectSlug(d.businessName, randomBytes(8).toString("hex"));
     const [r] = await db.insert(prospectPages).values({ ...values, slug }).onConflictDoNothing().returning({ id: prospectPages.id, slug: prospectPages.slug });
     if (r) {
       revalidatePath("/admin/propositions");

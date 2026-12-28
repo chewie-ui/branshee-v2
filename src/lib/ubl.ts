@@ -36,6 +36,20 @@ export function ublTotals(i: Pick<UblInput, "lines" | "seller" | "vatAmounts">) 
   return { ...t, vatRows, tva, ttc: r2(t.ht + tva) };
 }
 
+/**
+ * Récapitulatif TVA de la facture électronique : un taux présent uniquement sur des lignes offertes (montant 0) garde
+ * sa ligne de récapitulatif à base 0. Sans elle, Peppol refuse la facture (BR-S-01 / BR-Z-01 / BR-CO-18).
+ */
+export function vatRowsWithFree(rows: { rate: number; base: number; amt: number }[], lines: UblInput["lines"]) {
+  const out = [...rows];
+  for (const l of lines) {
+    if (!l.free) continue;
+    const rate = Number(l.vat) || 0;
+    if (!out.some((r) => r.rate === rate)) out.push({ rate, base: 0, amt: 0 });
+  }
+  return out.sort((a, b) => b.rate - a.rate);
+}
+
 // Caractères de contrôle interdits en XML 1.0 retirés, puis échappement.
 // eslint-disable-next-line no-control-regex
 const x = (v: unknown) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -126,7 +140,7 @@ export function buildUbl(i: UblInput) {
   const exemption = franchise ? (reverse ? `<cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Autoliquidation</cbc:TaxExemptionReason>` : ic ? `<cbc:TaxExemptionReasonCode>VATEX-EU-IC</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Livraison intracommunautaire</cbc:TaxExemptionReason>` : exp ? `<cbc:TaxExemptionReasonCode>VATEX-EU-G</cbc:TaxExemptionReasonCode><cbc:TaxExemptionReason>Exportation hors UE</cbc:TaxExemptionReason>` : `<cbc:TaxExemptionReason>${s(i.seller.vatRegime) === "exempt" ? "Exonération de TVA, article 44 du Code de la TVA" : "Régime particulier de franchise des petites entreprises"}</cbc:TaxExemptionReason>`) : "";
   const subtotals = franchise
     ? `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">${a(t.ht)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">0.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${noVatCat}</cbc:ID><cbc:Percent>0</cbc:Percent>${exemption}<cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`
-    : t.vatRows.map((r) => `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">${a(r.base)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">${a(r.amt)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${cat(r.rate)}</cbc:ID><cbc:Percent>${r.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join("");
+    : vatRowsWithFree(t.vatRows, i.lines).map((r) => `<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">${a(r.base)}</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">${a(r.amt)}</cbc:TaxAmount><cac:TaxCategory><cbc:ID>${cat(r.rate)}</cbc:ID><cbc:Percent>${r.rate}</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`).join("");
   const rows = i.lines.filter((l) => s(l.desc) || Number(l.price));
   const lineTag = credit ? "CreditNoteLine" : "InvoiceLine";
   const qtyTag = credit ? "CreditedQuantity" : "InvoicedQuantity";

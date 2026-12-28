@@ -59,3 +59,11 @@ test("UBL : une ligne offerte vaut zéro, avec une remise de ligne égale à son
   assert.match(xml, /<cbc:TaxableAmount currencyID="EUR">450.00<\/cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">94.50/);
   assert.match(xml, /<cbc:PayableAmount currencyID="EUR">544.50<\/cbc:PayableAmount>/);
 });
+test("UBL : taux présent seulement sur une ligne offerte → récapitulatif TVA à base 0 (BR-Z-01 / BR-S-01)", () => {
+  const xml = buildUbl({ ...base, lines: [{ id: "a", desc: "Site", qty: 1, unit: "forfait", price: 500, vat: 21 }, { id: "b", desc: "Livre offert", qty: 1, unit: "pièce", price: 20, vat: 0, free: true }] });
+  assert.match(xml, /<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">0.00<\/cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">0.00<\/cbc:TaxAmount><cac:TaxCategory><cbc:ID>Z<\/cbc:ID>/);
+  assert.match(xml, /<cbc:PayableAmount currencyID="EUR">605.00<\/cbc:PayableAmount>/);
+  // Tout offert : au moins un récapitulatif (BR-CO-18).
+  const all = buildUbl({ ...base, lines: [{ id: "a", desc: "Site", qty: 1, unit: "forfait", price: 500, vat: 21, free: true }] });
+  assert.match(all, /<cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">0.00<\/cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">0.00<\/cbc:TaxAmount><cac:TaxCategory><cbc:ID>S<\/cbc:ID><cbc:Percent>21</);
+});

@@ -28,3 +28,9 @@ test("liens : pas de sortie de /app", () => {
   assert.equal(segments("[x](/app/../auth/supervision/quitter)")[0]!.kind, "text");
   assert.equal(segments("[x](/app//evil)")[0]!.kind, "text");
 });
+
+test("données de santé : réflexologue, chiropraticien, dentiste et métier vide demandent l'accord du cabinet", async () => {
+  const { healthDataFor } = await import("./assistant");
+  for (const t of ["Réflexologue", "Chiropraticien", "Cabinet dentaire", "Kinésithérapeute", "", null]) assert.equal(healthDataFor(t), true, String(t));
+  assert.equal(healthDataFor("Coiffeur"), false);
+});

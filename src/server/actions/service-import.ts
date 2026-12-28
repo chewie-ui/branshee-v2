@@ -19,6 +19,7 @@ const PALETTE = ["#4f46e5", "#0d9488", "#db2777", "#ea580c", "#2563eb", "#7c3aed
 /** Lit les prestations sur des captures d'écran (jusqu'à 6). Rien n'est enregistré : l'utilisateur vérifie d'abord. */
 export async function scanServices(fd: FormData): Promise<{ ok: true; items: ImportedService[]; existing: string[] } | { ok: false; error: string }> {
   const ctx = await requireContext("services.manage", { app: "rdv" });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   if (!assistantConfigured()) return { ok: false, error: "La lecture automatique n'est pas disponible pour le moment." };
   // Aide au démarrage : gratuite, mais limitée pour éviter les abus.
   if (!rateLimit(`svc-import:${ctx.business.id}`, 10, 24 * 3600_000).ok) return { ok: false, error: "Limite atteinte pour aujourd'hui (10 lectures). Réessayez demain." };
@@ -50,6 +51,7 @@ const itemSchema = z.object({
 /** Crée les prestations choisies, avec leurs catégories (créées si besoin). Toute l'équipe peut les faire. */
 export async function importServices(raw: unknown): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const ctx = await requireContext("services.manage", { app: "rdv" });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const parsed = z.array(itemSchema).min(1).max(80).safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Vérifiez les prestations : chaque nom doit faire au moins 2 caractères, et la durée entre 5 min et 12 h." };
   const bid = ctx.business.id;
