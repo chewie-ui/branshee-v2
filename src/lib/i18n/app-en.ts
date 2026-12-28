@@ -5631,4 +5631,5 @@ export const EN: Record<string, string> = {
   "L'application disparaît de l'accueil pour toute l'équipe. Vos données sont conservées : vous les retrouverez en l'ajoutant de nouveau.": "The application disappears from the home screen for the whole team. Your data is kept: you will find it again when you add the application back.",
   "Pas de connexion : l'accès n'a pas changé.": "No connection: access has not changed.",
   "Réservées aux administrateurs depuis l'accueil : {apps}. Pour les rouvrir à l'équipe, faites un clic droit (ou un appui long) sur l'application.": "Restricted to administrators from the home screen: {apps}. To reopen them to the team, right-click (or press and hold) the application.",
+  "Moins de 30 secondes : aucun temps n'a été ajouté.": "Less than 30 seconds: no time was added.",
 };

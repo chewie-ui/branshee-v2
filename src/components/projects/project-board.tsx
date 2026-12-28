@@ -254,7 +254,12 @@ function TimerButton({ projectId, tasks, today, onLogged }: { projectId: string;
   };
   const stop = () => {
     if (!timer) return;
-    const minutes = Math.max(1, Math.round(elapsed / 60));
+    // Arrondi à la minute la plus proche : un chrono lancé puis arrêté aussitôt n'ajoute rien.
+    const minutes = Math.round(elapsed / 60);
+    if (minutes < 1) {
+      cancel();
+      return onLogged(t("Moins de 30 secondes : aucun temps n'a été ajouté."));
+    }
     start(async () => {
       setError(null);
       const r: Res = await logTime({ projectId: timer.projectId, taskId: timer.taskId, day: today, minutes, note: "", billable: true }).catch(() => ({ ok: false, error: t("Envoi impossible.") }));

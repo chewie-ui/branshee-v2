@@ -423,6 +423,7 @@ input::-webkit-datetime-edit { padding: 0; }
  * arrive de la droite ; au centre, la fenêtre se pose. `data-leaving` : copie en train de sortir (dialog-motion.tsx).
  */
 @media (prefers-reduced-motion: no-preference) {
+  @keyframes bar-fill { from { transform: scaleX(0); } }
   @keyframes win-fade { from { opacity: 0; } }
   @keyframes win-up { from { transform: translateY(var(--win-from, 100%)); opacity: var(--win-alpha, 1); } }
   @keyframes win-side { from { transform: translateX(100%); } }

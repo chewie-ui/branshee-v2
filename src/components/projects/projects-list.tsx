@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, FolderKanban, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, FolderKanban, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
@@ -55,22 +55,25 @@ export function ProjectsList({ projects, customers, canManage, today }: { projec
             const late = p.deadline && p.deadline < today && p.status === "active";
             return (
               <li key={p.id}>
-                <Link href={`/app/projets/${p.id}`} className="block h-full rounded-xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <div className="flex items-start gap-3">
-                    <span className={cn("mt-1.5 size-3 shrink-0 rounded-full", colorClass(p.color))} aria-hidden="true" />
+                <Link href={`/app/projets/${p.id}`} className="group relative block h-full overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 ease-out hover:border-accent/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 active:scale-[0.99] motion-safe:hover:-translate-y-1 motion-reduce:transform-none">
+                  {/* Lueur de la couleur du projet, au survol. */}
+                  <span className={cn("pointer-events-none absolute -top-16 -left-16 size-40 rounded-full opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-30 group-focus-visible:opacity-30", colorClass(p.color))} aria-hidden="true" />
+                  <div className="relative flex items-start gap-3">
+                    <span className={cn("mt-1.5 size-3 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-150 motion-reduce:transform-none", colorClass(p.color))} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{p.name}</p>
-                      <p className="truncate text-sm text-muted">{p.customerName ?? t("Projet interne")}</p>
+                      <p className="font-semibold break-words">{p.name}</p>
+                      <p className="text-sm break-words text-muted">{p.customerName ?? t("Projet interne")}</p>
                     </div>
                     {p.deadline ? <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium", late ? "bg-danger-soft text-danger" : "bg-surface-muted text-muted")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(p.deadline)}</span> : null}
                   </div>
-                  <div className="mt-4">
+                  <div className="relative mt-4">
                     <div className="flex justify-between text-xs text-muted"><span>{p.done}/{p.tasks} tâche{p.tasks > 1 ? "s" : ""}</span><span>{pct} %</span></div>
-                    <div className="mt-1 h-1.5 rounded-full bg-surface-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>
+                    <div className="mt-1 h-1.5 rounded-full bg-surface-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement"><div className="h-full origin-left rounded-full bg-accent motion-safe:group-hover:animate-[bar-fill_600ms_ease-out]" style={{ width: `${pct}%` }} /></div>
                   </div>
-                  <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm">
+                  <div className="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                     <span className={cn("tabular-nums", over && "font-medium text-danger")}>{fmtMinutes(p.minutes)}{p.budgetMinutes ? ` / ${fmtMinutes(p.budgetMinutes)}` : ""}</span>
                     {canManage && p.unbilledMinutes && p.hourlyRateCents ? <span className="text-muted">{t("À facturer :")} <span className="font-medium text-text tabular-nums">{eur(timeValue(p.unbilledMinutes, p.hourlyRateCents))}</span></span> : null}
+                    <ArrowRight className="ml-auto size-5 -translate-x-2 text-accent opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transform-none" aria-hidden="true" />
                   </div>
                 </Link>
               </li>
