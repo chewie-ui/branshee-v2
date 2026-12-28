@@ -12,7 +12,7 @@ export const APP_REACH: Record<AppId, AppReach> = {
   rdv: "world", clients: "world", site: "world", factures: "be", employes: "world", boutique: "eu", vehicules: "world",
   "tel-ia": "be", "sur-mesure": "world", horaires: "world", conges: "world", commandes: "world", borne: "world", livraison: "eu", paie: "be", ventes: "world",
   projets: "world", interventions: "world", stock: "world", caisse: "world", depenses: "be", compta: "be", marketing: "world",
-  avis: "world", fidelite: "world", signature: "world", documents: "world", taches: "world", formation: "world", messagerie: "world", reglages: "world",
+  avis: "world", fidelite: "world", signature: "world", documents: "world", taches: "world", formation: "world", messagerie: "world", stats: "world", reglages: "world",
 };
 
 /** Libellé court de la zone (badge du catalogue). */
@@ -68,6 +68,7 @@ const EN: Record<AppId, { name: string; tagline: string; features: string[] }> =
   taches: { name: "Tasks & projects", tagline: "Your tasks, projects and jobs, alone or as a team.", features: ["Quick add: “Call Mark tomorrow 2pm #Site @Luke”", "Who does what: tasks assigned to a colleague, who is notified", "Projects and jobs in columns, with due dates and owners", "Time tracking: timer or quick entry, billed in one click", "Shared or private lists, subtasks, priorities", "Routines: every day, every Tuesday, ticked off on a tablet"] },
   formation: { name: "Training", tagline: "Your recipes and techniques on video, to train the team.", features: ["One guide per recipe or technique: video, quantities, steps", "Quantities recalculated for the number you need to make", "QR code to stick at the workstation, instead of posters", "Tracking: who has learned what in the team"] },
   messagerie: { name: "Chat", tagline: "Talk with your team, without WhatsApp.", features: ["Team channels and private messages", "Unread messages highlighted", "Separate from your personal messages", "On phone and computer"] },
+  stats: { name: "Statistics", tagline: "All your figures in one place, and the time you spend.", features: ["Your figures for the month on a single page", "Time spent, by day, project and task", "Income, expenses and profit, month by month", "Your busiest days and hours", "Always compared with the previous period"] },
   reglages: { name: "Settings", tagline: "Business, subscription, account and help.", features: [] },
 };
 

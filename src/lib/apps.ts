@@ -14,7 +14,7 @@ export type AppId =
   | "rdv" | "clients" | "site" | "factures" | "employes" | "boutique" | "tel-ia" | "sur-mesure" | "reglages"
   // Apps à venir (page « bientôt » commune : /app/bientot/<id>)
   | "horaires" | "conges" | "commandes" | "paie" | "ventes" | "projets" | "interventions" | "stock" | "caisse" | "depenses" | "compta"
-  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "formation" | "vehicules" | "borne" | "livraison";
+  | "marketing" | "avis" | "fidelite" | "signature" | "documents" | "messagerie" | "taches" | "formation" | "vehicules" | "borne" | "livraison" | "stats";
 
 export type AppIcon = NavItem["icon"];
 
@@ -308,6 +308,27 @@ const UPCOMING: SkyApp[] = [
       { href: "/app/factures/reglages", label: "Réglages", icon: "settings", permission: "invoices.view" },
     ],
     match: ["/app/factures", "/app/depenses", "/app/signatures", "/app/banque"],
+  },
+  {
+    // Chaque menu suit les droits du membre et les applications de l'entreprise (voir server/stats-access).
+    id: "stats",
+    category: "operations",
+    name: "Statistiques",
+    tagline: "Tous vos chiffres au même endroit, et le temps que vous y passez.",
+    icon: "chart",
+    href: "/app/statistiques",
+    status: "active",
+    billing: "included",
+    features: ["Vos chiffres du mois sur une seule page", "Le temps passé, par jour, par projet et par tâche", "Recettes, dépenses et bénéfice, mois par mois", "Vos jours et vos heures les plus chargés", "Toujours comparé à la période précédente"],
+    nav: [
+      { href: "/app/statistiques", label: "Aperçu", icon: "chart" },
+      { href: "/app/statistiques/temps", label: "Temps", icon: "timer" },
+      { href: "/app/statistiques/argent", label: "Argent", icon: "wallet", permission: "invoices.view" },
+      { href: "/app/statistiques/rendez-vous", label: "Rendez-vous", icon: "calendar", permission: "appointments.view" },
+      { href: "/app/statistiques/clients", label: "Clients", icon: "users", permission: "customers.view" },
+      { href: "/app/statistiques/ventes", label: "Ventes", icon: "store", permission: "invoices.view" },
+      { href: "/app/statistiques/equipe", label: "Équipe", icon: "team", permission: "timeclock.viewTeam" },
+    ],
   },
   {
     id: "marketing",
@@ -701,6 +722,8 @@ const NOT_GRANTED_BY_APP = new Set<string>(["settings.manage", "billing.manage",
  * Ouvrir une application à un grade ou à une personne lui donne ces droits ; sinon l'application resterait vide.
  */
 export function appGrants(appId: string): PermissionKey[] {
+  // Ouvrir Statistiques à quelqu'un ne lui donne aucun droit en plus : il n'y voit que ce qu'il peut déjà voir ailleurs.
+  if (appId === "stats") return [];
   const app = APPS.find((a) => a.id === appId);
   if (!app) return [];
   const keys = new Set<PermissionKey>();

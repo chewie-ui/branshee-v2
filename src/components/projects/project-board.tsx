@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
+import { Bars } from "@/components/stats/bars";
 import { cn } from "@/lib/cn";
+import { addDays } from "@/lib/planning";
 import { PROJECT_STATUS, TASK_STATUS, colorClass, fmtMinutes, parseDuration, timeValue } from "@/lib/projects";
 import { deleteProject, deleteTask, deleteTime, invoiceProjectTime, logTime, moveTask, saveTask, setProjectStatus } from "@/server/actions/projects";
 import type { EntryView, ProjectCard, TaskView } from "@/server/projects";
@@ -167,6 +169,7 @@ function TimeTab({ project, tasks, entries, team, me, today, canManage, pending,
     setErr(null);
     onRun(() => logTime({ projectId: project.id, taskId: f.taskId, memberId: f.memberId, day: f.day, minutes, note: f.note, billable: f.billable }), () => setF((s) => ({ ...s, duration: "", note: "" })));
   };
+  const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
   const byDay = new Map<string, EntryView[]>();
   for (const e of entries) byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
   return (
@@ -194,6 +197,12 @@ function TimeTab({ project, tasks, entries, team, me, today, canManage, pending,
         </form>
         {err ? <p className="mt-3 text-sm text-danger" role="alert">{err}</p> : null}
       </Card>
+      {entries.length ? (
+        <Card className="p-5">
+          <h2 className="mb-4 text-lg font-semibold">{t("Vos 14 derniers jours")}</h2>
+          <Bars title={t("Temps passé")} unit="min" labels={last14.map((d) => fdate(d))} series={[{ name: t("Temps passé"), values: last14.map((d) => (byDay.get(d) ?? []).reduce((n, e) => n + e.minutes, 0)) }]} />
+        </Card>
+      ) : null}
       {entries.length === 0 ? <Card className="p-8 text-center text-sm text-muted">{t("Aucun temps noté sur ce projet. Utilisez le chrono ou notez vos heures ci-dessus.")}</Card> : (
         <Card className="overflow-hidden">
           {[...byDay].map(([d, list]) => (

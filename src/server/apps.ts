@@ -8,6 +8,7 @@ import { can, type Permissions } from "@/lib/permissions";
 import { APPS, APP_FAMILIES, APP_GROUPS, type AppIcon, type AppNavItem, type SkyApp } from "@/lib/apps";
 import { clientWord, isPatientProfession } from "@/lib/terminology";
 import type { AppContext } from "@/server/context";
+import { statsSections } from "@/server/stats-access";
 import { orderModes, type OrderModes } from "@/server/order-modes";
 import { hiddenNavHrefs, soonApps } from "@/server/features";
 import { appAvailableIn, appText } from "@/lib/apps-i18n";
@@ -61,7 +62,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
   for (const g of APP_FAMILIES) if (g.some((x) => !off.has(x))) for (const x of g) off.delete(x);
   const clients = t(clientWord(ctx.business.businessType, { plural: true, capitalize: true }));
   // Apps retirées pour l'instant : gardées seulement là où elles servent déjà.
-  const [kept, modes] = await Promise.all([pausedInUse(ctx.business.id), orderModes(ctx.business.id)]);
+  const [kept, modes, stats] = await Promise.all([pausedInUse(ctx.business.id), orderModes(ctx.business.id), statsSections(ctx)]);
   return APPS.filter((a) => (a.paused ? kept.has(a.id) : !a.mergedInto)).filter((a) => ctx.canApp(a.id) || (a.id === "commandes" && ctx.canApp("livraison"))).filter((a) => opts.withUnavailable || appAvailableIn(a.id, country)).map((a) => ({
     id: a.id,
     name: a.id === "clients" ? clients : appText(a, locale).name,
@@ -85,6 +86,7 @@ export async function visibleApps(ctx: AppContext, opts: { pending?: number; wit
       .filter((i) => i.href !== "/app/clients/reception" || isPatientProfession(ctx.business.businessType))
       // Commandes : seulement ce que l'entreprise utilise, et ce que ce membre peut ouvrir.
       .filter((i) => a.id !== "commandes" || (ctx.canApp(i.href.startsWith("/app/livraison") ? "livraison" : "commandes") && orderNav(i.href, modes, country)))
+      .filter((i) => a.id !== "stats" || i.href === a.href || stats.has(i.href.split("/").pop() as never))
       .filter((i) => i.href !== "/app/demandes" || (opts.pending ?? 0) > 0)
       // Raccourci vers une autre application (Stock ↔ Boutique) : si ce membre y a accès et qu'elle est sur l'accueil.
       // Boutique › Produits et stock reste toujours là : la boutique ne marche pas sans le Stock, même rangé hors de l'accueil.

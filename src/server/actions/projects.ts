@@ -196,7 +196,7 @@ export async function logTime(input: z.input<typeof timeSchema>): Promise<Result
   if (d.day > today) return { ok: false, error: "La date ne peut pas être dans le futur." };
   await db.insert(timeEntries).values({ businessId: ctx.business.id, projectId: d.projectId, taskId: d.taskId, memberId: who, day: d.day, minutes: d.minutes, note: d.note, billable: d.billable });
   refresh();
-  return { ok: true, message: `${fmtMinutes(d.minutes)} noté${d.minutes >= 120 ? "es" : ""}.` };
+  return { ok: true, message: `${fmtMinutes(d.minutes)} ajoutée${d.minutes > 1 ? "s" : ""}.` };
 }
 
 export async function deleteTime(id: string): Promise<Result> {

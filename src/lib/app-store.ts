@@ -57,6 +57,7 @@ const TAGS: Record<AppId, string[]> = {
   taches: ["Tous les métiers", "Entrepreneur", "PME", "Agence", "Architecte", "Artisan", "Bureau d'études"],
   formation: ["Restaurant", "Boulangerie", "Snack", "Commerce avec équipe", "Salon de coiffure", "Garage", "PME"],
   messagerie: ["PME", "Commerce avec équipe", "Restaurant", "Équipe terrain"],
+  stats: ["Tous les métiers", "Indépendant", "PME", "Commerçant", "Freelance"],
   reglages: [],
 };
 
@@ -89,6 +90,7 @@ const STORE_BASE: Omit<StoreApp, "tags">[] = [
   { id: "documents", slug: "documents", titre: "Documents partagés", description: "Tous vos fichiers en dossiers, chiffrés sur nos serveurs, partage par lien avec date d'expiration et recherche.", intro: "Les fichiers de votre entreprise rangés au même endroit, accessibles par l'équipe, et partageables avec un client par un simple lien.", usages: ["Partager des plans avec un client", "Ranger les contrats et attestations", "Retrouver un fichier en tapant son nom"], avec: ["projets", "clients"] },
   { id: "taches", slug: "taches", titre: "Tâches, projets et chantiers de l'équipe", description: "Vos tâches et vos projets au même endroit : ajout rapide, tâches confiées à un collègue, chantiers en colonnes, temps passé et facturé.", intro: "Notez une tâche en une ligne et confiez-la à un collègue, qui est prévenu. Pour un chantier ou un projet, organisez les étapes, suivez le temps passé et facturez-le. Tout ce qui vous attend est sur une seule page.", usages: ["« Appeler Marc demain 14h »", "Suivre un chantier étape par étape et facturer les heures", "Une check-list d'ouverture du magasin chaque lundi"], avec: ["factures", "messagerie", "horaires"] },
   { id: "formation", slug: "formation-equipe", titre: "Formation de l'équipe en vidéo", description: "Formez vos employés avec des fiches vidéo : gestes, grammages et étapes, quantités recalculées, QR code au poste de travail et suivi des acquis de chacun.", intro: "Filmez le geste une seule fois : toute l'équipe retrouve la vidéo, les grammages et les étapes sur son téléphone, sans pancartes ni classeurs.", usages: ["Un restaurant qui montre comment monter chaque plat, au gramme près", "Une boulangerie qui forme un étudiant avant son premier jour", "Coller un QR code au poste de travail"], avec: ["horaires", "taches", "employes"] },
+  { id: "stats", slug: "statistiques", titre: "Statistiques de votre activité", description: "Recettes, clients, rendez-vous, ventes et temps passé : tous vos chiffres au même endroit, comparés à la période précédente.", intro: "Vos chiffres se calculent à partir de ce que vous faites déjà dans Skydev : vous n'avez rien à encoder en plus. Vous voyez ce qui progresse, ce qui recule et où passe votre temps.", usages: ["Savoir si le mois est meilleur que le précédent", "Repérer vos jours et vos heures les plus chargés", "Connaître le temps réel passé sur un projet"], avec: ["compta", "rdv", "taches"] },
   { id: "messagerie", slug: "messagerie", titre: "Messagerie d'équipe", description: "Discutez avec votre équipe sans WhatsApp : salons, messages privés, séparé de vos messages personnels.", intro: "Des groupes par sujet et des messages privés : vos échanges professionnels restent séparés de votre vie privée.", usages: ["Un salon par chantier ou par magasin", "Prévenir l'équipe d'un changement", "Garder l'historique quand quelqu'un part"], avec: ["taches", "employes"] },
   { id: "sur-mesure", slug: "sur-mesure", titre: "Fonctions et applications sur mesure", description: "Il vous manque une fonctionnalité ? Nous l'ajoutons à votre espace Skydev, ou nous créons votre site, votre application ou votre logiciel métier.", intro: "Vous avez une méthode de travail particulière ? Décrivez ce qui vous manque : nous l'ajoutons à votre espace, en lien avec vos clients et vos données. Prix fixe annoncé avant de commencer.", usages: ["Un suivi des réparations pour un garage", "Un formulaire d'inscription pour un club", "Un outil interne qui remplace un tableur"], avec: ["clients", "site"] },
 ];
@@ -304,6 +306,7 @@ const KEYWORDS: Partial<Record<AppId, string>> = {
   documents: "document fichier dossier partage pdf stockage cloud drive",
   taches: "tache todo to-do liste rappel oubli checklist routine quotidien menage nettoyage ouverture fermeture tablette poubelle projet chantier kanban temps passe suivi etape chrono",
   formation: "formation former apprendre recette fiche technique grammage video tuto tutoriel procedure mode emploi employe nouveau etudiant pancarte cuisine",
+  stats: "statistique stats chiffre graphique tableau de bord dashboard resultat evolution progression comparer performance rapport temps passe",
   messagerie: "message messagerie chat discussion whatsapp equipe",
 };
 
