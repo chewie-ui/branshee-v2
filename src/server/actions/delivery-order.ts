@@ -5,7 +5,7 @@ import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { deliveries } from "@/db/schema";
-import { clientIp } from "@/lib/client-ip";
+import { visitorKey } from "@/lib/client-ip";
 import { distanceM, feeFor, maxKm, openState, slotToDate, zoneFor, type DeliveryZone } from "@/lib/delivery";
 import { MAX_LINES, MAX_QTY } from "@/lib/orders";
 import { rateLimit } from "@/server/auth/rate-limit";
@@ -36,7 +36,10 @@ async function measure(shop: PublicDelivery, a: z.output<typeof addressSchema>):
 export async function checkDeliveryAddress(slug: string, address: z.input<typeof addressSchema>): Promise<Fail | { ok: true; km: number; feeCents: number; minCents: number }> {
   const a = addressSchema.safeParse(address);
   if (!slugSchema.safeParse(slug).success || !a.success) return { ok: false, code: "address" };
-  if (!rateLimit(`deliv-check:${clientIp(await headers()) ?? "?"}`, 20, 10 * 60_000).ok) return { ok: false, code: "many" };
+  // Par établissement ET pour toute la plateforme : un même réseau (4G partagée) peut commander chez plusieurs restaurants,
+  // et chaque vérification interroge le géocodeur, commun à tous.
+  const who = visitorKey(await headers());
+  if (!rateLimit(`deliv-check:${slug}:${who}`, 20, 10 * 60_000).ok || !rateLimit(`deliv-check:${who}`, 60, 10 * 60_000).ok) return { ok: false, code: "many" };
   const shop = await publicDelivery(slug);
   if (!shop || !shop.settings.delivery) return { ok: false, code: "closed" };
   const r = await measure(shop, a.data);
@@ -63,7 +66,8 @@ export async function placeDeliveryOrder(input: z.input<typeof schema>): Promise
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, code: v.error.issues[0]?.path[0] === "address" ? "address" : "form" };
   const d = v.data;
-  if (!rateLimit(`deliv:${clientIp(await headers()) ?? "?"}`, 8, 30 * 60_000).ok) return { ok: false, code: "many" };
+  const who = visitorKey(await headers());
+  if (!rateLimit(`deliv:${d.slug}:${who}`, 8, 30 * 60_000).ok || !rateLimit(`deliv:${who}`, 20, 30 * 60_000).ok) return { ok: false, code: "many" };
   const shop = await publicDelivery(d.slug);
   if (!shop) return { ok: false, code: "closed" };
   const s = shop.settings;

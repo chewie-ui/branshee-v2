@@ -80,7 +80,7 @@ async function watchers(businessId: string, taskId: string, exceptMemberId: stri
   const rows = await db
     .select({ userId: members.userId })
     .from(members)
-    .where(and(inArray(members.id, ids), eq(members.businessId, businessId), eq(members.status, "active")));
+    .where(and(inArray(members.id, ids), eq(members.businessId, businessId), eq(members.status, "active"), eq(members.isActive, true)));
   return [...new Set(rows.map((r) => r.userId).filter((x): x is string => !!x))];
 }
 
@@ -98,7 +98,7 @@ export async function notifyTodoMember(ctx: AppContext, memberId: string | null,
   const [m] = await db
     .select({ userId: members.userId })
     .from(members)
-    .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active")));
+    .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active"), eq(members.isActive, true)));
   if (!m?.userId) return;
   await recordAppNotifications([m.userId], { kind: "todo", title: n.title, body: n.body, url: "/app/taches/equipe", businessId: ctx.business.id });
   await pushTo(ctx.business.id, [m.userId], { ...n, url: "/app/taches/equipe" });

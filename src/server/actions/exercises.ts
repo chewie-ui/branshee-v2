@@ -8,7 +8,7 @@ import { and, count, eq } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { businesses, customers, exerciseDays, exercisePlans, exerciseTemplates } from "@/db/schema";
-import { clientIp } from "@/lib/client-ip";
+import { visitorKey } from "@/lib/client-ip";
 import { daySchema, editableDay, givesExercises, planSchema, worst, zoneOf, type DayContent, type PlanContent } from "@/lib/exercises";
 import { isDay, todayIn } from "@/lib/planning";
 import { recordAppNotifications } from "@/server/app-notifications";
@@ -102,7 +102,7 @@ export async function deleteTemplate(id: string): Promise<Result> {
 export async function saveMyDay(input: { token: string; day: string; validated: boolean; content: DayContent }): Promise<Result> {
   const v = z.object({ token: z.string().max(64), day: z.string().refine(isDay), validated: z.boolean(), content: daySchema }).safeParse(input);
   if (!v.success) return no("INVALID");
-  if (!rateLimit(`exos:${clientIp(await headers()) ?? "?"}`, 120, 60_000).ok) return no("BUSY");
+  if (!rateLimit(`exos:${visitorKey(await headers())}`, 120, 60_000).ok) return no("BUSY");
   const d = v.data;
   const p = await planByToken(d.token);
   if (!p) return no("GONE");

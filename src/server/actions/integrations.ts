@@ -12,6 +12,7 @@ import { disconnectCalendar, pushToGoogle, syncAppointmentToGoogle, type SyncRes
 
 export async function disconnectGoogleCalendar(): Promise<{ ok: boolean }> {
   const ctx = await requireContext(undefined, { write: true });
+  if (ctx.impersonating) return { ok: false };
   await disconnectCalendar(ctx.user.id);
   revalidatePath("/app", "layout");
   return { ok: true };

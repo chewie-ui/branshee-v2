@@ -73,7 +73,7 @@ export async function tasksFor(ctx: AppContext, view: TodoView, today: string, w
 }
 
 export async function teamOf(businessId: string) {
-  return db.select({ id: members.id, name: members.displayName }).from(members).where(and(eq(members.businessId, businessId), eq(members.status, "active"))).orderBy(asc(members.displayName));
+  return db.select({ id: members.id, name: members.displayName }).from(members).where(and(eq(members.businessId, businessId), eq(members.status, "active"), eq(members.isActive, true))).orderBy(asc(members.displayName));
 }
 
 /** Nombre de tâches du jour (badge du menu). */

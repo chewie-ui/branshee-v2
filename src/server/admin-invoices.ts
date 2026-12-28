@@ -118,7 +118,8 @@ export async function listAdminDocuments(): Promise<{ docs: AdminDoc[]; configur
       kind: "invoice",
       number: inv.number,
       status: inv.status ?? "draft",
-      date: new Date(inv.created * 1000),
+      // Date de la facture = sa finalisation (comme dans le journal comptable), pas la création du brouillon.
+      date: new Date((inv.status_transitions?.finalized_at ?? inv.created) * 1000),
       paidAt: ts(inv.status_transitions?.paid_at),
       periodStart: ts(line?.period?.start),
       periodEnd: ts(line?.period?.end),
@@ -178,12 +179,15 @@ export async function listAdminDocuments(): Promise<{ docs: AdminDoc[]; configur
   return { docs, configured: true, truncated: invoices.length >= MAX || credits.length >= MAX };
 }
 
+const BRUSSELS_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" });
+
 /** Filtres de la liste (adresse de la page) : statut, recherche, période (aaaa ou aaaa-mm). */
 export function filterDocs(docs: AdminDoc[], f: { status?: string; q?: string; period?: string }) {
   const q = f.q?.trim().toLowerCase() ?? "";
   return docs.filter((d) => {
     if (f.status === "peppol" ? d.peppol !== "todo" : f.status === "credit" ? d.kind !== "credit" : f.status && f.status !== "all" && (d.kind !== "invoice" || d.status !== f.status)) return false;
-    if (f.period && !d.date.toISOString().startsWith(f.period)) return false;
+    // Mois et année à l'heure de Bruxelles : une facture du 1er janvier à 00 h 30 est de janvier, pas de décembre.
+    if (f.period && !BRUSSELS_DAY.format(d.date).startsWith(f.period)) return false;
     if (q && ![d.number, d.customerName, d.customerEmail, d.customerVat, d.businessName, d.description].some((v) => v?.toLowerCase().includes(q))) return false;
     return true;
   });
