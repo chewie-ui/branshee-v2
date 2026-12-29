@@ -4,8 +4,7 @@ import { PeriodPicker } from "@/components/stats/period";
 import { appMetadata, appT } from "@/server/app-locale";
 import { fmtValue } from "@/lib/stats";
 import { intlLocale } from "@/lib/i18n/app";
-import { openApps } from "@/server/stats-access";
-import { appointmentStats, customerStats, moneyTotals, salesStats, statsPage, taskStats, teamStats, timeStats } from "@/server/stats";
+import { appointmentStats, customerStats, hoursStats, moneyTotals, salesStats, statsPage, taskStats, timeStats } from "@/server/stats";
 
 export const generateMetadata = appMetadata("Statistiques");
 
@@ -14,16 +13,16 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const t = await appT();
   const { ctx, sections, today, range } = await statsPage(null, searchParams);
   const has = (k: Parameters<typeof sections.has>[0]) => sections.has(k);
-  const open = await openApps(ctx);
   const everyone = ctx.member.isOwner || ctx.can("invoices.manage");
-  const [money, appts, sales, clients, time, tasks, team] = await Promise.all([
+  const [money, appts, sales, clients, time, tasks, hours, team] = await Promise.all([
     has("argent") ? moneyTotals(ctx, range) : null,
     has("rendez-vous") ? appointmentStats(ctx, range) : null,
     has("ventes") ? salesStats(ctx, range) : null,
     has("clients") ? customerStats(ctx, range) : null,
     has("temps") ? timeStats(ctx, range, today, everyone ? null : ctx.member.id) : null,
     has("temps") ? taskStats(ctx, range, ctx.member.id) : null,
-    has("equipe") && open("horaires") ? teamStats(ctx, range) : null,
+    has("heures") ? hoursStats(ctx, range) : null,
+    has("equipe") && has("temps") ? taskStats(ctx, range, null) : null,
   ]);
   const eur = (v: number) => fmtValue(v, "eur", intlLocale(t.locale));
   const max = money ? Math.max(1, money.cur.income, money.cur.expenses) : 1;
@@ -48,7 +47,8 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           {clients ? <OverviewCard t={t} href={at("clients")} title={t("Clients")} value={clients.fresh.cur} prev={clients.fresh.prev} good="up" series={clients.fresh.series} caption={t(clients.fresh.cur > 1 ? "nouveaux clients" : "nouveau client")} /> : null}
           {time ? <OverviewCard t={t} href={at("temps")} title={t("Temps")} value={time.total.cur} prev={time.total.prev} unit="min" series={time.total.series} caption={t("sur vos projets")} /> : null}
           {tasks ? <OverviewCard t={t} href="/app/taches" title={t("Tâches")} value={tasks.cur} prev={tasks.prev} good="up" series={tasks.series} caption={t(tasks.cur > 1 ? "tâches que vous avez terminées" : "tâche que vous avez terminée")} /> : null}
-          {team ? <OverviewCard t={t} href={at("equipe")} title={t("Équipe")} value={team.hours.cur} prev={team.hours.prev} unit="min" series={team.hours.series} caption={t("pointées par votre équipe")} /> : null}
+          {hours ? <OverviewCard t={t} href={at("heures")} title={t("Heures de travail")} value={hours.metric.cur} prev={hours.metric.prev} unit="min" series={hours.metric.series} caption={t(hours.team.length > 1 ? "pointées par votre équipe" : "que vous avez pointées")} /> : null}
+          {team ? <OverviewCard t={t} href={at("equipe")} title={t("Équipe")} value={team.cur} prev={team.prev} good="up" series={team.series} caption={t(team.cur > 1 ? "tâches terminées par votre équipe" : "tâche terminée par votre équipe")} /> : null}
         </div>
       )}
     </div>

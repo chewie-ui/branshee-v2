@@ -4,14 +4,15 @@ import { redirect } from "next/navigation";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import type { ClockBreak } from "@/db/schema/planning";
-import { todayIn } from "@/lib/planning";
+import { shiftMinutes, todayIn } from "@/lib/planning";
 import { PERIOD_COOKIE, asPeriod, metric, rangeOf, type DayRow, type Range, type SectionId } from "@/lib/stats";
-import { workedMinutes } from "@/lib/timeclock";
+import { hoursSummary } from "@/lib/hours";
 import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { requireContext, type AppContext } from "@/server/context";
 import { seesProject } from "@/server/projects";
 import { getSellerSettings } from "@/server/invoicing";
 import { statsSections } from "@/server/stats-access";
+import { timeclockRights } from "@/server/timeclock";
 
 /** Chiffres de l'application Statistiques : uniquement des totaux, calculés sur ce que l'entreprise a déjà encodé. */
 
@@ -68,7 +69,7 @@ export async function moneyTotals(ctx: AppContext, r: Range) {
   const { vatRegime } = await getSellerSettings(ctx.business.id);
   const [cur, prev] = await Promise.all([accountingFor(ctx.business.id, r.from, r.to, vatRegime, tzOf(ctx)), accountingFor(ctx.business.id, r.prevFrom, r.prevTo, vatRegime, tzOf(ctx))]);
   const pick = (a: typeof cur) => ({ income: a.salesHt, expenses: a.expenses.ht, profit: a.salesHt - a.expenses.ht });
-  return { regime: vatRegime, cur: { ...pick(cur), invoices: cur.invoices.count, categories: cur.expenses.byCategory.map(([label, value]) => ({ label, value })) }, prev: { ...pick(prev), invoices: prev.invoices.count } };
+  return { regime: vatRegime, cur: { ...pick(cur), sources: cur.sources, invoices: cur.invoices.count, categories: cur.expenses.byCategory.map(([label, value]) => ({ label, value })) }, prev: { ...pick(prev), invoices: prev.invoices.count } };
 }
 
 export async function moneyStats(ctx: AppContext, r: Range, today: string) {
@@ -169,20 +170,46 @@ export async function salesStats(ctx: AppContext, r: Range) {
   };
 }
 
+/* ───────── Heures de travail ───────── */
+
+/** Heures pointées de toute l'équipe ou d'une personne (`who`) ; sans le droit de voir l'équipe, seulement les siennes. */
+export async function hoursStats(ctx: AppContext, r: Range, who?: string | null) {
+  const b = ctx.business.id;
+  const { viewTeam } = timeclockRights(ctx);
+  const mine = (col: string) => (viewTeam ? sql`` : sql`and ${sql.raw(col)} = ${ctx.member.id}`);
+  const span = (col: string) => sql`${sql.raw(col)} between ${r.prevFrom}::date and ${r.to}::date`;
+  // Les anciens membres restent dans l'historique dès qu'ils ont pointé sur la période.
+  const team = await list<{ id: string; name: string }>(sql`select m.id, m.display_name name from members m where m.business_id = ${b} ${mine("m.id")} and ((m.is_active and m.status in ('active', 'invited')) or exists (select 1 from clock_entries e where e.member_id = m.id and ${span("e.day")})) order by 2`);
+  const person = team.find((m) => m.id === who) ?? (team.length === 1 ? team[0]! : null);
+  const only = (col: string) => (person ? sql`and ${sql.raw(col)} = ${person.id}` : mine(col));
+  const [entries, plan] = await Promise.all([
+    list<{ memberId: string; day: string; clockIn: number; clockOut: number | null; breaks: ClockBreak[] | null }>(sql`select e.member_id "memberId", e.day::text, (extract(epoch from e.clock_in) * 1000)::float8 "clockIn", (extract(epoch from e.clock_out) * 1000)::float8 "clockOut", e.breaks from clock_entries e where e.business_id = ${b} and ${span("e.day")} ${only("e.member_id")}`),
+    list<{ memberId: string; day: string; start: string; end: string; pause: number }>(sql`select s.member_id "memberId", s.day::text, s.start_time::text "start", s.end_time::text "end", s.break_minutes::int pause from shifts s where s.business_id = ${b} and s.day between ${r.from}::date and ${r.to}::date ${only("s.member_id")}`),
+  ]);
+  const s = hoursSummary(
+    entries.map((e) => ({ memberId: e.memberId, day: e.day, clockIn: new Date(e.clockIn), clockOut: e.clockOut === null ? null : new Date(e.clockOut), breaks: e.breaks ?? [] })),
+    plan.map((p) => ({ memberId: p.memberId, day: p.day, minutes: shiftMinutes(p.start, p.end, p.pause) })), r, new Date(),
+  );
+  return { ...s, team, person, viewTeam, names: Object.fromEntries(team.map((m) => [m.id, m.name])) as Record<string, string> };
+}
+
+/** Temps noté sur les projets, par projet et par client : à quoi servent les heures. */
+export async function hoursUse(ctx: AppContext, r: Range, memberId: string | null) {
+  const where = sql`e.business_id = ${ctx.business.id} and e.day between ${r.from}::date and ${r.to}::date ${memberId ? sql`and e.member_id = ${memberId}` : sql``} and ${seesProject(ctx, "p")}`;
+  const [projects, clients] = await Promise.all([
+    list<Row & { id: string }>(sql`select p.id, p.name label, sum(e.minutes)::int value from time_entries e join projects p on p.id = e.project_id where ${where} group by p.id order by 3 desc limit 8`),
+    ctx.can("customers.view") ? list<Row & { id: string }>(sql`select c.id, c.full_name label, sum(e.minutes)::int value from time_entries e join projects p on p.id = e.project_id join customers c on c.id = p.customer_id where ${where} group by c.id order by 3 desc limit 8`) : [],
+  ]);
+  return { projects, clients };
+}
+
 /* ───────── Équipe ───────── */
 
 export async function teamStats(ctx: AppContext, r: Range) {
   const b = ctx.business.id, tz = tzOf(ctx);
-  const [entries, appts, tasks] = await Promise.all([
-    list<{ d: string; name: string; clockIn: number; clockOut: number; breaks: ClockBreak[] }>(sql`select e.day::text d, m.display_name name, (extract(epoch from e.clock_in) * 1000)::float8 "clockIn", (extract(epoch from e.clock_out) * 1000)::float8 "clockOut", e.breaks from clock_entries e join members m on m.id = e.member_id where e.business_id = ${b} and e.clock_out is not null and e.day between ${r.prevFrom}::date and ${r.to}::date`),
+  const [appts, tasks] = await Promise.all([
     list<Row>(sql`select m.display_name label, count(*)::int value from appointments a join members m on m.id = a.member_id where a.business_id = ${b} and a.kind = 'appointment' and a.status = 'confirmed' and (a.starts_at at time zone ${tz})::date between ${r.from}::date and ${r.to}::date group by m.id order by 2 desc limit 12`),
     list<Row>(sql`select m.display_name label, sum(x.n)::int value from (select t.completed_by_member_id id, count(*) n from todo_tasks t where t.business_id = ${b} and t.assignee_member_id is not null and (t.completed_at at time zone ${tz})::date between ${r.from}::date and ${r.to}::date group by 1 union all select t.assignee_member_id, count(*) from project_tasks t where t.business_id = ${b} and (t.completed_at at time zone ${tz})::date between ${r.from}::date and ${r.to}::date group by 1) x join members m on m.id = x.id group by m.id order by 2 desc limit 12`),
   ]);
-  const people = new Map<string, number>();
-  const rows: DayRow[] = entries.map((e) => {
-    const v = workedMinutes({ clockIn: new Date(e.clockIn), clockOut: new Date(e.clockOut), breaks: e.breaks ?? [] });
-    if (e.d >= r.from) people.set(e.name, (people.get(e.name) ?? 0) + v);
-    return { d: e.d, n: 1, v };
-  });
-  return { hours: metric(rows, r, "v"), people: [...people].map(([label, value]) => ({ label, value })).sort((a, z) => z.value - a.value), appts, tasks };
+  return { appts, tasks };
 }

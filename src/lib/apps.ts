@@ -319,9 +319,10 @@ const UPCOMING: SkyApp[] = [
     href: "/app/statistiques",
     status: "active",
     billing: "included",
-    features: ["Vos chiffres du mois sur une seule page", "Le temps passé, par jour, par projet et par tâche", "Recettes, dépenses et bénéfice, mois par mois", "Vos jours et vos heures les plus chargés", "Toujours comparé à la période précédente"],
+    features: ["Vos chiffres du mois sur une seule page", "Les heures de travail, pour toute l'équipe ou par personne", "Le temps passé, par jour, par projet et par tâche", "Recettes, dépenses et bénéfice, mois par mois", "Vos jours et vos heures les plus chargés", "Toujours comparé à la période précédente"],
     nav: [
       { href: "/app/statistiques", label: "Aperçu", icon: "chart" },
+      { href: "/app/statistiques/heures", label: "Heures de travail", icon: "clock" },
       { href: "/app/statistiques/temps", label: "Temps", icon: "timer" },
       { href: "/app/statistiques/argent", label: "Argent", icon: "wallet", permission: "invoices.view" },
       { href: "/app/statistiques/rendez-vous", label: "Rendez-vous", icon: "calendar", permission: "appointments.view" },

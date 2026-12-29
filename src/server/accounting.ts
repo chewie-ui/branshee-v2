@@ -38,7 +38,7 @@ export async function accountingFor(businessId: string, from: string, to: string
       .from(shopOrders)
       .where(and(eq(shopOrders.businessId, businessId), inArray(shopOrders.status, ["new", "ready", "shipped", "done"]), inPeriod(shopOrders.createdAt))),
     // Ventes faites hors de l'application Factures (ailleurs, Stripe) : seulement validées.
-    db.select({ lines: externalSales.vatLines }).from(externalSales).where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, from), lte(externalSales.date, to))),
+    db.select({ lines: externalSales.vatLines, source: externalSales.source }).from(externalSales).where(and(eq(externalSales.businessId, businessId), eq(externalSales.status, "validated"), gte(externalSales.date, from), lte(externalSales.date, to))),
     // Seules les dépenses validées comptent (une pièce lue par l'IA attend sa vérification).
     db.select({ date: expenses.date, amount: expenses.amountCents, vat: expenses.vatCents, category: expenses.category, rc: expenses.reverseCharge, rcRate: expenses.reverseRate }).from(expenses).where(and(eq(expenses.businessId, businessId), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))),
   ]);
@@ -84,7 +84,9 @@ export async function accountingFor(businessId: string, from: string, to: string
     shopRows.push(...ticketRows(lines, 0, 1));
     shopTtc += o.total;
   }
-  const extRows: RateRow[] = ext.flatMap((e) => e.lines.map((l) => (asg ? { rate: l.rate, base: l.base, vat: l.vat } : { rate: 0, base: l.base + l.vat, vat: 0 })));
+  const extOf = (list: typeof ext): RateRow[] => list.flatMap((e) => e.lines.map((l) => (asg ? { rate: l.rate, base: l.base, vat: l.vat } : { rate: 0, base: l.base + l.vat, vat: 0 })));
+  const stripeRows = extOf(ext.filter((e) => e.source === "stripe")), scanRows = extOf(ext.filter((e) => e.source !== "stripe"));
+  const extRows = [...stripeRows, ...scanRows];
   const all = [...invoiceRows, ...posRows, ...shopRows, ...extRows];
   const sales = sumByRate(all);
   // Pour la déclaration : ventes brutes (grilles 00-03, 54) et notes de crédit / remboursements à part (grilles 49, 64).
@@ -123,7 +125,11 @@ export async function accountingFor(businessId: string, from: string, to: string
       if (!asg) byCat.set(e.category, (byCat.get(e.category) ?? 0) + v);
     }
   }
+  const specialHt = special["44"] + special["45"] + special["46"] + special["47"] - special["48"] - special["49"];
+  const baseOf = (rows: RateRow[]) => rows.reduce((a, r) => a + r.base, 0);
   return {
+    /** D'où viennent les ventes (mêmes montants que `salesHt`, notes de crédit et remboursements déduits). */
+    sources: { invoices: baseOf(invoiceRows) + specialHt, pos: baseOf(posRows), shop: baseOf(shopRows), stripe: baseOf(stripeRows), elsewhere: baseOf(scanRows) },
     purchases: grids,
     salesGross,
     creditRows,
@@ -133,7 +139,7 @@ export async function accountingFor(businessId: string, from: string, to: string
     deductiblePurchases,
     reverseCharge: rc,
     sales,
-    salesHt: sales.reduce((a, r) => a + r.base, 0) + special["44"] + special["45"] + special["46"] + special["47"] - special["48"] - special["49"],
+    salesHt: sales.reduce((a, r) => a + r.base, 0) + specialHt,
     vatDue: sales.reduce((a, r) => a + r.vat, 0),
     invoices: { count: docs.filter((d) => d.docType === "invoice").length, ht: invoicesHt, vat: invoicesVat, credits, creditsVat },
     pos: { count: pos.length, ttc: posTtc - refundTtc, vat: posVat, refunds: refunds.length },

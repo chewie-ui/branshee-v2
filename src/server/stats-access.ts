@@ -16,7 +16,9 @@ const NEEDS: Record<SectionId, { apps: AppId[]; permission?: PermissionKey }> = 
   "rendez-vous": { apps: ["rdv"], permission: "appointments.view" },
   clients: { apps: ["clients"], permission: "customers.view" },
   ventes: { apps: ["caisse", "boutique", "commandes"], permission: "invoices.view" },
-  equipe: { apps: ["horaires", "taches"], permission: "timeclock.viewTeam" },
+  // Chacun voit ses propres heures ; celles des autres demandent « timeclock.viewTeam » (voir hoursStats).
+  heures: { apps: ["horaires"] },
+  equipe: { apps: ["rdv", "taches"], permission: "timeclock.viewTeam" },
 };
 
 const businessApps = cache(async (businessId: string) => {

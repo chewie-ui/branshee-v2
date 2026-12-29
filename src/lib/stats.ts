@@ -11,7 +11,7 @@ export type PeriodId = (typeof PERIODS)[number]["id"];
 export const asPeriod = (v: unknown): PeriodId => PERIODS.find((p) => p.id === v)?.id ?? "30j";
 export const PERIOD_COOKIE = "sky-stats";
 
-export type SectionId = "temps" | "argent" | "rendez-vous" | "clients" | "ventes" | "equipe";
+export type SectionId = "temps" | "argent" | "rendez-vous" | "clients" | "ventes" | "heures" | "equipe";
 
 export type Bucket = { from: string; to: string };
 export type Range = { id: PeriodId; from: string; to: string; prevFrom: string; prevTo: string; unit: "day" | "week" | "month"; buckets: Bucket[] };

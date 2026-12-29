@@ -47,11 +47,12 @@ export function Bars({ title, labels, names, series, unit, className }: { title:
           {labels.map((l, i) => <span key={i} className="relative h-5 min-w-0 flex-1">{(n - 1 - i) % step === 0 ? <span className={cn("absolute top-0 whitespace-nowrap", dense && ((n - 1 - i) / step) % 2 && "max-sm:hidden", n > 14 && i === n - 1 ? "right-0" : "left-1/2 -translate-x-1/2")}>{l}</span> : null}</span>)}
         </div>
       </div>
-      <table className="sr-only">
+      {/* Un tableau ignore la largeur de 1 px de sr-only : il élargirait la page sur téléphone. */}
+      <div className="sr-only"><table>
         <caption>{title}</caption>
         <thead><tr><th>{t("Période")}</th>{series.map((s) => <th key={s.name}>{s.name}</th>)}</tr></thead>
         <tbody>{labels.map((_, i) => <tr key={i}><th>{full(i)}</th>{series.map((s) => <td key={s.name}>{f(s.values[i]!)}</td>)}</tr>)}</tbody>
-      </table>
+      </table></div>
     </figure>
   );
 }
