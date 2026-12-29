@@ -31,9 +31,10 @@ const API = () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com"
  * Skydev seulement, jamais pour un métier de santé ni sans métier renseigné (sûr par défaut) :
  * aucune donnée de patient ne part chez un fournisseur d'IA.
  */
-export async function assistantAllowed(ctx: AppContext) {
-  if (!assistantConfigured() || assistantBlockedFor(ctx.business.businessType, isPatientProfession(ctx.business.businessType))) return false;
-  return (await currentBrand()).id === "skydev";
+export async function assistantAllowed(_ctx: AppContext) {
+  // L'IA de l'Assistance est retirée : la discussion s'ouvre directement avec l'équipe.
+  void _ctx;
+  return false;
 }
 
 /** Activé de base (hors santé) ; coupé seulement si le responsable l'a désactivé dans Réglages. */
