@@ -10,6 +10,9 @@ import type { AppContext } from "@/server/context";
  */
 export const projectRights = (ctx: AppContext) => ({ manage: ctx.member.isOwner || ctx.can("invoices.manage"), invoice: ctx.can("invoices.manage") });
 
+/** Les projets réservés à certaines personnes se gèrent dans la nouvelle version : ici, ils ne s'affichent pas. */
+const OPEN_TO_ALL = sql`"projects"."visibility" = 'team'`;
+
 /** Temps facturable pas encore repris dans une facture (ou dont le brouillon a été supprimé ou annulé). */
 export const unbilled = sql`"time_entries"."billable" and ("time_entries"."invoice_id" is null or not exists (select 1 from sales_documents sd where sd.id = "time_entries"."invoice_id" and sd.status <> 'cancelled'))`;
 
@@ -27,7 +30,7 @@ export async function listProjects(businessId: string): Promise<ProjectCard[]> {
     })
     .from(projects)
     .leftJoin(customers, eq(customers.id, projects.customerId))
-    .where(eq(projects.businessId, businessId))
+    .where(and(eq(projects.businessId, businessId), OPEN_TO_ALL))
     .orderBy(asc(projects.status), asc(projects.deadline), desc(projects.updatedAt))
     .limit(500);
   return rows.map(({ p, ...r }) => ({ id: p.id, name: p.name, color: p.color, status: p.status, customerId: p.customerId, deadline: p.deadline, hourlyRateCents: p.hourlyRateCents, budgetMinutes: p.budgetMinutes, description: p.description, ...r }));
@@ -70,7 +73,7 @@ export async function tasksOf(businessId: string, memberId: string) {
     .select({ id: projectTasks.id, title: projectTasks.title, status: projectTasks.status, dueDate: projectTasks.dueDate, projectId: projects.id, projectName: projects.name, color: projects.color })
     .from(projectTasks)
     .innerJoin(projects, eq(projects.id, projectTasks.projectId))
-    .where(and(eq(projectTasks.businessId, businessId), eq(projectTasks.assigneeMemberId, memberId), ne(projectTasks.status, "done"), eq(projects.status, "active")))
+    .where(and(eq(projectTasks.businessId, businessId), eq(projectTasks.assigneeMemberId, memberId), ne(projectTasks.status, "done"), eq(projects.status, "active"), OPEN_TO_ALL))
     .orderBy(sql`${projectTasks.dueDate} asc nulls last`, asc(projectTasks.createdAt))
     .limit(300);
 }
@@ -87,7 +90,7 @@ export async function entriesOf(businessId: string, memberId: string, from: stri
 }
 
 export async function activeProjectsWithTasks(businessId: string) {
-  const ps = await db.select({ id: projects.id, name: projects.name }).from(projects).where(and(eq(projects.businessId, businessId), eq(projects.status, "active"))).orderBy(asc(projects.name));
+  const ps = await db.select({ id: projects.id, name: projects.name }).from(projects).where(and(eq(projects.businessId, businessId), eq(projects.status, "active"), OPEN_TO_ALL)).orderBy(asc(projects.name));
   const ts = ps.length ? await db.select({ id: projectTasks.id, projectId: projectTasks.projectId, title: projectTasks.title }).from(projectTasks).where(and(inArray(projectTasks.projectId, ps.map((p) => p.id)), ne(projectTasks.status, "done"))).orderBy(asc(projectTasks.position)) : [];
   return ps.map((p) => ({ ...p, tasks: ts.filter((t) => t.projectId === p.id).map((t) => ({ id: t.id, title: t.title })) }));
 }

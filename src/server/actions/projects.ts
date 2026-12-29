@@ -32,7 +32,7 @@ async function manager() {
 }
 async function ownProject(businessId: string, id: string) {
   if (!z.uuid().safeParse(id).success) return null;
-  const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.businessId, businessId)));
+  const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.businessId, businessId), sql`"projects"."visibility" = 'team'`));
   return p ?? null;
 }
 async function ownMember(businessId: string, id: string | null) {
