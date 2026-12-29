@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { and, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { members, projects, projectTasks, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
+import { members, projectMembers, projects, projectTasks, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
 import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
+import { projectTodos, seesProject } from "@/server/projects";
 import { publishTodo } from "@/server/realtime";
 import { canSeeTask, teamOf, visibleLists } from "@/server/todos";
 import { logTodo, notifyTodoMember, notifyTodoWatchers, todoThread, type TodoEvent } from "@/server/todo-activity";
@@ -52,11 +53,11 @@ export async function addTask(input: z.input<typeof addSchema>): Promise<Result>
     db.select({ n: sql<number>`count(*) filter (where ${todoTasks.completedAt} is null)::int`, all: sql<number>`count(*)::int` }).from(todoTasks).where(eq(todoTasks.businessId, ctx.business.id)),
   ]) as [Awaited<ReturnType<typeof visibleLists>>, Awaited<ReturnType<typeof teamOf>>, [{ n: number; all: number }]];
   const today = todayIn(ctx.business.timezone);
-  const q = parseQuickAdd(v.data.text, today, lists, team);
+  const q = parseQuickAdd(v.data.text, today, [], team);
   // Un « @prénom » écrit dans le texte passe avant la colonne où l'on tape.
   const assigneeId = q.assigneeId ?? (await activeMember(ctx.business.id, v.data.assigneeId));
   if (assigneeId === undefined) return { ok: false, error: "Personne introuvable." };
-  let listId = q.listId ?? v.data.listId ?? null;
+  let listId = v.data.listId ?? null;
   let parentId: string | null = null;
   if (v.data.parentId) {
     const parent = await canSeeTask(ctx, v.data.parentId);
@@ -147,8 +148,10 @@ export async function clearLate(to: "today" | "none"): Promise<Result> {
     await db.insert(todoActivity).values(mine.map((t) => ({ businessId: ctx.business.id, taskId: t.id, memberId: me, kind: "due", meta: { from: t.dueDate, to: due } }))).catch((e: unknown) => console.error("[tâches] historique :", e instanceof Error ? e.message : e));
   }
   // Celles de mes projets en cours, affichées avec les autres.
-  if (ctx.canApp("projets"))
-    await db.update(projectTasks).set({ dueDate: due, updatedAt: new Date() }).where(and(eq(projectTasks.businessId, ctx.business.id), eq(projectTasks.assigneeMemberId, me), lt(projectTasks.dueDate, today), ne(projectTasks.status, "done"), inArray(projectTasks.projectId, db.select({ id: projects.id }).from(projects).where(and(eq(projects.businessId, ctx.business.id), eq(projects.status, "active"))))));
+  if (ctx.canApp("projets")) {
+    const late = (await projectTodos(ctx, "mine")).filter((t) => t.dueDate && t.dueDate < today && (to === "today" || !t.recurrence)).map((t) => t.id);
+    if (late.length) await db.update(projectTasks).set({ dueDate: due, ...(due ? {} : { dueTime: null }), updatedAt: new Date() }).where(inArray(projectTasks.id, late));
+  }
   refresh(ctx);
   return { ok: true };
 }
@@ -175,6 +178,39 @@ export async function toggleTask(id: string): Promise<Result> {
   }
   refresh(ctx);
   return { ok: true };
+}
+
+/**
+ * Ranger une tâche simple dans un projet : elle y est recréée avec tout ce qu'elle contient
+ * (sous-tâches et messages passent dans sa description), puis l'originale est retirée. Tout ou rien.
+ */
+export async function moveToProject(id: string, projectId: string): Promise<Result> {
+  const ctx = await requireContext(undefined, { app: "projets" });
+  if (ctx.impersonating) return SUPERVISION;
+  const t = await canSeeTask(ctx, id);
+  if (!t || t.parentId) return { ok: false, error: "Tâche introuvable." };
+  if (!(manager(ctx) || t.createdByMemberId === ctx.member.id || t.assigneeMemberId === ctx.member.id)) return { ok: false, error: "Seul l'auteur de la tâche (ou le responsable) peut la déplacer." };
+  const [p] = z.uuid().safeParse(projectId).success ? await db.select().from(projects).where(and(eq(projects.id, projectId), eq(projects.businessId, ctx.business.id), eq(projects.status, "active"), seesProject(ctx))) : [];
+  if (!p) return { ok: false, error: "Projet introuvable." };
+  if (t.assigneeMemberId && p.visibility !== "team" && t.assigneeMemberId !== p.createdByMemberId) {
+    const [m] = p.visibility === "members" ? await db.select({ id: projectMembers.memberId }).from(projectMembers).where(and(eq(projectMembers.projectId, p.id), eq(projectMembers.memberId, t.assigneeMemberId))) : [];
+    if (!m) return { ok: false, error: "La personne qui a cette tâche ne voit pas ce projet." };
+  }
+  const [subs, thread] = await Promise.all([
+    db.select({ title: todoTasks.title, done: todoTasks.completedAt }).from(todoTasks).where(eq(todoTasks.parentId, t.id)).orderBy(asc(todoTasks.position), asc(todoTasks.createdAt)),
+    todoThread(ctx.business.id, t.id),
+  ]);
+  const talk = thread.filter((e) => e.kind === "comment" && e.body);
+  const description = [t.notes, subs.length ? `Sous-tâches :\n${subs.map((s) => `- ${s.title}${s.done ? " (fait)" : ""}`).join("\n")}` : null, talk.length ? `Messages :\n${talk.map((e) => `${e.author} : ${e.body}`).join("\n")}` : null].filter(Boolean).join("\n\n");
+  if (description.length > 8000 || t.title.length > 200) return { ok: false, error: "Cette tâche contient trop de texte pour être déplacée : raccourcissez-la d'abord." };
+  await db.transaction(async (tx) => {
+    const [{ n }] = await tx.select({ n: sql<number>`coalesce(max(${projectTasks.position}), -1)::int + 1` }).from(projectTasks).where(eq(projectTasks.projectId, p.id));
+    await tx.insert(projectTasks).values({ businessId: ctx.business.id, projectId: p.id, title: t.title, description: description || null, status: t.completedAt ? "done" : "todo", completedAt: t.completedAt, assigneeMemberId: t.assigneeMemberId, createdByMemberId: t.createdByMemberId, dueDate: t.dueDate, dueTime: t.dueTime, priority: t.priority, recurrence: t.recurrence, position: n, createdAt: t.createdAt });
+    await tx.delete(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), or(eq(todoTasks.id, t.id), eq(todoTasks.parentId, t.id))));
+  });
+  revalidatePath("/app/projets", "layout");
+  refresh(ctx);
+  return { ok: true, message: "Tâche rangée dans le projet." };
 }
 
 /** Supprimer : son auteur, le créateur de la liste, ou le responsable. */

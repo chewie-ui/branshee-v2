@@ -19,7 +19,7 @@ function initials(name: string) {
  * Le fil d'une tâche : ce que l'équipe s'écrit et ce qui a changé, dans l'ordre.
  * Les deux au même endroit, parce qu'un « pourquoi c'est en retard » se lit à côté du changement de date.
  */
-export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id: string; name: string }[]; lists: { id: string; name: string }[] }) {
+export function TaskThread({ taskId, team }: { taskId: string; team: { id: string; name: string }[] }) {
   const t = useT();
   const [events, setEvents] = useState<Event[] | null>(null);
   const [text, setText] = useState("");
@@ -78,7 +78,7 @@ export function TaskThread({ taskId, team, lists }: { taskId: string; team: { id
               </li>
             ) : (
               <li key={e.id} className="flex gap-2 pl-9 text-xs text-muted">
-                <span className="min-w-0 flex-1"><span className="font-medium">{e.author || t("Quelqu'un")}</span> {eventLine(e, t, team, lists)} · {shortDay(e.at, t)} {time(e.at)}</span>
+                <span className="min-w-0 flex-1"><span className="font-medium">{e.author || t("Quelqu'un")}</span> {eventLine(e, t, team)} · {shortDay(e.at, t)} {time(e.at)}</span>
               </li>
             ),
           )}

@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { customers } from "./appointments";
@@ -22,9 +22,22 @@ export const projects = pgTable(
     hourlyRateCents: integer("hourly_rate_cents").notNull().default(0),
     budgetMinutes: integer("budget_minutes"),
     deadline: date("deadline"),
+    /** Qui le voit : team (toute l'équipe) | members (project_members et son auteur) | private (son auteur). */
+    visibility: text("visibility").notNull().default("team"),
+    createdByMemberId: uuid("created_by_member_id").references(() => members.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (t) => [index("projects_business_idx").on(t.businessId, t.status)],
+);
+
+/** Les personnes choisies pour un projet qui n'est pas ouvert à toute l'équipe. */
+export const projectMembers = pgTable(
+  "project_members",
+  {
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").notNull().references(() => members.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.memberId] }), index("project_members_member_idx").on(t.memberId)],
 );
 
 export const projectTasks = pgTable(
@@ -43,6 +56,13 @@ export const projectTasks = pgTable(
     status: text("status").notNull().default("todo"),
     assigneeMemberId: uuid("assignee_member_id").references(() => members.id, { onDelete: "set null" }),
     dueDate: date("due_date"),
+    /** HH:MM */
+    dueTime: text("due_time"),
+    /** 1 très urgent … 4 sans priorité : la même échelle que les autres tâches. */
+    priority: integer("priority").notNull().default(4),
+    /** daily | weekdays | weekly | monthly | yearly */
+    recurrence: text("recurrence"),
+    createdByMemberId: uuid("created_by_member_id").references(() => members.id, { onDelete: "set null" }),
     estimateMinutes: integer("estimate_minutes"),
     position: integer("position").notNull().default(0),
     completedAt: timestamp("completed_at", { withTimezone: true }),

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarDays, Check, Clock, FileText, Pause, Pencil, Play, Plus, Trash2, UserRound, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CalendarDays, Check, Clock, FileText, Pause, Pencil, Play, Plus, Repeat, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -12,8 +12,12 @@ import { Bars } from "@/components/stats/bars";
 import { cn } from "@/lib/cn";
 import { addDays } from "@/lib/planning";
 import { PROJECT_STATUS, TASK_STATUS, colorClass, fmtMinutes, parseDuration, timeValue } from "@/lib/projects";
-import { deleteProject, deleteTask, deleteTime, invoiceProjectTime, logTime, moveTask, saveTask, setProjectStatus } from "@/server/actions/projects";
+import { addProjectTask, deleteProject, deleteTask, deleteTime, invoiceProjectTime, logTime, moveTask, saveTask, setProjectStatus } from "@/server/actions/projects";
 import type { EntryView, ProjectCard, TaskView } from "@/server/projects";
+import { PRIORITY_LABEL, RECURRENCE_LABEL, parseQuickAdd, priorityRank, type Recurrence } from "@/lib/todos";
+import { PRIO_CHIP, PrioFlag } from "@/components/todos/todo-board";
+import { QuickInput } from "@/components/todos/quick-input";
+import { WhoSees } from "./projects-list";
 import { ProjectDialog, type CustomerOption } from "./project-form";
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
@@ -31,12 +35,17 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
   const router = useRouter();
   const [tab, setTab] = useState<"tasks" | "time">("tasks");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [task, setTask] = useState<TaskView | { status: string } | null>(null);
+  // « ?tache=… » : ouverte depuis « Mes tâches » ou « Qui fait quoi ».
+  const asked = useSearchParams().get("tache");
+  const [task, setTask] = useState<TaskView | { status: string } | null>(() => tasks.find((x) => x.id === asked) ?? null);
+  // Un projet réservé à certaines personnes ne se confie qu'à elles.
+  const people = useMemo(() => (project.people ? team.filter((m) => project.people!.includes(m.id)) : team), [project.people, team]);
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "invoice" | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const plain = !project.minutes && !project.hourlyRateCents && !project.budgetMinutes && !project.customerId;
   const names = new Map(team.map((m) => [m.id, m.name]));
   const unbilledMinutes = entries.filter((e) => e.billable && !e.billed).reduce((a, e) => a + e.minutes, 0);
 
@@ -56,12 +65,13 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
         <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
           <h1 className="text-2xl font-semibold">{project.name}</h1>
           <p className="text-sm text-muted">
-            {project.customerId ? <Link href={`/app/clients/${project.customerId}`} className="hover:text-text">{project.customerName}</Link> : t("Projet interne")}
+            {project.customerId ? <><Link href={`/app/clients/${project.customerId}`} className="hover:text-text">{project.customerName}</Link> · </> : null}
+            <WhoSees p={project} team={team} />
             {project.deadline ? ` · échéance ${fdate(project.deadline)}` : ""}
             {project.status !== "active" ? ` · ${PROJECT_STATUS[project.status as keyof typeof PROJECT_STATUS]}` : ""}
           </p>
         </div>
-        {canManage ? (
+        {project.canEdit ? (
           <div className="flex flex-wrap gap-2 max-sm:pl-6">
             <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setEdit(true)}>{t("Modifier")}</Button>
             {project.status === "active" ? <Button variant="secondary" icon={<Check className="size-4" aria-hidden="true" />} disabled={pending} onClick={() => run(() => setProjectStatus(project.id, "done"))}>Terminer</Button> : <Button variant="secondary" disabled={pending} onClick={() => run(() => setProjectStatus(project.id, "active"))}>Réouvrir</Button>}
@@ -70,7 +80,8 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
       </div>
       {project.description ? <p className="max-w-prose whitespace-pre-line text-sm text-muted">{t(project.description)}</p> : null}
 
-      <div className="grid gap-3 sm:grid-cols-3 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+      {/* Simple liste de tâches : ni temps, ni budget, ni client, donc rien à compter ni à facturer. */}
+      {plain ? null : <div className="grid gap-3 sm:grid-cols-3 sky:max-sm:grid-cols-2 sky:max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <Card className="p-4"><p className="text-sm text-muted">Avancement</p><p className="mt-1 text-xl font-semibold tabular-nums">{project.done}/{project.tasks} tâches</p></Card>
         <Card className="p-4"><p className="text-sm text-muted">{t("Temps passé")}</p><p className={cn("mt-1 text-xl font-semibold tabular-nums", project.budgetMinutes && project.minutes > project.budgetMinutes && "text-danger")}>{fmtMinutes(project.minutes)}</p><p className="text-xs text-muted">{project.budgetMinutes ? `Budget : ${fmtMinutes(project.budgetMinutes)}${project.minutes > project.budgetMinutes ? " (dépassé)" : ` (reste ${fmtMinutes(project.budgetMinutes - project.minutes)})`}` : t("Pas de budget fixé")}</p></Card>
         <Card className="p-4">
@@ -80,22 +91,23 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
             <Button size="sm" variant="secondary" className="mt-2" disabled={!unbilledMinutes || pending} icon={<FileText className="size-4" aria-hidden="true" />} onClick={() => setConfirm("invoice")}>{t("Facturer le temps")}</Button>
           ) : <p className="text-xs text-muted">{t("Temps facturable pas encore facturé")}</p>}
         </Card>
-      </div>
+      </div>}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg bg-surface-muted p-1" role="tablist" aria-label="Vue">
           {([["tasks", "Tâches"], ["time", "Temps"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-8 rounded-md px-3 text-sm font-medium", tab === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</button>)}
         </div>
         <TimerButton projectId={project.id} tasks={tasks} today={today} onLogged={(tp) => { setMsg({ ok: true, text: tp }); router.refresh(); }} />
-        {tab === "tasks" ? <Button className="ml-auto" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => { setMsg(null); setTask({ status: "todo" }); }}>{t("Nouvelle tâche")}</Button> : null}
       </div>
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
 
       {tab === "tasks" ? (
-        <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-          <div className="grid min-w-[880px] grid-cols-4 gap-3">
+        <div className="space-y-3">
+          {project.status === "active" ? <QuickTask projectId={project.id} people={people} today={today} onError={(text) => setMsg(text ? { ok: false, text } : null)} /> : null}
+          {/* Sur téléphone, les étapes se lisent de haut en bas ; à partir de la tablette, en colonnes. */}
+          <div className="grid gap-3 md:grid-cols-4">
             {TASK_STATUS.map((s) => {
-              const col = tasks.filter((tp) => tp.status === s.id);
+              const col = tasks.filter((tp) => tp.status === s.id).sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
               return (
                 <section
                   key={s.id}
@@ -114,8 +126,10 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
                           <button type="button" onClick={() => { setMsg(null); setTask(tp); }} className="w-full rounded-lg border border-border bg-surface p-3 text-left shadow-sm hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                             <span className={cn("block text-sm font-medium", tp.status === "done" && "text-muted line-through")}>{t(tp.title)}</span>
                             <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                              {tp.priority < 4 ? <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium", PRIO_CHIP[tp.priority], tp.status === "done" && "opacity-50")}><PrioFlag p={tp.priority} className="size-3" />{t(PRIORITY_LABEL[tp.priority]!)}</span> : null}
                               {tp.assigneeMemberId ? <span className="inline-flex items-center gap-1"><UserRound className="size-3" aria-hidden="true" />{names.get(tp.assigneeMemberId) ?? "?"}</span> : null}
-                              {tp.dueDate ? <span className={cn("inline-flex items-center gap-1", late && "font-semibold text-danger")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(tp.dueDate)}</span> : null}
+                              {tp.dueDate ? <span className={cn("inline-flex items-center gap-1", late && "font-semibold text-danger")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(tp.dueDate)}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : null}
+                              {tp.recurrence ? <span className="inline-flex items-center gap-1"><Repeat className="size-3" aria-hidden="true" />{t(RECURRENCE_LABEL[tp.recurrence as Recurrence])}</span> : null}
                               {tp.minutes || tp.estimateMinutes ? <span className="inline-flex items-center gap-1"><Clock className="size-3" aria-hidden="true" />{fmtMinutes(tp.minutes)}{tp.estimateMinutes ? ` / ${fmtMinutes(tp.estimateMinutes)}` : ""}</span> : null}
                             </span>
                           </button>
@@ -133,15 +147,15 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
         <TimeTab project={project} tasks={tasks} entries={entries} team={team} me={me} today={today} canManage={canManage} pending={pending} onRun={run} />
       )}
 
-      {canManage ? (
+      {project.canEdit ? (
         <div className="flex flex-wrap gap-2 border-tp border-border pt-4">
           {project.status !== "archived" ? <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => setProjectStatus(project.id, "archived"))}>Archiver</Button> : null}
           <Button variant="ghost" size="sm" className="text-danger" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => setConfirm("delete")}>{t("Supprimer le projet")}</Button>
         </div>
       ) : null}
 
-      {task ? <TaskDialog projectId={project.id} task={"id" in task ? task : null} status={task.status} team={team} onClose={() => setTask(null)} onDone={(tp) => { setTask(null); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
-      {edit ? <ProjectDialog project={project} customers={customers} onClose={() => setEdit(false)} onDone={(tp) => { setEdit(false); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
+      {task ? <TaskDialog projectId={project.id} task={"id" in task ? task : null} status={task.status} team={people} onClose={() => setTask(null)} onDone={(tp) => { setTask(null); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
+      {edit ? <ProjectDialog project={project} customers={customers} canManage={canManage} team={team} me={me} onClose={() => setEdit(false)} onDone={(tp) => { setEdit(false); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
       <ConfirmDialog
         open={!!confirm}
         title={confirm === "delete" ? t("Supprimer ce projet ?") : t("Facturer le temps ?")}
@@ -154,6 +168,40 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
         {confirm === "delete" ? t("Les tâches et le temps noté sont supprimés. Les factures déjà faites restent.") : `Un brouillon de facture est créé pour ${project.customerName ?? "le client"} : ${fmtMinutes(unbilledMinutes)}${project.hourlyRateCents ? ` à ${eur(project.hourlyRateCents)} de l'heure` : ""}, une ligne par tâche. Vous pourrez le relire avant de l'émettre.`}
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** Ajout rapide : « Appeler Marc demain 14h urgent @Lucas », puis Entrée. La fenêtre complète s'ouvre en touchant la tâche. */
+function QuickTask({ projectId, people, today, onError }: { projectId: string; people: Member[]; today: string; onError: (text: string | null) => void }) {
+  const t = useT();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const [pending, start] = useTransition();
+  const q = text.trim() ? parseQuickAdd(text, today, [], people) : null;
+  const read = q ? [q.priority < 4 ? t(PRIORITY_LABEL[q.priority]!) : null, q.dueDate ? `${fdate(q.dueDate)}${q.dueTime ? ` ${q.dueTime}` : ""}` : null, q.recurrence ? t(RECURRENCE_LABEL[q.recurrence]) : null, people.find((p) => p.id === q.assigneeId)?.name].filter(Boolean) : [];
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value) return;
+    setText("");
+    onError(null);
+    start(async () => {
+      const r: Res = await addProjectTask({ projectId, text: value }).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
+      if (!r.ok) { onError(r.error ?? t("Action impossible.")); setText((now) => now || value); }
+      router.refresh();
+    });
+    input.current?.focus();
+  };
+  return (
+    <form onSubmit={add} className="rounded-xl border border-border bg-surface p-2 shadow-sm focus-within:border-accent">
+      <div className="flex items-center gap-2">
+        <Plus className="ml-1 size-5 shrink-0 text-accent" aria-hidden="true" />
+        <QuickInput inputRef={input} value={text} onValue={setText} people={people} maxLength={500} autoComplete="off" enterKeyHint="done" aria-label={t("Ajouter une tâche")} placeholder={t("Ajouter une tâche…")} className="h-11 min-w-0 bg-transparent text-base outline-none placeholder:text-muted sm:text-sm" />
+        <Button type="submit" loading={pending} disabled={!text.trim()}>{t("Ajouter")}</Button>
+      </div>
+      <p className={cn("px-2 pb-1 text-sm text-muted", !read.length && "max-sm:hidden")} aria-live="polite">{read.length ? read.join(" · ") : t("Écrivez aussi la date, la priorité et la personne : « Appeler Marc demain 14h urgent @prénom ».")}</p>
+    </form>
   );
 }
 
@@ -307,7 +355,7 @@ function TimerButton({ projectId, tasks, today, onLogged }: { projectId: string;
 function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projectId: string; task: TaskView | null; status: string; team: Member[]; onClose: () => void; onDone: (tp: string) => void }) {
   const t = useT();
   const ref = useRef<HTMLFormElement>(null);
-  const [f, setF] = useState({ title: task?.title ?? "", description: task?.description ?? "", assigneeMemberId: task?.assigneeMemberId ?? "", dueDate: task?.dueDate ?? "", estimate: task?.estimateMinutes ? fmtMinutes(task.estimateMinutes).replace(/\s/g, "") : "", status: task?.status ?? status });
+  const [f, setF] = useState({ title: task?.title ?? "", description: task?.description ?? "", assigneeMemberId: task?.assigneeMemberId ?? "", dueDate: task?.dueDate ?? "", estimate: task?.estimateMinutes ? fmtMinutes(task.estimateMinutes).replace(/\s/g, "") : "", status: task?.status ?? status, priority: task?.priority ?? 4, dueTime: task?.dueTime ?? "", recurrence: task?.recurrence ?? "" });
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -323,7 +371,7 @@ function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projec
     if (f.estimate.trim() && est === null) return setError(t("Estimation non comprise : écrivez par exemple 2h ou 30."));
     start(async () => {
       setError(null);
-      const r: Res = await saveTask({ id: task?.id, projectId, title: f.title, description: f.description, status: f.status, assigneeMemberId: f.assigneeMemberId, dueDate: f.dueDate, estimateMinutes: est ?? "" }).catch(() => ({ ok: false, error: t("Envoi impossible. Vérifiez votre connexion et réessayez.") }));
+      const r: Res = await saveTask({ id: task?.id, projectId, title: f.title, description: f.description, status: f.status, assigneeMemberId: f.assigneeMemberId, dueDate: f.dueDate, estimateMinutes: est ?? "", priority: f.priority, dueTime: f.dueDate ? f.dueTime || null : null, recurrence: (f.recurrence || null) as Recurrence | null }).catch(() => ({ ok: false, error: t("Envoi impossible. Vérifiez votre connexion et réessayez.") }));
       if (!r.ok) return setError(r.error ?? t("Envoi impossible."));
       // Statut changé dans la fenêtre (sans glisser-déposer : téléphone, clavier).
       if (task && f.status !== task.status) {
@@ -340,20 +388,27 @@ function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projec
         <h2 id="tk-title" className="text-lg font-semibold">{task ? t("Modifier la tâche") : t("Nouvelle tâche")}</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field label="Titre" htmlFor="tk-name" className="sm:col-span-2"><Input id="tk-name" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} required /></Field>
-          <Field label="Statut" htmlFor="tk-status" className="sm:col-span-2">
+          <Field label="Statut" htmlFor="tk-status">
             <Select id="tk-status" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
               {TASK_STATUS.map((s) => <option key={s.id} value={s.id}>{t(s.label)}</option>)}
             </Select>
           </Field>
+          <Field label={t("Priorité")} htmlFor="tk-prio">
+            <Select id="tk-prio" value={f.priority} onChange={(e) => setF({ ...f, priority: Number(e.target.value) })}>
+              {[1, 2, 4, 3].map((p) => <option key={p} value={p}>{t(PRIORITY_LABEL[p]!)}</option>)}
+            </Select>
+          </Field>
           <Field label={t("Pour qui")} htmlFor="tk-who">
             <Select id="tk-who" value={f.assigneeMemberId} onChange={(e) => setF({ ...f, assigneeMemberId: e.target.value })}>
-              <option value="">Personne</option>
+              <option value="">{t("Personne")}</option>
               {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </Select>
           </Field>
-          <Field label={t("Pour le")} htmlFor="tk-due"><Input id="tk-due" type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></Field>
+          <Field label={t("Pour le")} htmlFor="tk-due"><Input id="tk-due" type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value, ...(e.target.value ? {} : { recurrence: "" }) })} /></Field>
+          {f.dueDate ? <Field label={t("Heure (facultatif)")} htmlFor="tk-time"><Input id="tk-time" type="time" value={f.dueTime} onChange={(e) => setF({ ...f, dueTime: e.target.value })} /></Field> : null}
+          {f.dueDate ? <Field label={t("Répéter")} htmlFor="tk-rec"><Select id="tk-rec" value={f.recurrence} onChange={(e) => setF({ ...f, recurrence: e.target.value })}><option value="">{t("Jamais")}</option>{Object.entries(RECURRENCE_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</Select></Field> : null}
           <Field label={t("Temps estimé")} htmlFor="tk-est" hint="Ex. : 2h, 30"><Input id="tk-est" value={f.estimate} onChange={(e) => setF({ ...f, estimate: e.target.value })} /></Field>
-          <Field label={t("Détails (facultatif)")} htmlFor="tk-desc" className="sm:col-span-2"><Textarea id="tk-desc" rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} /></Field>
+          <Field label={t("Détails (facultatif)")} htmlFor="tk-desc" className="sm:col-span-2"><Textarea id="tk-desc" rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={8000} /></Field>
         </div>
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">

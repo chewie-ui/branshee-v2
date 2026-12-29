@@ -9,6 +9,7 @@ import { PERIOD_COOKIE, asPeriod, metric, rangeOf, type DayRow, type Range, type
 import { workedMinutes } from "@/lib/timeclock";
 import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
 import { requireContext, type AppContext } from "@/server/context";
+import { seesProject } from "@/server/projects";
 import { getSellerSettings } from "@/server/invoicing";
 import { statsSections } from "@/server/stats-access";
 
@@ -37,13 +38,13 @@ export async function timeStats(ctx: AppContext, r: Range, today: string, member
   const inRange = sql`e.business_id = ${b} and e.day between ${r.from}::date and ${r.to}::date ${who}`;
   const [rows, projects, tasks, people, [best], [recent]] = await Promise.all([
     byDay(sql`select e.day::text d, count(*)::int n, sum(e.minutes)::int v from time_entries e where e.business_id = ${b} and e.day between ${r.prevFrom}::date and ${r.to}::date ${who} group by 1`),
-    list<Row & { color: string; id: string }>(sql`select p.id, p.name label, p.color, sum(e.minutes)::int value from time_entries e join projects p on p.id = e.project_id where ${inRange} group by p.id order by 4 desc limit 8`),
-    list<Row>(sql`select t.title label, sum(e.minutes)::int value from time_entries e join project_tasks t on t.id = e.task_id where ${inRange} group by t.id order by 2 desc limit 8`),
+    list<Row & { color: string; id: string }>(sql`select p.id, p.name label, p.color, sum(e.minutes)::int value from time_entries e join projects p on p.id = e.project_id where ${inRange} and ${seesProject(ctx, "p")} group by p.id order by 4 desc limit 8`),
+    list<Row>(sql`select t.title label, sum(e.minutes)::int value from time_entries e join project_tasks t on t.id = e.task_id join projects p on p.id = t.project_id where ${inRange} and ${seesProject(ctx, "p")} group by t.id order by 2 desc limit 8`),
     memberId ? [] : list<Row>(sql`select m.display_name label, sum(e.minutes)::int value from time_entries e join members m on m.id = e.member_id where ${inRange} group by m.id order by 2 desc limit 12`),
     list<{ d: string; v: number }>(sql`select e.day::text d, sum(e.minutes)::int v from time_entries e where e.business_id = ${b} ${who} group by 1 order by 2 desc, 1 desc limit 1`),
     list<{ day: number; week: number }>(sql`select coalesce(sum(e.minutes) filter (where e.day = ${today}::date), 0)::int as day, coalesce(sum(e.minutes) filter (where e.day >= date_trunc('week', ${today}::date)), 0)::int as week from time_entries e where e.business_id = ${b} and e.day <= ${today}::date ${who}`),
   ]);
-  const names = await list<{ id: string; name: string }>(sql`select id, name from projects where business_id = ${b}`);
+  const names = await list<{ id: string; name: string }>(sql`select p.id, p.name from projects p where p.business_id = ${b} and ${seesProject(ctx, "p")}`);
   return { total: metric(rows, r, "v"), daysWorked: rows.filter((x) => x.d >= r.from && x.v > 0).length, projects, tasks, people, best: best ?? null, today: recent?.day ?? 0, week: recent?.week ?? 0, names: Object.fromEntries(names.map((p) => [p.id, p.name])) };
 }
 

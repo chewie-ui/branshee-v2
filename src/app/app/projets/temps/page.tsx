@@ -21,7 +21,7 @@ export default async function TimesheetPage({ searchParams }: { searchParams: Pr
   const q = (await searchParams).semaine;
   const monday = mondayOf(isDay(q) ? q : today);
   const days = weekDays(monday);
-  const [entries, projects] = await Promise.all([entriesOf(ctx.business.id, ctx.member.id, days[0]!, days[6]!), activeProjectsWithTasks(ctx.business.id)]);
+  const [entries, projects] = await Promise.all([entriesOf(ctx.business.id, ctx.member.id, days[0]!, days[6]!), activeProjectsWithTasks(ctx)]);
   const total = entries.reduce((a, e) => a + e.minutes, 0);
   return (
     <>

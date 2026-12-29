@@ -93,13 +93,14 @@ export async function notifyTodoWatchers(ctx: AppContext, taskId: string, n: { t
 }
 
 /** Sonne la cloche d'une seule personne, par son membre (pour « on vous a confié une tâche »). */
-export async function notifyTodoMember(ctx: AppContext, memberId: string | null, n: { title: string; body: string }): Promise<void> {
+export async function notifyTodoMember(ctx: AppContext, memberId: string | null, n: { title: string; body: string; url?: string }): Promise<void> {
+  const url = n.url ?? "/app/taches/equipe";
   if (!memberId || memberId === ctx.member.id) return;
   const [m] = await db
     .select({ userId: members.userId })
     .from(members)
     .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active")));
   if (!m?.userId) return;
-  await recordAppNotifications([m.userId], { kind: "todo", title: n.title, body: n.body, url: "/app/taches/equipe", businessId: ctx.business.id });
-  await pushTo(ctx.business.id, [m.userId], { ...n, url: "/app/taches/equipe" });
+  await recordAppNotifications([m.userId], { kind: "todo", title: n.title, body: n.body, url, businessId: ctx.business.id });
+  await pushTo(ctx.business.id, [m.userId], { ...n, url });
 }

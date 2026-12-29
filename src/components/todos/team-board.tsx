@@ -7,13 +7,14 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 import { eventLine, shortDay } from "@/components/todos/event-line";
 import { QuickInput } from "@/components/todos/quick-input";
-import { DOT, PRIO_CHIP, PrioFlag, ProjectChip, TaskDetail, initials, type TodoList, type TodoTask } from "@/components/todos/todo-board";
+import { PRIO_CHIP, PrioFlag, ProjectChip, TaskDetail, initials, type TodoTask } from "@/components/todos/todo-board";
 import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
 import { useTasks } from "@/components/todos/use-tasks";
 import { PRIORITY_LABEL, byPriority, RECURRENCE_LABEL, dueText, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { intlLocale } from "@/lib/i18n/app";
-import { assignProjectTask, moveTask } from "@/server/actions/projects";
+import { addProjectTask, assignProjectTask, moveTask } from "@/server/actions/projects";
 import { addTask, toggleTask, updateTask } from "@/server/actions/todos";
+import type { ProjectChoice } from "@/server/projects";
 import type { TeamActivity } from "@/server/todos";
 
 export type DoneTask = TodoTask & { completedBy: string | null };
@@ -25,7 +26,7 @@ type Res = { ok: true; message?: string } | { ok: false; error: string };
  * On déplace une tâche d'une colonne à l'autre pour la confier — c'est le geste qu'on fait vraiment
  * quand on répartit le travail à deux devant un écran.
  */
-export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, team, today, me, listId }: { open: TodoTask[]; done: DoneTask[]; subs: TodoTask[]; comments: Record<string, number>; activity: TeamActivity[]; lists: TodoList[]; team: Person[]; today: string; me: string; listId: string | null }) {
+export function TeamBoard({ open: tasks, done, subs, comments, activity, projects, team, today, me, listId }: { open: TodoTask[]; done: DoneTask[]; subs: TodoTask[]; comments: Record<string, number>; activity: TeamActivity[]; projects: ProjectChoice[] | null; team: Person[]; today: string; me: string; listId: string | null }) {
   const t = useT();
   const [list, apply] = useTasks(tasks);
   const [filter, setFilter] = useState<SummaryFilter>(null);
@@ -51,10 +52,10 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
   const finish = (x: TodoTask) => run(() => { if (!x.recurrence) apply({ id: x.id, set: { completedAt: new Date().toISOString() } }); }, () => (x.project ? moveTask(x.id, "done") : toggleTask(x.id)));
   const add = (text: string, assignee: string | null, failed: () => void) => {
     const id = crypto.randomUUID();
-    const q = parseQuickAdd(text, today, lists, team);
+    const q = parseQuickAdd(text, today, projects ?? [], team), project = projects?.find((p) => p.id === q.listId);
     run(
-      () => apply({ add: { id, title: q.title, notes: null, dueDate: q.dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId: q.listId ?? listId, parentId: null, assignee: q.assigneeId ?? assignee, createdBy: me, completedAt: null } }),
-      () => addTask({ id, text, assigneeId: assignee, listId }),
+      () => apply({ add: { id, title: q.title, notes: null, dueDate: q.dueDate, dueTime: q.dueTime, priority: q.priority, recurrence: q.recurrence, listId: project ? null : listId, parentId: null, assignee: q.assigneeId ?? assignee, createdBy: me, completedAt: null, ...(project ? { project: { id: project.id, name: project.name, color: project.color } } : {}) } }),
+      () => (project ? addProjectTask({ id, projectId: project.id, text, assigneeId: assignee }) : addTask({ id, text, assigneeId: assignee, listId })),
       failed,
     );
   };
@@ -99,7 +100,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
               {items.length ? (
                 <ul className="mt-3 space-y-2">
                   {items.map((x) => {
-                    const l = lists.find((y) => y.id === x.listId), kids = subs.filter((s) => s.parentId === x.id), isLate = !!x.dueDate && x.dueDate < today;
+                    const kids = subs.filter((s) => s.parentId === x.id), isLate = !!x.dueDate && x.dueDate < today;
                     return (
                       <li
                         key={x.id}
@@ -112,7 +113,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
                           <span className="flex size-5 items-center justify-center rounded-full border-2 border-border-strong bg-surface group-hover:border-accent"><Check className="size-3 text-accent opacity-0 group-hover:opacity-100" aria-hidden="true" /></span>
                         </button>
                         <div className="min-w-0 flex-1 py-1.5">
-                          {x.project ? <Link href={`/app/projets/${x.project.id}`} draggable={false} className="block text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</Link> : <button type="button" onClick={() => setDetail(x.id)} className="block w-full text-left text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</button>}
+                          {x.project ? <Link href={`/app/projets/${x.project.id}?tache=${x.id}`} draggable={false} className="block text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</Link> : <button type="button" onClick={() => setDetail(x.id)} className="block w-full text-left text-sm break-words hover:underline focus-visible:outline-2 focus-visible:outline-accent">{x.title}</button>}
                           {x.notes ? <p className="mt-0.5 line-clamp-2 text-xs text-muted">{x.notes}</p> : null}
                           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted empty:hidden">
                             {x.dueDate ? <span className={cn("inline-flex items-center gap-1", isLate && "text-danger")}><CalendarClock className="size-3.5" aria-hidden="true" />{t(dueText(x.dueDate, today))}{x.dueTime ? ` ${x.dueTime}` : ""}</span> : null}
@@ -121,7 +122,6 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
                             {kids.length ? <span className="inline-flex items-center gap-1 tabular-nums"><ListChecks className="size-3.5" aria-label={t("Sous-tâches")} />{kids.filter((s) => s.completedAt).length}/{kids.length}</span> : null}
                             {comments[x.id] ? <span className="inline-flex items-center gap-1 tabular-nums"><MessageSquare className="size-3.5" aria-label={t("Messages")} />{comments[x.id]}</span> : null}
                             {x.project ? <ProjectChip p={x.project} /> : null}
-                            {l && l.id !== listId ? <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", DOT[l.color] ?? DOT.slate)} aria-hidden="true" />{l.name}</span> : null}
                             {x.createdBy && x.createdBy !== x.assignee && x.createdBy !== me && who(x.createdBy) ? <span>{t("par")} {who(x.createdBy)}</span> : null}
                           </p>
                           <label className="sr-only" htmlFor={`give-${x.id}`}>{t("Confier à")}</label>
@@ -137,7 +137,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
               ) : null}
 
               {filter === null || filter === "done" ? <Finished items={finished} open={filter === "done"} onOpen={setDetail} who={who} /> : null}
-              {filter === null ? <AddTo assigneeId={col.id || null} name={col.id === me ? t("Vous") : col.name} team={team} onAdd={add} /> : !items.length && !(filter === "done" && finished.length) ? <p className="mt-3 text-sm text-muted">{t("Rien ici.")}</p> : null}
+              {filter === null ? <AddTo assigneeId={col.id || null} name={col.id === me ? t("Vous") : col.name} team={team} projects={projects ?? []} onAdd={add} /> : !items.length && !(filter === "done" && finished.length) ? <p className="mt-3 text-sm text-muted">{t("Rien ici.")}</p> : null}
             </section>
           );
         })}
@@ -150,7 +150,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
             {activity.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => setDetail(e.taskId)} disabled={!all.some((x) => x.id === e.taskId)} className="flex min-h-11 w-full flex-wrap items-baseline gap-x-2 py-2 text-left text-sm enabled:hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent sm:flex-nowrap">
-                  <span className="min-w-0 flex-1 break-words"><span className="font-medium">{e.author || t("Quelqu'un")}</span> <span className="text-muted">{eventLine(e, t, team, lists)} ·</span> {e.title}{e.kind === "comment" && e.body ? <span className="block truncate text-muted">« {e.body} »</span> : null}</span>
+                  <span className="min-w-0 flex-1 break-words"><span className="font-medium">{e.author || t("Quelqu'un")}</span> <span className="text-muted">{eventLine(e, t, team)} ·</span> {e.title}{e.kind === "comment" && e.body ? <span className="block truncate text-muted">« {e.body} »</span> : null}</span>
                   <span className="shrink-0 text-xs text-muted tabular-nums">{shortDay(e.at, t)} {time(e.at)}</span>
                 </button>
               </li>
@@ -159,7 +159,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, lists, 
         </section>
       ) : null}
 
-      {shown ? <TaskDetail key={shown.id} task={shown} subs={subs.filter((s) => s.parentId === shown.id)} lists={lists} team={team} today={today} onClose={() => setDetail(null)} onOpen={setDetail} /> : null}
+      {shown ? <TaskDetail key={shown.id} task={shown} subs={subs.filter((s) => s.parentId === shown.id)} projects={projects} team={team} today={today} onClose={() => setDetail(null)} onOpen={setDetail} /> : null}
     </div>
   );
 }
@@ -186,7 +186,7 @@ function Finished({ items, open, onOpen, who }: { items: DoneTask[]; open: boole
 }
 
 /** Ajout direct dans une colonne : la tâche s'affiche tout de suite et le champ se vide, pour en enchaîner plusieurs. */
-function AddTo({ assigneeId, name, team, onAdd }: { assigneeId: string | null; name: string; team: Person[]; onAdd: (text: string, assignee: string | null, failed: () => void) => void }) {
+function AddTo({ assigneeId, name, team, projects, onAdd }: { assigneeId: string | null; name: string; team: Person[]; projects: Person[]; onAdd: (text: string, assignee: string | null, failed: () => void) => void }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
@@ -207,6 +207,7 @@ function AddTo({ assigneeId, name, team, onAdd }: { assigneeId: string | null; n
           value={text}
           onValue={setText}
           people={team}
+          projects={projects}
           maxLength={500}
           autoComplete="off"
           enterKeyHint="done"

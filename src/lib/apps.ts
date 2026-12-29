@@ -412,7 +412,7 @@ const UPCOMING: SkyApp[] = [
     href: "/app/taches",
     status: "active",
     billing: "included",
-    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Qui fait quoi : tâches confiées à un collègue, qui est prévenu", "Projets et chantiers en colonnes, avec échéances et responsables", "Temps passé : chrono ou saisie rapide, facturé en un clic", "Listes communes ou privées, sous-tâches, priorités", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
+    features: ["Ajout rapide : « Appeler Marc demain 14h #Chantier @Lucas »", "Qui fait quoi : tâches confiées à un collègue, qui est prévenu", "Projets et chantiers en colonnes, avec échéances et responsables", "Temps passé : chrono ou saisie rapide, facturé en un clic", "Projets ouverts à toute l'équipe, à certaines personnes ou privés, avec priorités et répétitions", "Routines : tous les jours, tous les mardis, cochées sur une tablette"],
     nav: [
       { href: "/app/taches", label: "Mes tâches", icon: "today" },
       { href: "/app/taches/equipe", label: "Qui fait quoi", icon: "team" },
@@ -420,7 +420,6 @@ const UPCOMING: SkyApp[] = [
         { href: "/app/projets", label: "Tous les projets" },
         { href: "/app/projets/temps", label: "Mon temps" },
       ] },
-      { href: "/app/taches/listes", label: "Listes", icon: "checklist" },
       { href: "/app/taches/routines", label: "Routines", icon: "history", tabs: [
         { href: "/app/taches/routines", label: "Aujourd'hui" },
         { href: "/app/taches/routines/toutes", label: "Toutes" },

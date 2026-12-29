@@ -65,7 +65,7 @@ function taskInput(b: Record<string, unknown>, projectId: string, id?: string) {
 async function list() {
   const ctx = await needProjets();
   const rights = projectRights(ctx);
-  const [rows, clients] = await Promise.all([listProjects(ctx.business.id), customersOf(ctx)]);
+  const [rows, clients] = await Promise.all([listProjects(ctx), customersOf(ctx)]);
   return { canManage: rights.manage, canInvoice: rights.invoice, today: todayIn(ctx.business.timezone), customers: clients, projects: rights.manage ? rows : rows.map((p) => ({ ...p, hourlyRateCents: 0 })) };
 }
 
@@ -73,7 +73,7 @@ async function detail(r: ApiRequest) {
   const ctx = await needProjets();
   if (!uuid(r.params.id)) return fail(404, "not_found", "Projet introuvable.");
   const rights = projectRights(ctx);
-  const [d, team, clients] = await Promise.all([projectDetail(ctx.business.id, r.params.id!), teamOf(ctx.business.id), customersOf(ctx)]);
+  const [d, team, clients] = await Promise.all([projectDetail(ctx, r.params.id!), teamOf(ctx.business.id), customersOf(ctx)]);
   if (!d) return fail(404, "not_found", "Projet introuvable.");
   return { ...d, project: rights.manage ? d.project : { ...d.project, hourlyRateCents: 0 }, team, customers: clients, me: ctx.member.id, today: todayIn(ctx.business.timezone), canManage: rights.manage, canInvoice: rights.invoice };
 }
@@ -84,7 +84,7 @@ async function timesheet(r: ApiRequest) {
   const q = r.query.get("week");
   const monday = mondayOf(isDay(q) ? q : today);
   const days = weekDays(monday);
-  const [entries, projects] = await Promise.all([entriesOf(ctx.business.id, ctx.member.id, days[0]!, days[6]!), activeProjectsWithTasks(ctx.business.id)]);
+  const [entries, projects] = await Promise.all([entriesOf(ctx.business.id, ctx.member.id, days[0]!, days[6]!), activeProjectsWithTasks(ctx)]);
   return { today, monday, prev: addDays(monday, -7), next: addDays(monday, 7), days, entries: entries.map((e) => ({ ...e, billed: !!e.billed })), projects };
 }
 
@@ -95,7 +95,7 @@ export const projetsRoutes: Route[] = [
     path: "/projects/my-tasks",
     handler: async () => {
       const ctx = await needProjets();
-      return { today: todayIn(ctx.business.timezone), tasks: await tasksOf(ctx.business.id, ctx.member.id) };
+      return { today: todayIn(ctx.business.timezone), tasks: await tasksOf(ctx) };
     },
   },
   { method: "GET", path: "/projects/timesheet", handler: timesheet },

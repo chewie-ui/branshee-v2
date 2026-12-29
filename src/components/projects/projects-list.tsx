@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, FolderKanban, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, FolderKanban, Lock, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
@@ -15,8 +15,15 @@ import { useT } from "@/components/app-locale";
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(c / 100);
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 
+/** Qui voit le projet, en toutes lettres : « Toute l'équipe », « Moi uniquement » ou les prénoms. */
+export function WhoSees({ p, team }: { p: ProjectCard; team: { id: string; name: string }[] }) {
+  const t = useT();
+  const names = (p.people ?? []).map((id) => team.find((m) => m.id === id)?.name.split(" ")[0]).filter(Boolean);
+  return <span className="inline-flex items-center gap-1.5">{p.visibility === "private" ? <Lock className="size-3.5 shrink-0" aria-hidden="true" /> : <Users className="size-3.5 shrink-0" aria-hidden="true" />}{p.visibility === "team" ? t("Toute l'équipe") : p.visibility === "private" ? t("Moi uniquement") : names.join(", ")}</span>;
+}
+
 /** Liste des projets : avancement, temps passé (et budget), montant à facturer, échéance. */
-export function ProjectsList({ projects, customers, canManage, today }: { projects: ProjectCard[]; customers: CustomerOption[]; canManage: boolean; today: string }) {
+export function ProjectsList({ projects, customers, canManage, team, me, today }: { projects: ProjectCard[]; customers: CustomerOption[]; canManage: boolean; team: { id: string; name: string }[]; me: string; today: string }) {
   const t = useT();
   const router = useRouter();
   const [filter, setFilter] = useState<"active" | "done" | "archived">("active");
@@ -36,7 +43,7 @@ export function ProjectsList({ projects, customers, canManage, today }: { projec
           ))}
         </div>
         {canManage && toBill ? <p className="text-sm text-muted">{t("À facturer :")} <span className="font-semibold text-text tabular-nums">{eur(toBill)}</span></p> : null}
-        {canManage ? <Button className="ml-auto" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>{t("Nouveau projet")}</Button> : null}
+        <Button className="ml-auto" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>{t("Nouveau projet")}</Button>
       </div>
       {msg ? <p className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success" role="status">{msg}</p> : null}
 
@@ -44,8 +51,8 @@ export function ProjectsList({ projects, customers, canManage, today }: { projec
         <Card className="p-8 text-center">
           <FolderKanban className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{filter === "active" ? t("Aucun projet en cours") : t("Rien ici")}</p>
-          {filter === "active" ? <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Créez un projet par client ou par chantier : découpez-le en tâches, notez le temps passé et facturez-le en un clic.")}</p> : null}
-          {filter === "active" && canManage ? <Button className="mt-4" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>{t("Créer un projet")}</Button> : null}
+          {filter === "active" ? <p className="mx-auto mt-1 max-w-md text-sm text-muted">{t("Un projet regroupe des tâches : un chantier, un client, ou une simple liste de courses. Vous choisissez qui le voit.")}</p> : null}
+          {filter === "active" ? <Button className="mt-4" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setOpen(true)}>{t("Créer un projet")}</Button> : null}
         </Card>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -62,7 +69,7 @@ export function ProjectsList({ projects, customers, canManage, today }: { projec
                     <span className={cn("mt-1.5 size-3 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-150 motion-reduce:transform-none", colorClass(p.color))} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold break-words">{p.name}</p>
-                      <p className="text-sm break-words text-muted">{p.customerName ?? t("Projet interne")}</p>
+                      <p className="flex flex-wrap items-center gap-x-3 text-sm break-words text-muted">{p.customerName ? <span>{p.customerName}</span> : null}<WhoSees p={p} team={team} /></p>
                     </div>
                     {p.deadline ? <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium", late ? "bg-danger-soft text-danger" : "bg-surface-muted text-muted")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(p.deadline)}</span> : null}
                   </div>
@@ -81,7 +88,7 @@ export function ProjectsList({ projects, customers, canManage, today }: { projec
           })}
         </ul>
       )}
-      {open ? <ProjectDialog project={null} customers={customers} onClose={() => setOpen(false)} onDone={(tp) => { setOpen(false); setMsg(tp); router.refresh(); }} /> : null}
+      {open ? <ProjectDialog project={null} customers={customers} canManage={canManage} team={team} me={me} onClose={() => setOpen(false)} onDone={(tp) => { setOpen(false); setMsg(tp); router.refresh(); }} /> : null}
     </div>
   );
 }

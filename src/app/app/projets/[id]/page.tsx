@@ -17,7 +17,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const ctx = await requireContext();
   const rights = projectRights(ctx);
   const [detail, team, clients] = await Promise.all([
-    projectDetail(ctx.business.id, id),
+    projectDetail(ctx, id),
     teamOf(ctx.business.id),
     rights.manage ? db.select({ id: customers.id, name: customers.fullName, company: customers.companyName }).from(customers).where(eq(customers.businessId, ctx.business.id)).orderBy(asc(customers.fullName)).limit(3000) : Promise.resolve([]),
   ]);

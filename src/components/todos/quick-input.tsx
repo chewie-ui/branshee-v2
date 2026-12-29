@@ -9,22 +9,22 @@ import { mentionAt } from "@/lib/todos";
 type Item = { id: string; name: string };
 
 /**
- * Champ d'ajout de tâche qui complète les noms : « @ » propose les personnes, « # » les listes.
+ * Champ d'ajout de tâche qui complète les noms : « @ » propose les personnes, « # » les projets.
  * Tab, Entrée ou un clic met le nom ; les flèches choisissent ; Échap referme.
  */
-export function QuickInput({ value, onValue, inputRef, people, lists = [], className, ...rest }: {
+export function QuickInput({ value, onValue, inputRef, people, projects = [], className, ...rest }: {
   value: string;
   onValue: (v: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   people: Item[];
-  lists?: Item[];
+  projects?: Item[];
   className?: string;
 } & Omit<React.ComponentProps<"input">, "value" | "onChange" | "onKeyDown" | "onSelect" | "onBlur" | "ref">) {
   const t = useT();
   const listbox = useId();
   const [caret, setCaret] = useState<number | null>(null);
   const [active, setActive] = useState(0);
-  const found = caret === null ? null : mentionAt(value, Math.min(caret, value.length), lists, people);
+  const found = caret === null ? null : mentionAt(value, Math.min(caret, value.length), projects, people);
   const index = found ? Math.min(active, found.items.length - 1) : 0;
 
   const pick = (item: Item) => {
