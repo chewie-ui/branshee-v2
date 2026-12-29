@@ -42,10 +42,10 @@ export function KioskPanel({ url, qr, askPlace, canEdit, hasMenu }: { url: strin
       <Card>
         <CardHeader title={t("La borne")} />
         <div className="space-y-4 p-5">
-          <div className="flex items-center gap-4 rounded-2xl bg-surface-muted p-4">
+          <div className="flex flex-col items-center gap-5 rounded-2xl bg-surface-muted p-5 text-center sm:p-6">
             {/* eslint-disable-next-line @next/next/no-img-element -- image générée, sans fichier */}
-            {qr ? <img src={qr} alt={t("Code QR de la borne")} width={112} height={112} className="size-28 shrink-0 rounded-xl bg-white" /> : null}
-            <p className="text-base">{t("Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent. Sur un ordinateur, cliquez sur « Ouvrir la borne ».")}</p>
+            {qr ? <img src={qr} alt={t("Code QR de la borne")} width={288} height={288} className="aspect-square w-full max-w-72 rounded-2xl bg-white p-2" /> : null}
+            <p className="max-w-md text-base text-balance">{t("Scannez ce code avec l'appareil photo de la tablette. Les étapes pour l'installer et la bloquer s'y affichent. Sur un ordinateur, cliquez sur « Ouvrir la borne ».")}</p>
           </div>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
             <ButtonLink href={url} target="_blank" rel="noopener noreferrer" icon={<ExternalLink className="size-4 shrink-0" aria-hidden="true" />}>{t("Ouvrir la borne")}</ButtonLink>

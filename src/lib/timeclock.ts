@@ -53,3 +53,22 @@ export function zonedToUtc(day: string, time: string, tz: string): Date {
   const asTz = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
   return new Date(guess - (asTz - guess));
 }
+
+export type EntryInput = { day: string; start: string; /** Jour du départ (absent : le même jour, ou le lendemain si l'heure est avant l'arrivée). */ endDay?: string; end: string; breaks: { start: string; end: string }[] };
+
+/** Heures saisies à la main → instants, avec les contrôles. Une pause avant l'heure d'arrivée est le lendemain (service de nuit). */
+export function entryTimes(d: EntryInput, tz: string): { ok: true; clockIn: Date; clockOut: Date | null; breaks: { start: string; end: string }[] } | { ok: false; error: string } {
+  const next = (day: string) => { const x = new Date(`${day}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+  const at = (t: string) => zonedToUtc(t < d.start ? next(d.day) : d.day, t, tz);
+  const clockIn = zonedToUtc(d.day, d.start, tz);
+  const clockOut = !d.end ? null : d.endDay ? zonedToUtc(d.endDay, d.end, tz) : at(d.end);
+  if (clockOut && clockOut <= clockIn) return { ok: false, error: "Le départ doit être après l'arrivée. Vérifiez l'heure et le jour du départ." };
+  if (clockOut && clockOut.getTime() - clockIn.getTime() > 24 * 3600_000) return { ok: false, error: "Un pointage ne peut pas dépasser 24 heures. Vérifiez le jour du départ." };
+  const breaks: { start: string; end: string }[] = [];
+  for (const b of d.breaks) {
+    const s = at(b.start), e = at(b.end);
+    if (e <= s || s < clockIn || (clockOut && e > clockOut)) return { ok: false, error: "Une pause doit être comprise entre l'arrivée et le départ." };
+    breaks.push({ start: s.toISOString(), end: e.toISOString() });
+  }
+  return { ok: true, clockIn, clockOut, breaks };
+}

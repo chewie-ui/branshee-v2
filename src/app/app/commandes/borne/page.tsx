@@ -16,7 +16,7 @@ export default async function KioskSettingsPage() {
   return (
     <>
       <PageHeader title={t("Borne")} description={t("Une tablette au comptoir : vos clients commandent eux-mêmes, puis paient au comptoir.")} />
-      <KioskPanel url={url} qr={url ? await QRCode.toDataURL(url, { margin: 2, width: 336 }) : null} askPlace={k.askPlace} canEdit={canEdit} hasMenu={menu.items.length > 0} />
+      <KioskPanel url={url} qr={url ? await QRCode.toDataURL(url, { margin: 2, width: 672 }) : null} askPlace={k.askPlace} canEdit={canEdit} hasMenu={menu.items.length > 0} />
     </>
   );
 }

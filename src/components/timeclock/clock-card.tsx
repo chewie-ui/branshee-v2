@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useT } from "@/components/app-locale";
-import { breakMinutes, clockState, fmtDuration, timeIn, workedMinutes } from "@/lib/timeclock";
+import { dayLabel } from "@/lib/planning";
+import { dayIn, breakMinutes, clockState, fmtDuration, timeIn, workedMinutes } from "@/lib/timeclock";
 import { clockIn, clockOut, endBreak, startBreak } from "@/server/actions/timeclock";
 import type { ClockEntry } from "@/server/timeclock";
 
@@ -48,7 +49,7 @@ export function ClockCard({ open, entries, shift, tz }: { open: ClockEntry | nul
 
       {open ? (
         <p className="mt-4 text-sm">
-          {t("Arrivée à")} <strong>{timeIn(tz, open.clockIn)}</strong>
+          {dayIn(tz, new Date(open.clockIn)) !== dayIn(tz) ? <strong className="block text-base text-warning">{t("Service non terminé du {d}. Un responsable peut corriger l'heure de départ.", { d: dayLabel(dayIn(tz, new Date(open.clockIn))) })}</strong> : null}{t("Arrivée à")} <strong>{timeIn(tz, open.clockIn)}</strong>
           {open.breaks.length ? <> · {t("pauses")} : {fmtDuration(breakMinutes(open.breaks, now))}</> : null}
         </p>
       ) : null}

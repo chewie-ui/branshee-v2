@@ -5732,4 +5732,13 @@ export const EN: Record<string, string> = {
   "Tâches terminées par personne": "Tasks completed by person",
   "Vos 14 derniers jours": "Your last 14 days",
   "Tâches": "Tasks",
+  "Jour d'arrivée": "Arrival day",
+  "Jour de départ": "Departure day",
+  "Temps travaillé : {d}": "Time worked: {d}",
+  "Pauses : {d}": "Breaks: {d}",
+  "C'est très long. Vérifiez le jour et l'heure du départ.": "That is very long. Check the departure day and time.",
+  "Le départ doit être après l'arrivée. Vérifiez l'heure et le jour du départ.": "The departure must be after the arrival. Check the departure time and day.",
+  "Un pointage ne peut pas dépasser 24 heures. Vérifiez le jour du départ.": "An entry cannot exceed 24 hours. Check the departure day.",
+  "Jour du départ invalide.": "Invalid departure day.",
+  "Service non terminé du {d}. Un responsable peut corriger l'heure de départ.": "Unfinished shift from {d}. A manager can correct the departure time.",
 };

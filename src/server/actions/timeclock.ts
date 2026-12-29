@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { activityLogs, members, clockEntries, timeclockSettings, type ClockBreak } from "@/db/schema";
+import { activityLogs, members, clockEntries, timeclockSettings } from "@/db/schema";
 import { isDay, isTime } from "@/lib/planning";
-import { dayIn, zonedToUtc } from "@/lib/timeclock";
+import { dayIn, entryTimes } from "@/lib/timeclock";
 import { requireContext, type AppContext } from "@/server/context";
 import { timeclockRights, tzOf } from "@/server/timeclock";
 
@@ -71,12 +71,13 @@ const entrySchema = z.object({
   memberId: z.uuid(),
   day: z.string().refine(isDay, "Date invalide."),
   start: z.string().refine(isTime, "Heure d'arrivée invalide."),
+  endDay: z.string().refine(isDay, "Jour du départ invalide.").optional(),
   end: z.string().refine((v) => v === "" || isTime(v), "Heure de départ invalide."),
   breaks: z.array(z.object({ start: z.string().refine(isTime), end: z.string().refine(isTime) })).max(10),
   note: z.string().trim().max(300),
 });
 
-/** Responsable : ajouter ou corriger un pointage (oubli, erreur). Heures locales de l'établissement ; départ avant l'arrivée = lendemain. */
+/** Responsable : ajouter ou corriger un pointage (oubli, erreur). Heures locales de l'établissement ; le jour du départ peut être le lendemain (service de nuit). */
 export async function saveTimeEntry(input: z.input<typeof entrySchema>): Promise<Result> {
   const ctx = await requireContext(undefined, { app: "horaires" });
   if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
@@ -87,19 +88,9 @@ export async function saveTimeEntry(input: z.input<typeof entrySchema>): Promise
   const [m] = await db.select({ id: members.id, name: members.displayName }).from(members).where(and(eq(members.id, d.memberId), eq(members.businessId, ctx.business.id)));
   if (!m) return { ok: false, error: "Membre introuvable." };
   const tz = tzOf(ctx);
-  const next = (day: string) => { const x = new Date(`${day}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
-  const at = (t: string) => { const base = zonedToUtc(d.day, t, tz); return t < d.start ? zonedToUtc(next(d.day), t, tz) : base; };
-  const clockInAt = zonedToUtc(d.day, d.start, tz);
-  const clockOutAt = d.end ? at(d.end) : null;
-  if (clockOutAt && clockOutAt.getTime() - clockInAt.getTime() > 24 * 3600_000) return { ok: false, error: "Un pointage ne peut pas dépasser 24 heures." };
-  if (clockOutAt && clockOutAt <= clockInAt) return { ok: false, error: "Le départ doit être après l'arrivée." };
-  const breaks: ClockBreak[] = [];
-  for (const b of d.breaks) {
-    const s = at(b.start), e = at(b.end);
-    if (e <= s || s < clockInAt || (clockOutAt && e > clockOutAt)) return { ok: false, error: "Une pause doit être comprise entre l'arrivée et le départ." };
-    breaks.push({ start: s.toISOString(), end: e.toISOString() });
-  }
-  const values = { day: d.day, clockIn: clockInAt, clockOut: clockOutAt, breaks, note: d.note || null, source: "manual" as const, editedById: ctx.user.id, editedAt: new Date(), updatedAt: new Date() };
+  const e = entryTimes(d, tz);
+  if (!e.ok) return e;
+  const values = { day: d.day, clockIn: e.clockIn, clockOut: e.clockOut, breaks: e.breaks, note: d.note || null, source: "manual" as const, editedById: ctx.user.id, editedAt: new Date(), updatedAt: new Date() };
   try {
     if (d.id) {
       const r = await db.update(clockEntries).set(values).where(and(eq(clockEntries.id, d.id), eq(clockEntries.businessId, ctx.business.id), eq(clockEntries.memberId, d.memberId))).returning({ id: clockEntries.id });
@@ -110,7 +101,7 @@ export async function saveTimeEntry(input: z.input<typeof entrySchema>): Promise
   } catch {
     return { ok: false, error: "Cette personne a déjà un pointage en cours : terminez-le d'abord." };
   }
-  await log(ctx, d.id ? "timeclock.edit" : "timeclock.add", `${d.id ? "Pointage corrigé" : "Pointage ajouté"} : ${m.name}, ${d.day} ${d.start}${d.end ? `–${d.end}` : ""}`);
+  await log(ctx, d.id ? "timeclock.edit" : "timeclock.add", `${d.id ? "Pointage corrigé" : "Pointage ajouté"} : ${m.name}, ${d.day} ${d.start}${d.end ? `–${d.end}${d.endDay && d.endDay !== d.day ? ` (${d.endDay})` : ""}` : ""}`);
   return done(d.id ? "Pointage corrigé." : "Pointage ajouté.");
 }
 

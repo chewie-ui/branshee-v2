@@ -10,15 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { useT } from "@/components/app-locale";
+import { cn } from "@/lib/cn";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { addDays, dayLabel, shiftMinutes } from "@/lib/planning";
-import { clockState, fmtDuration, timeIn, workedMinutes } from "@/lib/timeclock";
+import { breakMinutes, clockState, dayIn, entryTimes, fmtDuration, timeIn, workedMinutes } from "@/lib/timeclock";
 import { deleteTimeEntry, saveTimeEntry } from "@/server/actions/timeclock";
 import type { ClockEntry } from "@/server/timeclock";
 
 type Member = { id: string; name: string; color: string | null };
 type Planned = { memberId: string; day: string; start: string; end: string; breakMinutes: number };
-type Draft = { id?: string; memberId: string; day: string; start: string; end: string; breaks: { start: string; end: string }[]; note: string };
+type Draft = { id?: string; memberId: string; day: string; start: string; endDay: string; end: string; breaks: { start: string; end: string }[]; note: string };
 
 /** Pointages de l'équipe : qui est là aujourd'hui, la semaine, les écarts avec le planning, corrections. */
 export function ClockBoard({ monday, today, team, entries, planned, tz, canManage, showTeam }: { monday: string; today: string; team: Member[]; entries: ClockEntry[]; planned: Planned[]; tz: string; canManage: boolean; showTeam: boolean }) {
@@ -48,7 +49,7 @@ export function ClockBoard({ monday, today, team, entries, planned, tz, canManag
   }), [team, entries, planned, monday, now]);
 
   const edit = (e: ClockEntry) =>
-    setDraft({ id: e.id, memberId: e.memberId, day: e.day, start: timeIn(tz, e.clockIn), end: e.clockOut ? timeIn(tz, e.clockOut) : "", breaks: e.breaks.filter((b) => b.end).map((b) => ({ start: timeIn(tz, b.start), end: timeIn(tz, b.end!) })), note: e.note ?? "" });
+    setDraft({ id: e.id, memberId: e.memberId, day: e.day, start: timeIn(tz, e.clockIn), endDay: e.clockOut ? dayIn(tz, new Date(e.clockOut)) : e.day, end: e.clockOut ? timeIn(tz, e.clockOut) : "", breaks: e.breaks.filter((b) => b.end).map((b) => ({ start: timeIn(tz, b.start), end: timeIn(tz, b.end!) })), note: e.note ?? "" });
 
   return (
     <div className="min-w-0 space-y-6">
@@ -56,7 +57,7 @@ export function ClockBoard({ monday, today, team, entries, planned, tz, canManag
         <Card className="p-0">
           <div className="flex items-center justify-between gap-3 border-b border-border p-4">
             <h2 className="font-semibold">{t("Aujourd'hui")}</h2>
-            {canManage ? <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setDraft({ memberId: team[0]?.id ?? "", day: today, start: "", end: "", breaks: [], note: "" })}>{t("Ajouter un pointage")}</Button> : null}
+            {canManage ? <Button size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setDraft({ memberId: team[0]?.id ?? "", day: today, start: "", endDay: today, end: "", breaks: [], note: "" })}>{t("Ajouter un pointage")}</Button> : null}
           </div>
           <ul className="divide-y divide-border">
             {todayRows.map(({ m, mine, open, shift, worked }) => {
@@ -125,7 +126,7 @@ export function ClockBoard({ monday, today, team, entries, planned, tz, canManag
                     <td className="px-4 py-3">{dayLabel(e.day)}</td>
                     {showTeam ? <td className="px-4 py-3">{nameOf(e.memberId)}</td> : null}
                     <td className="px-4 py-3 tabular-nums">{timeIn(tz, e.clockIn)}</td>
-                    <td className="px-4 py-3 tabular-nums">{e.clockOut ? timeIn(tz, e.clockOut) : <Badge tone="success">{t("En cours")}</Badge>}</td>
+                    <td className="px-4 py-3 tabular-nums">{e.clockOut ? <>{timeIn(tz, e.clockOut)}{dayIn(tz, new Date(e.clockOut)) !== e.day ? <span className="block text-sm text-warning">{dayLabel(dayIn(tz, new Date(e.clockOut)))}</span> : null}</> : <Badge tone="success">{t("En cours")}</Badge>}</td>
                     <td className="px-4 py-3 tabular-nums">{e.breaks.length ? fmtDuration(e.breaks.reduce((a, b) => a + (b.end ? Math.round((new Date(b.end).getTime() - new Date(b.start).getTime()) / 60000) : 0), 0)) : "—"}</td>
                     <td className="px-4 py-3 text-right tabular-nums">
                       {fmtDuration(workedMinutes(e, now))}
@@ -147,7 +148,7 @@ export function ClockBoard({ monday, today, team, entries, planned, tz, canManag
         )}
       </Card>
 
-      {draft ? <EntryDialog draft={draft} setDraft={setDraft} team={team} onSaved={() => router.refresh()} /> : null}
+      {draft ? <EntryDialog draft={draft} setDraft={setDraft} team={team} tz={tz} onSaved={() => router.refresh()} /> : null}
       <ConfirmDialog
         open={!!toDelete}
         title={t("Supprimer ce pointage ?")}
@@ -163,7 +164,7 @@ export function ClockBoard({ monday, today, team, entries, planned, tz, canManag
   );
 }
 
-function EntryDialog({ draft, setDraft, team, onSaved }: { draft: Draft; setDraft: (d: Draft | null) => void; team: Member[]; onSaved: () => void }) {
+function EntryDialog({ draft, setDraft, team, tz, onSaved }: { draft: Draft; setDraft: (d: Draft | null) => void; team: Member[]; tz: string; onSaved: () => void }) {
   const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -172,7 +173,12 @@ function EntryDialog({ draft, setDraft, team, onSaved }: { draft: Draft; setDraf
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setDraft]);
-  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<Draft>) => { setError(null); setDraft({ ...draft, ...patch }); };
+  // Le jour du départ suit celui de l'arrivée quand on le change.
+  const setDay = (day: string) => set({ day, endDay: day && draft.day && draft.endDay ? addDays(day, Math.round((Date.parse(draft.endDay) - Date.parse(draft.day)) / 86_400_000)) : day });
+  const filled = !!draft.day && !!draft.start && !!draft.end && !!draft.endDay && draft.breaks.every((b) => b.start && b.end);
+  const times = filled ? entryTimes(draft, tz) : null;
+  const worked = times?.ok ? workedMinutes(times) : null;
   const save = () =>
     start(async () => {
       const r = await saveTimeEntry(draft);
@@ -192,10 +198,11 @@ function EntryDialog({ draft, setDraft, team, onSaved }: { draft: Draft; setDraf
               {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </Field>
-          <div className="grid grid-cols-3 gap-3">
-            <Field label={t("Jour")} htmlFor="te-day"><Input id="te-day" type="date" value={draft.day} onChange={(e) => set({ day: e.target.value })} /></Field>
-            <Field label={t("Arrivée")} htmlFor="te-start"><Input id="te-start" type="time" value={draft.start} onChange={(e) => set({ start: e.target.value })} /></Field>
-            <Field label={t("Départ")} htmlFor="te-end"><Input id="te-end" type="time" value={draft.end} onChange={(e) => set({ end: e.target.value })} /></Field>
+          <div className="grid grid-cols-[3fr_2fr] gap-3">
+            <Field label={t("Jour d'arrivée")} htmlFor="te-day"><Input id="te-day" type="date" value={draft.day} onChange={(e) => setDay(e.target.value)} /></Field>
+            <Field label={t("Heure")} htmlFor="te-start"><Input id="te-start" type="time" value={draft.start} onChange={(e) => set({ start: e.target.value })} /></Field>
+            <Field label={t("Jour de départ")} htmlFor="te-end-day"><Input id="te-end-day" type="date" min={draft.day} max={draft.day ? addDays(draft.day, 1) : undefined} value={draft.endDay} onChange={(e) => set({ endDay: e.target.value })} /></Field>
+            <Field label={t("Heure")} htmlFor="te-end"><Input id="te-end" type="time" value={draft.end} onChange={(e) => set({ end: e.target.value })} /></Field>
           </div>
           <fieldset>
             <legend className="text-sm font-medium">{t("Pauses")}</legend>
@@ -212,7 +219,13 @@ function EntryDialog({ draft, setDraft, team, onSaved }: { draft: Draft; setDraf
           </fieldset>
           <Field label={t("Remarque (facultatif)")} htmlFor="te-note"><Input id="te-note" value={draft.note} maxLength={300} onChange={(e) => set({ note: e.target.value })} placeholder={t("Ex. oubli de pointage le matin")} /></Field>
         </div>
-        {error ? <p className="mt-4 text-sm text-danger" role="alert">{t(error)}</p> : null}
+        {times?.ok && worked !== null ? (
+          <p className={cn("mt-5 rounded-xl p-4 text-base", worked > 12 * 60 ? "bg-warning-soft" : "bg-surface-muted")} aria-live="polite">
+            <span className="font-semibold">{t("Temps travaillé : {d}", { d: fmtDuration(worked) })}</span>{times.breaks.length ? ` · ${t("Pauses : {d}", { d: fmtDuration(breakMinutes(times.breaks)) })}` : ""}
+            {worked > 12 * 60 ? <span className="mt-1 block">{t("C'est très long. Vérifiez le jour et l'heure du départ.")}</span> : null}
+          </p>
+        ) : null}
+        {error || (times && !times.ok) ? <p className="mt-4 text-base text-danger" role="alert">{t(error ?? (times && !times.ok ? times.error : ""))}</p> : null}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDraft(null)}>{t("Annuler")}</Button>
           <Button loading={pending} onClick={save}>{t("Enregistrer")}</Button>
