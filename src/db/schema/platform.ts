@@ -196,6 +196,8 @@ export const pageViews = pgTable(
     medium: text("medium"),
     campaign: text("campaign"),
     gclid: text("gclid"),
+    /** A bougé, touché, défilé ou tapé : une vraie personne, pas un robot. NULL : visite d'avant cette mesure. */
+    engaged: boolean("engaged"),
     createdAt: timestamps.createdAt,
   },
   (t) => [index("page_views_created_idx").on(t.createdAt)],

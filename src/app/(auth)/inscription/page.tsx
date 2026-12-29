@@ -16,6 +16,7 @@ import { currentBrand } from "@/server/brand";
 import { localize } from "@/lib/site-locale";
 import { siteLocale } from "@/server/site-locale";
 import { headers } from "next/headers";
+import { Track } from "@/components/site/track";
 import { isClientHost } from "@/lib/app-subdomains";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,6 +43,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const L = (h: string) => localize(h, l);
   return (
     <>
+      <Track />
       <AuthAside client={client} />
       <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">{en ? (client ? "Create your client account" : "Create your account") : client ? "Créer votre compte client" : "Créer votre compte"}</h1>
       <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? (client ? "Find, move or cancel your appointments in one click." : "All your business apps, in one space.") : client ? "Retrouvez, déplacez ou annulez vos rendez-vous en un clic." : brand.id === "skydev" ? "Toutes les applications de votre entreprise, dans un seul espace." : "Vos clients réservent en ligne, vous gardez la main."}</p>

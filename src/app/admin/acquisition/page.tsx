@@ -5,7 +5,9 @@ import { db } from "@/db";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/cn";
+import { usageLevel } from "@/lib/usage";
 import { requireSuperadmin } from "@/server/admin";
+import { businessUsage } from "@/server/admin-usage";
 
 export const metadata: Metadata = { title: "Acquisition" };
 
@@ -14,12 +16,16 @@ export default async function AdminAcquisition({ searchParams }: { searchParams:
   await requireSuperadmin();
   const days = [7, 30, 90].includes(Number((await searchParams).jours)) ? Number((await searchParams).jours) : 30;
   const since = sql`now() - make_interval(days => ${days})`;
-  const [[totals], sources, paths, campaigns, daily, signupSources] = await Promise.all([
-    db.execute<{ views: number; visitors: number; signups: number; businesses: number }>(sql`
-      select (select count(*)::int from page_views where created_at > ${since}) as views,
-             (select count(distinct visitor_id)::int from page_views where created_at > ${since}) as visitors,
-             (select count(*)::int from users where created_at > ${since} and not is_demo) as signups,
-             (select count(*)::int from businesses where created_at > ${since} and deleted_at is null and not is_demo) as businesses`),
+  const [usage, created, [totals], sources, paths, campaigns, daily, signupSources] = await Promise.all([
+    businessUsage(),
+    db.execute<{ id: string }>(sql`select id::text from businesses where created_at > ${since} and deleted_at is null and not is_demo`),
+    db.execute<{ visitors: number; people: number; measured: number; form: number; pros: number; clients: number }>(sql`
+      select (select count(distinct visitor_id)::int from page_views where created_at > ${since}) as visitors,
+             (select count(distinct visitor_id)::int from page_views where created_at > ${since} and engaged) as people,
+             (select count(distinct visitor_id)::int from page_views where created_at > ${since} and engaged is not null) as measured,
+             (select count(distinct visitor_id)::int from page_views where created_at > ${since} and (path like '/inscription%' or path like '/en/signup%')) as form,
+             (select count(*)::int from users where created_at > ${since} and not is_demo and not is_superadmin and coalesce(signup_intent, 'pro') <> 'client') as pros,
+             (select count(*)::int from users where created_at > ${since} and not is_demo and signup_intent = 'client') as clients`),
     db.execute<{ source: string; medium: string; visitors: number; views: number }>(sql`
       select coalesce(nullif(source, ''), 'direct') as source, coalesce(nullif(medium, ''), '—') as medium,
              count(distinct visitor_id)::int as visitors, count(*)::int as views
@@ -40,11 +46,14 @@ export default async function AdminAcquisition({ searchParams }: { searchParams:
       from users where created_at > ${since} and not is_demo group by 1, 2 order by signups desc limit 20`),
   ]);
   const max = Math.max(1, ...daily.map((d) => d.visitors));
+  const levels = created.map((b) => usageLevel(usage.get(b.id) ?? []).id);
   const stats = [
-    { label: "Visiteurs", value: totals?.visitors ?? 0 },
-    { label: "Pages vues", value: totals?.views ?? 0 },
-    { label: "Comptes créés", value: totals?.signups ?? 0 },
-    { label: "Établissements créés", value: totals?.businesses ?? 0 },
+    { label: "Visiteurs", value: totals?.visitors ?? 0, hint: totals?.measured ? `vraies personnes : ${totals.people} sur ${totals.measured} mesurées` : "robots compris : mesure des vraies personnes en cours" },
+    { label: "Page d'inscription ouverte", value: totals?.form ?? 0, hint: "compté depuis le 29/12/2026" },
+    { label: "Comptes professionnels", value: totals?.pros ?? 0, hint: `et ${totals?.clients ?? 0} comptes « client »` },
+    { label: "Entreprises créées", value: created.length, hint: "" },
+    { label: "Ont essayé", value: levels.filter((l) => l !== "none").length, hint: "au moins une chose créée" },
+    { label: "Utilisent Skydev", value: levels.filter((l) => l === "uses").length, hint: "sur 2 jours au moins, dont un récent" },
   ];
   return (
     <>
@@ -54,11 +63,12 @@ export default async function AdminAcquisition({ searchParams }: { searchParams:
           <Link key={d} href={`/admin/acquisition?jours=${d}`} className={cn("rounded-full border px-3 py-1", d === days ? "border-accent bg-accent-soft text-accent-soft-foreground" : "border-border text-muted")}>{d} jours</Link>
         ))}
       </nav>
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {stats.map((s) => (
           <Card key={s.label} className="p-4">
             <p className="text-sm text-muted">{s.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{s.value.toLocaleString("fr-BE")}</p>
+            {s.hint ? <p className="mt-1 text-sm text-muted">{s.hint}</p> : null}
           </Card>
         ))}
       </div>
@@ -66,7 +76,7 @@ export default async function AdminAcquisition({ searchParams }: { searchParams:
         <CardHeader title="Visiteurs par jour" description={days > 30 ? "30 derniers jours" : undefined} />
         <div className="flex h-40 items-end gap-1 px-5 py-4" role="img" aria-label="Visiteurs par jour">
           {daily.map((d) => (
-            <div key={d.day} className="group relative flex flex-1 flex-col items-center justify-end" title={`${d.day} : ${d.visitors} visiteur(s), ${d.signups} inscription(s)`}>
+            <div key={d.day} className="group relative flex h-full flex-1 flex-col items-center justify-end" title={`${d.day} : ${d.visitors} visiteur(s), ${d.signups} inscription(s)`}>
               <div className="w-full rounded-t bg-accent/70" style={{ height: `${(d.visitors / max) * 100}%`, minHeight: d.visitors ? 2 : 0 }} />
               {d.signups ? <span className="absolute -top-1 size-1.5 rounded-full bg-success" /> : null}
             </div>

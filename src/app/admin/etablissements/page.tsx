@@ -3,13 +3,15 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appointments, businesses, members, users } from "@/db/schema";
+import { businesses, members, users } from "@/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDay } from "@/lib/time";
+import { usageLevel } from "@/lib/usage";
 import { requireSuperadmin } from "@/server/admin";
+import { businessUsage } from "@/server/admin-usage";
 
 export const metadata: Metadata = { title: "Établissements" };
 
@@ -29,13 +31,14 @@ export default async function AdminBusinesses({ searchParams }: { searchParams: 
       createdAt: businesses.createdAt,
       owner: users.email,
       team: sql<number>`(select count(*)::int from ${members} where ${members.businessId} = ${businesses.id} and ${members.status} = 'active')`,
-      appts: sql<number>`(select count(*)::int from ${appointments} where ${appointments.businessId} = ${businesses.id} and ${appointments.kind} = 'appointment')`,
     })
     .from(businesses)
     .innerJoin(users, eq(users.id, businesses.ownerId))
-    .where(and(isNull(businesses.deletedAt), q ? or(ilike(businesses.name, like), ilike(businesses.slug, like), ilike(businesses.city, like), ilike(users.email, like)) : undefined))
+    .where(and(isNull(businesses.deletedAt), eq(businesses.isDemo, false), q ? or(ilike(businesses.name, like), ilike(businesses.slug, like), ilike(businesses.city, like), ilike(users.email, like)) : undefined))
     .orderBy(desc(businesses.createdAt))
     .limit(100);
+
+  const usage = await businessUsage(rows.map((b) => b.id));
 
   return (
     <>
@@ -56,23 +59,28 @@ export default async function AdminBusinesses({ searchParams }: { searchParams: 
           <p className="p-5 text-sm text-muted">Aucun établissement trouvé.</p>
         ) : (
           <ul className="divide-y divide-border">
-            {rows.map((b) => (
+            {rows.map((b) => {
+              const uses = usage.get(b.id) ?? [], level = usageLevel(uses);
+              return (
               <li key={b.id}>
                 <Link href={`/admin/etablissements/${b.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 hover:bg-surface-muted">
                   <span className="min-w-0 flex-1 basis-60">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-medium">{b.name}</span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium break-words">{b.name}</span>
+                      <Badge tone={level.tone}>{level.label}</Badge>
                       {b.pausedAt ? <Badge tone="warning">En pause</Badge> : null}
                     </span>
-                    <span className="block truncate text-sm text-muted">/{b.slug} · {[b.type, b.city].filter(Boolean).join(" · ") || "—"}</span>
+                    <span className="block text-sm break-words text-muted">/{b.slug} · {[b.type, b.city].filter(Boolean).join(" · ") || "—"}</span>
+                    {uses.length ? <span className="mt-1 block text-sm">{uses.map((u) => `${u.app} (${u.count})`).join(" · ")}</span> : null}
                   </span>
-                  <span className="min-w-0 truncate text-sm text-muted sm:w-56">{b.owner}</span>
+                  <span className="min-w-0 text-sm break-all text-muted sm:w-56">{b.owner}</span>
                   <span className="w-28 text-sm text-muted tabular-nums">{b.team} membre{b.team > 1 ? "s" : ""}</span>
-                  <span className="w-24 text-sm text-muted tabular-nums">{b.appts} RDV</span>
+                  <span className="w-40 text-sm text-muted">{uses[0] ? `Dernière action : ${formatDay(uses[0].last, "Europe/Brussels", "d MMM")}` : "Aucune action"}</span>
                   <span className="w-24 text-right text-sm text-muted">{formatDay(b.createdAt, "Europe/Brussels", "d MMM yyyy")}</span>
                 </Link>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </Card>
