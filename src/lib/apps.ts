@@ -185,7 +185,7 @@ const UPCOMING: SkyApp[] = [
     name: "Prospection",
     tagline: "Trouvez de nouveaux clients et n'oubliez aucune relance.",
     icon: "target",
-    href: "/app/ventes",
+    href: "/app/ventes/prospection",
     status: "active",
     billing: "included",
     features: ["Votre liste de personnes à appeler, avec le résultat en un clic", "Les personnes intéressées et la date de leur relance", "Un rappel par e-mail chaque matin", "Devis et fiche client en un clic", "Vos résultats : clients gagnés, appels et raisons des refus"],
