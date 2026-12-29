@@ -12,14 +12,16 @@ import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
 import { supportLive } from "@/server/support";
 import { getSessionUser } from "@/server/auth/session";
-import { currentBrand } from "@/server/brand";
 import { storeSupportImage } from "@/server/support-image";
-import { aiHandlesSupport, maybeAiSupportReply } from "@/server/support-ai";
 
 type Result = { ok: boolean; error?: string };
 const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
-const welcome = (firstName: string, brand: string) =>
-  `Bonjour ${firstName} ! Merci de nous écrire. Notre équipe ${brand} vous répond le plus vite possible, en général en quelques minutes en journée. Décrivez votre question ici, vous pouvez aussi joindre une capture d'écran.`;
+/** À l'ouverture de la discussion, avant que la personne n'écrive. */
+const greeting = (firstName: string) => `Bonjour ${firstName} ! Comment pouvons-nous vous aider ? Écrivez votre question ici, vous pouvez aussi joindre une capture d'écran.`;
+/** Réponse automatique au premier message d'une série : quelqu'un arrive. */
+const received = (firstName: string) => `Bonjour ${firstName}, merci pour votre message ! Un membre de notre équipe vous répond ici le plus vite possible. Si vous fermez cette page, notre réponse vous parvient aussi par e-mail.`;
+/** Une série s'arrête après ce délai sans échange : le message suivant reçoit de nouveau la réponse automatique. */
+const SERIES_H = 6;
 
 /** « Démarrer le chat » : ouvre (ou rouvre) la discussion avec un message d'accueil de l'équipe. */
 export async function startSupportChat(): Promise<Result> {
@@ -31,10 +33,7 @@ export async function startSupportChat(): Promise<Result> {
     .values({ userId: user.id, lastMessageAt: new Date() })
     .onConflictDoUpdate({ target: supportThreads.userId, set: { closedAt: null, closedBy: null, rating: null, lastMessageAt: new Date() } });
   const first = user.name.split(" ")[0] ?? "";
-  const brand = await currentBrand();
-  // L'IA répond d'abord : elle se présente ; sinon, message d'accueil de l'équipe.
-  const body = brand.id === "skydev" && (await aiHandlesSupport(user.id)) ? `Bonjour ${first} ! Comment je peux vous aider ?` : welcome(first, brand.name);
-  await db.insert(supportMessages).values({ threadUserId: user.id, sender: "admin", kind: "system", body });
+  await db.insert(supportMessages).values({ threadUserId: user.id, sender: "admin", kind: "system", body: greeting(first) });
   return { ok: true };
 }
 
@@ -53,22 +52,19 @@ export async function sendSupportMessage(fd: FormData): Promise<Result & { id?: 
     .insert(supportThreads)
     .values({ userId: user.id, unreadByAdmin: 1, lastMessageAt: new Date() })
     .onConflictDoUpdate({ target: supportThreads.userId, set: { unreadByAdmin: sql`${supportThreads.unreadByAdmin} + 1`, lastMessageAt: new Date(), closedAt: null, closedBy: null, userTypingAt: null } });
+  const [talk] = await db.execute<{ n: number }>(sql`select count(*)::int as n from support_messages where thread_user_id = ${user.id} and kind = 'message' and created_at > now() - make_interval(hours => ${SERIES_H})`);
+  const first = !Number(talk?.n ?? 0);
   const [m] = await db.insert(supportMessages).values({ threadUserId: user.id, sender: "user", body: text, imageRef: img.ref }).returning({ id: supportMessages.id });
-  // Email à l'équipe pour le premier message d'une série (pas un e-mail par ligne quand on discute en direct).
-  const to = process.env.SUPPORT_EMAIL;
-  const skydev = (await currentBrand()).id === "skydev";
-  // Quand l'IA répond, l'équipe n'est prévenue qu'au moment où la personne confirme vouloir un humain.
-  const aiFirst = skydev && (await aiHandlesSupport(user.id));
-  if (to && !Number(recent?.n ?? 0) && !aiFirst) {
-    after(async () => {
-      const mail = emails.supportNewMessage({ from: user.name, email: user.email, body: text || "(image)", url: `${appUrl()}/admin/support?u=${user.id}` });
-      await sendEmail({ to, ...mail, template: "support_new_message", replyTo: user.email });
-    });
+  if (first) {
+    await db.insert(supportMessages).values({ threadUserId: user.id, sender: "admin", body: received(user.name.split(" ")[0] ?? ""), byAi: true, createdAt: sql`clock_timestamp() + interval '1 millisecond'` });
   }
-  // Notification sur le téléphone de l'équipe : à chaque message auquel l'IA ne répond pas elle-même (une seule bulle par personne).
+  // Notification sur le téléphone de l'équipe à chaque message (une seule bulle par personne) ; e-mail au premier d'une série.
   after(async () => {
-    const answered = skydev && (await maybeAiSupportReply(user.id, user.name.split(" ")[0] ?? "", user.email));
-    if (!answered) await notifyAdmins({ title: `Assistance : ${user.name}`, body: text || "(image)", url: `/admin/support?u=${user.id}`, tag: `support-${user.id}` });
+    await notifyAdmins({ title: `Assistance : ${user.name}`, body: text || "(image)", url: `/admin/support?u=${user.id}`, tag: `support-${user.id}` });
+    const to = process.env.SUPPORT_EMAIL;
+    if (!to || !first) return;
+    const mail = emails.supportNewMessage({ from: user.name, email: user.email, body: text || "(image)", url: `${appUrl()}/admin/support?u=${user.id}` });
+    await sendEmail({ to, ...mail, template: "support_new_message", replyTo: user.email });
   });
   return { ok: true, id: m?.id };
 }

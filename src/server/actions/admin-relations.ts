@@ -12,6 +12,7 @@ import { sendEmail } from "@/server/email/mailer";
 import { emails } from "@/server/email/templates";
 import { sanitizeArticleHtml } from "@/server/rich-text";
 import { storeSupportImage } from "@/server/support-image";
+import { sendWebPush } from "@/server/web-push";
 
 type Result = { ok: boolean; error?: string; message?: string };
 const appUrl = () => (process.env.APP_URL ?? "https://branshee.com").replace(/\/$/, "");
@@ -37,6 +38,7 @@ export async function replySupport(userId: string, fd: FormData): Promise<Result
   // Le pro a la discussion ouverte (vue il y a moins de 2 minutes) : il voit la réponse en direct, pas d'email.
   const watching = !!t.seenAt && Date.now() - t.seenAt.getTime() < 2 * 60_000;
   const [u] = watching ? [] : await db.select({ email: users.email, name: users.fullName }).from(users).where(eq(users.id, id));
+  if (u) after(() => sendWebPush([id], { title: "Skydev vous a répondu", body: text || "(image)", url: "/app?assistance=1", tag: "support" }));
   if (u) after(() => sendEmail({ to: u.email, ...emails.supportReply({ name: u.name.split(" ")[0] ?? u.name, body: text || "(image)", url: `${appUrl()}/app/aide#contact` }), template: "support_reply" }).then(() => undefined));
   return { ok: true, id: m?.id };
 }

@@ -199,7 +199,7 @@ export function LiveChat({
               {isEndNote(m) ? (
                 <p className="flex items-center gap-3 py-2 text-xs text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">{m.body}</p>
               ) : (
-                <Bubble mine={own(m)} name={m.ai ? "Assistant IA" : m.sender !== side ? otherName : null} ai={m.ai} body={m.body} image={m.image ? `/api/support/image/${m.id}` : null} at={time(m.createdAt)} />
+                <Bubble mine={own(m)} name={m.sender !== side ? otherName : m.ai ? "Skydev" : null} ai={m.ai} body={m.body} image={m.image ? `/api/support/image/${m.id}` : null} at={time(m.createdAt)} />
               )}
               {m === lastOwn ? <p className="mt-0.5 pr-1 text-right text-[11px] text-muted">{seen ? "Vu" : "Envoyé"}</p> : null}
             </div>

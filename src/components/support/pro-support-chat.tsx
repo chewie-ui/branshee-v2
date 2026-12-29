@@ -7,7 +7,6 @@ import { useBrandName } from "@/components/brand-context";
 import { LiveChat, useLiveChat } from "@/components/support/live-chat";
 import { endSupportChat, rateSupport, sendSupportMessage, startSupportChat, supportTyping } from "@/server/actions/support";
 import type { SupportLive } from "@/server/support";
-import { PROPOSE_HUMAN } from "@/lib/support";
 
 /**
  * Chat avec l'équipe, côté pro (bouton « Aide » et page Aide) :
@@ -26,7 +25,7 @@ export function ProSupportChat({ initial, className, onEnded, autoStart = false 
     await poll();
   });
 
-  // Assistance : la discussion s'ouvre automatiquement (l'IA dit bonjour), sans bouton « Démarrer ».
+  // Assistance : la discussion s'ouvre automatiquement , sans bouton « Démarrer ».
   const started = useRef(false);
   const fresh = loaded && (!thread || (!open && messages.length === 0));
   useEffect(() => {
@@ -34,14 +33,6 @@ export function ProSupportChat({ initial, className, onEnded, autoStart = false 
     started.current = true;
     start(async () => { await startSupportChat(); await poll(); });
   }, [autoStart, fresh, poll]);
-  const lastMsg = messages[messages.length - 1];
-  const proposal = open && lastMsg?.sender === "admin" && lastMsg.ai && lastMsg.body.includes(PROPOSE_HUMAN);
-  const reply = (body: string) => start(async () => {
-    const fd = new FormData();
-    fd.set("body", body);
-    await sendSupportMessage(fd);
-    await poll();
-  });
 
   if (!loaded || (autoStart && fresh)) return <div className={cn("flex flex-1 items-center justify-center p-8 text-sm text-muted", className)}>Chargement…</div>;
 
@@ -52,7 +43,7 @@ export function ProSupportChat({ initial, className, onEnded, autoStart = false 
         <span className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-soft-foreground" aria-hidden="true"><MessagesSquare className="size-7" /></span>
         <div>
           <p className="font-semibold">Discutez avec l&apos;équipe {brand}</p>
-          <p className="mt-1 max-w-xs text-sm text-muted">L&apos;assistant IA vous répond tout de suite. Besoin d&apos;un humain ? Demandez-le simplement : l&apos;équipe prend le relais. Vous pouvez envoyer des captures d&apos;écran.</p>
+          <p className="mt-1 max-w-xs text-sm text-muted">Écrivez votre question : un membre de l&apos;équipe vous répond le plus vite possible. Vous pouvez envoyer des captures d&apos;écran.</p>
         </div>
         <button type="button" onClick={begin} disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent px-5 font-medium text-accent-foreground transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60">
           <MessagesSquare className="size-4" aria-hidden="true" />{busy ? "Ouverture…" : "Démarrer le chat"}
@@ -107,12 +98,7 @@ export function ProSupportChat({ initial, className, onEnded, autoStart = false 
         send={sendSupportMessage}
         typing={supportTyping}
         otherName={`Équipe ${brand}`}
-        afterMessages={proposal ? (
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Appeler l'équipe ?">
-            <button type="button" disabled={busy} onClick={() => reply("Oui, appelez quelqu'un de l'équipe.")} className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60">Oui, appeler l&apos;équipe</button>
-            <button type="button" disabled={busy} onClick={() => reply("Non merci.")} className="inline-flex h-10 items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60">Non merci</button>
-          </div>
-        ) : ended}
+        afterMessages={ended}
         placeholder="Votre message…"
         className="flex-1"
         dictation

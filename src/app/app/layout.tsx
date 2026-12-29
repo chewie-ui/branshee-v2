@@ -1,6 +1,5 @@
 import { ensureVersion } from "@/server/ui-version";
 import { NewVersionWelcome } from "@/components/version/back-to-old";
-import Link from "next/link";
 import { IdleLock } from "@/components/app/idle-lock";
 import { db } from "@/db";
 import { businesses, careInbox } from "@/db/schema";
@@ -31,8 +30,7 @@ import { clientWord, isPatientProfession } from "@/lib/terminology";
 import { PlanBanner } from "@/components/app/plan-banner";
 import { BrandNameProvider } from "@/components/brand-context";
 import { effectivePlan, hadOwnPlan } from "@/server/plan";
-import { AssistantPanel } from "@/components/assistant/assistant-panel";
-import { assistantAllowed, assistantEnabled } from "@/server/assistant";
+import { AssistancePanel } from "@/components/support/assistance-panel";
 import { AppLocaleProvider } from "@/components/app-locale";
 import { makeT } from "@/lib/i18n/app";
 import { PersonalizationProvider } from "@/components/app/personalization";
@@ -106,12 +104,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   if (brand.id === "skydev") {
     // Une application = ses menus uniquement (filtrés par permissions) ; une application sans menu accessible n'apparaît pas.
-    const [apps, aiAllowed]: [ShellApp[], boolean] = await Promise.all([visibleApps(ctx, { pending }), assistantAllowed(ctx)]);
+    const apps: ShellApp[] = await visibleApps(ctx, { pending });
     const received = isPatientProfession(ctx.business.businessType) && ctx.can("records.view") ? await db.$count(careInbox, and(eq(careInbox.businessId, ctx.business.id), eq(careInbox.status, "pending"))) : 0;
-    const aiOn = aiAllowed ? await assistantEnabled(ctx.business.id) : false;
-    // Le responsable voit toujours le bouton : s'il n'est pas activé, il l'active en un clic depuis le panneau.
-    const canSetupAi = aiAllowed && !aiOn && (ctx.member.isOwner || ctx.can("settings.manage")) && !ctx.impersonating;
-    const ai = aiOn || canSetupAi;
     // App RDV : la barre latérale Branshee à l'identique, avec un retour vers toutes les applications en tête.
     const locale = ctx.user.locale ?? "fr";
     const t = makeT(locale);
@@ -164,8 +158,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           {banners}
           {children}
         </SkydevShell>
-        {/* Un seul bouton « Assistance » : l'IA (assistant, ou IA du support pour les métiers de santé) puis l'équipe. */}
-        <AssistantPanel mode={ai ? "assistant" : "support"} setup={ai && !aiOn} firstName={ctx.user.name.split(" ")[0] ?? ""} />
+        <AssistancePanel />
         <RegisterServiceWorker />
         <GuidedTour />
         </div>

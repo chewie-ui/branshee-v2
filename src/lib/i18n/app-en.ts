@@ -5741,4 +5741,5 @@ export const EN: Record<string, string> = {
   "Un pointage ne peut pas dépasser 24 heures. Vérifiez le jour du départ.": "An entry cannot exceed 24 hours. Check the departure day.",
   "Jour du départ invalide.": "Invalid departure day.",
   "Service non terminé du {d}. Un responsable peut corriger l'heure de départ.": "Unfinished shift from {d}. A manager can correct the departure time.",
+  "Équipe Skydev": "Skydev team",
 };
