@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, CalendarPlus, Mail, MessageCircle, Phone, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CalendarPlus, Mail, MessageCircle, NotebookPen, Phone, Search } from "lucide-react";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { format } from "date-fns";
 import { z } from "@/lib/zod";
@@ -35,6 +35,7 @@ import { decrypt } from "@/lib/field-crypto";
 import { clientWord } from "@/lib/terminology";
 import { formatDay, formatPrice, formatTime, zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
+import { notebookRights } from "@/server/notebook";
 import { navHref } from "@/server/space-url";
 import { normalizeMsisdn } from "@/server/sms";
 import { currentBrand } from "@/server/brand";
@@ -238,6 +239,13 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
       {tab === "rdv" ? <AppointmentsTab summary={[[t("Terminés"), done], [t("Annulés"), cancelled], [t("Absences"), noShows], ...(paid ? [[t("Encaissé"), formatPrice(paid)] as [string, string]] : [])]} history={history} sp={sp} customerId={customer.id} tz={tz} Row={Row} /> : null}
 
+      {tab === "dossier" && skydev && notebookRights(ctx).view ? (
+        <Link href={`/app/clients/${customer.id}/carnet`} prefetch={false} className="mb-6 flex items-center gap-4 rounded-2xl bg-[#15123A] p-5 text-white transition-transform hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <NotebookPen className="size-8 shrink-0 text-[#FFC83D]" aria-hidden="true" />
+          <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{t("Carnet")}</span><span className="block text-sm text-white/75">{t("Écrivez à la main, au stylet ou au doigt, comme sur une feuille.")}</span></span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
       {tab === "dossier" && views.length > 1 ? (
         <nav aria-label={t("Dossier de soins")} className="-mx-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-border px-1">
           {views.map((x) => <Link key={x.key} href={`${pages.find((p) => p.key === "dossier")!.href}${x.key === "traitements" ? "" : `&vue=${x.key}`}`} prefetch={false} data-tour={x.key === "notes" ? "dossier-notes" : undefined} aria-current={view === x.key ? "page" : undefined} className={cn("-mb-px inline-flex h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap", view === x.key ? "border-accent text-text" : "border-transparent text-muted hover:text-text")}>{x.label}</Link>)}

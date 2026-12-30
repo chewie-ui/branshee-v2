@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, BadgeCheck, Clock, FolderOpen, Mail, MessageSquare, Phone, Plus, UserRound } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Clock, FolderOpen, Mail, MessageSquare, NotebookPen, Phone, Plus, UserRound } from "lucide-react";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { decrypt } from "@/lib/field-crypto";
 import { format } from "date-fns";
@@ -17,6 +17,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { clientWord } from "@/lib/terminology";
 import { formatDay, formatPrice, formatTime, zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
+import { notebookRights } from "@/server/notebook";
 import { AddToMyGoogle } from "@/components/agenda/my-calendar";
 import { AddToCalendar } from "@/components/booking/add-to-calendar";
 import { calendarConnection } from "@/server/google";
@@ -121,6 +122,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             )}
             <div className="flex flex-wrap gap-2 border-t border-border px-5 py-4">
               <ButtonLink href={`/app/clients/${a.customerId}?onglet=dossier`} size="sm" icon={<FolderOpen className="size-4" aria-hidden="true" />}>{t("Ouvrir le dossier")}</ButtonLink>
+              {(await currentBrand()).id === "skydev" && notebookRights(ctx).view ? <ButtonLink href={`/app/clients/${a.customerId}/carnet`} size="sm" variant="secondary" icon={<NotebookPen className="size-4" aria-hidden="true" />}>{t("Écrire dans le carnet")}</ButtonLink> : null}
               <ButtonLink href={`/app/clients/${a.customerId}`} size="sm" variant="secondary" icon={<UserRound className="size-4" aria-hidden="true" />}>Fiche du {term}</ButtonLink>
             </div>
           </Card>

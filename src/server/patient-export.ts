@@ -2,8 +2,9 @@ import "server-only";
 import { plansOf } from "@/server/exercises";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { appointments, careDocuments, careEntries, careMeasures, careEpisodes, careTeamMembers, clientShares, customerNotes, customers, salesDocuments } from "@/db/schema";
+import { appointments, careDocuments, careEntries, careMeasures, careEpisodes, careTeamMembers, clientShares, customerNotes, customers, notebookPages, salesDocuments } from "@/db/schema";
 import { decrypt } from "@/lib/field-crypto";
+import { inkOf, notebookRights } from "@/server/notebook";
 import type { AppContext } from "@/server/context";
 
 const safe = (v: string | null) => {
@@ -35,6 +36,7 @@ export async function patientExport(ctx: AppContext, c: typeof customers.$inferS
   const hidden = new Set(all.filter((x) => x.confidential && owner.get(x.entryKey) !== ctx.user.id).map((x) => x.entryKey));
   const entries = all.filter((x) => !hidden.has(x.entryKey));
   const measures = episodes.length ? await db.select().from(careMeasures).where(inArray(careMeasures.episodeId, episodes.map((e) => e.id))).orderBy(asc(careMeasures.measuredOn)) : [];
+  const notebook = notebookRights(ctx).view ? await db.select().from(notebookPages).where(and(eq(notebookPages.customerId, c.id), eq(notebookPages.businessId, ctx.business.id))).orderBy(asc(notebookPages.position)) : [];
   const exercises = await plansOf(ctx.business.id, c.id, ctx.business.timezone);
   return {
     format: "skydev-patient-export",
@@ -51,6 +53,8 @@ export async function patientExport(ctx: AppContext, c: typeof customers.$inferS
     },
     appointments: appts.map((a) => ({ id: a.id, startsAt: a.startsAt, endsAt: a.endsAt, service: a.serviceName, status: a.status, noShow: a.noShow, inamiCode: a.inamiCode })),
     notes: notes.map((n) => ({ id: n.id, date: n.date, title: n.title, note: safe(n.noteEnc), todo: safe(n.todoEnc), attachment: n.attachmentName })),
+    // Carnet manuscrit : les traits de chaque page (cadre 1000 × 1333, coordonnées au dixième). Version lisible : PDF du carnet.
+    notebook: notebook.map((p) => ({ date: p.date, paper: p.paper, strokes: (() => { try { return inkOf(p); } catch { return null; } })() })),
     careEpisodes: episodes.map((e) => ({
       id: e.id, title: e.title, prescriber: { name: e.prescriberName, inami: e.prescriberInami }, prescriptionDate: e.prescriptionDate,
       sessionsPrescribed: e.sessionsPrescribed, pathologyKind: e.pathologyKind, nomenclature: e.nomenclature, inamiPlace: e.inamiPlace,
