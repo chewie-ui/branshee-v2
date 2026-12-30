@@ -4,7 +4,7 @@ import { featureStatus } from "@/server/features";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
-import { AuthAside, AuthBox } from "@/components/auth/auth-shell";
+import { AuthAside, AuthBox, AuthLine } from "@/components/auth/auth-shell";
 import { getSessionUser } from "@/server/auth/session";
 import { isPro } from "@/server/client-account";
 import { GoogleButton } from "@/components/auth/google-button";
@@ -40,6 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <AuthAside client={clientFlow} />
+      {clientFlow ? null : <AuthLine />}
       <h1 className="text-center text-2xl font-semibold tracking-tight sky:text-left">{en ? "Welcome back" : "Bon retour"}</h1>
       <p className="mt-1 text-center text-sm text-muted sky:mt-2 sky:text-left sky:text-base">{en ? (clientFlow ? "Log in to see your appointments." : "Log in to your space.") : clientFlow ? "Connectez-vous pour retrouver vos rendez-vous." : "Connectez-vous à votre espace."}</p>
       {reinitialise ? <p className="mt-4 rounded-lg bg-success-soft p-3 text-sm text-success" role="status">{en ? "Password changed. Log in with your new password, then the code from your authenticator app." : "Mot de passe modifié. Connectez-vous avec le nouveau mot de passe, puis le code de votre application d'authentification."}</p> : null}

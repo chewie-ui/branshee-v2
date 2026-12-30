@@ -65,7 +65,7 @@ export function ClientShell({ brand, user, pro, exercises, badges, children }: {
         </div>
       </header>
       <div className={cn(SKY_WIDTH, "pt-4 pb-10 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-8 lg:pt-0 lg:pb-16")}>
-        <aside className="sticky top-[calc(5rem+var(--top-edge))] hidden max-h-[calc(100dvh-6.5rem)] self-start overflow-y-auto rounded-[22px] bg-surface p-3 lg:block print:hidden">
+        <aside className="sticky top-[calc(5rem+var(--top-edge))] hidden max-h-[calc(100dvh-6.5rem)] self-start overflow-y-auto rounded-3xl bg-surface p-3 lg:block print:hidden">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- l'espace professionnel peut vivre sur une autre adresse : navigation complète */}
           {pro ? <a href="/app" className={cn(row, "mb-3 font-medium text-muted hover:bg-surface-muted hover:text-text")}><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />Espace professionnel</a> : null}
           <nav aria-label="Espace client"><ul className="space-y-0.5">{items.map(link)}</ul></nav>

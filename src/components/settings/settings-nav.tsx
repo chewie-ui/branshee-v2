@@ -37,7 +37,7 @@ export function SettingsNav({ extra = [], hide = [], allow }: { extra?: { href: 
   // Une seule rubrique : un onglet tout seul n'aide personne.
   if (sections.length < 2) return null;
   return (
-    <nav aria-label={t("Sections des réglages")} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0 sky:[scrollbar-width:none] sky:lg:gap-0.5 sky:lg:rounded-[22px] sky:lg:bg-surface sky:lg:p-3">
+    <nav aria-label={t("Sections des réglages")} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0 sky:[scrollbar-width:none] sky:lg:gap-0.5 sky:lg:rounded-3xl sky:lg:bg-surface sky:lg:p-3">
       <Link href="/app" className="mb-3 hidden min-h-10 items-center gap-3 rounded-xl px-3 text-base text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sky:lg:flex"><ArrowLeft className="size-5 shrink-0" aria-hidden="true" />{t("Mes applications")}</Link>
       {sections.map((s) => {
         const on = pathname === s.href, Icon = ICONS[s.href.split("/").at(-1)!];

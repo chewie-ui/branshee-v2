@@ -29,7 +29,7 @@ export default async function ClientHome() {
   const login = "/connexion?suite=%2Fespace-client";
   const pros = brand.id === "skydev" ? "https://skydev.be" : "/";
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div data-look={brand.id === "skydev" ? "sky" : undefined} className="flex min-h-dvh flex-col bg-background">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/" aria-label={`${brand.name} — espace client`}><Brand brand={brand.id} /></Link>
@@ -39,7 +39,7 @@ export default async function ClientHome() {
             ) : (
               <>
                 <ButtonLink href={login} variant="ghost" size="sm">Se connecter</ButtonLink>
-                <ButtonLink href={signup} size="sm">Créer mon compte</ButtonLink>
+                <ButtonLink href={signup} size="sm"><span className="sm:hidden">S'inscrire</span><span className="max-sm:hidden">Créer mon compte</span></ButtonLink>
               </>
             )}
           </nav>

@@ -92,7 +92,7 @@ export function OrderKiosk({ token, business, askPlace, categories, items }: { t
   if (step === "start") {
     const photos = items.filter((i) => i.photoUrl).slice(0, 3);
     return (
-      <div data-look="sky" className={cn(wrap, "relative flex flex-col items-center justify-center px-6 py-10 text-center")}>
+      <div data-look="sky" data-shop className={cn(wrap, "relative flex flex-col items-center justify-center px-6 py-10 text-center")}>
         <button type="button" onClick={() => setStep(askPlace ? "place" : "menu")} className="absolute inset-0 focus-visible:outline-4 focus-visible:-outline-offset-8 focus-visible:outline-accent" aria-label={tx.hello} />
         <div className="pointer-events-none flex flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -114,7 +114,7 @@ export function OrderKiosk({ token, business, askPlace, categories, items }: { t
 
   if (step === "done")
     return (
-      <div data-look="sky" className={cn(wrap, "flex flex-col items-center justify-center px-6 text-center")} role="status">
+      <div data-look="sky" data-shop className={cn(wrap, "flex flex-col items-center justify-center px-6 text-center")} role="status">
         <span className="flex size-24 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-12" strokeWidth={2.5} aria-hidden="true" /></span>
         <h1 className="mt-6 text-4xl font-bold tracking-tight">{tx.thanks}</h1>
         <p className="mt-6 text-2xl text-muted">{tx.number}</p>
@@ -126,7 +126,7 @@ export function OrderKiosk({ token, business, askPlace, categories, items }: { t
     );
 
   return (
-    <div data-look="sky" className={cn(wrap, "flex h-dvh flex-col")}>
+    <div data-look="sky" data-shop className={cn(wrap, "flex h-dvh flex-col")}>
       <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-6">
         <button type="button" onClick={() => (step === "cart" ? setStep("menu") : step === "menu" && askPlace ? setStep("place") : reset())} className={cn("inline-flex min-h-14 items-center gap-2 rounded-full bg-surface px-5 text-lg font-medium transition-colors hover:bg-surface-muted", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />{tx.back}</button>
         {count ? <button type="button" onClick={reset} className={cn("min-h-14 rounded-full px-5 text-lg font-medium text-muted transition-colors hover:bg-surface hover:text-text", FOCUS)}>{tx.restart}</button> : null}

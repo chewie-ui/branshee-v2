@@ -8,7 +8,7 @@ export function LegalPage({ title, updated, sections, brand = "Branshee", brief 
       <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-sm text-muted">Dernière mise à jour : {updated} — {brand}, Belgique</p>
       {brief ? (
-        <section aria-labelledby="en-bref" className="mt-8 rounded-[22px] bg-surface p-6 sm:p-8">
+        <section aria-labelledby="en-bref" className="mt-8 rounded-3xl bg-surface p-6 sm:p-8">
           <h2 id="en-bref" className="text-xl font-semibold">En bref</h2>
           <ul className="mt-4 grid gap-x-10 gap-y-3 text-base leading-relaxed md:grid-cols-2">
             {brief.map((b) => <li key={b} className="flex gap-3"><Check className="mt-1 size-4 shrink-0" aria-hidden="true" /><span>{b}</span></li>)}

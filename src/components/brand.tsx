@@ -1,5 +1,6 @@
 import type { BrandId } from "@/lib/brand";
 import { BRANDS } from "@/lib/brand";
+import { Wordmark } from "@/components/brand/sky-brand";
 
 /** Symbole Skydev : un S au trait arrondi, un point de départ et une étoile (même dessin que l'icône de l'onglet). */
 export function SkydevSymbol({ className = "size-8" }: { className?: string }) {
@@ -26,14 +27,8 @@ export function BrandMark({ className = "size-8", brand = "branshee" }: { classN
 }
 
 export function Brand({ brand = "branshee", small = false }: { brand?: BrandId; small?: boolean }) {
-  // Skydev : le nom s'écrit toujours « skydev », en minuscules, en Sora.
-  if (brand === "skydev")
-    return (
-      <span className="inline-flex items-center gap-2.5">
-        <BrandMark brand="skydev" className={small ? "size-7" : "size-8"} />
-        <span className={small ? "text-[17px] font-bold tracking-[-0.04em]" : "text-xl font-bold tracking-[-0.04em]"} style={{ fontFamily: '"Sora", var(--font-sans)' }}>skydev</span>
-      </span>
-    );
+  // Skydev : le nom dessiné à la main, le même que dans l'application.
+  if (brand === "skydev") return <Wordmark className={small ? "h-8 lg:h-9" : "h-10"} />;
   return (
     <span className="inline-flex items-center gap-2.5">
       <BrandMark brand={brand} className={small ? "size-7" : "size-8"} />

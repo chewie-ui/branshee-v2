@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-/* Logo Skydev : le nom « skydev » s'écrit toujours en Sora 700 (chargée seulement là où elle sert). */
-@import "@fontsource/sora/700.css";
+@import "./nunito.css";
 /* Curseurs de la personnalisation (Réglages › Personnalisation). */
 @import "./cursors.css";
 
@@ -63,6 +62,9 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  /* Texte et icônes d'accent : une teinte plus lisible que le fond des boutons, quand l'identité en définit une. */
+  --text-color-accent: var(--accent-link, var(--accent));
+  --text-color-accent-hover: var(--accent-link-hover, var(--accent-hover));
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -322,9 +324,9 @@ input::-webkit-datetime-edit { padding: 0; }
  * Nouveau style Skydev. Tout passe par les variables du thème, posées sur l'espace pro Skydev (data-look="sky").
  * Branshee n'a pas l'attribut : rien n'y change.
  */
-[data-look="sky"] { --radius-lg: 0.75rem; --radius-xl: 1.25rem; --radius-2xl: 1.375rem; }
+[data-look="sky"][data-shop] { --radius-lg: 0.75rem; --radius-xl: 1.25rem; --radius-2xl: 1.375rem; --surface-muted: color-mix(in srgb, var(--text) 7%, var(--surface)); }
+[data-look="sky"]:not([data-shop]) { --radius-lg: 0.75rem; --radius-xl: 1.5rem; --radius-2xl: 1.5rem; }
 [data-look="sky"] {
-  --surface-muted: color-mix(in srgb, var(--text) 7%, var(--surface));
   --text-xs: 0.8125rem; --text-xs--line-height: 1.4;
   --text-sm: 0.9375rem; --text-sm--line-height: 1.45;
   --text-base: 1.0625rem; --text-base--line-height: 1.5;
@@ -462,7 +464,7 @@ input::-webkit-datetime-edit { padding: 0; }
  * On arrondit la ligne au lieu de couper la carte (overflow), pour que les menus et les bulles d'aide puissent en sortir.
  */
 .bg-surface.border:is(section, article, div) { --coin: 0.6875rem; }
-[data-look="sky"] .bg-surface.border:is(section, article, div) { --coin: 1.3125rem; }
+[data-look="sky"] .bg-surface.border:is(section, article, div) { --coin: 1.4375rem; }
 .bg-surface.border:is(section, article, div) > ul.divide-y:last-child > li:last-child { border-bottom-left-radius: var(--coin); border-bottom-right-radius: var(--coin); }
 .bg-surface.border:is(section, article, div) > ul.divide-y:first-child > li:first-child { border-top-left-radius: var(--coin); border-top-right-radius: var(--coin); }
 .bg-surface.border:is(section, article, div) > ul.divide-y > li:is(:first-child, :last-child) > :is(a, button):only-child { border-radius: inherit; }
@@ -485,3 +487,119 @@ input::-webkit-datetime-edit { padding: 0; }
   [data-needle] { animation: needle-seek 2.4s cubic-bezier(0.45, 0, 0.3, 1) both; }
 }
 [data-needle] { transform-origin: 50% 50%; transform-box: view-box; }
+
+/*
+ * Identité skydev, commune au site et à l'application mobile (source : src/lib/identity.ts, un test compare les deux).
+ * Posée sur :root pour couvrir aussi les fenêtres. Exclus : Branshee, pages de réservation et boutiques des clients (data-shop).
+ */
+:root:has([data-look="sky"]:not([data-shop])) { /* identité:light */
+  --background: #f8f6f3;
+  --surface: #ffffff;
+  --surface-muted: #f0ede9;
+  --border: #eae6e1;
+  --text: #15123a;
+  --text-muted: #615d70;
+  --accent: #4f46e5;
+  --accent-link: #4338ca;
+  --danger: #c81e1e;
+  --danger-soft: #fde8e8;
+  --success: #166534;
+  --success-soft: #e3f5e9;
+  --warning: #92400e;
+  --warning-soft: #fdf0d5;
+  --accent-link-hover: #3730a3; --accent-hover: #4338ca; --border-strong: #d9d3cc; --star: #4f46e5;
+  --font-sans: "Nunito Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-weight-normal: 500; --font-weight-medium: 700; --font-weight-semibold: 800; --font-weight-bold: 900; --font-weight-extrabold: 900;
+}
+:root[data-theme="dark"]:has([data-look="sky"]:not([data-shop])) { /* identité:dark */
+  --background: #0e0c26;
+  --surface: #1b1842;
+  --surface-muted: #282453;
+  --border: #322e60;
+  --text: #f6f5ff;
+  --text-muted: #b7b4d8;
+  --accent: #5f57f2;
+  --accent-link: #c3c0ff;
+  --danger: #ff8a8a;
+  --danger-soft: #3a1518;
+  --success: #86e0a8;
+  --success-soft: #123021;
+  --warning: #f7c66b;
+  --warning-soft: #3a2a0c;
+  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"]:has([data-look="sky"]:not([data-shop])) { /* identité:dark */
+    --background: #0e0c26;
+    --surface: #1b1842;
+    --surface-muted: #282453;
+    --border: #322e60;
+    --text: #f6f5ff;
+    --text-muted: #b7b4d8;
+    --accent: #5f57f2;
+    --accent-link: #c3c0ff;
+    --danger: #ff8a8a;
+    --danger-soft: #3a1518;
+    --success: #86e0a8;
+    --success-soft: #123021;
+    --warning: #f7c66b;
+    --warning-soft: #3a2a0c;
+    --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+  }
+}
+/* Couleur choisie dans Réglages › Personnalisation : elle garde la main sur celle de l'identité. */
+:root:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-l); --accent-hover: var(--acc-l-hover); --accent-link: var(--acc-l); --accent-link-hover: var(--acc-l-hover); --star: var(--acc-l); }
+:root[data-theme="dark"]:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-d); --accent-hover: var(--acc-d-hover); --accent-foreground: var(--acc-d-fg); --accent-soft: var(--acc-d-soft); --accent-soft-foreground: var(--acc-d-soft-fg); --accent-link: var(--acc-d); --accent-link-hover: var(--acc-d-hover); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"]:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-d); --accent-hover: var(--acc-d-hover); --accent-foreground: var(--acc-d-fg); --accent-soft: var(--acc-d-soft); --accent-soft-foreground: var(--acc-d-soft-fg); --accent-link: var(--acc-d); --accent-link-hover: var(--acc-d-hover); }
+}
+/* Connexion et inscription : le ciel de nuit, quel que soit le réglage. */
+:root:root:root:has([data-look="sky"] [data-night]) { /* identité:night */
+  --background: #15123a;
+  --surface: #231f50;
+  --surface-muted: #2e2963;
+  --border: #48437f;
+  --text: #f6f5ff;
+  --text-muted: #c9c6e8;
+  --accent: #5f57f2;
+  --accent-link: #cfcdff;
+  --danger: #ff8a8a;
+  --danger-soft: #3a1518;
+  --success: #86e0a8;
+  --success-soft: #123021;
+  --warning: #f7c66b;
+  --warning-soft: #3a2a0c;
+  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2e2963; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+  color-scheme: dark;
+}
+:root:has([data-look="sky"]:not([data-shop])) body { font-family: var(--font-sans); font-weight: 500; font-feature-settings: normal; }
+/* Titres serrés, comme dans l'application. */
+:root:has([data-look="sky"]:not([data-shop])) :is(h1, h2) { letter-spacing: -0.02em; }
+[data-look="sky"]:not([data-shop]) main h1.text-2xl { font-weight: 900; }
+/* Boutons en pilule, champs bien ronds. */
+:root:has([data-look="sky"]:not([data-shop])) :is(button, a):is(.h-8, .h-9, .h-10, .h-11, .h-12).rounded-lg.inline-flex { border-radius: 9999px; }
+:root:has([data-look="sky"]:not([data-shop])) :is(button, a).h-10.rounded-lg.inline-flex { padding-inline: 1.25rem; font-weight: 800; box-shadow: none; }
+:root:has([data-look="sky"]:not([data-shop])) :is(input, select):is(.h-9, .h-10, .h-11, .h-12).rounded-lg, :root:has([data-look="sky"]:not([data-shop])) textarea.rounded-lg { border-radius: 1rem; }
+[data-look="sky"]:not([data-shop])[data-auth] main :is(button, a, input, select).h-10 { height: 3.25rem; }
+[data-look="sky"]:not([data-shop])[data-auth] main :is(button, a).h-10 { border-radius: 9999px; font-size: 1.0625rem; font-weight: 800; }
+:root:has([data-look="sky"]:not([data-shop])) :is(button, a).bg-accent.text-accent-foreground:is(.rounded-lg, .rounded-xl):not(.flex-col) { border-radius: 9999px; }
+/* « Continuer avec Google » : le bouton blanc de l'application. */
+:root:has([data-night]) [data-auth] a[href^="/auth/google"] { border-color: transparent; background: #ffffff; color: #15123a; }
+:root:has([data-night]) [data-auth] a[href^="/auth/google"]:hover { background: #e9e7ff; }
+/* Le ciel de l'accueil : aube en journée, nuit de 18 h à 5 h. */
+[data-sky] { --sky: #ffe4d1; --line: #15123a; --line-soft: rgb(21 18 58 / 0.18); --line-star: #15123a; --sky-muted: #574a5e; background: var(--sky); color: var(--line); --line-bg: var(--sky); }
+:root[data-theme="dark"] [data-sky] { --sky: #4a2f3f; --line: #ffffff; --line-soft: rgb(255 255 255 / 0.28); --line-star: #ffc83d; --sky-muted: #ebd3d0; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] [data-sky] { --sky: #4a2f3f; --line: #ffffff; --line-soft: rgb(255 255 255 / 0.28); --line-star: #ffc83d; --sky-muted: #ebd3d0; } }
+:root:root [data-sky="nuit"] { --sky: #15123a; --line: #ffffff; --line-soft: rgb(255 255 255 / 0.28); --line-star: #ffc83d; --sky-muted: #c9c6e8; }
+/* Sombre et nuit : le bandeau reste visible sur le fond bleu nuit. */
+:root[data-theme="dark"]:root [data-sky="nuit"] { --sky: #1e1a55; }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"]:root [data-sky="nuit"] { --sky: #1e1a55; } }
+/* Téléphone : la barre du haut prend la couleur du ciel, le bandeau commence donc tout en haut de l'écran. */
+@media (max-width: 1023px) {
+  :root:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #ffe4d1; color: #15123a; }
+  :root[data-theme="dark"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; --star: #ffc83d; }
+  @media (prefers-color-scheme: dark) { :root[data-theme="auto"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; --star: #ffc83d; } }
+  :root:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #15123a; color: #ffffff; --star: #ffc83d; }
+  :root[data-theme="dark"]:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #1e1a55; }
+  @media (prefers-color-scheme: dark) { :root[data-theme="auto"]:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #1e1a55; } }
+}

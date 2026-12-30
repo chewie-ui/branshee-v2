@@ -57,7 +57,7 @@ export async function LoyaltyPage({ token, sp, space = false }: { token: string;
         />
         <div className="space-y-4">
         {ready ? (
-          <section className="rounded-[22px] bg-surface p-6 text-center" aria-labelledby="rw">
+          <section className="rounded-3xl bg-surface p-6 text-center" aria-labelledby="rw">
             <h2 id="rw" className="flex items-center justify-center gap-2 text-lg font-semibold"><Gift className="size-4 text-accent" aria-hidden="true" />{tx.codeTitle}</h2>
             <p className="mt-2 font-mono text-5xl font-bold tracking-[0.3em] tabular-nums">{rewardCode(c.id, c.rewards)}</p>
             <p className="mt-3 text-base text-muted">{fill(tx.codeHelp, { reward: s.reward })}</p>
@@ -65,7 +65,7 @@ export async function LoyaltyPage({ token, sp, space = false }: { token: string;
         ) : null}
         {!c.hasEmail ? <ClaimCard token={token} tx={{ saveTitle: tx.saveTitle, saveText: tx.saveText, firstName: tx.firstName, email: tx.email, save: tx.save, saving: tx.saving, saved: tx.saved, merged: tx.merged, account: tx.account }} signupHref="/inscription?client=1" /> : null}
         {moves.length ? (
-          <section className="rounded-[22px] bg-surface p-6" aria-labelledby="hist">
+          <section className="rounded-3xl bg-surface p-6" aria-labelledby="hist">
             <h2 id="hist" className="text-lg font-semibold">{tx.history}</h2>
             <ul className="mt-2 divide-y divide-border text-base">
               {moves.map((m, i) => (

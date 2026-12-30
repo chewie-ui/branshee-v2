@@ -49,7 +49,7 @@ export async function OrderView({ token, sp, space = false }: { token: string; s
   const canInvoice = !!invoiceSeller && invoiceSeller.saved && settingsMissing(invoiceSeller).length === 0 && o.status !== "cancelled";
   return (
     <div className={space ? undefined : "flex min-h-dvh items-center justify-center bg-background p-4"}>
-      <div className={cn("rounded-[22px] bg-surface p-6", !space && "w-full max-w-lg sm:p-8")}>
+      <div className={cn("rounded-3xl bg-surface p-6", !space && "w-full max-w-lg sm:p-8")}>
         <p className="text-base text-muted">{r.business}</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{fill(tx.orderNo, { n: o.number })}</h1>
         <p className="mt-2 inline-flex items-center gap-1.5 font-medium" role="status">{pendingPay ? <Clock className="size-5 text-warning" aria-hidden="true" /> : <CheckCircle2 className="size-5 text-success" aria-hidden="true" />}{pendingPay ? (sp.annule ? tx.payCancelled : tx.payPending) : tx.status[o.status as keyof typeof tx.status] ?? o.status}</p>

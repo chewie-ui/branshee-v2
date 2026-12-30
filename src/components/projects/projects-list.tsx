@@ -67,7 +67,7 @@ export function ProjectsList({ projects, customers, canManage, team, me, today }
             const late = p.deadline && p.deadline < today && p.status === "active";
             return (
               <li key={p.id}>
-                <Link href={`/app/projets/${p.id}`} className="group relative block h-full overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 ease-out hover:border-accent/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 active:scale-[0.99] motion-safe:hover:-translate-y-1 motion-reduce:transform-none">
+                <Link href={`/app/projets/${p.id}`} className="group relative block h-full overflow-hidden rounded-xl border border-border bg-surface p-5 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:border-accent/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 active:scale-[0.99] motion-safe:hover:-translate-y-1 motion-reduce:transform-none">
                   {/* Lueur de la couleur du projet, au survol. */}
                   <span className={cn("pointer-events-none absolute -top-16 -left-16 size-40 rounded-full opacity-0 blur-3xl transition-opacity duration-300 group-hover:opacity-30 group-focus-visible:opacity-30", colorClass(p.color))} aria-hidden="true" />
                   <div className="relative flex items-start gap-3">

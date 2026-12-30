@@ -10,7 +10,7 @@ export function HomeTodoList({ items, title }: { items: HomeTodo[]; title: strin
   return (
     <section aria-labelledby="todo-h" className="mb-10 lg:mb-14">
       <h2 id="todo-h" className="mb-3 text-lg font-semibold">{title}</h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-[22px] bg-surface">
+      <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-surface">
         {items.map((i) => (
           <li key={i.href + i.title}>
             <Link href={i.href} className="flex min-h-[76px] items-center gap-4 px-4 py-3 transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5">

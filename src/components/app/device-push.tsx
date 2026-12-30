@@ -71,7 +71,7 @@ export function DevicePush({ publicKey, card = false, inset = false }: { publicK
   // Une seule ligne sur téléphone : l'explication ne s'y montre que si elle sert (iPhone, réponse, erreur).
   const needed = !!msg || state === "ios-install" || state === "blocked";
   return (
-    <div className={cn("flex items-center gap-3 bg-surface py-2 pr-2 pl-4", inset ? "border-b border-border" : "mb-6 rounded-[22px]")}>
+    <div className={cn("flex items-center gap-3 bg-surface py-2 pr-2 pl-4", inset ? "border-b border-border" : "mb-6 rounded-3xl")}>
       <Bell className="size-6 shrink-0 text-accent" aria-hidden="true" />
       <div className="min-w-0 flex-1 py-1">
         <p className="text-base leading-snug font-semibold">{t("Notifications sur cet appareil")}</p>

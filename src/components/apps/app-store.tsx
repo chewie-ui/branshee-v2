@@ -174,7 +174,7 @@ function Detail({ app, badge, onClose, children }: { app: Item; badge: React.Rea
     <dialog ref={ref} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }} aria-labelledby="as-detail" className="m-auto max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[28px] bg-surface text-text shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none">
       <div className="relative p-6 pb-[max(1.5rem,var(--bottom-edge))]">
         <button type="button" onClick={() => ref.current?.close()} className="absolute top-4 right-4 inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("Fermer")}><X className="size-5" aria-hidden="true" /></button>
-        <AppTile id={app.id} icon={app.icon} size="lg" className="size-20! rounded-[22px]!" />
+        <AppTile id={app.id} icon={app.icon} size="lg" className="size-20! rounded-3xl!" />
         <h2 id="as-detail" className="mt-4 flex flex-wrap items-center gap-x-2 text-2xl font-bold tracking-tight">{app.name}{badge}</h2>
         <p className="mt-1 text-[17px] text-muted">{app.tagline}</p>
         {app.features.length ? <ul className="mt-5 space-y-3">{app.features.map((f) => <li key={f} className="flex gap-3 text-base leading-snug"><Check className="size-5 shrink-0 text-accent" aria-hidden="true" />{f}</li>)}</ul> : null}

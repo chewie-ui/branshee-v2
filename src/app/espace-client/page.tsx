@@ -77,7 +77,7 @@ export default async function ClientHome() {
 
       <nav aria-label="Mes rubriques" className="lg:hidden">
         <ul className="grid grid-cols-2 gap-3">
-          {sections.map((s) => <li key={s.href} className="last:odd:col-span-2"><Link href={s.href} className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-[22px] bg-surface p-4 transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><AppTile id={s.id} icon={s.icon} /><span className="text-base leading-tight font-semibold">{s.name}</span></Link></li>)}
+          {sections.map((s) => <li key={s.href} className="last:odd:col-span-2"><Link href={s.href} className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-3xl bg-surface p-4 transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><AppTile id={s.id} icon={s.icon} /><span className="text-base leading-tight font-semibold">{s.name}</span></Link></li>)}
         </ul>
       </nav>
 

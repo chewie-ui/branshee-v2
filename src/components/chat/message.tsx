@@ -157,7 +157,7 @@ export function MessageMenu({ m, me, canDelete, nameOf, onClose, onReact, onRepl
   return (
     <div data-message-menu className="fixed inset-0 z-50 flex items-end justify-center p-3 select-none pb-[max(0.75rem,var(--bottom-edge))] sm:items-center" role="dialog" aria-modal="true" aria-label={t("Message")}>
       <button type="button" className="absolute inset-0 bg-black/30" aria-label={t("Fermer")} tabIndex={-1} onClick={onClose} />
-      <div ref={ref} tabIndex={-1} className="relative w-full max-w-sm rounded-[22px] bg-surface p-3 shadow-xl outline-none! select-none">
+      <div ref={ref} tabIndex={-1} className="relative w-full max-w-sm rounded-3xl bg-surface p-3 shadow-xl outline-none! select-none">
         <div className="flex justify-between">
           {REACTIONS.map((e) => <button key={e} type="button" onClick={() => onReact(own === e ? null : e)} aria-pressed={own === e} aria-label={t("Réagir avec {emoji}", { emoji: e })} className={cn("flex size-12 items-center justify-center rounded-full text-2xl hover:bg-surface-muted", own === e && "bg-accent-soft")}>{e}</button>)}
         </div>

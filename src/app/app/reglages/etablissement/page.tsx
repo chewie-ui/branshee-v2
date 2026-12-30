@@ -37,7 +37,7 @@ export default async function BusinessSettingsPage() {
           title={b.name}
           value={b.photoUrl ? t("Changer la photo ou le logo") : t("Ajouter une photo ou un logo")}
           lead={
-            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-accent-soft text-3xl font-bold text-accent-soft-foreground">
+            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-accent-soft text-3xl font-bold text-accent-soft-foreground">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {b.photoUrl ? <img src={b.photoUrl} alt="" className="size-full object-cover" /> : b.name.slice(0, 1).toUpperCase()}
             </span>

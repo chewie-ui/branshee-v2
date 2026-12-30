@@ -56,7 +56,7 @@ export function ProspectBoard({ rows, canManage, filtered }: { rows: ProspectVie
           <p className="mt-1 text-base text-muted">{filtered ? t("Essayez un autre filtre ou une autre recherche.") : t("Ajoutez les personnes à qui proposer vos services, une par une ou avec un fichier Excel.")}</p>
         </Card>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-surface sky:border-transparent">
+        <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface sky:border-transparent">
           {rows.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
               <div className="min-w-0 flex-1 basis-60">

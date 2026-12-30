@@ -10,7 +10,7 @@ import { FREQ, newItem, newItemId, type Exercise, type Freq, type PlanContent } 
 import { deleteTemplate, savePlan, saveTemplate } from "@/server/actions/exercises";
 
 const ICON = "flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30";
-const BLOCK = "space-y-5 rounded-[22px] border border-border bg-surface p-5 sky:border-transparent";
+const BLOCK = "space-y-5 rounded-3xl border border-border bg-surface p-5 sky:border-transparent";
 
 /** Écrire un programme : un nom, des exercices, une ou plusieurs étapes. Le reste a déjà une valeur raisonnable. */
 export function PlanEditor({ customerId, id, initial, startsOn, endsOn, templates, onDone }: { customerId: string; id?: string; initial: PlanContent; startsOn: string; endsOn: string | null; templates: { id: string; content: PlanContent }[]; onDone: () => void }) {
@@ -98,7 +98,7 @@ export function PlanEditor({ customerId, id, initial, startsOn, endsOn, template
         </div>
       ) : null}
 
-      <details className="group rounded-[22px] border border-border bg-surface p-5 sky:border-transparent">
+      <details className="group rounded-3xl border border-border bg-surface p-5 sky:border-transparent">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold">{t("Douleur : questions et consignes")}<ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180" aria-hidden="true" /></summary>
         <div className="mt-4 space-y-5">
           {([["askMorning", "Demander la douleur du matin"], ["askDuring", "Demander la douleur pendant les exercices"]] as const).map(([k, l]) => (

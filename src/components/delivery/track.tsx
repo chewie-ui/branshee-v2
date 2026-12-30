@@ -33,7 +33,7 @@ export function DeliveryTrack(p: TrackProps) {
   const time = live.eta ? new Intl.DateTimeFormat(p.intl, { timeZone: p.tz, hour: "2-digit", minute: "2-digit" }).format(new Date(live.eta)) : null;
   const Icon = live.stage === "cancelled" ? X : live.stage === "out" ? Bike : live.stage === "preparing" ? ChefHat : Check;
   return (
-    <main data-look="sky" className="min-h-dvh bg-background px-4 py-8 sm:py-12">
+    <main data-look="sky" data-shop className="min-h-dvh bg-background px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-2xl space-y-5">
         <section className="rounded-[28px] bg-surface p-6 text-center sm:p-10" aria-live="polite">
           <span className={cn("mx-auto flex size-20 items-center justify-center rounded-full", live.stage === "cancelled" ? "bg-danger-soft text-danger" : live.stage === "served" ? "bg-success-soft text-success" : "bg-accent-soft text-accent")}><Icon className="size-10" aria-hidden="true" /></span>

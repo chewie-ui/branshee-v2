@@ -16,7 +16,7 @@ export default async function DeliveryTermsPage({ params }: { params: Promise<{ 
   const { settings: st, seller: v } = s;
   const pays = [st.payCash ? "en espèces" : null, st.payCard ? "par carte" : null].filter(Boolean).join(" ou ");
   return (
-    <main data-look="sky" className="min-h-dvh bg-background"><div className="mx-auto max-w-prose px-4 py-10 text-[17px] leading-relaxed sm:px-6">
+    <main data-look="sky" data-shop className="min-h-dvh bg-background"><div className="mx-auto max-w-prose px-4 py-10 text-[17px] leading-relaxed sm:px-6">
       <p><Link href={`/livraison/${slug}`} className="text-accent hover:underline">← Retour à la carte</Link></p>
       <h1 className="mt-4 text-3xl font-bold tracking-tight">Conditions de vente</h1>
       <p className="mt-1 text-muted">Commande en ligne chez {s.business.name}</p>

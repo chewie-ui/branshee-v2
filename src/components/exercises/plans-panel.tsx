@@ -12,7 +12,7 @@ import { attention, blankPlan, planStats, worst, zoneOf, type PlanContent } from
 import { deletePlan, updatePlan } from "@/server/actions/exercises";
 import type { PlanView } from "@/server/exercises";
 
-const BOX = "rounded-[22px] border border-border bg-surface p-5 sky:border-transparent";
+const BOX = "rounded-3xl border border-border bg-surface p-5 sky:border-transparent";
 type Plan = PlanView & { url: string; qr: string };
 
 /** Fiche patient › Exercices : le programme, le lien à donner, et ce que le patient a fait. */

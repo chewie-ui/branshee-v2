@@ -55,7 +55,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
             { href: clientHost ? "https://skydev.be/inscription" : L(sp.suite ? `/inscription?suite=${encodeURIComponent(sp.suite)}` : "/inscription"), on: !client, title: en ? "Business" : "Entreprise", text: en ? "My business" : "Mon activité" },
             { href: L(`/inscription?client=1${sp.suite ? `&suite=${encodeURIComponent(sp.suite)}` : ""}`), on: client, title: en ? "Individual" : "Particulier", text: en ? "My appointments" : "Mes rendez-vous" },
           ].map((t) => (
-            <Link key={t.title} href={t.href} aria-current={t.on ? "page" : undefined} className={`rounded-lg px-3 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent ${t.on ? "bg-surface shadow-sm" : "text-muted hover:text-text"}`}>
+            <Link key={t.title} href={t.href} aria-current={t.on ? "page" : undefined} className={`flex-col rounded-lg px-3 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent ${t.on ? "bg-surface shadow-sm" : "text-muted hover:text-text"}`}>
               <span className="block text-sm font-semibold">{t.title}</span>
               <span className="block text-xs text-muted">{t.text}</span>
             </Link>

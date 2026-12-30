@@ -1,4 +1,6 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/cn";
+import { pastelFor } from "@/lib/identity";
 
 function initials(name: string) {
   return name
@@ -16,7 +18,7 @@ export function Avatar({ name, src, size = "md", className }: { name: string; sr
     return <img src={src} alt="" className={cn("shrink-0 rounded-full object-cover", dims, className)} />;
   }
   return (
-    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-soft-foreground", dims, className)} aria-hidden="true">
+    <span className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent-soft-foreground sky:bg-(--pastel) sky:text-[#15123A]", dims, className)} style={{ "--pastel": pastelFor(name) } as CSSProperties} aria-hidden="true">
       {initials(name)}
     </span>
   );

@@ -157,7 +157,7 @@ export function OrderFront(p: FrontProps) {
 
   if (step === "checkout" && count)
     return (
-      <div data-look="sky" className="min-h-dvh bg-background">
+      <div data-look="sky" data-shop className="min-h-dvh bg-background">
         <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
           <button type="button" onClick={() => { setStep("menu"); setError(null); }} className={cn(BIG, "bg-surface hover:bg-surface-muted")}><ArrowLeft className="size-5" aria-hidden="true" />{tx.back}</button>
           <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -184,7 +184,7 @@ export function OrderFront(p: FrontProps) {
     );
 
   return (
-    <div data-look="sky" className="min-h-dvh bg-background pb-28 lg:pb-0">
+    <div data-look="sky" data-shop className="min-h-dvh bg-background pb-28 lg:pb-0">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         {head}
         {p.paused || !st.open ? <p className="rounded-2xl bg-warning-soft px-5 py-4 text-lg text-warning" role="status">{p.paused ? tx.pausedText : st.slots.length ? tx.laterText : tx.closedText}</p> : null}

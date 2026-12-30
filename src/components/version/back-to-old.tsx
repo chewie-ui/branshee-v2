@@ -24,7 +24,7 @@ export function NewVersionWelcome() {
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div role="status" className="mb-6 flex items-start gap-3 rounded-[22px] bg-accent-soft py-4 pr-3 pl-5">
+    <div role="status" className="mb-6 flex items-start gap-3 rounded-3xl bg-accent-soft py-4 pr-3 pl-5">
       <div className="min-w-0 flex-1 py-1 text-base">
         <p className="font-semibold">{t("Voici la nouvelle version")}</p>
         <p>{t("Vous retrouvez toutes vos données. Pour revenir à l'ancienne : votre photo en haut à droite, puis « Revenir à l'ancienne version ».")}</p>

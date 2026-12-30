@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu } from "lucide-react";
-import { BrandMark } from "@/components/brand";
+import { Wordmark } from "@/components/brand/sky-brand";
 import { LEGAL, SKYDEV_GOOGLE_REVIEW, legalAddress } from "@/lib/legal";
 import { alternatePath } from "@/lib/site-alternate";
 import type { SiteLocale } from "@/lib/site-locale";
@@ -78,8 +78,7 @@ export function SkydevChrome({ signedIn, children, locale = "fr", path = "/" }: 
       <header>
         <div className="nav">
           <Link href={L("/")} className="brand" aria-label={t.home}>
-            <BrandMark brand="skydev" className="size-[30px]" />
-            skydev
+            <Wordmark className="h-10" />
           </Link>
           <nav className="navlinks" aria-label={t.mainNav}>
             {t.nav.map((n) => <Link key={n.href} href={L(n.href)}>{n.label}</Link>)}
@@ -120,7 +119,7 @@ export function SkydevChrome({ signedIn, children, locale = "fr", path = "/" }: 
       <footer>
         <div className="wrap foot">
           <div>
-            <span className="brand"><BrandMark brand="skydev" className="size-[30px]" />skydev</span>
+            <span className="brand"><Wordmark className="h-10" /></span>
             <p className="muted" style={{ fontSize: 14, maxWidth: 300, margin: "12px 0 0" }}>{t.tagline}</p>
           </div>
           {t.cols.map((c) => (

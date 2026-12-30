@@ -187,7 +187,7 @@ export function SkydevBillingPanel({ current, enabled, canManage, teamUsers, pri
             </details>
           </div>
 
-          <div className="flex flex-col self-start rounded-[22px] lg:col-start-2 lg:row-span-2 lg:row-start-1 bg-surface-muted p-6">
+          <div className="flex flex-col self-start rounded-3xl lg:col-start-2 lg:row-span-2 lg:row-start-1 bg-surface-muted p-6">
             <p className="text-base text-muted">{simulating ? "Simulation : " : ""}{price.users > 1 ? t("{n} personnes", { n: price.users }) : t("1 personne")}{price.offered ? ` dont ${price.offered} offert${price.offered > 1 ? "s" : ""}` : ""}</p>
             <p className="mt-1">
               <span className="text-5xl font-bold tracking-tight tabular-nums">{eur(interval === "year" ? price.yearly / 12 : price.monthly)}</span>

@@ -15,6 +15,8 @@ import { ReviewAsk } from "@/components/apps/review-ask";
 import { SKYDEV_GOOGLE_REVIEW } from "@/lib/legal";
 import { OtherBusinesses } from "@/components/apps/other-businesses";
 import { otherBusinesses } from "@/server/other-businesses";
+import { DayBand } from "@/components/apps/day-band";
+import { dayData } from "@/server/day-line";
 import { HomeTodoList } from "@/components/apps/home-todo";
 import { firstSteps, homeBrief } from "@/server/home";
 import { menuGroups } from "@/server/menu";
@@ -68,7 +70,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     rdvTodo ? db.select({ n: count() }).from(appointments).where(and(eq(appointments.businessId, ctx.business.id), eq(appointments.kind, "appointment"))) : Promise.resolve([undefined]),
   ]);
   const start = rdvTodo && !ap?.n ? [{ app: "rdv", title: t("Mettez vos rendez-vous en ligne"), sub: t("Deux minutes, avec un guide pas à pas"), href: "/app/demarrer/rdv" }, ...steps] : steps;
-  const [{ todo, badges }, elsewhere] = await Promise.all([homeBrief(ctx, on, start), otherBusinesses()]);
+  const [{ todo, badges }, elsewhere, day] = await Promise.all([homeBrief(ctx, on, start), otherBusinesses(), dayData(ctx, on)]);
+  const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: ctx.business.timezone }).format(new Date());
   // Avis Google sur Skydev : demandé au responsable après 2 semaines d'utilisation, jamais deux fois (« plus tard » = 30 jours).
   const askReview = canEdit && !!ask && reviewAskDue(ask.since, ask.prefs.reviewAsk);
   // Nouveau venu : seulement les applications de ce qu'il a coché, le reste derrière « Afficher tout ».
@@ -77,10 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const links = (await menuGroups(ctx)).flatMap((g) => g.items).filter((i) => i.home);
   return (
     <>
-      <div className="mb-7 lg:mb-10">
-        <h1 className="text-[34px] leading-tight font-bold tracking-[-0.03em] lg:text-[48px]">{t("Bonjour {name}", { name: ctx.user.name.split(" ")[0] ?? "" })}</h1>
-        {todo.length ? null : <p className="mt-1 text-[17px] text-muted lg:text-xl">{t("Rien d'urgent aujourd'hui.")}</p>}
-      </div>
+      <DayBand name={ctx.user.name.split(" ")[0] ?? ""} data={day} now={clock} tz={ctx.business.timezone} quiet={!todo.length} locale={ctx.user.locale ?? "fr"} />
       <HomeTodoList items={todo} title={t("À faire")} />
       <OtherBusinesses items={elsewhere} title={t("Dans vos autres entreprises")} />
       <AppHome

@@ -64,12 +64,12 @@ export function SkyBusinessMenu({ current, all, floating = false }: { current: B
           <span className={cn("shrink-0 empty:hidden", open && "invisible")}>{badge(alerts.total)}</span>
           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-[transform,color] duration-200 group-hover:text-accent", open ? "rotate-180" : "group-hover:translate-y-0.5 motion-reduce:group-hover:translate-y-0")} aria-hidden="true" />
         </button>
-        {open ? <div className="animate-[win-fade_160ms_ease-out] motion-reduce:animate-none absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
+        {open ? <div className="animate-[win-fade_160ms_ease-out] motion-reduce:animate-none absolute top-full left-0 z-50 mt-2 max-h-[70dvh] w-80 overflow-y-auto rounded-3xl border border-border bg-surface shadow-xl">{list}</div> : null}
       </div>
     );
   return (
-    <div ref={box} className="overflow-hidden rounded-[22px] bg-surface">
-      <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-20 w-full items-center gap-4 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5", open ? "rounded-t-[22px]! rounded-b-none!" : "rounded-[22px]!")}>
+    <div ref={box} className="overflow-hidden rounded-3xl bg-surface">
+      <button ref={head} type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("flex min-h-20 w-full items-center gap-4 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:px-5", open ? "rounded-t-[22px]! rounded-b-none!" : "rounded-3xl!")}>
         <Initial name={current.name} active />
         <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold">{current.name}</span><span className="block truncate text-[15px] text-muted">{current.businessType || t("Votre entreprise")}</span></span>
         {all.length > 1 ? <span className="hidden text-base text-muted sm:block">{t("Changer")}</span> : null}

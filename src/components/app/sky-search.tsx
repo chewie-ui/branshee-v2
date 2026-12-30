@@ -132,7 +132,7 @@ function SearchBox({ apps, create, full, onClose, inputRef }: { apps: SearchApp[
         />
         {q ? <button type="button" onClick={() => { setQ(""); setSel(0); inputRef.current?.focus(); }} className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:text-text", !full && "absolute right-1")} aria-label={t("Effacer")}><X className="size-5" aria-hidden="true" /></button> : null}
       </div>
-      {full ? list : open ? <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-[22px] border border-border bg-surface shadow-xl">{list}</div> : null}
+      {full ? list : open ? <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-3xl border border-border bg-surface shadow-xl">{list}</div> : null}
     </div>
   );
 }

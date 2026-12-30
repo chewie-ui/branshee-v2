@@ -114,12 +114,12 @@ export function KioskSetup({ token, name = "Pointage", className }: { token: str
                   <>Revenez dans la borne <b>{name}</b>, puis affichez les applications récentes.</>,
                   <>Touchez l&apos;icône de {name}, puis <b>{m.pin}</b>.</>,
                 ]} />
-                <div className="mt-8 rounded-[22px] bg-surface p-5 text-lg sm:p-6">
+                <div className="mt-8 rounded-3xl bg-surface p-5 text-lg sm:p-6">
                   <p className="font-semibold">Pour débloquer</p>
                   <p className="mt-1 text-muted">{ipad ? `Appuyez encore trois fois sur ce même bouton de l'iPad, saisissez votre code, puis touchez « ${m.end} ».` : "Faites le geste indiqué par la tablette, puis saisissez son code."}</p>
                 </div>
                 <h3 className="mt-8 text-xl font-semibold">Si cela ne fonctionne pas</h3>
-                <ul className="mt-4 space-y-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed sm:p-6">
+                <ul className="mt-4 space-y-4 rounded-3xl bg-surface p-5 text-lg leading-relaxed sm:p-6">
                   {ipad ? (
                     <>
                       <li><b>Rien ne se passe, ou l&apos;écran s&apos;éteint :</b> vérifiez que l&apos;interrupteur « {m.guided} » est vert dans les réglages, puis appuyez plus vite. Si rien ne change, éteignez et rallumez l&apos;iPad.</li>
@@ -140,7 +140,7 @@ export function KioskSetup({ token, name = "Pointage", className }: { token: str
 }
 
 function Steps({ items }: { items: React.ReactNode[] }) {
-  return <ol className="mt-4 space-y-3">{items.map((x, i) => <li key={i} className="flex items-start gap-4 rounded-[22px] bg-surface p-5 text-lg leading-relaxed"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden="true">{i + 1}</span><span className="min-w-0 pt-0.5">{x}</span></li>)}</ol>;
+  return <ol className="mt-4 space-y-3">{items.map((x, i) => <li key={i} className="flex items-start gap-4 rounded-3xl bg-surface p-5 text-lg leading-relaxed"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden="true">{i + 1}</span><span className="min-w-0 pt-0.5">{x}</span></li>)}</ol>;
 }
 
 /** Code de pointage d'un responsable, sur un pavé de chiffres (le clavier peut être coupé sur une tablette bloquée). */
@@ -158,7 +158,7 @@ function ManagerCode({ token, onOk, onClose }: { token: string; onOk: () => void
   const key = cn("flex h-16 items-center justify-center rounded-2xl bg-surface-muted text-2xl font-semibold transition-colors duration-150 hover:bg-border disabled:opacity-50", FOCUS);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background p-4" role="dialog" aria-modal="true" aria-labelledby="resp-titre">
-      <div className="w-full max-w-md rounded-[22px] bg-surface p-6 text-center">
+      <div className="w-full max-w-md rounded-3xl bg-surface p-6 text-center">
         <h2 id="resp-titre" className="text-2xl font-bold tracking-tight">Réservé au responsable</h2>
         <p className={cn("mt-2 min-h-14 text-lg", error ? "font-medium text-danger" : "text-muted")} role={error ? "alert" : undefined}>{error ?? "Saisissez votre code de pointage pour ouvrir le guide."}</p>
         <div className="mt-3 flex h-5 items-center justify-center gap-4" role="status" aria-label={`${pin.length} chiffres saisis`}>
@@ -228,7 +228,7 @@ function PcGuide({ path, name, onClose }: { path: string; name: string; onClose:
         <>Choisissez <b>Microsoft Edge</b>, puis l&apos;affichage du site en plein écran (pas le navigateur public), et collez le lien.</>,
         <>Déconnectez-vous de Windows et ouvrez la session <b>{name}</b>.</>,
       ]} />
-      <div className="mt-6 rounded-[22px] bg-surface p-5 text-lg sm:p-6"><p className="font-semibold">Pour débloquer</p><p className="mt-1 text-muted">Appuyez sur Ctrl + Alt + Suppr, puis ouvrez votre session avec votre mot de passe.</p></div>
+      <div className="mt-6 rounded-3xl bg-surface p-5 text-lg sm:p-6"><p className="font-semibold">Pour débloquer</p><p className="mt-1 text-muted">Appuyez sur Ctrl + Alt + Suppr, puis ouvrez votre session avec votre mot de passe.</p></div>
 
       <h3 className="mt-10 text-2xl font-bold tracking-tight">Windows Famille ou Mac</h3>
       <p className="mt-1 text-lg text-muted">Ces ordinateurs ne proposent pas ce blocage. Utilisez le plein écran et, avec un écran tactile, rangez le clavier et la souris.</p>

@@ -8,13 +8,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deleteCustomers } from "@/server/actions/customers";
 import { cn } from "@/lib/cn";
+import { pastelFor } from "@/lib/identity";
 import { useT } from "@/components/app-locale";
 
 type Row = { id: string; name: string; email: string | null; phone: string | null; blocked: boolean; count: number; last: string | null; next: string | null; member: string | null };
 
 /** Une couleur par personne, toujours la même : on repère quelqu'un d'un coup d'œil. Texte blanc lisible sur chacune. */
-const TINTS = ["#4f46e5", "#0e7490", "#0f766e", "#15803d", "#a16207", "#c2410c", "#be185d", "#7e22ce", "#1d4ed8", "#475569"];
-const tint = (name: string) => TINTS[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TINTS.length];
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
 
 export function CustomersTable({ rows, term, filtered, canDelete, showMember }: { rows: Row[]; term: string; filtered: boolean; canDelete: boolean; /** Praticien : utile seulement à plusieurs. */ showMember: boolean }) {
@@ -27,13 +26,13 @@ export function CustomersTable({ rows, term, filtered, canDelete, showMember }: 
   const all = rows.length > 0 && selected.length === rows.length;
 
   if (rows.length === 0)
-    return <div className="rounded-[22px] bg-surface"><EmptyState icon={<UserRound />} title={filtered ? `Aucun ${term} trouvé` : `Pas encore de ${term}`} description={filtered ? t("Modifiez la recherche ou les filtres.") : `Vos ${term}s apparaîtront ici dès leur première réservation. Vous pouvez aussi en ajouter un vous-même.`} /></div>;
+    return <div className="rounded-3xl bg-surface"><EmptyState icon={<UserRound />} title={filtered ? `Aucun ${term} trouvé` : `Pas encore de ${term}`} description={filtered ? t("Modifiez la recherche ou les filtres.") : `Vos ${term}s apparaîtront ici dès leur première réservation. Vous pouvez aussi en ajouter un vous-même.`} /></div>;
 
   const visit = (c: Row) => (c.last ? t("Dernière visite : {date}", { date: c.last }) : t("Pas encore venu"));
   return (
     <>
       {canDelete && picking ? (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[22px] bg-accent-soft px-5 py-3 text-base">
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-3xl bg-accent-soft px-5 py-3 text-base">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium"><input type="checkbox" checked={all} onChange={() => setSelected(all ? [] : rows.map((r) => r.id))} className="size-5 accent-[var(--accent)]" />{t("Tout sélectionner")}{selected.length ? ` (${selected.length})` : ""}</label>
           {confirm ? (
             <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -50,13 +49,13 @@ export function CustomersTable({ rows, term, filtered, canDelete, showMember }: 
         </div>
       ) : null}
       {/* Une personne = une ligne ; toute la ligne ouvre la fiche, le numéro appelle. Ce qu'on ne sait pas n'est pas écrit. */}
-      <ul className="divide-y divide-border overflow-hidden rounded-[22px] bg-surface">
+      <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-surface">
         {rows.map((c) => {
           const on = selected.includes(c.id);
           return (
             <li key={c.id} className={cn("relative flex min-h-[84px] items-center gap-3 sm:gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-muted sm:px-5", on && "bg-accent-soft hover:bg-accent-soft")}>
               {picking ? <input type="checkbox" checked={on} onChange={() => setSelected((s) => (on ? s.filter((x) => x !== c.id) : [...s, c.id]))} className="size-5 shrink-0 accent-[var(--accent)] after:absolute after:inset-0 after:cursor-pointer" aria-label={t("Sélectionner {name}", { name: c.name })} /> : null}
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white" style={{ backgroundColor: tint(c.name) }} aria-hidden="true">{initials(c.name)}</span>
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold text-[#15123A]" style={{ backgroundColor: pastelFor(c.name) }} aria-hidden="true">{initials(c.name)}</span>
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2 text-[17px] leading-snug font-semibold">
                   {picking ? <span className="wrap-anywhere">{c.name}</span> : <Link href={`/app/clients/${c.id}`} className="wrap-anywhere after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">{c.name}</Link>}

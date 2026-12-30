@@ -125,7 +125,7 @@ export function KioskPad({ token, businessName, timezone, people }: { token: str
                 <ul className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-4">
                   {people.map((p) => (
                     <li key={p.id} className="last:odd:max-sm:col-span-2 sm:w-52">
-                      <button type="button" onClick={() => setWho(p)} className={cn("flex h-full w-full flex-col items-center gap-3 rounded-[22px] bg-surface px-3 py-6 text-center transition-[box-shadow,transform] duration-150 hover:ring-2 hover:ring-accent active:scale-[0.97] motion-reduce:active:scale-100", FOCUS)}>
+                      <button type="button" onClick={() => setWho(p)} className={cn("flex h-full w-full flex-col items-center gap-3 rounded-3xl bg-surface px-3 py-6 text-center transition-[box-shadow,transform] duration-150 hover:ring-2 hover:ring-accent active:scale-[0.97] motion-reduce:active:scale-100", FOCUS)}>
                         <Avatar name={p.name} src={p.photo} size="lg" className="size-20 text-2xl" />
                         <span className="text-lg leading-tight font-semibold break-words">{p.name}</span>
                         <span className={cn("mt-auto inline-flex items-center gap-2 text-base font-medium", STATE[p.state].text)}><span className={cn("size-2.5 rounded-full", STATE[p.state].dot)} aria-hidden="true" />{STATE[p.state].label}</span>
@@ -140,7 +140,7 @@ export function KioskPad({ token, businessName, timezone, people }: { token: str
         ) : (
           <section className="w-full max-w-md" aria-label={`Pointage de ${who.name}`}>
             <button type="button" onClick={reset} className={cn("mb-2 -ml-3 inline-flex min-h-12 items-center gap-2 rounded-full px-3 text-lg font-medium transition-colors duration-150 hover:bg-surface", FOCUS)}><ArrowLeft className="size-6" aria-hidden="true" />Retour à la liste</button>
-            <div className="rounded-[22px] bg-surface p-5 text-center sm:p-6">
+            <div className="rounded-3xl bg-surface p-5 text-center sm:p-6">
               {logged?.message ? (
                 <div className="py-8" role="status">
                   <span className="mx-auto flex size-24 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-12" strokeWidth={2.5} aria-hidden="true" /></span>

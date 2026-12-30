@@ -9,7 +9,7 @@ export function OtherBusinesses({ items, title }: { items: OtherBusiness[]; titl
   return (
     <section aria-labelledby="others-h" className="mb-10 lg:mb-14">
       <h2 id="others-h" className="mb-3 text-lg font-semibold">{title}</h2>
-      <ul className="divide-y divide-border overflow-hidden rounded-[22px] bg-surface">
+      <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-surface">
         {items.map((b) => (
           <li key={b.id}>
             <form action={openBusinessAt.bind(null, b.id, b.href)}>

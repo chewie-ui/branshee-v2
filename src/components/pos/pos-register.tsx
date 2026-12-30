@@ -84,7 +84,7 @@ export function PosRegister({ products, services, vatPayer }: { products: Produc
       router.refresh();
     });
 
-  const tile = "flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-[22px] bg-surface p-4 text-left transition-[background-color,transform] duration-150 hover:bg-accent-soft active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const tile = "flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-3xl bg-surface p-4 text-left transition-[background-color,transform] duration-150 hover:bg-accent-soft active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   const chip = (on: boolean) => cn("min-h-11 rounded-full border px-4 text-base font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", on ? "border-transparent bg-accent-soft text-accent-soft-foreground" : "border-border-strong hover:bg-surface-muted");
   const inCart = (key: string) => lines.find((l) => l.key === key)?.qty;
   const badge = (k: string) => { const n = inCart(k); return n ? <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground tabular-nums">{n}</span> : null; };
