@@ -4,6 +4,7 @@ import { apiAuth } from "@/server/api/als";
 import { verifyAccess } from "@/server/api/tokens";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { clientIp } from "@/lib/client-ip";
+import { bodyLimit, readText } from "@/lib/api-body";
 
 /** Erreur renvoyée à l'application : `{ error, message }` avec le code HTTP. */
 export class ApiError extends Error {
@@ -58,7 +59,22 @@ function fromRedirect(e: unknown): ApiError | null {
   if (url.startsWith("/connexion")) return new ApiError(401, "unauthorized", "Session expirée. Reconnectez-vous.");
   if (url.startsWith("/bienvenue")) return new ApiError(409, "no_establishment", "Créez ou rejoignez d'abord un établissement.");
   if (url.startsWith("/app/acces-refuse")) return new ApiError(403, "forbidden", "Votre grade ne permet pas cette action.");
+  if (url.includes("bloque=1")) return new ApiError(402, "subscription_required", "Votre essai est terminé : abonnez-vous pour continuer à modifier vos données.");
   return new ApiError(409, "redirect", "Action à terminer sur le site.", { url });
+}
+
+/** Redirections de refus posées par requireContext (connexion, grade, abonnement) : ce ne sont PAS des succès. */
+const DENIED = ["/connexion", "/bienvenue", "/app/acces-refuse"];
+
+/**
+ * Vrai si l'erreur est la redirection de SUCCÈS d'une action du site (ex. retour à la liste après enregistrement).
+ * Les redirections de refus sont renvoyées telles quelles et deviennent 401/403/402 dans dispatch().
+ */
+export function isSuccessRedirect(e: unknown): boolean {
+  const digest = String((e as { digest?: string })?.digest ?? "");
+  if (!digest.startsWith("NEXT_REDIRECT")) return false;
+  const url = digest.split(";")[2] ?? "";
+  return !DENIED.some((d) => url.startsWith(d)) && !url.includes("bloque=1");
 }
 
 export async function dispatch(routes: Route[], req: Request, segments: string[]) {
@@ -81,17 +97,8 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
   if (!rateLimit(`api:${ip}`, 600, 60_000).ok) return json({ error: "rate_limited", message: "Trop de requêtes. Réessayez dans une minute." }, 429);
 
   const url = new URL(req.url);
-  let body: Record<string, unknown> = {};
-  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
-    try {
-      const text = await req.text();
-      const parsed = text.trim() ? JSON.parse(text) : {};
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
-    } catch {
-      return json({ error: "invalid_json", message: "Requête illisible." }, 400);
-    }
-  }
 
+  // Authentification AVANT de lire le corps : un inconnu ne fait pas lire 15 Mo au serveur.
   let auth: ApiRequest["auth"] = null;
   if (!found.route.public) {
     const check = await verifyAccess(req.headers.get("authorization"));
@@ -100,6 +107,22 @@ export async function dispatch(routes: Route[], req: Request, segments: string[]
       return json({ error: check.error, message }, 401);
     }
     auth = { userId: check.userId, sessionId: check.sessionId };
+  }
+
+  // Taille maximale du corps : routes publiques (connexion, inscription…) 64 Ko, sinon 16 Mo (photos en base64).
+  const maxBody = bodyLimit(!!found.route.public);
+  if (Number(req.headers.get("content-length") ?? 0) > maxBody) return json({ error: "payload_too_large", message: "Envoi trop lourd." }, 413);
+
+  let body: Record<string, unknown> = {};
+  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
+    const text = await readText(req, maxBody);
+    if (text === null) return json({ error: "payload_too_large", message: "Envoi trop lourd." }, 413);
+    try {
+      const parsed = text.trim() ? JSON.parse(text) : {};
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "invalid_json", message: "Requête illisible." }, 400);
+    }
   }
 
   const request: ApiRequest = { method, params: found.params, query: url.searchParams, body, raw: req, auth };

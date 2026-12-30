@@ -18,7 +18,7 @@ import { allowedProfession } from "@/server/site";
 import { BUSINESS_COOKIE, writeAuthCookie } from "@/server/auth/session";
 import { createBusiness } from "@/server/business";
 import { stopBillingAtPeriodEnd } from "@/server/billing";
-import { requireContext, requireUser } from "@/server/context";
+import { isImpersonating, requireContext, requireUser } from "@/server/context";
 import { isCountryCode } from "@/lib/countries";
 
 export type CreateBusinessState = { error?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> } | undefined;
@@ -70,6 +70,8 @@ export async function createBusinessAction(_prev: CreateBusinessState, formData:
 /** Change l'établissement actif (uniquement parmi ceux dont l'utilisateur est membre actif). */
 export async function switchBusiness(businessId: string) {
   const user = await requireUser();
+  // Supervision : l'accord du titulaire porte sur l'entreprise ouverte, pas sur ses autres entreprises.
+  if (await isImpersonating()) return;
   const id = z.uuid().parse(businessId);
   const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.userId, user.id), eq(members.businessId, id), eq(members.status, "active"), eq(members.isActive, true)));
   if (!m) return;
@@ -109,7 +111,8 @@ export async function dismissOnboarding() {
 
 /** Photo ou logo de l'établissement (Réglages › Établissement) : la même image que sur la page publique. */
 export async function saveBusinessLogo(fd: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
-  const ctx = await requireContext("business.manage");
+  // `write` : comme les autres réglages, refusé quand l'espace est en lecture seule (essai terminé).
+  const ctx = await requireContext("business.manage", { write: true });
   const file = fd.get("photo");
   let photo: string | null;
   if (file instanceof File && file.size > 0) {
@@ -135,6 +138,7 @@ export async function saveBusinessLogo(fd: FormData): Promise<{ ok: true } | { o
  */
 export async function deleteOwnBusiness(confirmName: string): Promise<{ ok: true; hasOther: boolean; cancelled: boolean } | { ok: false; error: string }> {
   const ctx = await requireContext("business.manage", { allowLocked: true });
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const [b] = await db.select({ name: businesses.name, ownerId: businesses.ownerId }).from(businesses).where(and(eq(businesses.id, ctx.business.id), isNull(businesses.deletedAt)));
   if (!b) return { ok: false, error: "Établissement introuvable." };
   if (b.ownerId !== ctx.user.id) return { ok: false, error: "Seul le propriétaire de l'entreprise peut la supprimer." };
