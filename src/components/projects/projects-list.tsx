@@ -16,9 +16,14 @@ const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", c
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 
 /** Qui voit le projet, en toutes lettres : « Toute l'équipe », « Moi uniquement » ou les prénoms. */
-export function WhoSees({ p, team }: { p: ProjectCard; team: { id: string; name: string }[] }) {
+export function WhoSees({ p, team, me }: { p: ProjectCard; team: { id: string; name: string }[]; me?: string }) {
   const t = useT();
   const names = (p.people ?? []).map((id) => team.find((m) => m.id === id)?.name.split(" ")[0]).filter(Boolean);
+  if (p.guests.length) {
+    // Avec des invités, on écrit toujours qui est dedans : « Vous, Julien ».
+    const all = p.visibility === "team" ? [t("Toute l'équipe"), ...p.guests.map((g) => g.name.split(" ")[0])] : [...new Set([...(p.people ?? []).map((id) => (id === me ? t("Vous") : (team.find((m) => m.id === id) ?? p.guests.find((g) => g.id === id))?.name.split(" ")[0])).filter(Boolean)])];
+    return <span className="inline-flex items-center gap-1.5"><Users className="size-3.5 shrink-0" aria-hidden="true" />{all.join(", ")}</span>;
+  }
   return <span className="inline-flex items-center gap-1.5">{p.visibility === "private" ? <Lock className="size-3.5 shrink-0" aria-hidden="true" /> : <Users className="size-3.5 shrink-0" aria-hidden="true" />}{p.visibility === "team" ? t("Toute l'équipe") : p.visibility === "private" ? t("Moi uniquement") : names.join(", ")}</span>;
 }
 
@@ -69,7 +74,7 @@ export function ProjectsList({ projects, customers, canManage, team, me, today }
                     <span className={cn("mt-1.5 size-3 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-150 motion-reduce:transform-none", colorClass(p.color))} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold break-words">{p.name}</p>
-                      <p className="flex flex-wrap items-center gap-x-3 text-sm break-words text-muted">{p.customerName ? <span>{p.customerName}</span> : null}<WhoSees p={p} team={team} /></p>
+                      <p className="flex flex-wrap items-center gap-x-3 text-sm break-words text-muted">{p.customerName ? <span>{p.customerName}</span> : null}<WhoSees p={p} team={team} me={me} /></p>
                     </div>
                     {p.deadline ? <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium", late ? "bg-danger-soft text-danger" : "bg-surface-muted text-muted")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(p.deadline)}</span> : null}
                   </div>

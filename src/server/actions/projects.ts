@@ -14,6 +14,8 @@ import { requireContext, type AppContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 import { peopleOf, projectRights, seesProject, teamOf, unbilled } from "@/server/projects";
 import { dropRefs, refsBefore } from "@/server/task-files";
+import { guestContext, guestContextForTask, guestsOf } from "@/server/project-guests";
+import { isLocked } from "@/server/plan";
 import { publishTodo } from "@/server/realtime";
 import { notifyTodoMember } from "@/server/todo-activity";
 import { saveDocument } from "@/server/actions/invoicing";
@@ -22,12 +24,15 @@ type Result = { ok: true; message?: string; id?: string; url?: string } | { ok: 
 const SUPERVISION = { ok: false as const, error: "Action réservée au titulaire du compte (session de supervision)." };
 const NOT_FOUND = { ok: false as const, error: "Introuvable." };
 /** Les tâches de projets s'affichent aussi dans « Mes tâches » et « Qui fait quoi ». */
-const refresh = (ctx: AppContext) => { revalidatePath("/app/projets", "layout"); revalidatePath("/app/taches", "layout"); void publishTodo(ctx.business.id); };
+const refresh = (ctx: AppContext) => { revalidatePath("/app/projets", "layout"); revalidatePath("/app/taches", "layout"); revalidatePath("/projets-partages", "layout"); void publishTodo(ctx.business.id); };
 const day = z.union([z.literal(""), z.iso.date()]).transform((v) => v || null);
 const opt = (max: number) => z.string().trim().max(max).transform((v) => v || null);
 const minutes = z.union([z.literal(""), z.number().int().min(0).max(100_000)]).transform((v) => (v === "" ? null : v));
 
-async function member(): Promise<{ ctx: AppContext; error: null } | { ctx: AppContext; error: { ok: false; error: string } }> {
+/** `on` : le projet ou la tâche visés ; un invité de ce projet peut alors agir, dans les limites de son rôle. */
+async function member(on?: { project: string } | { task: string }): Promise<{ ctx: AppContext; error: null } | { ctx: AppContext; error: { ok: false; error: string } }> {
+  const guest = !on ? null : "project" in on ? await guestContext(on.project) : await guestContextForTask(on.task);
+  if (guest) return guest.impersonating ? { ctx: guest, error: SUPERVISION } : (await isLocked(guest.business.id, guest.business.brand)) ? { ctx: guest, error: { ok: false, error: "Ce projet est en lecture seule pour le moment : l'abonnement de l'entreprise qui vous a invité est arrêté." } } : { ctx: guest, error: null };
   const ctx = await requireContext(undefined, { app: "projets" });
   return ctx.impersonating ? { ctx, error: SUPERVISION } : { ctx, error: null };
 }
@@ -37,7 +42,8 @@ async function seenProject(ctx: AppContext, id: string) {
   const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.businessId, ctx.business.id), seesProject(ctx)));
   if (!p) return null;
   const chosen = p.visibility === "members" ? (await db.select({ id: projectMembers.memberId }).from(projectMembers).where(eq(projectMembers.projectId, p.id))).map((m) => m.id) : [];
-  return { ...p, people: peopleOf({ visibility: p.visibility, createdBy: p.createdByMemberId }, chosen) };
+  const guests = await guestsOf(p.id);
+  return { ...p, guests, people: peopleOf({ visibility: p.visibility, createdBy: p.createdByMemberId }, chosen.filter((m) => !guests.some((g) => g.id === m)), guests) };
 }
 /** Une tâche d'un projet que je vois. */
 async function seenTask(ctx: AppContext, id: string) {
@@ -50,8 +56,8 @@ const mayEdit = (ctx: AppContext, p: { createdByMemberId: string | null }) => pr
 const EDITOR = { ok: false as const, error: "Seul l'auteur du projet (ou le responsable) peut le modifier." };
 
 /** La personne peut-elle recevoir une tâche de ce projet ? Le message d'erreur, sinon null. */
-async function refused(ctx: AppContext, p: { people: string[] | null }, memberId: string | null) {
-  if (!memberId) return null;
+async function refused(ctx: AppContext, p: { people: string[] | null; guests: { id: string }[] }, memberId: string | null) {
+  if (!memberId || p.guests.some((g) => g.id === memberId)) return null;
   const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active")));
   if (!m) return "Cette personne ne fait plus partie de l'équipe.";
   return p.people && !p.people.includes(memberId) ? "Cette personne ne voit pas ce projet : ajoutez-la d'abord dans « Modifier »." : null;
@@ -102,10 +108,11 @@ export async function saveProject(input: z.input<typeof projectSchema>): Promise
   const visibility = d.visibility ?? before?.visibility ?? "team";
   const author = before ? before.createdByMemberId : ctx.member.id;
   const chosen = d.visibility === "members" && d.memberIds?.length ? (await db.select({ id: members.id }).from(members).where(and(eq(members.businessId, ctx.business.id), eq(members.status, "active"), inArray(members.id, d.memberIds)))).map((m) => m.id) : [];
-  if (d.visibility === "members" && !chosen.some((m) => m !== author)) return { ok: false, error: "Choisissez au moins une personne, ou « Moi uniquement »." };
+  const guests = before?.guests ?? [];
+  if (d.visibility === "members" && !guests.length && !chosen.some((m) => m !== author)) return { ok: false, error: "Choisissez au moins une personne, ou « Moi uniquement »." };
   if (before && d.visibility && d.visibility !== "team") {
     // Personne ne garde une tâche dans un projet qu'il ne voit plus.
-    const people = peopleOf({ visibility, createdBy: author }, chosen)!;
+    const people = peopleOf({ visibility, createdBy: author }, chosen, guests)!;
     const [left] = await db.select({ name: members.displayName, n: count() }).from(projectTasks).innerJoin(members, eq(members.id, projectTasks.assigneeMemberId)).where(and(eq(projectTasks.projectId, before.id), ne(projectTasks.status, "done"), isNotNull(projectTasks.assigneeMemberId), people.length ? notInArray(projectTasks.assigneeMemberId, people) : undefined)).groupBy(members.displayName).limit(1);
     if (left) return { ok: false, error: `${left.name} a encore ${left.n} tâche${left.n > 1 ? "s" : ""} dans ce projet : ajoutez cette personne, ou confiez ses tâches à quelqu'un d'autre.` };
   }
@@ -113,7 +120,8 @@ export async function saveProject(input: z.input<typeof projectSchema>): Promise
   const values = { name: d.name, description: d.description, color: d.color, deadline: d.deadline, visibility, updatedAt: new Date(), ...(manage ? { customerId: d.customerId, hourlyRateCents: d.rate, budgetMinutes: d.budgetHours } : {}) };
   const setPeople = async (tx: Pick<typeof db, "delete" | "insert">, projectId: string) => {
     if (!d.visibility) return;
-    await tx.delete(projectMembers).where(eq(projectMembers.projectId, projectId));
+    // Les invités extérieurs se gèrent à part (« Inviter ») : changer qui voit le projet ne les retire pas.
+    await tx.delete(projectMembers).where(and(eq(projectMembers.projectId, projectId), guests.length ? notInArray(projectMembers.memberId, guests.map((g) => g.id)) : undefined));
     if (chosen.length) await tx.insert(projectMembers).values(chosen.map((memberId) => ({ projectId, memberId })));
   };
   if (before) {
@@ -176,7 +184,7 @@ const taskSchema = z.object({
 });
 
 export async function saveTask(input: z.input<typeof taskSchema>): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ project: String(input?.projectId) });
   if (error) return error;
   const v = taskSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Vérifiez les champs." };
@@ -208,13 +216,13 @@ const quickSchema = z.object({ id: z.uuid().optional(), projectId: z.uuid(), tex
 
 /** Ajout rapide dans un projet : « Appeler Marc demain 14h urgent @Lucas ». */
 export async function addProjectTask(input: z.input<typeof quickSchema>): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ project: String(input?.projectId) });
   if (error) return error;
   const v = quickSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Écrivez la tâche." };
   const project = await seenProject(ctx, v.data.projectId);
   if (!project) return { ok: false, error: "Projet introuvable." };
-  const q = parseQuickAdd(v.data.text, todayIn(ctx.business.timezone), [{ id: project.id, name: project.name }], await teamOf(ctx.business.id));
+  const q = parseQuickAdd(v.data.text, todayIn(ctx.business.timezone), [{ id: project.id, name: project.name }], [...(await teamOf(ctx.business.id)), ...project.guests].filter((m) => !project.people || project.people.includes(m.id)));
   const assignee = only(project, q.assigneeId ?? v.data.assigneeId ?? null);
   const no = await refused(ctx, project, assignee);
   if (no) return { ok: false, error: no };
@@ -228,7 +236,7 @@ export async function addProjectTask(input: z.input<typeof quickSchema>): Promis
 
 /** La priorité seule, depuis un drapeau. */
 export async function setTaskPriority(id: string, priority: number): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ task: String(id) });
   if (error) return error;
   const t = [1, 2, 3, 4].includes(priority) ? await seenTask(ctx, id) : null;
   if (!t) return NOT_FOUND;
@@ -239,7 +247,7 @@ export async function setTaskPriority(id: string, priority: number): Promise<Res
 
 /** Une tâche qui se répète, une fois faite, repart « À faire » à sa prochaine échéance. */
 export async function moveTask(id: string, status: string): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ task: String(id) });
   if (error) return error;
   const t = isTaskStatus(status) ? await seenTask(ctx, id) : null;
   if (!t) return NOT_FOUND;
@@ -257,7 +265,7 @@ export async function moveTask(id: string, status: string): Promise<Result> {
 
 /** Confier une tâche de projet à quelqu'un (ou à personne), depuis « Qui fait quoi ». */
 export async function assignProjectTask(id: string, memberId: string | null): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ task: String(id) });
   if (error) return error;
   const t = memberId === null || z.uuid().safeParse(memberId).success ? await seenTask(ctx, id) : null;
   if (!t) return NOT_FOUND;
@@ -270,10 +278,11 @@ export async function assignProjectTask(id: string, memberId: string | null): Pr
 }
 
 export async function deleteTask(id: string): Promise<Result> {
-  const { ctx, error } = await member();
+  const { ctx, error } = await member({ task: String(id) });
   if (error) return error;
   const t = await seenTask(ctx, id);
   if (!t) return NOT_FOUND;
+  if (ctx.guest && t.createdByMemberId !== ctx.member.id) return { ok: false, error: "Vous pouvez supprimer seulement les tâches que vous avez créées." };
   if (!mayEdit(ctx, t.project) && t.createdByMemberId !== ctx.member.id && t.assigneeMemberId && t.assigneeMemberId !== ctx.member.id) return { ok: false, error: "Seul le responsable ou la personne assignée peut supprimer cette tâche." };
   const refs = await refsBefore(ctx.business.id, { task: t.id });
   await db.delete(projectTasks).where(and(eq(projectTasks.id, id), eq(projectTasks.businessId, ctx.business.id)));

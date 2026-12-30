@@ -42,7 +42,7 @@ export const ProjectChip = ({ p }: { p: NonNullable<TodoTask["project"]> }) => <
 const Face = ({ name, me }: { name: string; me: boolean }) => <span aria-hidden="true" className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", me ? "bg-accent text-accent-foreground" : "bg-surface-muted text-text ring-1 ring-border-strong")}>{initials(name)}</span>;
 
 /** « Mes tâches » : ajout rapide, rangement par urgence et détail. `projects` : null quand la personne n'a pas les projets. */
-export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, projects, team, today, me, showDone }: { title: string; tasks: TodoTask[]; /** Tâches que j'ai confiées à d'autres. */ given?: TodoTask[]; doneWeek: number; subs: TodoTask[]; projects: ProjectChoice[] | null; team: Person[]; today: string; me: string; showDone: boolean }) {
+export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, projects, team, guests = [], today, me, showDone }: { /** Invités de mes projets : seulement pour écrire leur nom. */ guests?: Person[]; title: string; tasks: TodoTask[]; /** Tâches que j'ai confiées à d'autres. */ given?: TodoTask[]; doneWeek: number; subs: TodoTask[]; projects: ProjectChoice[] | null; team: Person[]; today: string; me: string; showDone: boolean }) {
   const t = useT();
   const router = useRouter();
   const [tasks, apply] = useTasks(served);
@@ -73,7 +73,7 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
   useEffect(() => { if (asked) input.current?.focus(); }, [asked]);
   const preview = useMemo(() => (text.trim() ? parseQuickAdd(text, today, projects ?? [], team) : null), [text, today, projects, team]);
   const byId = new Map((projects ?? []).map((p) => [p.id, p] as const));
-  const who = new Map(team.map((p) => [p.id, p.name] as const));
+  const who = new Map([...guests, ...team].map((p) => [p.id, p.name] as const));
   const subsOf = (id: string) => subs.filter((s) => s.parentId === id);
   const run = (fn: () => Promise<Res>, after?: (r: Res) => void) =>
     start(async () => {
@@ -232,8 +232,8 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
         </div>
         {files.length ? <div className="mt-3"><DraftFiles files={files} onRemove={(i) => setFiles((x) => x.filter((_, k) => k !== i))} /></div> : null}
         <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
-          {chosenProject && chosenProject.visibility !== "private" ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
-          <span>{chosenProject?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenProject?.visibility === "members" ? t("Les personnes de ce projet la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Elle n'est visible que par vous.")}<span className="max-sm:hidden"> {t(projects ? "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent #projet @prénom »." : "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent @prénom ».")}</span></span>
+          {chosenProject && (chosenProject.visibility !== "private" || chosenProject.guests) ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
+          <span>{chosenProject?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenProject?.visibility === "members" || chosenProject?.guests ? t("Les personnes de ce projet la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Elle n'est visible que par vous.")}<span className="max-sm:hidden"> {t(projects ? "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent #projet @prénom »." : "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent @prénom ».")}</span></span>
         </p>
         <Button type="submit" className="mt-3 w-full sm:hidden" disabled={!text.trim()}>{t("Ajouter")}</Button>
       </form>

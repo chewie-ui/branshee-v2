@@ -17,6 +17,8 @@ export const projectRights = (ctx: AppContext) => ({ manage: ctx.member.isOwner 
  */
 export const seesProject = (ctx: AppContext, table = "projects"): SQL => {
   const p = sql.identifier(table);
+  // Un invité ne voit que les projets où il est inscrit, jamais ceux « de toute l'équipe ».
+  if (ctx.guest) return sql`exists (select 1 from "project_members" pm where pm.project_id = ${p}."id" and pm.member_id = ${ctx.member.id})`;
   return sql`(${p}."visibility" = 'team' or ${p}."created_by_member_id" = ${ctx.member.id} or exists (select 1 from "project_members" pm where pm.project_id = ${p}."id" and pm.member_id = ${ctx.member.id})${ctx.member.isOwner ? sql` or ${p}."created_by_member_id" is null` : sql``})`;
 };
 
@@ -26,12 +28,14 @@ const mineTask = (ctx: AppContext) => sql`("project_tasks"."assignee_member_id" 
 /** Temps facturable pas encore repris dans une facture (ou dont le brouillon a été supprimé ou annulé). */
 export const unbilled = sql`"time_entries"."billable" and ("time_entries"."invoice_id" is null or not exists (select 1 from sales_documents sd where sd.id = "time_entries"."invoice_id" and sd.status <> 'cancelled'))`;
 
-export type ProjectCard = { id: string; name: string; color: string; status: string; customerName: string | null; customerId: string | null; deadline: string | null; hourlyRateCents: number; budgetMinutes: number | null; description: string | null; tasks: number; done: number; minutes: number; unbilledMinutes: number; visibility: string; memberIds: string[]; createdBy: string | null; /** Les personnes qui peuvent recevoir une tâche ; null = toute l'équipe. */ people: string[] | null; canEdit: boolean };
+export type ProjectCard = { id: string; name: string; color: string; status: string; customerName: string | null; customerId: string | null; deadline: string | null; hourlyRateCents: number; budgetMinutes: number | null; description: string | null; tasks: number; done: number; minutes: number; unbilledMinutes: number; visibility: string; memberIds: string[]; createdBy: string | null; /** Les personnes qui peuvent recevoir une tâche ; null = toute l'équipe. */ people: string[] | null; /** Personnes extérieures invitées sur ce projet. */ guests: { id: string; name: string }[]; canEdit: boolean };
 
 /** Les personnes qui voient un projet ; null = toute l'équipe. */
-export const peopleOf = (p: { visibility: string; createdBy: string | null }, memberIds: string[]) => p.visibility === "team" ? null : [...new Set([...(p.createdBy ? [p.createdBy] : []), ...(p.visibility === "members" ? memberIds : [])])];
+export const peopleOf = (p: { visibility: string; createdBy: string | null }, memberIds: string[], guests: { id: string }[] = []) => p.visibility === "team" ? null : [...new Set([...(p.createdBy ? [p.createdBy] : []), ...(p.visibility === "members" ? memberIds : []), ...guests.map((g) => g.id)])];
 
-const membersCol = sql<string[]>`coalesce((select array_agg(pm.member_id::text) from project_members pm where pm.project_id = "projects"."id"), '{}')`;
+const membersCol = sql<string[]>`coalesce((select array_agg(pm.member_id::text) from project_members pm join members m on m.id = pm.member_id where pm.project_id = "projects"."id" and m.status = 'active'), '{}')`;
+/** Invités du projet (hors équipe). */
+const guestsCol = sql<{ id: string; name: string }[]>`coalesce((select json_agg(json_build_object('id', m.id, 'name', m.display_name) order by m.display_name) from project_members pm join members m on m.id = pm.member_id where pm.project_id = "projects"."id" and m.status in ('guest', 'requested', 'invited')), '[]')`;
 
 export async function listProjects(ctx: AppContext): Promise<ProjectCard[]> {
   const manage = projectRights(ctx).manage;
@@ -39,6 +43,7 @@ export async function listProjects(ctx: AppContext): Promise<ProjectCard[]> {
     .select({
       p: projects,
       memberIds: membersCol,
+      guests: guestsCol,
       customerName: sql<string | null>`coalesce(${customers.companyName}, ${customers.fullName})`,
       tasks: sql<number>`(select count(*)::int from project_tasks t where t.project_id = ${projects.id})`,
       done: sql<number>`(select count(*)::int from project_tasks t where t.project_id = ${projects.id} and t.status = 'done')`,
@@ -50,7 +55,7 @@ export async function listProjects(ctx: AppContext): Promise<ProjectCard[]> {
     .where(and(eq(projects.businessId, ctx.business.id), seesProject(ctx)))
     .orderBy(asc(projects.status), asc(projects.deadline), desc(projects.updatedAt))
     .limit(500);
-  return rows.map(({ p, ...r }) => ({ id: p.id, name: p.name, color: p.color, status: p.status, customerId: p.customerId, deadline: p.deadline, hourlyRateCents: p.hourlyRateCents, budgetMinutes: p.budgetMinutes, description: p.description, visibility: p.visibility, createdBy: p.createdByMemberId, people: peopleOf({ visibility: p.visibility, createdBy: p.createdByMemberId }, r.memberIds), canEdit: manage || p.createdByMemberId === ctx.member.id, ...r }));
+  return rows.map(({ p, ...r }) => ({ id: p.id, name: p.name, color: p.color, status: p.status, customerId: p.customerId, deadline: p.deadline, hourlyRateCents: p.hourlyRateCents, budgetMinutes: p.budgetMinutes, description: p.description, visibility: p.visibility, createdBy: p.createdByMemberId, people: peopleOf({ visibility: p.visibility, createdBy: p.createdByMemberId }, r.memberIds, r.guests), canEdit: manage || p.createdByMemberId === ctx.member.id, ...r }));
 }
 
 export async function teamOf(businessId: string) {
@@ -126,10 +131,10 @@ export async function entriesOf(businessId: string, memberId: string, from: stri
 
 /** Les projets en cours où je peux ranger une tâche. */
 export async function projectChoices(ctx: AppContext): Promise<ProjectChoice[]> {
-  const rows = await db.select({ id: projects.id, name: projects.name, color: projects.color, visibility: projects.visibility, createdBy: projects.createdByMemberId, memberIds: membersCol }).from(projects).where(and(eq(projects.businessId, ctx.business.id), eq(projects.status, "active"), seesProject(ctx))).orderBy(desc(projects.updatedAt)).limit(300);
-  return rows.map(({ memberIds, createdBy, ...p }) => ({ ...p, people: peopleOf({ visibility: p.visibility, createdBy }, memberIds) }));
+  const rows = await db.select({ id: projects.id, name: projects.name, color: projects.color, visibility: projects.visibility, createdBy: projects.createdByMemberId, memberIds: membersCol, guests: guestsCol }).from(projects).where(and(eq(projects.businessId, ctx.business.id), eq(projects.status, "active"), seesProject(ctx))).orderBy(desc(projects.updatedAt)).limit(300);
+  return rows.map(({ memberIds, createdBy, guests, ...p }) => ({ ...p, guests: guests.length, people: peopleOf({ visibility: p.visibility, createdBy }, memberIds, guests) }));
 }
-export type ProjectChoice = { id: string; name: string; color: string; visibility: string; people: string[] | null };
+export type ProjectChoice = { id: string; name: string; color: string; visibility: string; /** Nombre d'invités extérieurs. */ guests: number; people: string[] | null };
 
 export async function activeProjectsWithTasks(ctx: AppContext) {
   const ps = await db.select({ id: projects.id, name: projects.name }).from(projects).where(and(eq(projects.businessId, ctx.business.id), eq(projects.status, "active"), seesProject(ctx))).orderBy(asc(projects.name));

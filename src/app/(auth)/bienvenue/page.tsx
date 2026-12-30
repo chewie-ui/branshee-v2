@@ -13,6 +13,8 @@ import { requireUser } from "@/server/context";
 import { JoinArea } from "@/components/memberships/join-area";
 import { InvitationButtons } from "@/components/memberships/membership-actions";
 import { joinRows, listMemberships } from "@/server/memberships";
+import { SharedProjects } from "@/components/projects/shared-projects";
+import { sharedWithMe } from "@/server/project-guests";
 import { professionList } from "@/server/site";
 import { currentBrand } from "@/server/brand";
 import { AppLocaleProvider } from "@/components/app-locale";
@@ -36,6 +38,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const sky = (await currentBrand()).id === "skydev";
   const brandName = sky ? "Skydev" : "Branshee";
   const [rows, professions, join] = await Promise.all([listMemberships(user.id), professionList({ allActivities: sky }), joinRows(user.id)]);
+  const shared = await sharedWithMe(user.id);
   const invitations = rows.filter((r) => r.status === "invited");
   const requests = rows.filter((r) => r.status === "requested");
   // L'essai gratuit ne vaut que pour la 1re entreprise du compte (même supprimée depuis) : on le dit avant la création.
@@ -79,6 +82,8 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           </ul>
         </Card>
       ) : null}
+
+      {step === null && shared.length ? <section className="mt-8"><h2 className="mb-3 text-lg font-semibold">{t("Projets partagés avec vous")}</h2><SharedProjects projects={shared} /></section> : null}
 
       {/* Demandes déjà envoyées, suivies en direct : le bouton « Ouvrir » apparaît dès l'accord du responsable. */}
       {step === null && requests.length ? <div className="mt-8"><JoinArea initial={join} search={false} title="" description="" /></div> : null}

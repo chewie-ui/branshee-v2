@@ -1,16 +1,17 @@
 import { isImage, isPdfMime } from "@/lib/task-files";
 import { currentContext } from "@/server/context";
 import { readPrivateFile } from "@/server/storage";
-import { taskFileFor } from "@/server/task-files";
+import { guestForFile, taskFileFor } from "@/server/task-files";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** Fichier joint à une tâche, déchiffré à la volée : seulement pour ceux qui voient la tâche. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const ctx = await currentContext();
+  const { id } = await params;
+  const ctx = (await guestForFile(id)) ?? (await currentContext());
   if (!ctx) return new Response(null, { status: 401 });
-  const f = await taskFileFor(ctx, (await params).id);
+  const f = await taskFileFor(ctx, id);
   const data = f ? await readPrivateFile(f.ref).catch(() => null) : null;
   if (!f || !data) return new Response(null, { status: 404 });
   // Une image ou un PDF s'ouvre dans le navigateur ; tout autre document se télécharge.

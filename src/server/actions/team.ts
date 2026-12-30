@@ -71,33 +71,38 @@ export async function addMember(_prev: TeamState, fd: FormData): Promise<TeamSta
     return { error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous (Réglages › Abonnement)." : `Votre abonnement comprend ${seats.max} collaborateur${seats.max > 1 ? "s" : ""}. Ajoutez une place dans Réglages › Abonnement.` };
   }
 
-  let userId: string | null = null;
+  let userId: string | null = null, guestId: string | null = null;
   if (v.email) {
     const [u] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${v.email}`);
     userId = u?.id ?? null;
     const [dup] = await db
-      .select({ id: members.id })
+      .select({ id: members.id, status: members.status })
       .from(members)
       .where(and(eq(members.businessId, ctx.business.id), userId ? eq(members.userId, userId) : sql`lower(${members.inviteEmail}) = ${v.email}`));
-    if (dup) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: "Cette personne fait déjà partie de l'équipe." } };
+    // Déjà invité sur un projet : il garde ses tâches et entre dans l'équipe.
+    if (dup?.status === "guest") guestId = dup.id;
+    else if (dup) return { error: "Vérifiez les champs indiqués.", fieldErrors: { email: "Cette personne fait déjà partie de l'équipe." } };
   }
 
   const gErr = await gradeError(ctx, v.gradeId);
   if (gErr) return { error: "Vérifiez les champs indiqués.", fieldErrors: { gradeId: gErr } };
 
-  await db.insert(members).values({
+  const values = {
     businessId: ctx.business.id,
     userId,
     inviteEmail: v.email || null,
     // Avec un e-mail, la personne doit accepter l'invitation ; sans e-mail (membre sans compte), il est actif tout de suite.
-    status: v.email ? "invited" : "active",
+    status: v.email ? ("invited" as const) : ("active" as const),
+    isActive: true,
     gradeId: await ownGrade(ctx, v.gradeId),
     displayName: v.displayName.trim(),
     roleLabel: v.roleLabel || null,
     showRole: !!v.roleLabel,
     isBookable: v.isBookable,
     joinedAt: v.email ? null : new Date(),
-  });
+  };
+  if (guestId) await db.update(members).set({ ...values, displayName: values.displayName || undefined }).where(eq(members.id, guestId));
+  else await db.insert(members).values(values);
   if (v.email) {
     await sendInvite(ctx, v.email, !!userId);
   }

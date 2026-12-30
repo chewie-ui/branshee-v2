@@ -4,6 +4,7 @@ import { todayIn } from "@/lib/planning";
 import { DevicePush } from "@/components/app/device-push";
 import { webPushPublicKey } from "@/server/web-push";
 import { requireContext } from "@/server/context";
+import { allGuests } from "@/server/project-guests";
 import { projectChoices, projectTodos } from "@/server/projects";
 import { doneThisWeek, tasksFor, teamOf } from "@/server/todos";
 
@@ -17,7 +18,8 @@ export async function TodoPage({ title, showDone }: { title: string; showDone: b
   const ctx = await requireContext();
   const today = todayIn(ctx.business.timezone);
   const withProjects = ctx.canApp("projets");
-  const [{ top, subs }, team, given, doneWeek, fromProjects, projects] = await Promise.all([
+  const [guests, { top, subs }, team, given, doneWeek, fromProjects, projects] = await Promise.all([
+    withProjects ? allGuests(ctx.business.id) : [],
     tasksFor(ctx, { kind: "mine" }, today, showDone),
     teamOf(ctx.business.id),
     tasksFor(ctx, { kind: "delegated" }, today, false),
@@ -36,6 +38,7 @@ export async function TodoPage({ title, showDone }: { title: string; showDone: b
       doneWeek={doneWeek}
       projects={withProjects ? projects : null}
       team={team}
+      guests={guests}
       today={today}
       me={ctx.member.id}
       showDone={showDone}

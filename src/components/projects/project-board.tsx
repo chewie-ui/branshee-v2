@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, Check, Clock, FileText, Paperclip, Pause, Pencil, Play, Plus, Repeat, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock, FileText, Paperclip, Pause, Pencil, Play, Plus, Repeat, Trash2, UserPlus, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -20,6 +20,7 @@ import { PRIORITY_LABEL, RECURRENCE_LABEL, parseQuickAdd, priorityRank, type Rec
 import { PRIO_CHIP, PrioFlag } from "@/components/todos/todo-board";
 import { QuickInput } from "@/components/todos/quick-input";
 import { WhoSees } from "./projects-list";
+import { InviteDialog } from "./invite-dialog";
 import { ProjectDialog, type CustomerOption } from "./project-form";
 import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
@@ -32,7 +33,7 @@ const TIMER_KEY = "sky-timer";
 type Timer = { projectId: string; taskId: string; start: number };
 
 /** Page d'un projet : tâches en colonnes, temps passé (saisie ou chrono), facturation du temps. */
-export function ProjectBoard({ project, tasks, entries, team, me, today, canManage, canInvoice, customers }: { project: ProjectCard; tasks: TaskView[]; entries: EntryView[]; team: Member[]; me: string; today: string; canManage: boolean; canInvoice: boolean; customers: CustomerOption[] }) {
+export function ProjectBoard({ project, tasks, entries, team, me, today, canManage, canInvoice, customers, guestOf }: { /** Vu par un invité : nom de l'entreprise qui partage le projet. */ guestOf?: string; project: ProjectCard; tasks: TaskView[]; entries: EntryView[]; team: Member[]; me: string; today: string; canManage: boolean; canInvoice: boolean; customers: CustomerOption[] }) {
   const t = useT();
   const router = useRouter();
   const [tab, setTab] = useState<"tasks" | "time">("tasks");
@@ -43,6 +44,7 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
   // Un projet réservé à certaines personnes ne se confie qu'à elles.
   const people = useMemo(() => (project.people ? team.filter((m) => project.people!.includes(m.id)) : team), [project.people, team]);
   const [edit, setEdit] = useState(false);
+  const [invite, setInvite] = useState(false);
   const [confirm, setConfirm] = useState<"delete" | "invoice" | null>(null);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -61,20 +63,21 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
 
   return (
     <div className="space-y-4">
-      <Link href="/app/projets" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t("Projets")}</Link>
+      <Link href={guestOf ? "/projets-partages" : "/app/projets"} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden="true" />{t(guestOf ? "Projets partagés" : "Projets")}</Link>
       <div className="flex flex-wrap items-start gap-3">
         <span className={cn("mt-2.5 size-3.5 shrink-0 rounded-full", colorClass(project.color))} aria-hidden="true" />
         <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-0">
           <h1 className="text-2xl font-semibold">{project.name}</h1>
           <p className="text-sm text-muted">
             {project.customerId ? <><Link href={`/app/clients/${project.customerId}`} className="hover:text-text">{project.customerName}</Link> · </> : null}
-            <WhoSees p={project} team={team} />
+            {guestOf ? <span className="block">{t("Partagé par {name}", { name: guestOf })}</span> : null}<WhoSees p={project} team={team} me={me} />
             {project.deadline ? ` · échéance ${fdate(project.deadline)}` : ""}
             {project.status !== "active" ? ` · ${PROJECT_STATUS[project.status as keyof typeof PROJECT_STATUS]}` : ""}
           </p>
         </div>
         {project.canEdit ? (
           <div className="flex flex-wrap gap-2 max-sm:pl-6">
+            <Button icon={<UserPlus className="size-4" aria-hidden="true" />} onClick={() => setInvite(true)}>{t("Inviter")}</Button>
             <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden="true" />} onClick={() => setEdit(true)}>{t("Modifier")}</Button>
             {project.status === "active" ? <Button variant="secondary" icon={<Check className="size-4" aria-hidden="true" />} disabled={pending} onClick={() => run(() => setProjectStatus(project.id, "done"))}>Terminer</Button> : <Button variant="secondary" disabled={pending} onClick={() => run(() => setProjectStatus(project.id, "active"))}>Réouvrir</Button>}
           </div>
@@ -95,12 +98,12 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
         </Card>
       </div>}
 
-      <div className="flex flex-wrap items-center gap-2">
+      {guestOf ? null : <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg bg-surface-muted p-1" role="tablist" aria-label="Vue">
           {([["tasks", "Tâches"], ["time", "Temps"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-8 rounded-md px-3 text-sm font-medium", tab === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>{l}</button>)}
         </div>
         <TimerButton projectId={project.id} tasks={tasks} today={today} onLogged={(tp) => { setMsg({ ok: true, text: tp }); router.refresh(); }} />
-      </div>
+      </div>}
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
 
       {tab === "tasks" ? (
@@ -159,6 +162,7 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
 
       {task ? <TaskDialog projectId={project.id} task={"id" in task ? task : null} status={task.status} team={people} onClose={() => setTask(null)} onDone={(tp) => { setTask(null); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
       {edit ? <ProjectDialog project={project} customers={customers} canManage={canManage} team={team} me={me} onClose={() => setEdit(false)} onDone={(tp) => { setEdit(false); setMsg({ ok: true, text: tp }); router.refresh(); }} /> : null}
+      {invite ? <InviteDialog projectId={project.id} projectName={project.name} onClose={() => setInvite(false)} onChange={() => router.refresh()} /> : null}
       <ConfirmDialog
         open={!!confirm}
         title={confirm === "delete" ? t("Supprimer ce projet ?") : t("Facturer le temps ?")}

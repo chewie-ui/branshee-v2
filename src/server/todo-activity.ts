@@ -1,4 +1,5 @@
 import "server-only";
+import { sendWebPush } from "@/server/web-push";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { members, todoActivity, todoTasks, users } from "@/db/schema";
@@ -97,10 +98,13 @@ export async function notifyTodoMember(ctx: AppContext, memberId: string | null,
   const url = n.url ?? "/app/taches/equipe";
   if (!memberId || memberId === ctx.member.id) return;
   const [m] = await db
-    .select({ userId: members.userId })
+    .select({ userId: members.userId, status: members.status, active: members.isActive })
     .from(members)
-    .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id), eq(members.status, "active"), eq(members.isActive, true)));
+    .where(and(eq(members.id, memberId), eq(members.businessId, ctx.business.id)));
   if (!m?.userId) return;
+  // Invité d'un projet : il n'a pas la cloche de l'entreprise, seulement la notification de son appareil.
+  if (m.status === "guest") return void (url.startsWith("/app/projets/") ? await sendWebPush([m.userId], { title: n.title, body: n.body, url: url.replace("/app/projets/", "/projets-partages/") }).catch(() => {}) : null);
+  if (m.status !== "active" || !m.active) return;
   await recordAppNotifications([m.userId], { kind: "todo", title: n.title, body: n.body, url, businessId: ctx.business.id });
   await pushTo(ctx.business.id, [m.userId], { ...n, url });
 }

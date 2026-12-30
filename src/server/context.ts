@@ -29,6 +29,8 @@ export type AppContext = {
   reservedApps: string[];
   /** Session ouverte par l'équipe Branshee (supervision acceptée par le pro). */
   impersonating: boolean;
+  /** Invité d'un seul projet (voir server/project-guests) : jamais renvoyé par requireContext. */
+  guest?: true;
 };
 
 type Resolved = { kind: "anonymous" } | { kind: "no-business"; user: AppContext["user"] } | { kind: "ok"; ctx: AppContext; others: () => AppContext[] };

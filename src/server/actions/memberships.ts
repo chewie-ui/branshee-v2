@@ -29,6 +29,8 @@ async function me() {
   return s.user;
 }
 const uuid = (v: string) => z.uuid().parse(v);
+/** Invité sur un projet de l'entreprise : une demande refusée ou annulée ne lui retire pas ce projet. */
+const onProject = sql`exists (select 1 from "project_members" pm where pm.member_id = "members"."id")`;
 
 /* ───────── Invitations reçues ───────── */
 
@@ -52,7 +54,7 @@ export async function declineInvitation(memberId: string): Promise<Result> {
   const u = await me();
   const updated = await db
     .update(members)
-    .set({ status: "rejected", userId: null })
+    .set({ status: sql`case when ${onProject} then 'guest'::member_status else 'rejected'::member_status end`, isActive: sql`case when ${onProject} then false else ${members.isActive} end`, userId: sql`case when ${onProject} then ${members.userId} else null end` })
     .where(and(eq(members.id, uuid(memberId)), eq(members.userId, u.id), eq(members.status, "invited")))
     .returning({ id: members.id, businessId: members.businessId });
   if (!updated.length) return { ok: false, error: "Invitation introuvable." };
@@ -100,7 +102,9 @@ export async function joinStatus(): Promise<JoinRow[]> {
 
 export async function cancelJoinRequest(memberId: string): Promise<Result> {
   const u = await me();
-  await db.delete(members).where(and(eq(members.id, uuid(memberId)), eq(members.userId, u.id), eq(members.status, "requested")));
+  const own = and(eq(members.id, uuid(memberId)), eq(members.userId, u.id), eq(members.status, "requested"));
+  await db.update(members).set({ status: "guest", isActive: false }).where(and(own, onProject));
+  await db.delete(members).where(own);
   revalidatePath("/app/etablissements");
   return { ok: true };
 }
@@ -116,7 +120,7 @@ export async function decideJoinRequest(memberId: string, accept: boolean): Prom
     if (seats.used >= seats.max) return { ok: false, error: seats.max === 0 ? "Sans abonnement, pas de collaborateurs : abonnez-vous dans Réglages › Abonnement." : "Plus de place de collaborateur : ajoutez un siège dans Réglages › Abonnement." };
     const [grade] = await db.select({ id: grades.id }).from(grades).where(and(eq(grades.businessId, ctx.business.id), eq(grades.name, "Collaborateur")));
     await db.update(members).set({ status: "active", joinedAt: new Date(), gradeId: grade?.id ?? null, isBookable: true, isActive: true }).where(eq(members.id, m.id));
-  } else await db.delete(members).where(eq(members.id, m.id));
+  } else if (!(await db.update(members).set({ status: "guest", isActive: false }).where(and(eq(members.id, m.id), onProject)).returning({ id: members.id })).length) await db.delete(members).where(eq(members.id, m.id));
   await db.insert(activityLogs).values({ businessId: ctx.business.id, userId: ctx.user.id, actorName: ctx.user.name, action: accept ? "team.request_accept" : "team.request_refuse", description: `${accept ? "Demande acceptée" : "Demande refusée"} : ${m.displayName}` });
   if (accept) {
     await syncUsers(ctx.business.id);

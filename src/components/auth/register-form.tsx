@@ -34,7 +34,7 @@ export function RegisterForm({ client = false, next, refCode, defaults = {}, loc
       <Field label={t.fullName} htmlFor="fullName" error={err.fullName}>
         <Input id="fullName" name="fullName" autoComplete="name" required defaultValue={state?.values?.fullName ?? defaults.fullName} aria-invalid={!!err.fullName || undefined} />
       </Field>
-      <Field label={client ? t.email : t.proEmail} htmlFor="email" error={err.email}>
+      <Field label={client || next?.startsWith("/invitation/") ? t.email : t.proEmail} htmlFor="email" error={err.email}>
         <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state?.values?.email ?? defaults.email} aria-invalid={!!err.email || undefined} />
       </Field>
       <Field label={t.password} htmlFor="password" error={err.password} hint={t.min10}>

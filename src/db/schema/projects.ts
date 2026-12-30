@@ -40,6 +40,24 @@ export const projectMembers = pgTable(
   (t) => [primaryKey({ columns: [t.projectId, t.memberId] }), index("project_members_member_idx").on(t.memberId)],
 );
 
+/** Invitation d'une personne extérieure sur un projet. Seule l'empreinte du lien est gardée ; il ne sert qu'une fois. */
+export const projectInvites = pgTable(
+  "project_invites",
+  {
+    id: id(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    createdByMemberId: uuid("created_by_member_id").references(() => members.id, { onDelete: "set null" }),
+    tokenHash: text("token_hash").notNull().unique("project_invites_token_key"),
+    email: text("email"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedByMemberId: uuid("used_by_member_id").references(() => members.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_invites_project_idx").on(t.projectId)],
+);
+
 export const projectTasks = pgTable(
   "project_tasks",
   {

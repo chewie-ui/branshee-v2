@@ -362,6 +362,20 @@ export const emails = {
     };
   },
 
+  projectInvite(p: { inviter: string; project: string; businessName: string; url: string }) {
+    return {
+      subject: `${p.inviter} vous invite sur le projet « ${p.project} »`,
+      ...render({
+        preheader: "Suivez les tâches et partagez des fichiers, gratuitement",
+        title: `${p.inviter} vous invite sur un projet`,
+        intro: `${p.inviter} (${p.businessName}) souhaite travailler avec vous sur « ${p.project} ». Vous y verrez les tâches, vous pourrez en ajouter et partager des fichiers. C'est gratuit.\n\nCette invitation est valable 14 jours, pour une seule personne.`,
+        cta: { label: "Voir l'invitation", url: p.url },
+        note: "Vous ne connaissez pas cette personne ? Ignorez simplement cet e-mail.",
+        footer: "Branshee",
+      }),
+    };
+  },
+
   joinRequest(p: { businessName: string; requesterName: string; url: string }) {
     return {
       subject: `${p.requesterName} demande à rejoindre ${p.businessName}`,

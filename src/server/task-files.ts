@@ -5,6 +5,7 @@ import { members, projectTasks, projects, taskFiles, todoTasks } from "@/db/sche
 import { chatFileType, cleanFileName, MAX_CHAT_TOTAL, MAX_FILE } from "@/lib/chat";
 import { MAX_TASK_FILES, type TaskFile, type TaskKind } from "@/lib/task-files";
 import type { AppContext } from "@/server/context";
+import { guestContextForTask } from "@/server/project-guests";
 import { projectRights, seesProject } from "@/server/projects";
 import { deletePrivateFile, savePrivateFile } from "@/server/storage";
 import { canSeeTask } from "@/server/todos";
@@ -55,6 +56,13 @@ export async function taskFileFor(ctx: AppContext, id: string) {
   if (!f) return null;
   const task = f.projectTaskId ? await taskForFiles(ctx, "project", f.projectTaskId) : await taskForFiles(ctx, "todo", f.todoTaskId!);
   return task ? { ...f, canDelete: task.mine || f.memberId === ctx.member.id } : null;
+}
+
+/** Invité du projet où ce fichier est joint, sinon null. */
+export async function guestForFile(id: string) {
+  if (!isId(id)) return null;
+  const [f] = await db.select({ t: taskFiles.projectTaskId }).from(taskFiles).where(eq(taskFiles.id, id));
+  return f?.t ? guestContextForTask(f.t) : null;
 }
 
 /** À appeler avant de supprimer des tâches : la base efface les lignes, il faut les noms des fichiers pour vider le disque après. */

@@ -28,7 +28,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       project={project}
       tasks={detail.tasks}
       entries={detail.entries}
-      team={team}
+      team={[...team, ...project.guests]}
       me={ctx.member.id}
       today={todayIn(ctx.business.timezone)}
       canManage={rights.manage}

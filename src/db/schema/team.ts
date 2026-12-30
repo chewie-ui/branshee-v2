@@ -5,7 +5,7 @@ import { id, legacyId, timestamps, type TimeRange } from "./_shared";
 import { businesses } from "./businesses";
 import { users } from "./users";
 
-export const memberStatusEnum = pgEnum("member_status", ["invited", "requested", "active", "rejected"]);
+export const memberStatusEnum = pgEnum("member_status", ["invited", "requested", "active", "rejected", /** Invité d'un seul projet, hors de l'équipe (voir server/project-guests). */ "guest"]);
 
 /** Grade (rôle) défini par le patron, avec ses permissions. */
 export const grades = pgTable(

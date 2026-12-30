@@ -30,7 +30,8 @@ export function ProjectDialog({ project, customers, canManage, team, me, onClose
     memberIds: project?.memberIds ?? [],
   });
   const author = project ? project.createdBy : me;
-  const others = team.filter((p) => p.id !== author);
+  // Les invités extérieurs se gèrent avec « Inviter », pas ici.
+  const others = team.filter((p) => p.id !== author && !project?.guests.some((g) => g.id === p.id));
   const more = !!project && !!(project.customerId || project.hourlyRateCents || project.budgetMinutes || project.deadline || project.description);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

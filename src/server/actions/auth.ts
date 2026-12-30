@@ -39,7 +39,7 @@ function fieldErrors(error: z.ZodError) {
 function safeNext(value: FormDataEntryValue | null): string | null {
   const v = typeof value === "string" ? value : "";
   if (!v.startsWith("/") || v.startsWith("//") || v.includes("\\")) return null;
-  return /^\/(app|espace-client|r|boutique|commande|fidelite)(\/[\w\-/?=&%.]*)?$/.test(v) || /^\/[a-z0-9-]{3,60}(\?[\w\-=&%.]*)?$/.test(v) ? v : null;
+  return /^\/(invitation|projets-partages|app|espace-client|r|boutique|commande|fidelite)(\/[\w\-/?=&%.]*)?$/.test(v) || /^\/[a-z0-9-]{3,60}(\?[\w\-=&%.]*)?$/.test(v) ? v : null;
 }
 
 /**
@@ -99,7 +99,7 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
   const refCode = String(formData.get("ref") ?? "").trim().toUpperCase().slice(0, 40);
   const [referrer] = refCode ? await db.select({ id: users.id }).from(users).where(eq(users.referralCode, refCode)) : [];
   const intent = formData.get("kind") === "client" ? "client" : "pro";
-  const [user] = await db.insert(users).values({ fullName, email, passwordHash: await hashPassword(password), referredById: referrer?.id ?? null, signupIntent: intent, locale: formData.get("lang") === "en" ? "en" : "fr", acquisition: await readAcquisition() }).returning({ id: users.id });
+  const [user] = await db.insert(users).values({ fullName, email, passwordHash: await hashPassword(password), referredById: referrer?.id ?? null, signupIntent: intent, locale: formData.get("lang") === "en" ? "en" : "fr", acquisition: String(formData.get("next") ?? "").startsWith("/invitation/") ? { source: "invitation", medium: "projet", capturedAt: new Date().toISOString() } : await readAcquisition() }).returning({ id: users.id });
   // Vient d'une démo ? On le note sur la visite (mesure : combien de démos finissent en inscription).
   const before = await getSessionUser().catch(() => null);
   if (before?.user.isDemo) await db.update(demoVisits).set({ signedUpAt: new Date() }).where(eq(demoVisits.userId, before.user.id)).catch(() => {});
@@ -113,7 +113,9 @@ export async function register(_prev: AuthState, formData: FormData): Promise<Au
     const next = safeNext(formData.get("next")) ?? "/espace-client";
     redirect(`/verifier-email?suite=${encodeURIComponent(next)}`);
   }
-  redirect(await spaceHref("/app"));
+  // Invité sur un projet : il y retourne, son compte est créé pour ça.
+  const next = safeNext(formData.get("next"));
+  redirect(next?.startsWith("/invitation/") ? next : await spaceHref("/app"));
 }
 
 const loginSchema = z.object({
