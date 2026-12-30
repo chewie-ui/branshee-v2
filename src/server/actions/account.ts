@@ -19,6 +19,7 @@ import { linkCustomerRecords } from "@/server/client-account";
 import { consumeCode, issueCode } from "@/server/codes";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 import { isImpersonating } from "@/server/context";
+import { isReviewAccount, REVIEW_LOCKED } from "@/lib/review-account";
 import { deleteUserAccount } from "@/server/account-deletion";
 import { linkInvitations } from "@/server/team";
 
@@ -132,6 +133,7 @@ export async function setLocale(locale: string): Promise<Result> {
 export async function requestEmailChange(input: { email: string; password: string }): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   const email = z.email({ message: "Adresse e-mail invalide." }).safeParse(String(input.email ?? "").trim().toLowerCase());
   if (!email.success) return { ok: false, error: email.error.issues[0]!.message };
   if (email.data === u.email.toLowerCase()) return { ok: false, error: "C'est déjà votre adresse." };
@@ -146,6 +148,7 @@ export async function requestEmailChange(input: { email: string; password: strin
 export async function confirmEmailChange(code: string): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   const res = await consumeCode(u.id, "email_change", code);
   if (!res.ok) return res;
   const [taken] = await db.select({ id: users.id }).from(users).where(and(sql`lower(${users.email}) = ${res.email}`, ne(users.id, u.id)));
@@ -163,6 +166,7 @@ export async function confirmEmailChange(code: string): Promise<Result> {
 export async function changePassword(input: { current: string; next: string }): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   if (!rateLimit(`pwd:${u.id}`, 6, 15 * 60 * 1000).ok) return { ok: false, error: "Trop d'essais. Réessayez plus tard." };
   if (u.passwordHash && !(await verifyPassword(String(input.current ?? ""), u.passwordHash))) return { ok: false, error: "Mot de passe actuel incorrect." };
   const next = String(input.next ?? "");
@@ -179,6 +183,7 @@ export async function changePassword(input: { current: string; next: string }): 
 export async function startTwoFactor(): Promise<{ ok: true; secret: string; qr: string } | { ok: false; error: string }> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   if (u.twoFactorSecret) return { ok: false, error: "La double authentification est déjà activée." };
   const secret = generateSecret();
   const qr = await QRCode.toDataURL(otpauthUrl(secret, u.email, (await currentBrand()).name), { width: 220, margin: 1 });
@@ -188,6 +193,7 @@ export async function startTwoFactor(): Promise<{ ok: true; secret: string; qr: 
 export async function enableTwoFactor(input: { secret: string; code: string }): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   if (!/^[A-Z2-7]{32}$/.test(input.secret ?? "")) return { ok: false, error: "Configuration invalide. Recommencez." };
   if (!verifyTotp(input.secret, String(input.code ?? ""))) return { ok: false, error: "Code incorrect. Vérifiez votre application." };
   await db.update(users).set({ twoFactorSecret: encrypt(input.secret) }).where(eq(users.id, u.id));
@@ -211,6 +217,7 @@ export async function disableTwoFactor(code: string): Promise<Result> {
 export async function requestAccountDeletion(password: string): Promise<Result> {
   if (await isImpersonating()) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const u = await me();
+  if (isReviewAccount(u.email)) return { ok: false, error: REVIEW_LOCKED };
   if (!rateLimit(`del:${u.id}`, 4, 60 * 60 * 1000).ok) return { ok: false, error: "Trop de demandes." };
   if (u.passwordHash && !(await verifyPassword(String(password ?? ""), u.passwordHash))) return { ok: false, error: "Mot de passe incorrect." };
   await issueCode({ id: u.id, name: u.fullName }, u.email, "account_deletion");

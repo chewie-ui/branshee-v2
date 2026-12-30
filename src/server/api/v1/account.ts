@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { appointments, businesses, customers, googleCalendarConnections, members, notificationSettings, pushTokens, users } from "@/db/schema";
 import { changePassword, setLocale } from "@/server/actions/account";
 import { issueCode, consumeCode } from "@/server/codes";
+import { isReviewAccount, REVIEW_LOCKED } from "@/lib/review-account";
 import { deleteUserAccount } from "@/server/account-deletion";
 import { deletePublicImage, savePublicImage } from "@/server/storage";
 import { disconnectCalendar, googleConfigured } from "@/server/google";
@@ -89,6 +90,7 @@ async function updateNotifications(r: ApiRequest) {
 
 async function deletionRequest(r: ApiRequest) {
   const u = await me(r);
+  if (isReviewAccount(u.email)) return fail(403, "demo_account", REVIEW_LOCKED);
   if (!rateLimit(`del:${u.id}`, 4, 60 * 60 * 1000).ok) return fail(429, "rate_limited", "Trop de demandes. Réessayez plus tard.");
   const owned = await db.select({ id: businesses.id, name: businesses.name }).from(businesses).where(and(eq(businesses.ownerId, u.id), isNull(businesses.deletedAt)));
   const ids = owned.map((b) => b.id);

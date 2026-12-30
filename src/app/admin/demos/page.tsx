@@ -5,6 +5,9 @@ import { demoVisits } from "@/db/schema";
 import { Card, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireSuperadmin } from "@/server/admin";
+import { REVIEW_EMAIL } from "@/lib/review-account";
+import { reviewStatus } from "@/server/demo";
+import { ReviewCard } from "./review-card";
 
 export const metadata: Metadata = { title: "Démos" };
 export const dynamic = "force-dynamic";
@@ -28,6 +31,7 @@ export default async function AdminDemos() {
     .from(demoVisits)
     .where(sql`${demoVisits.createdAt} > now() - interval '30 days'`);
   const rows = await db.select().from(demoVisits).orderBy(desc(demoVisits.createdAt)).limit(100);
+  const review = await reviewStatus();
   const stats = [
     { label: "Démos ouvertes", value: tot?.n ?? 0, hint: "30 derniers jours" },
     { label: "Ont exploré", value: tot?.explored ?? 0, hint: "3 pages vues ou plus" },
@@ -37,6 +41,7 @@ export default async function AdminDemos() {
   return (
     <>
       <PageHeader title="Démos" description="Chaque démo ouverte par un visiteur : ce qu'il a regardé et s'il s'est inscrit. Les robots ne sont pas comptés." />
+      <ReviewCard email={REVIEW_EMAIL} ready={review.ready} seededAt={review.seededAt ? fmt.format(review.seededAt) : null} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
           <Card key={s.label} className="p-5">

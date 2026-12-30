@@ -103,7 +103,9 @@ async function create(r: ApiRequest) {
     duration = s?.d ?? 30;
   }
   const email = str(b.email, 200).toLowerCase();
-  if (!str(b.name, 60)) return invalid("Indiquez le prénom du client.", { field: "name" });
+  // Client déjà connu : on garde sa fiche (createAppointment vérifie qu'elle est bien à cette entreprise).
+  const customerId = uuid(b.customerId) ? (b.customerId as string) : "";
+  if (!customerId && !str(b.name, 60)) return invalid("Indiquez le prénom du client.", { field: "name" });
   const before = await lastCreated(ctx.business.id, ctx.user.id, "appointment");
   try {
     const res = await createAppointment(
@@ -113,7 +115,7 @@ async function create(r: ApiRequest) {
         memberId: uuid(b.employeeId) ? (b.employeeId as string) : "",
         slots: JSON.stringify([{ date: b.date, time: b.startTime }]),
         durationMin: duration || 30,
-        customerId: "",
+        customerId,
         newFirstName: str(b.name, 60),
         newLastName: str(b.surname, 60),
         newEmail: email,

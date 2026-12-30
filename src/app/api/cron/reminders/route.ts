@@ -5,7 +5,7 @@ import { publishScheduledArticles, sendAutoReviewRequests } from "@/server/jobs"
 import { processCampaignQueue } from "@/server/marketing";
 import { expireUnpaidShopOrders } from "@/server/shop";
 import { autoStamps } from "@/server/loyalty";
-import { cleanupDemos } from "@/server/demo";
+import { cleanupDemos, refreshReviewDemo } from "@/server/demo";
 import { refreshVideoViews } from "@/server/tracked-links";
 import { sendDueReminders } from "@/server/notifications";
 import { retryGoogleSync } from "@/server/google";
@@ -33,6 +33,7 @@ export async function POST(req: Request) {
     const shopExpired = await expireUnpaidShopOrders().catch(note("boutique"));
     const loyaltyStamps = await autoStamps().catch(note("fidélité"));
     const demosCleaned = await cleanupDemos().catch(note("démos"));
+    const reviewDemo = await refreshReviewDemo().catch(note("compte de contrôle"));
     const webhooksRetried = await retryWebhooks().catch(note("webhooks"));
     const peppolReceived = await peppolInbox().catch(note("Peppol réception"));
     const peppolTracked = await peppolTrack().catch(note("Peppol suivi"));
@@ -40,6 +41,6 @@ export async function POST(req: Request) {
     const clientsPeppolTracked = await salesPeppolTrack().catch(note("Peppol entreprises suivi"));
     const calendarsSynced = await retryGoogleSync().catch(note("Google Agenda"));
     const videoViews = await refreshVideoViews().catch(note("vues YouTube"));
-    return { ...result, videoViews, calendarsSynced, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
+    return { ...result, reviewDemo, videoViews, calendarsSynced, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
   }));
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { REVIEW_EMAIL } from "@/lib/review-account";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
@@ -14,7 +15,7 @@ export async function recentSignups(limit = 12): Promise<Signup[]> {
       (select count(*)::int from sales_documents d where d.business_id = b.id) as documents
     from users u
     left join lateral (select * from businesses x where x.owner_id = u.id and x.deleted_at is null order by x.created_at limit 1) b on true
-    where not u.is_demo and not u.is_superadmin and coalesce(u.signup_intent, 'pro') <> 'client'
+    where not u.is_demo and u.email <> ${REVIEW_EMAIL} and not u.is_superadmin and coalesce(u.signup_intent, 'pro') <> 'client'
       and (b.id is not null or not exists (select 1 from members m where m.user_id = u.id))
     order by u.created_at desc limit ${limit}`);
   return [...rows].map((r) => ({ ...r, createdAt: new Date(r.createdAt) }));

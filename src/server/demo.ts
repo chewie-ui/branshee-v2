@@ -5,8 +5,8 @@ import { addDays, startOfWeek } from "date-fns";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  appointments, bookingPageSettings, demoVisits, businessPlans, exerciseDays, exercisePlans, exerciseTemplates, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, members, notificationSettings,
-  products, salesDocuments, serviceHours, serviceMembers, services, todoLists, todoTasks, users,
+  appointments, bookingPageSettings, demoVisits, businessPlans, exerciseDays, exercisePlans, exerciseTemplates, businesses, customerNotes, customers, invoiceSettings, loyaltyCards, loyaltySettings, notificationSettings,
+  products, salesDocuments, serviceHours, serviceMembers, services, sessions, todoLists, todoTasks, users,
 } from "@/db/schema";
 import { encrypt } from "@/lib/field-crypto";
 import { blankPlan, type DayContent, type PlanContent } from "@/lib/exercises";
@@ -17,6 +17,7 @@ import { seal } from "@/server/exercises";
 import type { BookingTheme } from "@/db/schema";
 import { parseDurationMin, parsePriceCents, vibeFor } from "@/lib/prospect-pages";
 import { PROFESSIONS, professionKey } from "@/lib/professions";
+import { DEMO_DOMAIN, REVIEW_EMAIL, reviewRefreshDue } from "@/lib/review-account";
 
 /** Démo à l'image d'un prospect (page Propositions) : son nom, son métier, sa ville, ses prestations. */
 export type DemoProfile = { name: string; sector: string | null; city: string | null; contactName: string | null; accent: string; kind: string; items: { name: string; detail?: string; price?: string }[] };
@@ -26,7 +27,6 @@ export type DemoProfile = { name: string; sector: string | null; city: string | 
  * qu'il peut modifier librement (créer une facture, un rendez-vous…). Rien ne sort : aucun e-mail ni SMS
  * n'est envoyé par une entreprise de démo. Chaque copie est effacée après quelques heures.
  */
-const DEMO_DOMAIN = "demo.skydev.be";
 const TZ = "Europe/Brussels";
 export const DEMO_HOURS = 3;
 
@@ -48,6 +48,50 @@ export async function cleanupDemos() {
   await db.delete(businesses).where(and(eq(businesses.isDemo, true), inArray(businesses.ownerId, ids)));
   await db.delete(users).where(and(eq(users.isDemo, true), inArray(users.id, ids)));
   return ids.length;
+}
+
+/* ── Compte permanent pour le contrôle de l'application par Apple (le compte reste, son salon est refait chaque jour) ── */
+
+const REVIEW: DemoProfile = {
+  name: "Salon Éclat", sector: "Coiffeur / Coiffeuse", city: "Wavre", contactName: "Camille Laurent", accent: "#7c3aed", kind: "rdv",
+  items: [
+    { name: "Coupe femme", detail: "45 min", price: "42 €" }, { name: "Coupe homme", detail: "30 min", price: "26 €" }, { name: "Couleur", detail: "60 min", price: "68 €" },
+    { name: "Brushing", detail: "30 min", price: "28 €" }, { name: "Coupe enfant", detail: "30 min", price: "18 €" },
+  ],
+};
+const reviewUser = async () => (await db.select({ id: users.id }).from(users).where(eq(users.email, REVIEW_EMAIL)))[0] ?? null;
+
+export async function reviewStatus() {
+  const u = await reviewUser();
+  const [b] = u ? await db.select({ at: businesses.createdAt }).from(businesses).where(and(eq(businesses.ownerId, u.id), eq(businesses.isDemo, true))) : [];
+  return { ready: !!u, seededAt: b?.at ?? null };
+}
+
+/** Crée le compte ou change son mot de passe (toutes les connexions ouvertes sont fermées). */
+export async function setReviewPassword(password: string) {
+  const passwordHash = await hashPassword(password), u = await reviewUser();
+  if (u) {
+    await db.update(users).set({ passwordHash, twoFactorSecret: null, disabledAt: null, sessionVersion: sql`${users.sessionVersion} + 1` }).where(eq(users.id, u.id));
+    await db.delete(sessions).where(eq(sessions.userId, u.id));
+  } else await db.insert(users).values({ email: REVIEW_EMAIL, fullName: REVIEW.contactName!, passwordHash, emailVerifiedAt: new Date(), signupIntent: "pro", emailNotifications: false });
+  await refreshReviewDemo();
+}
+
+/** Appelée toutes les 15 minutes : refait le salon quand c'est l'heure (rendez-vous du jour, traces des essais effacées). */
+export async function refreshReviewDemo(force = false) {
+  const u = await reviewUser();
+  if (!u) return false;
+  const now = new Date(), { seededAt } = await reviewStatus();
+  if (!force && !reviewRefreshDue(seededAt, now, new TZDate(now, TZ).getHours())) return false;
+  await db.delete(businesses).where(eq(businesses.ownerId, u.id));
+  try {
+    await seed(u.id, REVIEW, true);
+  } catch (e) {
+    // Salon à moitié rempli : effacé, le prochain passage recommence.
+    await db.delete(businesses).where(eq(businesses.ownerId, u.id));
+    throw e;
+  }
+  return true;
 }
 
 /** Trois programmes d'exercices déjà suivis : un qui va bien, une douleur forte, un patient qui ne note plus rien. */
@@ -77,13 +121,13 @@ async function seedExercises(businessId: string, userId: string, cust: string[])
   await db.insert(exerciseTemplates).values([{ businessId, content: knee }, { businessId, content: back }]);
 }
 
-async function seed(userId: string, profile?: DemoProfile) {
+async function seed(userId: string, profile?: DemoProfile, review = false) {
   const p = profile;
   const owner = p?.contactName?.trim() || "Julie Martin";
   const city = p?.city?.trim() || "Wavre";
   const trade = p?.name.trim() || "Cabinet Équilibre";
   const profession = p?.sector ? PROFESSIONS.find((x) => professionKey(x) === professionKey(p.sector!)) ?? p.sector : null;
-  const { business, member } = await createBusiness({ id: userId, fullName: owner }, { name: `${trade} (démo)`, businessType: p ? profession : "Kinésithérapeute", city }, { trial: false, brand: "skydev" });
+  const { business, member } = await createBusiness({ id: userId, fullName: owner }, { name: review ? trade : `${trade} (démo)`, businessType: p ? profession : "Kinésithérapeute", city }, { trial: false, brand: "skydev" });
   const bid = business.id;
   const mid = member.id;
   await db.update(businesses).set({ isDemo: true, onboarding: { appsSetupAt: new Date().toISOString(), hiddenApps: [] }, address: "Rue de la Démo 1", postalCode: "1300" }).where(eq(businesses.id, bid));
@@ -122,10 +166,16 @@ async function seed(userId: string, profile?: DemoProfile) {
     [0, 9, 0, 0, 1], [0, 10, 0, 0, 0], [0, 14, 30, 2, 3], [1, 9, 30, 1, 2], [1, 11, 0, 3, 0], [1, 16, 0, 4, 0],
     [2, 8, 30, 5, 0], [2, 13, 0, 6, 3], [3, 14, 0, 7, 2], [3, 15, 0, 0, 2], [3, 10, 0, 1, 0], [4, 9, 0, 2, 0], [4, 11, 30, 3, 1], [4, 15, 0, 4, 3],
   ];
+  // Compte de contrôle : des rendez-vous tous les jours autour d'aujourd'hui, week-end compris.
+  if (review) {
+    const today = Math.round((new TZDate(new TZDate(new Date(), TZ).setHours(12, 0, 0, 0), TZ).getTime() - at(0, 12).getTime()) / 86400_000);
+    const hours: [number, number][] = [[9, 0], [10, 15], [11, 30], [14, 0], [15, 30], [17, 0]];
+    plan.splice(0, plan.length, ...Array.from({ length: 10 }, (_, k) => k - 2).flatMap((d) => hours.filter((_, i) => d === 0 || (i + d + 10) % 3 !== 0).map(([h, m], i) => [today + d, h, m, (i * 3 + d + 10) % names.length, (i + d + 10) % 5] as [number, number, number, number, number])));
+  }
   await db.insert(appointments).values(plan.map(([d, h, m, c, s]) => {
     const start = at(d, h, m);
     s = s % svc.length;
-    return { businessId: bid, memberId: mid, serviceId: svc[s]!.id, customerId: cust[c]!.id, contactName: cust[c]!.name, startsAt: new Date(start), endsAt: new Date(start.getTime() + Math.min(60, svc[s]!.durationMin) * 60000), status: "confirmed" as const, manageToken: randomBytes(16).toString("base64url"), source: "online" as const };
+    return { businessId: bid, memberId: mid, serviceId: svc[s]!.id, customerId: cust[c]!.id, contactName: cust[c]!.name, serviceName: svc[s]!.name, startsAt: new Date(start), endsAt: new Date(start.getTime() + Math.min(60, svc[s]!.durationMin) * 60000), status: "confirmed" as const, manageToken: randomBytes(16).toString("base64url"), source: "online" as const };
   }));
 
   // Dossier d'un patient (notes chiffrées comme les vraies).
@@ -170,6 +220,11 @@ async function seed(userId: string, profile?: DemoProfile) {
     { businessId: bid, name: "Bande de kinésio 5 cm", priceCents: 1290, stockQty: 3, minQty: 5, category: "Consommables" },
     { businessId: bid, name: "Huile de massage 500 ml", priceCents: 1850, stockQty: 12, minQty: 4, category: "Consommables" },
     { businessId: bid, name: "Balle de massage", priceCents: 990, stockQty: 20, minQty: 5, category: "Vente" },
+  ]);
+  if (review) await db.insert(products).values([
+    { businessId: bid, name: "Shampoing doux 250 ml", priceCents: 1490, stockQty: 14, minQty: 5, category: "Vente" },
+    { businessId: bid, name: "Huile de soin 100 ml", priceCents: 2250, stockQty: 3, minQty: 4, category: "Vente" },
+    { businessId: bid, name: "Cire coiffante", priceCents: 1290, stockQty: 9, minQty: 3, category: "Vente" },
   ]);
   await db.insert(loyaltySettings).values({ businessId: bid, goal: 10, reward: p ? "Un rendez-vous offert" : "Une séance offerte", qrEnabled: true, autoAppointment: true });
   await db.insert(loyaltyCards).values([0, 1, 4].map((i, k) => ({ businessId: bid, customerId: cust[i]!.id, stamps: [7, 3, 10][k]!, token: randomBytes(16).toString("base64url"), lastStampAt: new Date() })));
