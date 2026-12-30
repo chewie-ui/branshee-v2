@@ -35,7 +35,7 @@ const manager = (ctx: AppContext) => ctx.member.isOwner || ctx.can("settings.man
 async function activeMember(businessId: string, id: string | null | undefined) {
   if (!id) return null;
   if (!z.uuid().safeParse(id).success) return undefined;
-  const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.id, id), eq(members.businessId, businessId), eq(members.status, "active")));
+  const [m] = await db.select({ id: members.id }).from(members).where(and(eq(members.id, id), eq(members.businessId, businessId), eq(members.status, "active"), eq(members.isActive, true)));
   return m ? m.id : undefined;
 }
 

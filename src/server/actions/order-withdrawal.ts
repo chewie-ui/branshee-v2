@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { businesses, members, shopOrders, users } from "@/db/schema";
-import { clientIp } from "@/lib/client-ip";
+import { visitorKey } from "@/lib/client-ip";
 import { withdrawalOpen } from "@/lib/withdrawal";
 import { z } from "@/lib/zod";
 import { ownerOf, recordAppNotifications } from "@/server/app-notifications";
@@ -18,7 +18,7 @@ const schema = z.object({ name: z.string().trim().min(2).max(120), email: z.emai
 
 /** Le client renonce à son achat : déclaration datée, accusé de réception par e-mail, vendeur prévenu. Le vendeur traite ensuite le retour et le remboursement. */
 export async function withdrawOrder(token: string, input: unknown): Promise<{ ok: true } | { ok: false; error: "retry" | "fields" | "closed" }> {
-  if (!rateLimit(`withdraw:${clientIp(await headers()) ?? "unknown"}`, 10, 60 * 60 * 1000).ok) return { ok: false, error: "retry" };
+  if (!rateLimit(`withdraw:${visitorKey(await headers())}`, 10, 60 * 60 * 1000).ok) return { ok: false, error: "retry" };
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, error: "fields" };
   const r = await orderByToken(token);
@@ -32,10 +32,15 @@ export async function withdrawOrder(token: string, input: unknown): Promise<{ ok
     db.select({ email: users.email }).from(members).innerJoin(users, eq(users.id, members.userId)).where(and(eq(members.businessId, r.o.businessId), eq(members.isOwner, true))),
     db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, r.o.businessId)),
   ]);
-  await sendEmail({ to: v.data.email, ...emails.shopWithdrawalAck({ ...p, url: `${shopOrigin()}/commande/${r.o.token}` }), template: "shop_withdrawal_ack", businessId: r.o.businessId }).catch((e) => console.error("[retractation] accusé", e));
+  // Accusé à l'adresse de la commande (le vrai client est toujours prévenu), et aussi à celle saisie si elle diffère.
+  // Le lien de la commande ne part qu'à l'adresse de la commande.
+  const orderEmail = (r.o.email ?? "").trim().toLowerCase();
+  const typed = v.data.email.trim().toLowerCase();
+  if (orderEmail) await sendEmail({ to: orderEmail, ...emails.shopWithdrawalAck({ ...p, url: `${shopOrigin()}/commande/${r.o.token}` }), template: "shop_withdrawal_ack", businessId: r.o.businessId }).catch((e) => console.error("[retractation] accusé", e));
+  if (typed !== orderEmail) await sendEmail({ to: typed, ...emails.shopWithdrawalAck({ ...p, url: shopOrigin() }), template: "shop_withdrawal_ack", businessId: r.o.businessId }).catch((e) => console.error("[retractation] accusé", e));
   if (owner) await sendEmail({ to: owner.email, ...emails.shopWithdrawalNew({ ...p, url: `${shopOrigin()}/app/boutique` }), template: "shop_withdrawal_new", businessId: r.o.businessId }).catch((e) => console.error("[retractation] vendeur", e));
   const ownerId = biz ? await ownerOf(biz.id) : null;
-  if (ownerId) await recordAppNotifications([ownerId], { kind: "order", title: `Rétractation : commande n° ${r.o.number}`, body: `${v.data.name} renonce à son achat.`, url: "/app/boutique" }).catch(() => {});
+  if (ownerId) await recordAppNotifications([ownerId], { kind: "order", title: `Rétractation : commande n° ${r.o.number}`, body: `${v.data.name} renonce à son achat.`, url: "/app/boutique", businessId: r.o.businessId }).catch(() => {});
   revalidatePath(`/commande/${token}`);
   revalidatePath(`/espace-client/commandes/${token}`);
   return { ok: true };

@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "@/lib/zod";
-import { clientIp } from "@/lib/client-ip";
+import { visitorKey } from "@/lib/client-ip";
 import { MAX_LINES, MAX_QTY } from "@/lib/orders";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { createOrder, kioskByToken, tableByToken } from "@/server/orders";
@@ -23,7 +23,7 @@ const schema = z.object({
 export async function placeTableOrder(input: z.input<typeof schema>): Promise<Result> {
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Commande invalide." };
-  const ip = clientIp(await headers()) ?? "inconnue";
+  const ip = visitorKey(await headers());
   if (!rateLimit(`order:${ip}`, 12, 10 * 60_000).ok || !rateLimit(`order-table:${v.data.token}`, 30, 10 * 60_000).ok) return { ok: false, error: "Trop de commandes en peu de temps. Patientez un instant ou appelez le personnel." };
   const t = await tableByToken(v.data.token);
   if (!t) return { ok: false, error: "Ce QR code n'est plus valable. Demandez-en un autre au personnel." };

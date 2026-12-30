@@ -85,6 +85,8 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (!data) return { title: "Établissement introuvable" };
   if (!data.business.isDemo && !(await publicState(data.business.id)).page) return { title: "Page pas en ligne", robots: { index: false } };
   const { business: b } = data;
+  // Démo (proposition à un prospect, essai de 3 h) : jamais indexée.
+  if (b.isDemo) return { title: b.name, robots: { index: false, follow: false } };
   const sp = await searchParams;
   const site = typeof sp.sections !== "string" && !sp.reserver ? await publishedSiteFor(b.id) : null;
   if (site) return { title: { absolute: site.seo.title || b.name }, description: site.seo.description || b.description || undefined, openGraph: b.photoUrl ? { images: [b.photoUrl] } : undefined, alternates: { canonical: await publicPagePath(b.slug) } };

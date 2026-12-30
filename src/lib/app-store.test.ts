@@ -61,4 +61,6 @@ test("apps retirées pour l'instant : ni au catalogue, ni proposées à un méti
   const seen = [...storeApps().map((x) => x.app.id), ...METIERS.flatMap((m) => m.apps.map((a) => a.id)), ...SHOWN_APPS.map((a) => a.id)] as string[];
   for (const id of ["site", "vehicules", "tel-ia", "documents", "interventions", "conges", "borne", "livraison", "projets"]) assert.ok(!seen.includes(id), id);
   assert.ok(!(appGrants("horaires") as string[]).includes("availability.manageOthersTimeOff"));
+  // Ouvrir le Planning à quelqu'un ne fait pas de lui un responsable des horaires des autres (menu « Étudiants »).
+  assert.ok(!(appGrants("horaires") as string[]).includes("availability.manageOthersSchedule"));
 });

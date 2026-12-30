@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   if ((await ownBusinessId().catch(() => null)) === biz) await syncStripeSales().catch((e) => console.error("[dossier] ventes Stripe :", e));
   const [docs, ext, exp, csv] = await Promise.all([
     db.select().from(salesDocuments).where(and(eq(salesDocuments.businessId, biz), inArray(salesDocuments.docType, ["invoice", "credit"]), isNotNull(salesDocuments.number), gte(salesDocuments.issueDate, from), lte(salesDocuments.issueDate, to))).orderBy(asc(salesDocuments.issueDate)),
-    db.select().from(externalSales).where(and(eq(externalSales.businessId, biz), ne(externalSales.amountCents, 0), gte(externalSales.date, from), lte(externalSales.date, to))).orderBy(asc(externalSales.date)),
+    db.select().from(externalSales).where(and(eq(externalSales.businessId, biz), eq(externalSales.status, "validated"), ne(externalSales.amountCents, 0), gte(externalSales.date, from), lte(externalSales.date, to))).orderBy(asc(externalSales.date)),
     db.select().from(expenses).where(and(eq(expenses.businessId, biz), eq(expenses.status, "validated"), gte(expenses.date, from), lte(expenses.date, to))).orderBy(asc(expenses.date)),
     journalCsv(ctx, from, to),
   ]);

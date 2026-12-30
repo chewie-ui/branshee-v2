@@ -21,12 +21,17 @@ const DAYS = 7;
 const key = () => createHash("sha256").update(`mail-login:${process.env.DATA_ENCRYPTION_KEY ?? "dev"}`).digest();
 const sign = (payload: string) => createHmac("sha256", key()).update(payload).digest("base64url");
 
+// Sans clé en production, la clé de signature serait « dev » (connue de tous) : lien désactivé, simple page de connexion.
+const keyMissing = () => !process.env.DATA_ENCRYPTION_KEY && process.env.NODE_ENV === "production";
+
 export function mailLoginUrl(base: string, userId: string) {
+  if (keyMissing()) return `${base.replace(/\/$/, "")}/connexion`;
   const payload = Buffer.from(JSON.stringify({ u: userId, t: Date.now() })).toString("base64url");
   return `${base.replace(/\/$/, "")}/entrer/${payload}.${sign(payload)}`;
 }
 
 function read(token: string): { userId: string; issuedAt: number } | null {
+  if (keyMissing()) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig || token.length > 400) return null;
   const expected = Buffer.from(sign(payload), "base64url");

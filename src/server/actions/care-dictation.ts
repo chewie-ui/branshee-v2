@@ -11,8 +11,7 @@ import { requireContext } from "@/server/context";
 import { PATHOLOGY_KINDS, episodeOf, logRecordAccess } from "@/server/physio";
 import { MAX_DICTATION_BYTES, audioError, careAiEnabled, takeAudio, summarizeSession, tidyVoiceNote, transcribe, whisperReady } from "@/server/care-dictation";
 import { assistantConfigured, assistantEnabled, takeQuota } from "@/server/assistant";
-import { quotaError } from "@/lib/assistant";
-import { isPatientProfession } from "@/lib/terminology";
+import { healthDataFor, quotaError } from "@/lib/assistant";
 import { saveCareEntry } from "@/server/actions/physio";
 import { createCareDocument, saveCareDocument } from "@/server/actions/care-documents";
 
@@ -158,7 +157,8 @@ export async function tidyVoiceNoteAction(customerId: string, transcript: unknow
   if (ctx.impersonating) return RO;
   if (!c) return { ok: false, error: "Fiche introuvable." };
   if (!assistantConfigured()) return { ok: false, error: "L'IA n'est pas disponible pour le moment." };
-  const health = isPatientProfession(ctx.business.businessType);
+  // Tout métier qui touche à la santé (pas seulement les dossiers patients) : accord du cabinet obligatoire.
+  const health = healthDataFor(ctx.business.businessType);
   if (health ? !(await careAiEnabled(ctx.business.id)) : !(await assistantEnabled(ctx.business.id))) return { ok: false, error: health ? "Le résumé par IA n'est pas activé pour le cabinet (dossier patient → Dicter la séance)." : "L'assistant IA est désactivé pour cette entreprise." };
   const text = typeof transcript === "string" ? transcript.trim() : "";
   if (text.length < 10) return { ok: false, error: "Note trop courte." };

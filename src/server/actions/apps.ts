@@ -22,6 +22,7 @@ const setupSchema = z.object({
 export async function saveAppSetup(input: { teamSize: string; needs: string[] }): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut choisir les applications de l'entreprise." };
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
   const v = setupSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Réponses invalides." };
   // Les applications du métier (« Plombier » → Interventions, Factures…) sont installées d'office ; le reste se prend dans l'App store.
@@ -41,7 +42,8 @@ export async function saveAppSetup(input: { teamSize: string; needs: string[] })
 export async function setAppPinned(appId: string, pinned: boolean, withDependents = false): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul le responsable peut changer les applications de l'accueil." };
-  if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
+  if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "Application inconnue." };
   if (pinned && APPS.find((a) => a.id === appId)?.paused && !(await pausedInUse(ctx.business.id)).has(appId)) return { ok: false, error: "Cette application n'est pas disponible pour l'instant." };
   if (pinned && !ctx.user.isSuperadmin && (await soonApps()).has(appId)) return { ok: false, error: "Cette application sera bientôt disponible." };
   const nameOf = (id: string) => APPS.find((a) => a.id === id)?.name ?? id;
@@ -59,7 +61,7 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
     if (pinned) for (const x of [appId, ...needs].flatMap(family)) hidden.delete(x);
     else for (const x of [appId, ...dependents].flatMap(family)) hidden.add(x);
     await tx.update(businesses).set({ onboarding: sql`${businesses.onboarding} || ${JSON.stringify({ hiddenApps: [...hidden] })}::jsonb` }).where(eq(businesses.id, ctx.business.id));
-    return { ok: true, message: pinned ? "App ajoutée." : "App retirée.", added: added.map(nameOf) };
+    return { ok: true, message: pinned ? "Application ajoutée." : "Application retirée.", added: added.map(nameOf) };
   });
   if (r.ok) revalidatePath("/app", "layout");
   return r;
@@ -69,7 +71,8 @@ export async function setAppPinned(appId: string, pinned: boolean, withDependent
 export async function setAppAdminOnly(appId: string, only: boolean): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
   if (!ctx.member.isOwner && !ctx.can("settings.manage")) return { ok: false, error: "Seul un administrateur peut changer cet accès." };
-  if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "App inconnue." };
+  if (ctx.impersonating) return { ok: false, error: "Action réservée au titulaire du compte (session de supervision)." };
+  if (!APPS.some((a) => a.id === appId) || appId === "reglages") return { ok: false, error: "Application inconnue." };
   // Une application qui en regroupe d'autres (Comptabilité, Planning d'équipe) se ferme et se rouvre avec elles.
   const family = APP_FAMILIES.find((g) => g.includes(appId as AppId)) ?? [appId];
   await db.transaction(async (tx) => {
@@ -96,7 +99,7 @@ export async function setAppOrder(ids: unknown): Promise<Result> {
 
 export async function setFavoriteApp(appId: string, fav: boolean): Promise<Result> {
   const ctx = await requireContext(undefined, { allowLocked: true });
-  if (!APPS.some((a) => a.id === appId) || !ctx.canApp(appId)) return { ok: false, error: "App inconnue." };
+  if (!APPS.some((a) => a.id === appId) || !ctx.canApp(appId)) return { ok: false, error: "Application inconnue." };
   const [m] = await db.select({ p: members.prefs }).from(members).where(eq(members.id, ctx.member.id));
   const list = (m?.p.favApps ?? []).filter((x) => x !== appId && APPS.some((a) => a.id === x));
   if (fav) list.push(appId);
@@ -104,5 +107,5 @@ export async function setFavoriteApp(appId: string, fav: boolean): Promise<Resul
   const order = m?.p.appOrder?.length ? [...(fav ? [appId] : []), ...m.p.appOrder.filter((x) => x !== appId || !fav)] : undefined;
   await db.update(members).set({ prefs: sql`${members.prefs} || ${JSON.stringify({ favApps: list.slice(0, 12), ...(order ? { appOrder: order } : {}) })}::jsonb` }).where(eq(members.id, ctx.member.id));
   revalidatePath("/app", "layout");
-  return { ok: true, message: fav ? "App épinglée." : "App désépinglée." };
+  return { ok: true, message: fav ? "Application épinglée." : "Application désépinglée." };
 }

@@ -11,6 +11,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ itemId:
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("Introuvable", { status: 404 });
   const [r] = await db.select().from(careInbox).where(and(eq(careInbox.id, id), eq(careInbox.businessId, ctx.business.id)));
   if (!r?.filePath) return new Response("Introuvable", { status: 404 });
-  const data = await readPrivateFile(r.filePath);
+  // Le fichier est partagé avec la note créée à l'intégration : s'il a été effacé avec elle, 404 au lieu d'une erreur.
+  const data = await readPrivateFile(r.filePath).catch(() => null);
+  if (!data) return new Response("Fichier introuvable sur le serveur.", { status: 404 });
   return new Response(new Uint8Array(data), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(r.fileName ?? "document.pdf")}`, "Cache-Control": "private, no-store" } });
 }

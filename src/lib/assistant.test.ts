@@ -7,3 +7,9 @@ test("assistant : métiers de santé bloqués, sûr par défaut", async () => {
   for (const t of ["Coiffeur", "Institut de beauté", "Soins esthétiques", "Menuisier", "Restaurant", "Consultant", "Commerce", "Garage"]) assert.equal(assistantBlockedFor(t, false), false, t);
   assert.equal(assistantBlockedFor("Coiffeur", true), true);
 });
+
+test("données de santé : réflexologue, chiropraticien, dentiste et métier vide demandent l'accord du cabinet", async () => {
+  const { healthDataFor } = await import("./assistant");
+  for (const t of ["Réflexologue", "Chiropraticien", "Cabinet dentaire", "Kinésithérapeute", "", null]) assert.equal(healthDataFor(t), true, String(t));
+  assert.equal(healthDataFor("Coiffeur"), false);
+});
