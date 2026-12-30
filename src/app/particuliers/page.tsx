@@ -38,7 +38,7 @@ export default async function ClientHome() {
               <ButtonLink href="/espace-client" size="sm">Mon espace</ButtonLink>
             ) : (
               <>
-                <ButtonLink href={login} variant="ghost" size="sm">Se connecter</ButtonLink>
+                <ButtonLink href={login} variant="ghost" size="sm" className="max-[379px]:hidden">Se connecter</ButtonLink>
                 <ButtonLink href={signup} size="sm"><span className="sm:hidden">S'inscrire</span><span className="max-sm:hidden">Créer mon compte</span></ButtonLink>
               </>
             )}
