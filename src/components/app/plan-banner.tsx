@@ -46,6 +46,8 @@ export function PlanBanner({ plan, canManage, timezone, brand = "branshee", loca
   if (!canManage || plan.source !== "granted" || !plan.isTrial || !plan.grantedUntil) return null;
   const days = daysUntil(plan.grantedUntil);
   const soon = days <= 7;
+  // Skydev : pas de message d'abonnement tant que l'essai vient de commencer (il faisait fuir dès le 1er écran). La date reste dans Réglages › Abonnement.
+  if (sky && !soon) return null;
   const until = new Intl.DateTimeFormat(sky && locale === "en" ? "en-GB" : "fr-BE", { day: "numeric", month: "long", timeZone: timezone }).format(plan.grantedUntil);
   return (
     <div className={cn("mb-6 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center", soon ? "border-warning/30 bg-warning-soft" : "border-accent/30 bg-accent-soft")}>
