@@ -45,28 +45,28 @@ export default async function AccountingPage({ searchParams }: { searchParams: P
         <CardHeader title={`À mettre de côté : ${eur(aside)}`} description="Estimation de ce que vous devrez payer plus tard." />
         <ul className="divide-y divide-border">
           {regime === "assujetti" ? (
-            <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+            <li className="flex items-baseline justify-between gap-x-4 px-5 py-3">
               <span className="min-w-0"><span className="block font-medium first-letter:uppercase">TVA de {vatRange.label}</span><span className="block max-w-prose text-sm text-muted">{vatAside > 0 ? "La TVA de vos ventes, moins celle que vous récupérez sur vos dépenses validées. Elle ne vous appartient pas : gardez-la jusqu'à la déclaration." : vatAside < 0 ? "Vous avez plus de TVA à récupérer qu'à payer : c'est un crédit, rien à mettre de côté." : "Rien à payer pour l'instant sur cette période."}</span></span>
-              <b className="tabular-nums">{eur(Math.max(0, vatAside))}</b>
+              <b className="shrink-0 tabular-nums">{eur(Math.max(0, vatAside))}</b>
             </li>
           ) : null}
-          <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+          <li className="flex items-baseline justify-between gap-x-4 px-5 py-3">
             <div className="min-w-0">
               <span className="block font-medium">Cotisations sociales {year}</span>
               <div className="max-w-prose text-sm text-muted">
                 {social ? <details><summary className="cursor-pointer hover:text-text">Comment c&apos;est calculé</summary>Sur un bénéfice de {eur(yearProfit)}. {social.rule} Hors frais de gestion de votre caisse (quelques pour cent en plus). {tp.socialPaidCents > 0 ? `Estimation : ${eur(social.cents)}, dont ${eur(tp.socialPaidCents)} déjà versés d'après vos dépenses.` : "Vos paiements à la caisse ne sont pas encodés : ajoutez-les dans Dépenses, catégorie « Cotisations sociales », pour voir ce qu'il reste."} Votre caisse recalcule tout quand votre revenu réel est connu.</details> : status ? `Skydev n'a pas encore le barème ${year} : demandez le montant à votre caisse d'assurances sociales.` : <>Dites-nous si votre activité est principale, complémentaire ou étudiante pour avoir l&apos;estimation. <Link href="/app/compta/guide" className="font-medium text-accent hover:underline">Répondre au guide</Link></>}
               </div>
             </div>
-            <b className="tabular-nums">{social ? eur(socialLeft) : "—"}</b>
+            <b className="shrink-0 tabular-nums">{social ? eur(socialLeft) : "—"}</b>
           </li>
-          <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+          <li className="flex items-baseline justify-between gap-x-4 px-5 py-3">
             <span className="min-w-0">
               <span className="block font-medium">Impôt sur votre activité {year}</span>
               <span className="block max-w-prose text-sm text-muted">
                 {tax ? <>Estimation sur {eur(tax.taxableCents)} de bénéfice imposable, par-dessus vos autres revenus. Sans personne à charge ni réduction d&apos;impôt. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Voir le détail</Link></> : saved.otherIncomeCents === undefined ? <>Il dépend de vos autres revenus, que Skydev ne connaît pas encore. <Link href="/app/compta/impot" className="font-medium text-accent hover:underline">Les indiquer une fois</Link></> : `Skydev n'a pas encore le barème des revenus ${year}.`}
               </span>
             </span>
-            <b className="tabular-nums">{tax ? eur(tax.taxCents) : "—"}</b>
+            <b className="shrink-0 tabular-nums">{tax ? eur(tax.taxCents) : "—"}</b>
           </li>
         </ul>
       </Card>
