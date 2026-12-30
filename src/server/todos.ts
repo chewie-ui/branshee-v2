@@ -49,6 +49,7 @@ export async function canSeeTask(ctx: AppContext, taskId: string) {
 const COLS = {
   id: todoTasks.id, title: todoTasks.title, notes: todoTasks.notes, dueDate: todoTasks.dueDate, dueTime: todoTasks.dueTime, priority: todoTasks.priority, recurrence: todoTasks.recurrence,
   listId: todoTasks.listId, parentId: todoTasks.parentId, assignee: todoTasks.assigneeMemberId, createdBy: todoTasks.createdByMemberId, completedAt: todoTasks.completedAt, position: todoTasks.position,
+  files: sql<number>`(select count(*)::int from "task_files" f where f.todo_task_id = "todo_tasks"."id")`,
 };
 
 /** Tâches d'une vue (sous-tâches comprises, pour le détail), les terminées des 7 derniers jours en option. */

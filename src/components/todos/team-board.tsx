@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { useT } from "@/components/app-locale";
 import { eventLine, shortDay } from "@/components/todos/event-line";
 import { QuickInput } from "@/components/todos/quick-input";
+import { FilesChip } from "@/components/todos/task-files";
 import { PRIO_CHIP, PrioFlag, ProjectChip, TaskDetail, initials, type TodoTask } from "@/components/todos/todo-board";
 import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
 import { useTasks } from "@/components/todos/use-tasks";
@@ -119,6 +120,7 @@ export function TeamBoard({ open: tasks, done, subs, comments, activity, project
                             {x.dueDate ? <span className={cn("inline-flex items-center gap-1", isLate && "text-danger")}><CalendarClock className="size-3.5" aria-hidden="true" />{t(dueText(x.dueDate, today))}{x.dueTime ? ` ${x.dueTime}` : ""}</span> : null}
                             {x.priority < 4 ? <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium", PRIO_CHIP[x.priority])}><PrioFlag p={x.priority} className="size-3" />{t(PRIORITY_LABEL[x.priority]!)}</span> : null}
                             {x.recurrence ? <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" aria-hidden="true" />{t(RECURRENCE_LABEL[x.recurrence as Recurrence])}</span> : null}
+                            <FilesChip n={x.files} />
                             {kids.length ? <span className="inline-flex items-center gap-1 tabular-nums"><ListChecks className="size-3.5" aria-label={t("Sous-tâches")} />{kids.filter((s) => s.completedAt).length}/{kids.length}</span> : null}
                             {comments[x.id] ? <span className="inline-flex items-center gap-1 tabular-nums"><MessageSquare className="size-3.5" aria-label={t("Messages")} />{comments[x.id]}</span> : null}
                             {x.project ? <ProjectChip p={x.project} /> : null}

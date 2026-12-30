@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Check, Flag, FolderKanban, ListChecks, Lock, Plus, Repeat, Trash2, UserPlus, UserRound, Users, X } from "lucide-react";
+import { CalendarDays, Check, Flag, FolderKanban, ListChecks, Lock, Paperclip, Plus, Repeat, Trash2, UserPlus, UserRound, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -16,11 +16,15 @@ import { addTask, deleteTask, moveToProject, toggleTask, updateTask } from "@/se
 import { useT } from "@/components/app-locale";
 import { QuickInput } from "@/components/todos/quick-input";
 import { PickMenu, type PickOption } from "@/components/todos/pick-menu";
-import { LateBar, TodoSummary, matches, type SummaryFilter } from "@/components/todos/todo-summary";
+import { LateBar, TodoSummary, type SummaryFilter } from "@/components/todos/todo-summary";
+import { TodoFilters } from "@/components/todos/todo-filters";
+import { DraftFiles, FileButton, FilesChip, TaskFiles, filesIn, sendFiles } from "@/components/todos/task-files";
+import { filterCount, filtersFromQuery, filtersToQuery, matchesFilters, type TaskFilters } from "@/lib/task-filters";
+import { MAX_TASK_FILES } from "@/lib/task-files";
 import { useTasks } from "@/components/todos/use-tasks";
 import { TaskThread } from "@/components/todos/task-thread";
 
-export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null; /** Tâche d'un projet : elle s'ouvre dans son projet. */ project?: { id: string; name: string; color: string } };
+export type TodoTask = { id: string; title: string; notes: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; listId: string | null; parentId: string | null; assignee: string | null; createdBy: string | null; completedAt: string | null; /** Nombre de fichiers joints. */ files?: number; /** Tâche d'un projet : elle s'ouvre dans son projet. */ project?: { id: string; name: string; color: string } };
 type Person = { id: string; name: string };
 type Res = { ok: boolean; message?: string; error?: string; id?: string };
 
@@ -42,7 +46,14 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
   const t = useT();
   const router = useRouter();
   const [tasks, apply] = useTasks(served);
-  const [filter, setFilter] = useState<SummaryFilter>(null);
+  const query = useSearchParams();
+  const [filters, setFilters] = useState<TaskFilters>(() => filtersFromQuery(query));
+  // « Terminées » se regarde seule : les autres chiffres du résumé sont des filtres de date.
+  const [onlyDone, setOnlyDone] = useState(false);
+  const show = (f: TaskFilters) => { setFilters(f); window.history.replaceState(null, "", filtersToQuery(f, showDone)); };
+  const [files, setFiles] = useState<File[]>([]);
+  const [sending, setSending] = useState(false);
+  const pickFiles = (list: File[]) => { setMsg(list.length + files.length > MAX_TASK_FILES ? { ok: false, text: `${MAX_TASK_FILES} fichiers maximum par tâche.` } : null); setFiles((x) => [...x, ...list].slice(0, MAX_TASK_FILES)); };
   const [text, setText] = useState("");
   // Projet de la nouvelle tâche (chaîne vide : aucun, la tâche ne se voit que par les personnes concernées).
   const [dest, setDest] = useState("");
@@ -58,7 +69,7 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
   const [, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   // « Créer › Une tâche » : le curseur est déjà dans le champ.
-  const asked = useSearchParams().get("nouvelle");
+  const asked = query.get("nouvelle");
   useEffect(() => { if (asked) input.current?.focus(); }, [asked]);
   const preview = useMemo(() => (text.trim() ? parseQuickAdd(text, today, projects ?? [], team) : null), [text, today, projects, team]);
   const byId = new Map((projects ?? []).map((p) => [p.id, p] as const));
@@ -88,13 +99,20 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
     setPerson(me);
     setDue(null);
     setPrio(null);
+    const attached = files;
+    setFiles([]);
     const priority = prio ?? q.priority;
     start(async () => {
       // Affichée tout de suite ; si l'envoi échoue, elle disparaît et le texte revient dans le champ.
-      if (here) apply({ add: { id, title: q.title, notes: null, dueDate, dueTime: q.dueTime, priority, recurrence: q.recurrence, listId: null, parentId: null, assignee, createdBy: me, completedAt: null, ...(project ? { project: { id: project.id, name: project.name, color: project.color } } : {}) } });
+      const fresh: TodoTask = { id, title: q.title, notes: null, dueDate, dueTime: q.dueTime, priority, recurrence: q.recurrence, listId: null, parentId: null, assignee, createdBy: me, completedAt: null, files: attached.length, ...(project ? { project: { id: project.id, name: project.name, color: project.color } } : {}) };
+      if (here) apply({ add: fresh });
       const r: Res = await (project ? addProjectTask({ id, projectId: project.id, text: value, assigneeId: assignee, dueDate: due, priority }) : addTask({ id, text: value, assigneeId: assignee, dueDate: due, priority })).catch(() => ({ ok: false, error: t("Action impossible. Vérifiez votre connexion.") }));
-      if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("Action impossible.") }); setText((now) => now || value); }
+      if (!r.ok) { setMsg({ ok: false, text: r.error ?? t("Action impossible.") }); setText((now) => now || value); setFiles((now) => (now.length ? now : attached)); return; }
+      let bad: string | null = null;
+      if (attached.length) { setSending(true); bad = await sendFiles(project ? "project" : "todo", id, attached, t); setSending(false); }
+      if (bad) setMsg({ ok: false, text: `${t("La tâche est ajoutée, mais un fichier manque.")} ${bad}` });
       else if (assignee && assignee !== me && who.get(assignee)) setMsg({ ok: true, text: t("Tâche confiée à {name}.", { name: who.get(assignee)! }) });
+      else if (onlyDone || !matchesFilters(fresh, filters, today)) setMsg({ ok: true, text: t("Tâche ajoutée. Vos filtres la masquent pour l'instant.") });
     });
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "q" && !open && !newProject && document.activeElement === document.body) { e.preventDefault(); input.current?.focus(); } }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, newProject]);
@@ -143,9 +161,14 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
     { key: "none", label: t("Sans date"), items: byPriority(tasks.filter((tp) => !tp.dueDate)) },
   );
   if (given.length) groups.push({ key: "given", label: t("Confiées à d'autres"), items: given });
-  // Le filtre du résumé ne porte que sur mes tâches ouvertes, comme ses chiffres.
-  const shown = !filter ? groups : filter === "done" ? [{ key: "done", label: "", items: tasks.filter(done) }] : groups.filter((g) => g.key !== "given").map((g) => ({ ...g, items: g.items.filter((tp) => !done(tp) && matches(tp.dueDate, today, filter)) }));
+  const fits = (tp: TodoTask) => matchesFilters(tp, filters, today);
+  const filtered = filterCount(filters) > 0;
+  const shown = onlyDone ? [{ key: "done", label: "", items: tasks.filter((tp) => done(tp) && matchesFilters(tp, { ...filters, when: [] }, today)) }] : !filtered ? groups : groups.map((g) => ({ ...g, items: g.items.filter(fits) }));
   const openMine = tasks.filter((tp) => !done(tp));
+  // Un chiffre du résumé allumé = ce seul filtre de date.
+  const tile: SummaryFilter = onlyDone ? "done" : filters.when.length === 1 && ["late", "today", "week", "none"].includes(filters.when[0]!) ? (filters.when[0] as SummaryFilter) : null;
+  const seen = [...tasks, ...given];
+  const inUse = projects ? [...new Map(seen.flatMap((tp) => (tp.project ? [[tp.project.id, tp.project] as const] : []))).values()].sort((a, b) => a.name.localeCompare(b.name)) : null;
   const openTask = [...tasks, ...given].find((tp) => tp.id === open) ?? subs.find((tp) => tp.id === open) ?? null;
   const total = openMine.length;
 
@@ -155,13 +178,19 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
         <h1 className="text-2xl font-semibold">{title}</h1>
         <span className="text-sm text-muted tabular-nums">{total} tâche{total > 1 ? "s" : ""}</span>
         <div className="ml-auto flex gap-2">
-          <Link href={`?${showDone ? "" : "terminees=1"}`} className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-muted hover:bg-surface-muted hover:text-text">{showDone ? t("Masquer les terminées") : t("Afficher les terminées")}</Link>
+          <Link href={filtersToQuery(filters, !showDone)} onClick={() => setOnlyDone(false)} className="inline-flex h-9 items-center rounded-lg px-3 text-sm text-muted hover:bg-surface-muted hover:text-text">{showDone ? t("Masquer les terminées") : t("Afficher les terminées")}</Link>
         </div>
       </div>
 
-      <TodoSummary dues={openMine.map((tp) => tp.dueDate)} today={today} done={doneWeek} filter={filter} onFilter={(f) => { if (f === "done") router.push("?terminees=1", { scroll: false }); setFilter(f); }} /><LateBar count={openMine.filter((tp) => tp.dueDate && tp.dueDate < today).length} />
+      <TodoSummary dues={openMine.map((tp) => tp.dueDate)} today={today} done={doneWeek} filter={tile} onFilter={(f) => { setOnlyDone(f === "done"); if (f === "done") router.push(filtersToQuery(filters, true), { scroll: false }); else show({ ...filters, when: f ? [f] : [] }); }} /><LateBar count={openMine.filter((tp) => tp.dueDate && tp.dueDate < today).length} />
 
-      <form onSubmit={add} className="rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-accent">
+      <form
+        onSubmit={add}
+        onPaste={(e) => { const f = filesIn(e.clipboardData); if (f.length) { e.preventDefault(); pickFiles(f); } }}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+        onDrop={(e) => { const f = filesIn(e.dataTransfer); if (f.length) { e.preventDefault(); pickFiles(f); } }}
+        className="rounded-xl border border-border bg-surface p-3 shadow-sm focus-within:border-accent"
+      >
         <label htmlFor="todo-add" className="sr-only">{t("Ajouter une tâche")}</label>
         {/* Sur téléphone, « Ajouter » vient en dernier : on écrit, on choisit, on ajoute. */}
         <div className="flex flex-wrap items-center gap-2">
@@ -198,23 +227,28 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
           <PickMenu label={`${t("Quelle priorité ?")} ${t(PRIORITY_LABEL[chosen.prio]!)}`} title={t("Quelle priorité ?")} value={String(chosen.prio)} options={prioOptions} onPick={(id) => setPrio(Number(id))} className={cn(pill(false), chosen.prio < 4 && cn("border-transparent", PRIO_CHIP[chosen.prio]))}>
             <PrioFlag p={chosen.prio} className={chosen.prio === 4 ? "text-current" : undefined} />{chosen.prio === 4 ? t("Priorité") : t(PRIORITY_LABEL[chosen.prio]!)}
           </PickMenu>
+          <FileButton onFiles={pickFiles} className={pill(!!files.length)}><Paperclip className="size-4 shrink-0" aria-hidden="true" />{t("Fichier")}</FileButton>
           {preview?.recurrence ? <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted"><Repeat className="size-4" aria-hidden="true" />{RECURRENCE_LABEL[preview.recurrence]}</span> : null}
         </div>
+        {files.length ? <div className="mt-3"><DraftFiles files={files} onRemove={(i) => setFiles((x) => x.filter((_, k) => k !== i))} /></div> : null}
         <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
           {chosenProject && chosenProject.visibility !== "private" ? <Users className="size-4 shrink-0" aria-hidden="true" /> : <Lock className="size-4 shrink-0" aria-hidden="true" />}
           <span>{chosenProject?.visibility === "team" ? t("Toute l'équipe la voit.") : chosenProject?.visibility === "members" ? t("Les personnes de ce projet la voient.") : chosen.person && chosen.person !== me ? t("Vous et la personne choisie la voyez.") : t("Elle n'est visible que par vous.")}<span className="max-sm:hidden"> {t(projects ? "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent #projet @prénom »." : "Vous pouvez aussi tout écrire : « Appeler Marc demain 14h urgent @prénom ».")}</span></span>
         </p>
         <Button type="submit" className="mt-3 w-full sm:hidden" disabled={!text.trim()}>{t("Ajouter")}</Button>
       </form>
+      {sending ? <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm" role="status">{t("Envoi des fichiers…")}</p> : null}
       {msg ? <p className={cn("rounded-lg px-3 py-2 text-sm", msg.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger")} role={msg.ok ? "status" : "alert"}>{t(msg.text)}</p> : null}
 
-      {!tasks.length && !given.length && !filter ? (
+      {seen.length ? <TodoFilters value={filters} onChange={(f) => { setOnlyDone(false); show(f); }} shown={shown.reduce((n, g) => n + g.items.length, 0)} today={today} projects={inUse} people={team.length > 1 ? [...people, { ...nobody, id: "none", hint: undefined }] : []} withFiles={seen.some((tp) => tp.files)} /> : null}
+
+      {!tasks.length && !given.length && !tile ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <ListChecks className="mx-auto size-10 text-muted" aria-hidden="true" />
           <p className="mt-3 font-medium">{t("Aucune tâche")}</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{t("Saisissez une tâche ci-dessus. Astuce : la touche Q place le curseur dans le champ.")}</p>
         </div>
-      ) : !shown.some((g) => g.items.length) ? <p className="py-6 text-center text-sm text-muted">{t("Rien ici.")}</p> : shown.map((g) => g.items.length ? (
+      ) : !shown.some((g) => g.items.length) ? <p className="py-6 text-center text-sm text-muted">{t(filtered ? "Aucune tâche ne correspond à ces filtres." : "Rien ici.")}</p> : shown.map((g) => g.items.length ? (
         <section key={g.key} aria-label={g.label || title} className="sky:rounded-xl sky:bg-surface sky:px-4 sky:pt-4 sky:pb-2 sky:sm:px-5">
           {g.label ? <h2 className={cn("mb-1 border-b border-border pb-1 text-sm font-semibold first-letter:uppercase", g.key === "late" && "text-danger")}>{t(g.label)}</h2> : null}
           <ul>
@@ -235,6 +269,7 @@ export function TodoBoard({ title, tasks: served, given = [], doneWeek, subs, pr
                       {due && tp.dueDate !== today ? <span className={cn("inline-flex items-center gap-1", due.late && !isDone && "text-danger")}><CalendarDays className="size-3.5" aria-hidden="true" />{t(dueText(tp.dueDate!, today))}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : tp.dueTime ? <span>{tp.dueTime}</span> : null}
                       {tp.recurrence ? <Repeat className="size-3.5" aria-label={RECURRENCE_LABEL[tp.recurrence as Recurrence]} /> : null}
                       {sub.length ? <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" aria-hidden="true" />{sub.filter((s) => s.completedAt).length}/{sub.length}</span> : null}
+                      <FilesChip n={tp.files} />
                       {tp.project ? <ProjectChip p={tp.project} /> : null}
                     </span>
                   </Open>
@@ -320,6 +355,7 @@ export function TaskDetail({ task, subs, projects, team, today, onClose, onOpen 
               </form>
             </section>
           ) : null}
+          <TaskFiles kind="todo" taskId={task.id} />
           <TaskThread taskId={task.id} team={team} />
           {err ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{err}</p> : null}
           <div className="flex gap-2 border-tp border-border pt-4">

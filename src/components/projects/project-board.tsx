@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, Check, Clock, FileText, Pause, Pencil, Play, Plus, Repeat, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock, FileText, Paperclip, Pause, Pencil, Play, Plus, Repeat, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/invoicing/confirm-dialog";
 import { Bars } from "@/components/stats/bars";
 import { cn } from "@/lib/cn";
+import { MAX_TASK_FILES } from "@/lib/task-files";
+import { DraftFiles, FileButton, FilesChip, TaskFiles, sendFiles } from "@/components/todos/task-files";
 import { addDays } from "@/lib/planning";
 import { PROJECT_STATUS, TASK_STATUS, colorClass, fmtMinutes, parseDuration, timeValue } from "@/lib/projects";
 import { addProjectTask, deleteProject, deleteTask, deleteTime, invoiceProjectTime, logTime, moveTask, saveTask, setProjectStatus } from "@/server/actions/projects";
@@ -23,7 +25,7 @@ import { useT } from "@/components/app-locale";
 import { intlLocale } from "@/lib/i18n/app";
 
 type Member = { id: string; name: string };
-type Res = { ok: boolean; message?: string; error?: string; url?: string };
+type Res = { ok: boolean; id?: string; message?: string; error?: string; url?: string };
 const eur = (c: number) => new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(c / 100);
 const fdate = (d: string) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T12:00:00Z`));
 const TIMER_KEY = "sky-timer";
@@ -130,6 +132,7 @@ export function ProjectBoard({ project, tasks, entries, team, me, today, canMana
                               {tp.assigneeMemberId ? <span className="inline-flex items-center gap-1"><UserRound className="size-3" aria-hidden="true" />{names.get(tp.assigneeMemberId) ?? "?"}</span> : null}
                               {tp.dueDate ? <span className={cn("inline-flex items-center gap-1", late && "font-semibold text-danger")}><CalendarDays className="size-3" aria-hidden="true" />{fdate(tp.dueDate)}{tp.dueTime ? ` ${tp.dueTime}` : ""}</span> : null}
                               {tp.recurrence ? <span className="inline-flex items-center gap-1"><Repeat className="size-3" aria-hidden="true" />{t(RECURRENCE_LABEL[tp.recurrence as Recurrence])}</span> : null}
+                              <FilesChip n={tp.files} />
                               {tp.minutes || tp.estimateMinutes ? <span className="inline-flex items-center gap-1"><Clock className="size-3" aria-hidden="true" />{fmtMinutes(tp.minutes)}{tp.estimateMinutes ? ` / ${fmtMinutes(tp.estimateMinutes)}` : ""}</span> : null}
                             </span>
                           </button>
@@ -356,6 +359,7 @@ function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projec
   const t = useT();
   const ref = useRef<HTMLFormElement>(null);
   const [f, setF] = useState({ title: task?.title ?? "", description: task?.description ?? "", assigneeMemberId: task?.assigneeMemberId ?? "", dueDate: task?.dueDate ?? "", estimate: task?.estimateMinutes ? fmtMinutes(task.estimateMinutes).replace(/\s/g, "") : "", status: task?.status ?? status, priority: task?.priority ?? 4, dueTime: task?.dueTime ?? "", recurrence: task?.recurrence ?? "" });
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
@@ -378,7 +382,8 @@ function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projec
         const m: Res = await moveTask(task.id, f.status).catch(() => ({ ok: false, error: t("Statut non enregistré.") }));
         if (!m.ok) return setError(m.error ?? t("Statut non enregistré."));
       }
-      onDone(r.message ?? t("Enregistré."));
+      const bad = !task && r.id && files.length ? await sendFiles("project", r.id, files, t) : null;
+      onDone(bad ? `${t("La tâche est ajoutée, mais un fichier manque.")} ${bad}` : (r.message ?? t("Enregistré.")));
     });
   };
   return (
@@ -409,6 +414,9 @@ function TaskDialog({ projectId, task, status, team, onClose, onDone }: { projec
           {f.dueDate ? <Field label={t("Répéter")} htmlFor="tk-rec"><Select id="tk-rec" value={f.recurrence} onChange={(e) => setF({ ...f, recurrence: e.target.value })}><option value="">{t("Jamais")}</option>{Object.entries(RECURRENCE_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</Select></Field> : null}
           <Field label={t("Temps estimé")} htmlFor="tk-est" hint="Ex. : 2h, 30"><Input id="tk-est" value={f.estimate} onChange={(e) => setF({ ...f, estimate: e.target.value })} /></Field>
           <Field label={t("Détails (facultatif)")} htmlFor="tk-desc" className="sm:col-span-2"><Textarea id="tk-desc" rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={8000} /></Field>
+          <div className="space-y-2 sm:col-span-2">
+            {task ? <TaskFiles kind="project" taskId={task.id} /> : <><FileButton onFiles={(f) => setFiles((x) => [...x, ...f].slice(0, MAX_TASK_FILES))} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-4 text-sm font-medium transition-colors hover:bg-surface-muted"><Paperclip className="size-4" aria-hidden="true" />{t("Ajouter un fichier")}</FileButton><DraftFiles files={files} onRemove={(i) => setFiles((x) => x.filter((_, k) => k !== i))} /></>}
+          </div>
         </div>
         {error ? <p className="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">

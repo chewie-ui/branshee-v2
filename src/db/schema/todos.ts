@@ -1,7 +1,9 @@
-import { date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { id, timestamps } from "./_shared";
 import { businesses } from "./businesses";
 import { members } from "./team";
+import { projectTasks } from "./projects";
 
 /**
  * App Tâches : listes partagées. `visibility` : team (toute l'équipe), private (son créateur seulement),
@@ -92,4 +94,24 @@ export const todoActivity = pgTable(
     createdAt: timestamps.createdAt,
   },
   (t) => [index("todo_activity_task_idx").on(t.taskId, t.createdAt), index("todo_activity_business_idx").on(t.businessId)],
+);
+
+/** Fichiers joints à une tâche simple OU à une tâche de projet (jamais les deux). Contenu chiffré sur le disque, `ref` dit où. */
+export const taskFiles = pgTable(
+  "task_files",
+  {
+    id: id(),
+    businessId: uuid("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    todoTaskId: uuid("todo_task_id").references(() => todoTasks.id, { onDelete: "cascade" }),
+    projectTaskId: uuid("project_task_id").references(() => projectTasks.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id").references(() => members.id, { onDelete: "set null" }),
+    ref: text("ref").notNull(),
+    name: text("name").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("task_files_business_idx").on(t.businessId), index("task_files_todo_idx").on(t.todoTaskId), index("task_files_project_idx").on(t.projectTaskId), check("task_files_one_task", sql`num_nonnulls(${t.todoTaskId}, ${t.projectTaskId}) = 1`)],
 );

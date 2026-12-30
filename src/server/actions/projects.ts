@@ -13,6 +13,7 @@ import { nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 import { peopleOf, projectRights, seesProject, teamOf, unbilled } from "@/server/projects";
+import { dropRefs, refsBefore } from "@/server/task-files";
 import { publishTodo } from "@/server/realtime";
 import { notifyTodoMember } from "@/server/todo-activity";
 import { saveDocument } from "@/server/actions/invoicing";
@@ -150,7 +151,9 @@ export async function deleteProject(id: string): Promise<Result> {
   const p = await seenProject(ctx, id);
   if (!p) return NOT_FOUND;
   if (!mayEdit(ctx, p)) return EDITOR;
+  const refs = await refsBefore(ctx.business.id, { project: p.id });
   await db.delete(projects).where(and(eq(projects.id, id), eq(projects.businessId, ctx.business.id)));
+  await dropRefs(refs);
   refresh(ctx);
   return { ok: true, message: "Projet supprimé.", url: "/app/projets" };
 }
@@ -188,11 +191,12 @@ export async function saveTask(input: z.input<typeof taskSchema>): Promise<Resul
   }
   if (d.recurrence && !d.dueDate) return { ok: false, error: "Choisissez une date pour répéter cette tâche." };
   const values = { title: d.title, description: d.description, assigneeMemberId: d.assigneeMemberId, dueDate: d.dueDate, estimateMinutes: d.estimateMinutes, priority: d.priority, dueTime: d.dueTime, recurrence: d.recurrence, updatedAt: new Date() };
+  let id = before?.id;
   if (before) await db.update(projectTasks).set(values).where(eq(projectTasks.id, before.id));
-  else await insertTask(ctx, { ...values, assigneeMemberId: only(project, d.assigneeMemberId), projectId: project.id, status: d.status, completedAt: d.status === "done" ? new Date() : null });
+  else [{ id }] = (await insertTask(ctx, { ...values, assigneeMemberId: only(project, d.assigneeMemberId), projectId: project.id, status: d.status, completedAt: d.status === "done" ? new Date() : null })) as [{ id: string }];
   if (d.assigneeMemberId !== (before?.assigneeMemberId ?? null)) tell(ctx, d.assigneeMemberId, d.title, project.id);
   refresh(ctx);
-  return { ok: true, message: d.id ? "Tâche enregistrée." : "Tâche ajoutée." };
+  return { ok: true, id, message: d.id ? "Tâche enregistrée." : "Tâche ajoutée." };
 }
 
 async function insertTask(ctx: AppContext, values: Omit<typeof projectTasks.$inferInsert, "businessId" | "createdByMemberId" | "position">) {
@@ -271,7 +275,9 @@ export async function deleteTask(id: string): Promise<Result> {
   const t = await seenTask(ctx, id);
   if (!t) return NOT_FOUND;
   if (!mayEdit(ctx, t.project) && t.createdByMemberId !== ctx.member.id && t.assigneeMemberId && t.assigneeMemberId !== ctx.member.id) return { ok: false, error: "Seul le responsable ou la personne assignée peut supprimer cette tâche." };
+  const refs = await refsBefore(ctx.business.id, { task: t.id });
   await db.delete(projectTasks).where(and(eq(projectTasks.id, id), eq(projectTasks.businessId, ctx.business.id)));
+  await dropRefs(refs);
   refresh(ctx);
   return { ok: true, message: "Tâche supprimée." };
 }

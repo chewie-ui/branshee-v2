@@ -11,11 +11,13 @@ export type PickOption = { id: string; label: string; hint?: string; lead?: Reac
  * Un bouton qui ouvre une courte liste de choix : à qui, dans quelle liste, pour quand.
  * Sur téléphone, la liste s'ouvre en bas de l'écran, sous le pouce.
  */
-export function PickMenu({ label, title, value, options, onPick, footer, className, children, align = "left" }: {
+export function PickMenu({ label, title, value, values, options, onPick, footer, className, children, align = "left" }: {
   /** Nom lu par les lecteurs d'écran, avec la valeur actuelle. */
   label: string;
   title: string;
   value: string | null;
+  /** Plusieurs choix : le menu reste ouvert, chaque ligne se coche et se décoche. */
+  values?: string[];
   options: PickOption[];
   onPick: (id: string) => void;
   footer?: (close: () => void) => React.ReactNode;
@@ -32,7 +34,7 @@ export function PickMenu({ label, title, value, options, onPick, footer, classNa
   const close = () => { setOpen(false); setQ(""); };
   useEffect(() => {
     if (!open) return;
-    (box.current?.querySelector<HTMLElement>("[aria-checked=true]") ?? box.current?.querySelector<HTMLElement>("[role=menuitemradio]"))?.focus({ preventScroll: true });
+    (box.current?.querySelector<HTMLElement>("[aria-checked=true]") ?? box.current?.querySelector<HTMLElement>("[role^=menuitem]"))?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); setQ(""); button.current?.focus(); } };
     document.addEventListener("keydown", key, true);
     return () => document.removeEventListener("keydown", key, true);
@@ -42,7 +44,7 @@ export function PickMenu({ label, title, value, options, onPick, footer, classNa
   const move = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
-    const items = [...(box.current?.querySelectorAll<HTMLElement>("[role=menuitemradio]") ?? [])];
+    const items = [...(box.current?.querySelectorAll<HTMLElement>("[role^=menuitem]") ?? [])];
     const i = items.indexOf(document.activeElement as HTMLElement);
     items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1) + items.length) % items.length]?.focus();
   };
@@ -61,13 +63,17 @@ export function PickMenu({ label, title, value, options, onPick, footer, classNa
               </div>
             ) : null}
             <div id={menu} role="menu" aria-label={title} className="max-h-[min(20rem,50dvh)] overflow-y-auto">
-              {shown.map((o) => (
-                <button key={o.id} type="button" role="menuitemradio" aria-checked={o.id === value} onClick={() => { onPick(o.id); close(); button.current?.focus({ preventScroll: true }); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left text-sm font-medium transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none">
+              {shown.map((o) => {
+                const on = values ? values.includes(o.id) : o.id === value;
+                return (
+                <button key={o.id} type="button" role={values ? "menuitemcheckbox" : "menuitemradio"} aria-checked={on} onClick={() => { onPick(o.id); if (values) return; close(); button.current?.focus({ preventScroll: true }); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left text-sm font-medium transition-colors hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none">
+                  {values ? <span aria-hidden="true" className={cn("flex size-5 shrink-0 items-center justify-center rounded-md border-2", on ? "border-transparent bg-accent text-accent-foreground" : "border-border-strong")}>{on ? <Check className="size-3.5" /> : null}</span> : null}
                   {o.lead}
                   <span className="min-w-0 flex-1 break-words">{o.label}{o.hint ? <span className="block text-xs font-normal text-muted">{o.hint}</span> : null}</span>
-                  {o.id === value ? <Check className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
+                  {!values && on ? <Check className="size-4 shrink-0 text-accent" aria-hidden="true" /> : null}
                 </button>
-              ))}
+                );
+              })}
               {!shown.length ? <p className="px-3 py-2 text-sm text-muted">{t("Aucun résultat pour ce nom.")}</p> : null}
             </div>
             {footer ? <div className="mt-1 border-t border-border pt-1">{footer(close)}</div> : null}

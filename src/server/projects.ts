@@ -57,7 +57,9 @@ export async function teamOf(businessId: string) {
   return db.select({ id: members.id, name: members.displayName }).from(members).where(and(eq(members.businessId, businessId), eq(members.status, "active"), eq(members.isActive, true))).orderBy(asc(members.displayName));
 }
 
-export type TaskView = { id: string; projectId: string; title: string; description: string | null; status: string; assigneeMemberId: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; createdBy: string | null; estimateMinutes: number | null; minutes: number };
+const filesCol = sql<number>`(select count(*)::int from "task_files" f where f.project_task_id = "project_tasks"."id")`;
+
+export type TaskView = { id: string; projectId: string; title: string; description: string | null; status: string; assigneeMemberId: string | null; dueDate: string | null; dueTime: string | null; priority: number; recurrence: string | null; createdBy: string | null; estimateMinutes: number | null; minutes: number; files: number };
 export type EntryView = { id: string; taskId: string | null; memberId: string | null; memberName: string | null; day: string; minutes: number; note: string | null; billable: boolean; billed: boolean };
 
 export async function projectDetail(ctx: AppContext, id: string) {
@@ -66,7 +68,7 @@ export async function projectDetail(ctx: AppContext, id: string) {
   if (!card) return null;
   const [tasks, entries] = await Promise.all([
     db
-      .select({ t: projectTasks, minutes: sql<number>`(select coalesce(sum(minutes), 0)::int from time_entries e where e.task_id = "project_tasks"."id")` })
+      .select({ t: projectTasks, files: filesCol, minutes: sql<number>`(select coalesce(sum(minutes), 0)::int from time_entries e where e.task_id = "project_tasks"."id")` })
       .from(projectTasks)
       .where(and(eq(projectTasks.projectId, id), eq(projectTasks.businessId, businessId)))
       .orderBy(asc(projectTasks.position), asc(projectTasks.createdAt)),
@@ -80,7 +82,7 @@ export async function projectDetail(ctx: AppContext, id: string) {
   ]);
   return {
     project: card,
-    tasks: tasks.map(({ t, minutes }): TaskView => ({ id: t.id, projectId: t.projectId, title: t.title, description: t.description, status: t.status, assigneeMemberId: t.assigneeMemberId, dueDate: t.dueDate, dueTime: t.dueTime, priority: t.priority, recurrence: t.recurrence, createdBy: t.createdByMemberId, estimateMinutes: t.estimateMinutes, minutes })),
+    tasks: tasks.map(({ t, files, minutes }): TaskView => ({ id: t.id, projectId: t.projectId, title: t.title, description: t.description, status: t.status, assigneeMemberId: t.assigneeMemberId, dueDate: t.dueDate, dueTime: t.dueTime, priority: t.priority, recurrence: t.recurrence, createdBy: t.createdByMemberId, estimateMinutes: t.estimateMinutes, minutes, files })),
     entries: entries.map(({ e, memberName, billed }): EntryView => ({ id: e.id, taskId: e.taskId, memberId: e.memberId, memberName, day: e.day, minutes: e.minutes, note: e.note, billable: e.billable, billed: e.billable && billed })),
   };
 }
@@ -102,7 +104,7 @@ export async function tasksOf(ctx: AppContext) {
  */
 export async function projectTodos(ctx: AppContext, who: "mine" | "team"): Promise<TodoTask[]> {
   const rows = await db
-    .select({ id: projectTasks.id, title: projectTasks.title, notes: projectTasks.description, dueDate: projectTasks.dueDate, dueTime: projectTasks.dueTime, priority: projectTasks.priority, recurrence: projectTasks.recurrence, createdBy: projectTasks.createdByMemberId, assignee: projectTasks.assigneeMemberId, projectId: projects.id, name: projects.name, color: projects.color })
+    .select({ id: projectTasks.id, title: projectTasks.title, notes: projectTasks.description, dueDate: projectTasks.dueDate, dueTime: projectTasks.dueTime, priority: projectTasks.priority, recurrence: projectTasks.recurrence, createdBy: projectTasks.createdByMemberId, assignee: projectTasks.assigneeMemberId, files: filesCol, projectId: projects.id, name: projects.name, color: projects.color })
     .from(projectTasks)
     .innerJoin(projects, eq(projects.id, projectTasks.projectId))
     .where(and(eq(projectTasks.businessId, ctx.business.id), seesProject(ctx), who === "mine" ? mineTask(ctx) : undefined, ne(projectTasks.status, "done"), eq(projects.status, "active")))

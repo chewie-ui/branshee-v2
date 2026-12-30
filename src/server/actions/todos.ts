@@ -5,12 +5,13 @@ import { after } from "next/server";
 import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
-import { members, projectMembers, projects, projectTasks, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
+import { members, projectMembers, projects, projectTasks, taskFiles, todoActivity, todoListMembers, todoLists, todoTasks } from "@/db/schema";
 import { todayIn } from "@/lib/planning";
 import { LIST_COLORS, nextDue, parseQuickAdd, type Recurrence } from "@/lib/todos";
 import { requireContext, type AppContext } from "@/server/context";
 import { projectTodos, seesProject } from "@/server/projects";
 import { publishTodo } from "@/server/realtime";
+import { dropRefs, refsBefore } from "@/server/task-files";
 import { canSeeTask, teamOf, visibleLists } from "@/server/todos";
 import { logTodo, notifyTodoMember, notifyTodoWatchers, todoThread, type TodoEvent } from "@/server/todo-activity";
 
@@ -205,7 +206,9 @@ export async function moveToProject(id: string, projectId: string): Promise<Resu
   if (description.length > 8000 || t.title.length > 200) return { ok: false, error: "Cette tâche contient trop de texte pour être déplacée : raccourcissez-la d'abord." };
   await db.transaction(async (tx) => {
     const [{ n }] = await tx.select({ n: sql<number>`coalesce(max(${projectTasks.position}), -1)::int + 1` }).from(projectTasks).where(eq(projectTasks.projectId, p.id));
-    await tx.insert(projectTasks).values({ businessId: ctx.business.id, projectId: p.id, title: t.title, description: description || null, status: t.completedAt ? "done" : "todo", completedAt: t.completedAt, assigneeMemberId: t.assigneeMemberId, createdByMemberId: t.createdByMemberId, dueDate: t.dueDate, dueTime: t.dueTime, priority: t.priority, recurrence: t.recurrence, position: n, createdAt: t.createdAt });
+    const [made] = await tx.insert(projectTasks).values({ businessId: ctx.business.id, projectId: p.id, title: t.title, description: description || null, status: t.completedAt ? "done" : "todo", completedAt: t.completedAt, assigneeMemberId: t.assigneeMemberId, createdByMemberId: t.createdByMemberId, dueDate: t.dueDate, dueTime: t.dueTime, priority: t.priority, recurrence: t.recurrence, position: n, createdAt: t.createdAt }).returning({ id: projectTasks.id });
+    // Ses fichiers (et ceux de ses sous-tâches) la suivent.
+    await tx.update(taskFiles).set({ todoTaskId: null, projectTaskId: made!.id }).where(and(eq(taskFiles.businessId, ctx.business.id), inArray(taskFiles.todoTaskId, tx.select({ id: todoTasks.id }).from(todoTasks).where(or(eq(todoTasks.id, t.id), eq(todoTasks.parentId, t.id))))));
     await tx.delete(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), or(eq(todoTasks.id, t.id), eq(todoTasks.parentId, t.id))));
   });
   revalidatePath("/app/projets", "layout");
@@ -225,7 +228,9 @@ export async function deleteTask(id: string): Promise<Result> {
     allowed = l?.by === ctx.member.id;
   }
   if (!allowed) return { ok: false, error: "Seul l'auteur de la tâche (ou le responsable) peut la supprimer. Vous pouvez la cocher." };
+  const refs = await refsBefore(ctx.business.id, { todo: t.id });
   await db.delete(todoTasks).where(and(eq(todoTasks.businessId, ctx.business.id), sql`(${todoTasks.id} = ${t.id} or ${todoTasks.parentId} = ${t.id})`));
+  await dropRefs(refs);
   refresh(ctx);
   return { ok: true, message: "Tâche supprimée." };
 }
