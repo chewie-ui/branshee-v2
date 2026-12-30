@@ -27,6 +27,14 @@ export function proxy(request: NextRequest) {
   }
   const path = request.nextUrl.pathname;
   const isRead = request.method === "GET" || request.method === "HEAD";
+  // Pages qui n'existent que dans la nouvelle version (projets partagés, liens de vidéos) : on y passe, à la même adresse.
+  if (isRead && process.env.SKYDEV_UI === "v1" && /^\/(invitation|projets-partages|v|youtube)(\/|$)/.test(path)) {
+    const r = NextResponse.redirect(request.nextUrl.clone(), 307);
+    r.headers.set("cache-control", "no-store");
+    const plain = host.split(":")[0]!;
+    r.cookies.set("sky_ui", "v2", { path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" && !plain.endsWith("localhost"), maxAge: 31536000, ...(/(^|\.)skydev\.(be|localhost)$/.test(plain) ? { domain: plain.split(".").slice(-2).join(".") } : {}) });
+    return r;
+  }
   // Le français est la langue par défaut, sans préfixe : skydev.be/fr/… renvoie vers la même page sans /fr.
   if (isRead && /^\/fr(\/|$)/.test(path)) {
     const url = request.nextUrl.clone();
