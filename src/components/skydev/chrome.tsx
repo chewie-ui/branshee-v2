@@ -78,7 +78,7 @@ export function SkydevChrome({ signedIn, children, locale = "fr", path = "/" }: 
       <header>
         <div className="nav">
           <Link href={L("/")} className="brand" aria-label={t.home}>
-            <Wordmark className="h-10" />
+            <Wordmark className="h-[26px] sm:h-[30px]" />
           </Link>
           <nav className="navlinks" aria-label={t.mainNav}>
             {t.nav.map((n) => <Link key={n.href} href={L(n.href)}>{n.label}</Link>)}
@@ -119,7 +119,7 @@ export function SkydevChrome({ signedIn, children, locale = "fr", path = "/" }: 
       <footer>
         <div className="wrap foot">
           <div>
-            <span className="brand"><Wordmark className="h-10" /></span>
+            <span className="brand"><Wordmark className="h-[26px] sm:h-[30px]" /></span>
             <p className="muted" style={{ fontSize: 14, maxWidth: 300, margin: "12px 0 0" }}>{t.tagline}</p>
           </div>
           {t.cols.map((c) => (

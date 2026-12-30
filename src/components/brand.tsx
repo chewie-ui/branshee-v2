@@ -28,7 +28,7 @@ export function BrandMark({ className = "size-8", brand = "branshee" }: { classN
 
 export function Brand({ brand = "branshee", small = false }: { brand?: BrandId; small?: boolean }) {
   // Skydev : le nom dessiné à la main, le même que dans l'application.
-  if (brand === "skydev") return <Wordmark className={small ? "h-8 lg:h-9" : "h-10"} />;
+  if (brand === "skydev") return <Wordmark className={small ? "h-6 lg:h-[27px]" : "h-[30px]"} />;
   return (
     <span className="inline-flex items-center gap-2.5">
       <BrandMark brand={brand} className={small ? "size-7" : "size-8"} />

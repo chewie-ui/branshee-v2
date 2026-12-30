@@ -35,9 +35,10 @@ import { stockRoutes } from "@/server/api/v1/stock";
 import { projetsRoutes } from "@/server/api/v1/projets";
 import { interventionsRoutes } from "@/server/api/v1/interventions";
 import { appsRoutes } from "@/server/api/v1/apps";
+import { suiviRoutes } from "@/server/api/v1/suivi";
 
 /**
  * Toutes les routes de l'API de l'application (mobile et bureau), préfixe /api/v1.
  * Les routes à chemin fixe passent avant celles à paramètre (« /bookings/slots » avant « /bookings/:id »).
  */
-export const routes: Route[] = [...appsRoutes, ...rdvExtraRoutes, ...facturesRoutes, ...tachesRoutes, ...messagerieRoutes, ...planningRoutes, ...congesRoutes, ...paieRoutes, ...depensesRoutes, ...comptaRoutes, ...documentsRoutes, ...signatureRoutes, ...marketingRoutes, ...avisRoutes, ...fideliteRoutes, ...surMesureRoutes, ...telIaRoutes, ...siteRoutes, ...caisseRoutes, ...commandesRoutes, ...ventesRoutes, ...boutiqueRoutes, ...stockRoutes, ...projetsRoutes, ...interventionsRoutes, ...authRoutes, ...accountRoutes, ...establishmentRoutes, ...agendaRoutes, ...clientRoutes, ...catalogRoutes, ...scheduleRoutes, ...groupRoutes, ...teamRoutes, ...billingRoutes];
+export const routes: Route[] = [...appsRoutes, ...suiviRoutes, ...rdvExtraRoutes, ...facturesRoutes, ...tachesRoutes, ...messagerieRoutes, ...planningRoutes, ...congesRoutes, ...paieRoutes, ...depensesRoutes, ...comptaRoutes, ...documentsRoutes, ...signatureRoutes, ...marketingRoutes, ...avisRoutes, ...fideliteRoutes, ...surMesureRoutes, ...telIaRoutes, ...siteRoutes, ...caisseRoutes, ...commandesRoutes, ...ventesRoutes, ...boutiqueRoutes, ...stockRoutes, ...projetsRoutes, ...interventionsRoutes, ...authRoutes, ...accountRoutes, ...establishmentRoutes, ...agendaRoutes, ...clientRoutes, ...catalogRoutes, ...scheduleRoutes, ...groupRoutes, ...teamRoutes, ...billingRoutes];

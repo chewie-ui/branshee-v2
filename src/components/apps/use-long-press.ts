@@ -14,7 +14,15 @@ export function useLongPress(onLongPress: (id: string) => void) {
   const touch = useRef(false);
   const fired = useRef(false);
   const cancel = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
-  useEffect(() => cancel, []);
+  // Doigt encore posé après l'appui long : la page ne défile plus derrière la fenêtre qui vient de s'ouvrir.
+  useEffect(() => {
+    const hold = (e: TouchEvent) => { if (fired.current && e.cancelable) e.preventDefault(); };
+    const free = () => { setTimeout(() => { fired.current = false; }, 350); };
+    document.addEventListener("touchmove", hold, { passive: false });
+    document.addEventListener("touchend", free);
+    document.addEventListener("touchcancel", free);
+    return () => { cancel(); document.removeEventListener("touchmove", hold); document.removeEventListener("touchend", free); document.removeEventListener("touchcancel", free); };
+  }, []);
   return (id: string) => ({
     onPointerDown: (e: React.PointerEvent) => {
       cancel();

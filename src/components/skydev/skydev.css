@@ -3,7 +3,7 @@
 .sky {
     --background: #f8f6f3; --surface: #fff; --surface-muted: #f0ede9;
     --border: #eae6e1; --border-strong: #d9d3cc;
-    --text: #15123a; --text-muted: #615d70; --star: #4f46e5;
+    --text: #15123a; --text-muted: #615d70;
     --font-sans: "Nunito Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-weight-normal: 500; --font-weight-medium: 700; --font-weight-semibold: 800; --font-weight-bold: 900; --font-weight-extrabold: 900; font-weight: 500;
     --accent: #4f46e5; --accent-hover: #4338ca; --accent-soft: #eef2ff; --accent-soft-fg: #3730a3;

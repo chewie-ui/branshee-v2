@@ -1,4 +1,4 @@
-import { ICONS, ICON_ALIAS, INK, LETTERS, SUN, starPath } from "@/lib/identity";
+import { ICONS, ICON_ALIAS, INK, LETTERS, NAME, NAME_STAR, SUN, starPath } from "@/lib/identity";
 import type { Stop } from "@/lib/day";
 import { cn } from "@/lib/cn";
 
@@ -16,12 +16,12 @@ export function SkyIcon({ id, small = false, className }: { id: string; small?: 
   );
 }
 
-/** Le nom « skydev », dessiné à la main : couleur du texte, étoile violette le jour et jaune la nuit (--star). */
+/** Le nom « skydev », le même que dans l'application : couleur du texte, étoile jaune dans le « d ». */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 445 146" className={cn("w-auto shrink-0", className)} role="img" aria-label="skydev" strokeLinecap="round" strokeLinejoin="round">
-      {LETTERS.map(([d, x]) => <path key={x} transform={`translate(${x} 48)`} d={d} fill="none" stroke="currentColor" strokeWidth={19} />)}
-      <path d={starPath(427, 17, 14)} style={{ fill: "var(--star, #4F46E5)", stroke: "var(--star, #4F46E5)" }} strokeWidth={5} />
+    <svg viewBox={`0 0 ${NAME.width} ${NAME.height}`} className={cn("w-auto shrink-0", className)} role="img" aria-label="skydev">
+      {LETTERS.map((d) => <path key={d} d={d} fill="currentColor" />)}
+      <path d={NAME_STAR} fill={SUN} stroke={SUN} strokeWidth={3} strokeLinejoin="round" />
     </svg>
   );
 }

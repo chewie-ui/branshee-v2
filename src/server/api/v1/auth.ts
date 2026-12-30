@@ -19,7 +19,7 @@ import { fail, invalid, str, type Route } from "@/server/api/http";
 import { authPayload, userProfile, appContext } from "@/server/api/v1/shared";
 import { googleConfigured } from "@/server/google";
 import { matchesChallenge } from "@/lib/app-login";
-import { COLORS, DAWN, FONT, ICONS, ICON_ALIAS, INK, LETTERS, PASTELS, SHAPES, SUN } from "@/lib/identity";
+import { COLORS, DAWN, FONT, ICONS, ICON_ALIAS, INK, LETTERS, NAME, NAME_STAR, PASTELS, SHAPES, SUN } from "@/lib/identity";
 import { clientIp } from "@/lib/client-ip";
 import { markCodeUsed, reserveCodeAttempt } from "@/server/codes";
 
@@ -244,7 +244,7 @@ async function forgotReset(body: Record<string, unknown>) {
 
 export const authRoutes: Route[] = [
   // Identité commune (couleurs, nom, icônes) : l'application la lit ici, un changement se fait donc une seule fois (src/lib/identity.ts).
-  { method: "GET", path: "/identity", public: true, handler: async () => ({ ink: INK, sun: SUN, dawn: DAWN, colors: COLORS, pastels: PASTELS, font: FONT, shapes: SHAPES, letters: LETTERS, icons: ICONS, iconAlias: ICON_ALIAS }) },
+  { method: "GET", path: "/identity", public: true, handler: async () => ({ ink: INK, sun: SUN, dawn: DAWN, colors: COLORS, pastels: PASTELS, font: FONT, shapes: SHAPES, name: { ...NAME, letters: LETTERS, star: NAME_STAR }, icons: ICONS, iconAlias: ICON_ALIAS }) },
   { method: "GET", path: "/health", public: true, handler: async () => ({ ok: true, version: "v2", googleApp: googleConfigured() }) },
   { method: "POST", path: "/auth/login", public: true, handler: (r) => login(r.body) },
   { method: "POST", path: "/auth/2fa", public: true, handler: (r) => verify2fa(r.body) },

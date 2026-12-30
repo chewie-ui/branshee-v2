@@ -507,7 +507,7 @@ input::-webkit-datetime-edit { padding: 0; }
   --success-soft: #e3f5e9;
   --warning: #92400e;
   --warning-soft: #fdf0d5;
-  --accent-link-hover: #3730a3; --accent-hover: #4338ca; --border-strong: #d9d3cc; --star: #4f46e5;
+  --accent-link-hover: #3730a3; --accent-hover: #4338ca; --border-strong: #d9d3cc;
   --font-sans: "Nunito Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-weight-normal: 500; --font-weight-medium: 700; --font-weight-semibold: 800; --font-weight-bold: 900; --font-weight-extrabold: 900;
 }
@@ -526,7 +526,7 @@ input::-webkit-datetime-edit { padding: 0; }
   --success-soft: #123021;
   --warning: #f7c66b;
   --warning-soft: #3a2a0c;
-  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"]:has([data-look="sky"]:not([data-shop])) { /* identité:dark */
@@ -544,11 +544,11 @@ input::-webkit-datetime-edit { padding: 0; }
     --success-soft: #123021;
     --warning: #f7c66b;
     --warning-soft: #3a2a0c;
-    --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+    --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2a2659; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f;
   }
 }
 /* Couleur choisie dans Réglages › Personnalisation : elle garde la main sur celle de l'identité. */
-:root:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-l); --accent-hover: var(--acc-l-hover); --accent-link: var(--acc-l); --accent-link-hover: var(--acc-l-hover); --star: var(--acc-l); }
+:root:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-l); --accent-hover: var(--acc-l-hover); --accent-link: var(--acc-l); --accent-link-hover: var(--acc-l-hover); }
 :root[data-theme="dark"]:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-d); --accent-hover: var(--acc-d-hover); --accent-foreground: var(--acc-d-fg); --accent-soft: var(--acc-d-soft); --accent-soft-foreground: var(--acc-d-soft-fg); --accent-link: var(--acc-d); --accent-link-hover: var(--acc-d-hover); }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"]:is([data-accent="blue"], [data-accent="violet"], [data-accent="green"], [data-accent="rose"], [data-accent="orange"]):has([data-look="sky"]:not([data-shop])) { --accent: var(--acc-d); --accent-hover: var(--acc-d-hover); --accent-foreground: var(--acc-d-fg); --accent-soft: var(--acc-d-soft); --accent-soft-foreground: var(--acc-d-soft-fg); --accent-link: var(--acc-d); --accent-link-hover: var(--acc-d-hover); }
@@ -569,7 +569,7 @@ input::-webkit-datetime-edit { padding: 0; }
   --success-soft: #123021;
   --warning: #f7c66b;
   --warning-soft: #3a2a0c;
-  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2e2963; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f; --star: #ffc83d;
+  --accent-link-hover: #dddbff; --accent-hover: #736cf6; --accent-foreground: #ffffff; --accent-soft: #2e2963; --accent-soft-foreground: #c3c0ff; --border-strong: #48437f;
   color-scheme: dark;
 }
 :root:has([data-look="sky"]:not([data-shop])) body { font-family: var(--font-sans); font-weight: 500; font-feature-settings: normal; }
@@ -597,9 +597,17 @@ input::-webkit-datetime-edit { padding: 0; }
 /* Téléphone : la barre du haut prend la couleur du ciel, le bandeau commence donc tout en haut de l'écran. */
 @media (max-width: 1023px) {
   :root:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #ffe4d1; color: #15123a; }
-  :root[data-theme="dark"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; --star: #ffc83d; }
-  @media (prefers-color-scheme: dark) { :root[data-theme="auto"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; --star: #ffc83d; } }
-  :root:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #15123a; color: #ffffff; --star: #ffc83d; }
+  :root[data-theme="dark"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root[data-theme="auto"]:has([data-sky]) :is(header.edge-top, .ios-top-edge) { background: #4a2f3f; color: #ffffff; } }
+  :root:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #15123a; color: #ffffff; }
   :root[data-theme="dark"]:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #1e1a55; }
   @media (prefers-color-scheme: dark) { :root[data-theme="auto"]:root:has([data-sky="nuit"]) :is(header.edge-top, .ios-top-edge) { background: #1e1a55; } }
+}
+
+/* Appui long au doigt : ni aperçu du lien, ni sélection, ni image qui se soulève. Seules les actions de Skydev répondent (voir use-touch-guard.ts). */
+@media (any-pointer: coarse) {
+  :root:has([data-look="sky"]:not([data-shop])) :is(a, button, img, [role^="menuitem"]) { -webkit-touch-callout: none; }
+  :root:has([data-look="sky"]:not([data-shop])) :is(a, button, [role^="menuitem"]) { -webkit-user-select: none; user-select: none; }
+  :root:has([data-look="sky"]:not([data-shop])) :is(a, img):not([draggable="true"]) { -webkit-user-drag: none; }
+  body:has([data-app-grid]) [role="dialog"] { -webkit-user-select: none; user-select: none; }
 }

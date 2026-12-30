@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode 
 import { activeNavHref, appForPath, type AppIcon as AppIconName, type AppNavItem } from "@/lib/apps";
 import { CreateSheet, SKY_WIDTH, SkyBottomBar, SkyPhoneNav, SkySidebar, SkyTopBar, type CreateItem, type SkyNavGroup } from "@/components/app/sky-nav";
 import { cn } from "@/lib/cn";
+import { useTouchGuard } from "@/lib/use-touch-guard";
 import { useRecordNav } from "@/components/app/record-nav";
 import { SectionTabs } from "@/components/app/section-tabs";
 import type { NavItem } from "@/lib/navigation";
@@ -64,6 +65,7 @@ function Shell({ apps, rdv, business, businesses, user, badges, pageHref, create
   const walked = nextTrail(trail, pathname);
   if (walked !== trail && walked.join() !== trail.join()) setTrail(walked);
   usePageMotion(pathname);
+  useTouchGuard();
   const found = pathname === "/app" ? null : appForPath(apps, pathname);
   // L'application RDV garde l'interface Branshee : ses liens (Patients, Équipe, Site web…) restent dans RDV
   // quand on les ouvre depuis RDV, au lieu de basculer vers l'application correspondante.

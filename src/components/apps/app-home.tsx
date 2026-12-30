@@ -221,7 +221,8 @@ export function AppHome({ apps, canEdit, badges = {}, afterApps, footer, focus }
       {heldApp ? (
         <AppSheet
           app={heldApp}
-          items={choices(heldApp)}
+          // Au doigt, pas de « nouvel onglet » : dans l'application installée, il sortirait de Skydev.
+          items={choices(heldApp).filter((i) => i.id !== "tab")}
           onClose={() => setHeld(null)}
         />
       ) : null}
