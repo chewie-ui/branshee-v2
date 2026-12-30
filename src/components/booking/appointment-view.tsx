@@ -21,6 +21,7 @@ import { BookAgain } from "@/components/booking/book-again";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { lateOf } from "@/lib/late";
 import { formatTime } from "@/lib/time";
 import { getAppointmentByToken, onlineChangeLocked } from "@/server/manage";
 import { createT, getMessages, intlLocale } from "@/i18n";
@@ -69,6 +70,8 @@ export async function AppointmentView({ token, sp, space = false }: { token: str
         ? { icon: Hourglass, tone: "text-warning", bg: "bg-warning-soft", title: isNew ? t("manage.requestSent") : t("manage.pending"), text: t("manage.pendingText", { name: b.name }) }
         : { icon: Check, tone: "text-success", bg: "bg-success-soft", title: isNew ? t("manage.confirmed") : t("manage.yours"), text: past ? t("manage.pastText") : t("manage.allGood") };
 
+  // Retard annoncé par le professionnel : visible jusqu'à l'heure corrigée, dépassée d'une heure au plus.
+  const lateMin = a.status === "confirmed" && lateOf(a) && a.startsAt.getTime() + (lateOf(a) + 60) * 60_000 > new Date().getTime() ? lateOf(a) : 0;
   const brand = await currentBrand();
 
   const joinLink = (
@@ -223,6 +226,12 @@ export async function AppointmentView({ token, sp, space = false }: { token: str
             <h1 className="mt-4 text-3xl font-bold tracking-tight">{state.title}</h1>
             <p className="mt-1.5 text-base text-muted">{state.text}</p>
           </div>
+          {lateMin ? (
+            <div className="mt-5 rounded-2xl bg-warning-soft p-4 text-center" role="status">
+              <p className="flex items-center justify-center gap-2 text-lg font-bold text-warning"><Hourglass className="size-5 shrink-0" aria-hidden="true" />{t("manage.lateTitle", { n: lateMin })}</p>
+              <p className="mt-1 text-base">{t("manage.lateText", { name: b.name, from: formatTime(a.startsAt, tz), to: formatTime(new Date(a.startsAt.getTime() + lateMin * 60_000), tz) })}</p>
+            </div>
+          ) : null}
 
           {/* L'essentiel d'abord : quel jour, à quelle heure. */}
           <div className="mt-7 rounded-2xl bg-surface-muted p-5 text-center">

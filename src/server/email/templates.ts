@@ -267,6 +267,23 @@ export const emails = {
     };
   },
 
+  /** Retard annoncé (minutes > 0), ou retour à l'heure (0). */
+  runningLate(a: AppointmentInfo, p: { minutes: number; from: string; to: string }) {
+    const c = customer(a), v = { name: c.name, business: c.business, n: p.minutes, from: p.from, to: p.to };
+    return {
+      subject: c.t(p.minutes ? "email.lateSubject" : "email.onTimeSubject", v),
+      ...render({
+        lang: c.lang,
+        preheader: p.minutes ? `${p.from} → ${p.to}` : p.from,
+        title: c.t(p.minutes ? "email.lateTitle" : "email.onTimeTitle"),
+        intro: c.t(p.minutes ? "email.lateText" : "email.onTimeText", v),
+        cta: { label: c.t("email.seeAppointment"), url: a.manageUrl },
+        note: p.minutes ? c.t("email.lateNote") : undefined,
+        footer: c.footer,
+      }),
+    };
+  },
+
   proNewBooking(a: AppointmentInfo & { pending: boolean; customerEmail: string | null; customerPhone: string | null }, appUrl: string) {
     return {
       subject: `${a.pending ? "Nouvelle demande" : "Nouveau rendez-vous"} : ${a.customerName}, ${a.when}`,

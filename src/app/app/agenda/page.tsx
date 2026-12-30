@@ -4,11 +4,13 @@ import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { Ban, ChevronLeft, ChevronRight, Plus, Users } from "lucide-react";
 import { addDays, addMonths, format } from "date-fns";
-import { and, asc, eq, gte, lte, max, min } from "drizzle-orm";
+import { and, asc, eq, gte, lt, lte, max, min } from "drizzle-orm";
 import { db } from "@/db";
-import { members, scheduleExceptions, weeklyHours } from "@/db/schema";
+import { appointments, members, scheduleExceptions, weeklyHours } from "@/db/schema";
 import { DayClickLayer } from "@/components/agenda/grid-click";
 import { LinkGlow, RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
+import { LateButton } from "@/components/agenda/late-button";
+import { lateOf } from "@/lib/late";
 import { DateJump } from "@/components/agenda/date-jump";
 import { EventLink } from "@/components/agenda/event-hover";
 import { ButtonLink } from "@/components/ui/button";
@@ -85,6 +87,11 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
     return `/app/agenda?${p}`;
   };
 
+  // « J'ai du retard » : seulement pour ceux qui ont encore un rendez-vous confirmé aujourd'hui.
+  const now = new Date();
+  const soon = canManage && ctx.canApp("rdv") ? (await db.select({ m: appointments.memberId, startsAt: appointments.startsAt, lateMinutes: appointments.lateMinutes, lateFor: appointments.lateFor }).from(appointments).where(and(eq(appointments.businessId, ctx.business.id), eq(appointments.kind, "appointment"), eq(appointments.status, "confirmed"), gte(appointments.startsAt, now), lt(appointments.startsAt, dayBounds(now, tz).end)))).map((a) => ({ m: a.m, late: lateOf(a) > 0 })) : [];
+  const lateTeam = team.filter((m) => soon.some((s) => s.m === m.id)).map((m) => ({ id: m.id, name: m.name }));
+
   const step = (n: number) => (view === "month" ? addMonths(ref, n) : addDays(ref, view === "day" ? n : 7 * n));
   const label =
     view === "month"
@@ -116,6 +123,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
             </div>
             {canManage ? (
               <>
+                {lateTeam.length ? <LateButton team={lateTeam} start={lateTeam.find((m) => m.id === memberFilter)?.id ?? lateTeam.find((m) => m.id === ctx.member.id)?.id ?? lateTeam[0]!.id} late={soon.some((s) => s.late)} /> : null}
                 <ButtonLink href="/app/agenda/bloquer" variant="secondary" icon={<Ban className="size-4" aria-hidden="true" />}>
                   Bloquer
                 </ButtonLink>

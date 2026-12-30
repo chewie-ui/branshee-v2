@@ -5,7 +5,7 @@ import { isDemoBusiness } from "@/server/demo-flag";
 import { mailLoginUrl } from "@/server/auth/mail-login";
 import { and, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { appointmentPayments, appointments, bookingSettings, businesses, members, notificationSettings, services, users, waitlistEntries } from "@/db/schema";
+import { appointmentPayments, appointments, bookingSettings, businesses, customers, members, notificationSettings, services, users, waitlistEntries } from "@/db/schema";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { formatDay, formatTime } from "@/lib/time";
@@ -15,6 +15,7 @@ import { createT, getMessages, intlLocale } from "@/i18n";
 import { isLocale, type Locale } from "@/i18n/config";
 import { sendEmail } from "@/server/email/mailer";
 import { sendPush } from "@/server/push";
+import { sendWebPush } from "@/server/web-push";
 import { businessHas, effectivePlan } from "@/server/plan";
 import { LIMITS } from "@/lib/plans";
 import { syncAppointmentToGoogle } from "@/server/google";
@@ -246,6 +247,24 @@ export async function sendCustomMessage(appointmentId: string, message: string) 
   const row = await load(appointmentId);
   if (!row || !row.a.contactEmail) return false;
   return toClient(row, "custom_message", emails.customMessage(row.clientInfo, message));
+}
+
+/** Retard annoncé au client : e-mail, et notification si son espace client est installé sur son téléphone. Renvoie true si l'e-mail est parti. */
+export async function notifyLate(appointmentId: string, minutes: number) {
+  try {
+    const row = await load(appointmentId);
+    if (!row) return false;
+    const tz = row.business.timezone, from = formatTime(row.a.startsAt, tz), to = formatTime(new Date(row.a.startsAt.getTime() + minutes * 60_000), tz);
+    const mail = emails.runningLate(row.clientInfo, { minutes, from, to });
+    if (row.a.customerId && !(await isDemoBusiness(row.business.id))) {
+      const [c] = await db.select({ userId: customers.userId }).from(customers).where(eq(customers.id, row.a.customerId));
+      if (c?.userId) await sendWebPush([c.userId], { title: mail.subject, body: minutes ? `${from} → ${to}` : from, url: row.info.manageUrl, tag: `retard-${row.a.id}` });
+    }
+    return await toClient(row, minutes ? "running_late" : "back_on_time", mail);
+  } catch (e) {
+    console.error("[notifications] retard :", e);
+    return false;
+  }
 }
 
 /** Rappel envoyé à la main par le pro (bouton « Envoyer un rappel »). Renvoie false si le client n'a pas d'email. */

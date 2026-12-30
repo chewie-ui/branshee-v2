@@ -7,6 +7,8 @@ import { appointments, services } from "@/db/schema";
 import { cancelAppointment, confirmRequest, createAppointment, refuseRequest, rescheduleAppointment, restoreAppointment, saveBlock, saveInternalNote, setNoShow } from "@/server/actions/appointments";
 import { getAvailableSlots } from "@/server/availability";
 import { bool, ensureOk, fail, formData, has, invalid, str, type ApiRequest, type Route, isSuccessRedirect } from "@/server/api/http";
+import { rateLimit } from "@/server/auth/rate-limit";
+import { announceLate, lateDay } from "@/server/late";
 import { appContext, bookingById, isDay, isTime, loadBookings, needCtx } from "@/server/api/v1/shared";
 
 const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
@@ -183,6 +185,20 @@ export const agendaRoutes: Route[] = [
     },
   },
   { method: "GET", path: "/bookings/slots", handler: slots },
+  // « J'ai du retard » : les clients du jour, puis l'annonce ({ memberId?, ids, minutes } ; 0 = finalement à l'heure).
+  { method: "GET", path: "/bookings/late", handler: async (r) => { const ctx = await needCtx("appointments.manage"); return (await lateDay(ctx, r.query.get("memberId") || ctx.member.id)) ?? fail(404, "not_found", "Personne introuvable."); } },
+  {
+    method: "POST",
+    path: "/bookings/late",
+    handler: async (r) => {
+      const ctx = await needCtx("appointments.manage");
+      if (ctx.impersonating) return fail(403, "read_only", "Mode supervision : lecture seule.");
+      const ids = Array.isArray(r.body.ids) ? r.body.ids.filter((x): x is string => uuid(x)).slice(0, 60) : [];
+      if (!rateLimit(`late:${ctx.business.id}`, 20, 3600_000).ok) return fail(429, "too_many", "Trop de messages envoyés en une heure. Réessayez plus tard.");
+      const res = await announceLate(ctx, uuid(r.body.memberId) ? String(r.body.memberId) : ctx.member.id, ids, Number(r.body.minutes));
+      return res.ok ? { sent: res.sent } : invalid(res.error);
+    },
+  },
   { method: "GET", path: "/bookings/:id", handler: async (r) => ({ booking: await bookingById(await needCtx("appointments.view"), r.params.id!) }) },
   { method: "POST", path: "/bookings", handler: create },
   { method: "POST", path: "/bookings/block", handler: block },

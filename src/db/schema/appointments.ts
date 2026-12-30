@@ -141,6 +141,9 @@ export const appointments = pgTable(
     /** Code de nomenclature INAMI de la séance (kiné), pour l'attestation et le ticket modérateur. */
     inamiCode: text("inami_code"),
     noShowReason: noShowReasonEnum("no_show_reason"),
+    /** Retard annoncé au client, en minutes ; ne vaut que si lateFor est encore l'heure du rendez-vous (voir lib/late). */
+    lateMinutes: integer("late_minutes"),
+    lateFor: timestamp("late_for", { withTimezone: true }),
 
     /** Jeton secret des liens « annuler / reprogrammer » envoyés au client. */
     manageToken: text("manage_token")
