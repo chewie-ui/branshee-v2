@@ -17,6 +17,8 @@ import { apiAuth } from "@/server/api/als";
 import { issueSession, readChallenge, revokeSession, rotateRefresh, signChallenge } from "@/server/api/tokens";
 import { fail, invalid, str, type Route } from "@/server/api/http";
 import { authPayload, userProfile, appContext } from "@/server/api/v1/shared";
+import { googleConfigured } from "@/server/google";
+import { matchesChallenge } from "@/lib/app-login";
 import { clientIp } from "@/lib/client-ip";
 import { markCodeUsed, reserveCodeAttempt } from "@/server/codes";
 
@@ -135,6 +137,18 @@ async function google(body: Record<string, unknown>) {
   return (await twoFactorGate(id)) ?? signIn(id, "google", { created });
 }
 
+/** Fin de « Continuer avec Google » depuis l'application : code reçu du navigateur + secret gardé par l'application. */
+async function googleApp(body: Record<string, unknown>) {
+  const code = str(body.code, 2000);
+  const c = readChallenge<{ k: string; u: string; c: string; n: number }>(code);
+  if (!c || c.k !== "app" || !matchesChallenge(str(body.verifier, 200), c.c)) return fail(401, "invalid_google_code", "La connexion avec Google a expiré. Réessayez.");
+  // Un code ne sert qu'une fois.
+  if (!rateLimit(`app-google:${createHash("sha256").update(code).digest("hex")}`, 1, 5 * 60 * 1000).ok) return fail(401, "invalid_google_code", "La connexion avec Google a expiré. Réessayez.");
+  const [u] = await db.select({ off: users.disabledAt }).from(users).where(eq(users.id, c.u));
+  if (!u || u.off) return fail(403, "account_disabled", "Ce compte a été désactivé.");
+  return (await twoFactorGate(c.u)) ?? signIn(c.u, "google", { created: c.n === 1 });
+}
+
 let appleKeys: { keys: { kid: string; kty: string; n: string; e: string; alg?: string }[]; at: number } | null = null;
 async function appleKey(kid: string) {
   const fresh = appleKeys && Date.now() - appleKeys.at < 86400000;
@@ -228,11 +242,12 @@ async function forgotReset(body: Record<string, unknown>) {
 }
 
 export const authRoutes: Route[] = [
-  { method: "GET", path: "/health", public: true, handler: async () => ({ ok: true, version: "v2" }) },
+  { method: "GET", path: "/health", public: true, handler: async () => ({ ok: true, version: "v2", googleApp: googleConfigured() }) },
   { method: "POST", path: "/auth/login", public: true, handler: (r) => login(r.body) },
   { method: "POST", path: "/auth/2fa", public: true, handler: (r) => verify2fa(r.body) },
   { method: "POST", path: "/auth/register", public: true, handler: (r) => register(r.body) },
   { method: "POST", path: "/auth/google", public: true, handler: (r) => google(r.body) },
+  { method: "POST", path: "/auth/google/app", public: true, handler: (r) => googleApp(r.body) },
   { method: "POST", path: "/auth/apple", public: true, handler: (r) => apple(r.body) },
   {
     method: "POST",

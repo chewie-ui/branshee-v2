@@ -3,6 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { loginEvents, users } from "@/db/schema";
+import { appReturnUrl } from "@/lib/app-login";
+import { signChallenge } from "@/server/api/tokens";
 import { createSession, getSessionUser, setPendingTwoFactor } from "@/server/auth/session";
 import { isPro, linkCustomerRecords } from "@/server/client-account";
 import { exchangeCode, readState, saveCalendarConnection } from "@/server/google";
@@ -15,11 +17,17 @@ const go = (path: string) => NextResponse.redirect(`${appUrl()}${path}`);
 export async function GET(req: NextRequest) {
   const state = readState(req.nextUrl.searchParams.get("state") ?? "");
   const code = req.nextUrl.searchParams.get("code");
+  // Lancé depuis l'application mobile : on y revient toujours, avec un code court ou une erreur, sans ouvrir de session dans le navigateur.
+  const app = state?.i === "app" ? appReturnUrl(state.b) : null;
+  if (state?.i === "app" && !app) return go("/connexion?google=erreur");
+  const toApp = (q: string) => NextResponse.redirect(`${app}?${q}`);
+  if (app && !code) return toApp("erreur=annule");
   if (!state || !code) return go("/connexion?google=erreur");
   let t: Awaited<ReturnType<typeof exchangeCode>>;
   try {
     t = await exchangeCode(code);
   } catch {
+    if (app) return toApp("erreur=google");
     return go(state.i === "calendar" ? "/app/reglages/integrations?google=erreur" : "/connexion?google=erreur");
   }
 
@@ -36,7 +44,7 @@ export async function GET(req: NextRequest) {
 
   // ── Connexion / inscription avec Google ──
   const info = t.info;
-  if (!info.email_verified) return go("/connexion?google=email-non-verifie");
+  if (!info.email_verified) return app ? toApp("erreur=email-non-verifie") : go("/connexion?google=email-non-verifie");
   const email = info.email.toLowerCase();
   let [user] = await db.select().from(users).where(eq(users.googleId, info.sub));
   if (!user) {
@@ -49,9 +57,11 @@ export async function GET(req: NextRequest) {
   // Parrainage : code du parrain transmis par le bouton Google de l'inscription (?ref=).
   const [referrer] = !user && state.r ? await db.select({ id: users.id }).from(users).where(eq(users.referralCode, String(state.r))) : [];
   if (!user) [user] = await db.insert(users).values({ email, fullName: info.name?.slice(0, 120) || email, googleId: info.sub, emailVerifiedAt: new Date(), signupIntent: state.s && !String(state.s).startsWith("/invitation/") ? "client" : "pro", referredById: referrer?.id ?? null }).returning();
-  if (!user || user.disabledAt) return go("/connexion?google=desactive");
+  if (!user || user.disabledAt) return app ? toApp("erreur=desactive") : go("/connexion?google=desactive");
   await linkCustomerRecords(user.id, email);
   await linkInvitations(user.id, email);
+  // Code de 2 minutes, lié au secret de l'application (POST /api/v1/auth/google/app). La double authentification y reste exigée.
+  if (app) return toApp(`code=${encodeURIComponent(signChallenge({ k: "app", u: user.id, c: state.c, n: created ? 1 : 0 }, 2))}`);
   if (user.twoFactorSecret) {
     await setPendingTwoFactor(user.id, state.s || null);
     return go("/connexion/verification");
