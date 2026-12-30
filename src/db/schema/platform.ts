@@ -1,4 +1,5 @@
-import { index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid, boolean } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid, boolean } from "drizzle-orm/pg-core";
 import { id, legacyId, timestamps } from "./_shared";
 import { businesses, type SocialLinks } from "./businesses";
 import { users } from "./users";
@@ -200,7 +201,33 @@ export const pageViews = pgTable(
     engaged: boolean("engaged"),
     createdAt: timestamps.createdAt,
   },
-  (t) => [index("page_views_created_idx").on(t.createdAt)],
+  (t) => [index("page_views_created_idx").on(t.createdAt), index("page_views_campaign_idx").on(t.campaign).where(sql`${t.campaign} is not null`)],
+);
+
+/** Lien suivi d'une vidéo ou d'une publication : skydev.be/v/<code> mène à `destination`, visites comptées dans page_views (campaign = code). */
+export const trackedLinks = pgTable("tracked_links", {
+  id: id(),
+  code: text("code").notNull().unique("tracked_links_code_key"),
+  name: text("name").notNull(),
+  /** youtube | instagram | tiktok | facebook | linkedin | autre */
+  network: text("network").notNull().default("youtube"),
+  destination: text("destination").notNull().default("/"),
+  /** Vidéo YouTube : ses vues se relèvent toutes seules. */
+  videoId: text("video_id"),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamps.createdAt,
+});
+
+/** Total des vues d'une vidéo, une ligne par jour (la dernière valeur connue du jour). */
+export const trackedLinkViews = pgTable(
+  "tracked_link_views",
+  {
+    linkId: uuid("link_id").notNull().references(() => trackedLinks.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    views: integer("views").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.linkId, t.day] })],
 );
 
 /** Journal des e-mails envoyés (ou tentés) : utile au support et pour éviter les doublons. */

@@ -6,6 +6,7 @@ import { processCampaignQueue } from "@/server/marketing";
 import { expireUnpaidShopOrders } from "@/server/shop";
 import { autoStamps } from "@/server/loyalty";
 import { cleanupDemos } from "@/server/demo";
+import { refreshVideoViews } from "@/server/tracked-links";
 import { sendDueReminders } from "@/server/notifications";
 import { retryGoogleSync } from "@/server/google";
 import { peppolInbox, peppolTrack } from "@/server/peppol";
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     const clientsPeppolReceived = await salesPeppolInbox().catch(note("Peppol entreprises réception"));
     const clientsPeppolTracked = await salesPeppolTrack().catch(note("Peppol entreprises suivi"));
     const calendarsSynced = await retryGoogleSync().catch(note("Google Agenda"));
-    return { ...result, calendarsSynced, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
+    const videoViews = await refreshVideoViews().catch(note("vues YouTube"));
+    return { ...result, videoViews, calendarsSynced, articlesPublished: published, reviewRequests, campaignEmails, shopExpired, loyaltyStamps, demosCleaned, webhooksRetried, peppolReceived, peppolTracked, clientsPeppolReceived, clientsPeppolTracked };
   }));
 }

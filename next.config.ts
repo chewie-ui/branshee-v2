@@ -62,6 +62,7 @@ const nextConfig: NextConfig = {
       ["/client-login", "/connexion"],
       ["/client-register", "/inscription?client=1"],
       ["/forgot-password", "/mot-de-passe-oublie"],
+      ["/youtube", "/v/youtube"],
       ["/pro", "/"],
       ["/manage-business", "/"],
       ["/welcome", "/bienvenue"],
