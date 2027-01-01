@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // Ne pas générer AGENTS.md / CLAUDE.md à chaque `next dev`.
   agentRules: false,
   experimental: {
+    // Construction sur le serveur, à côté des sites en marche : 2,7 Go au lieu de 3,5 (mesuré le 01/01/2027, le serveur s'était retrouvé sans mémoire).
+    turbopackSourceMaps: false,
+    turbopackInputSourceMaps: false,
+    turbopackFileSystemCacheForBuild: false,
     // Envoi de PDF (dossiers clients) et d'images : 10 Mo maximum, plus la marge du multipart.
     serverActions: { bodySizeLimit: "11mb" },
   },
