@@ -10,6 +10,7 @@ import { appointments, members, scheduleExceptions, weeklyHours } from "@/db/sch
 import { DayClickLayer } from "@/components/agenda/grid-click";
 import { LinkGlow, RememberView, SwipePages, WeekScroll } from "@/components/agenda/agenda-touch";
 import { LateButton } from "@/components/agenda/late-button";
+import { FreeSlotsButton } from "@/components/agenda/free-slots-button";
 import { lateOf } from "@/lib/late";
 import { DateJump } from "@/components/agenda/date-jump";
 import { EventLink } from "@/components/agenda/event-hover";
@@ -148,6 +149,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Searc
             <Link href={qs({ densite: "compacte" })} className={cn(seg(compact), "border-l border-border")}>Compacte</Link>
           </div>
         ) : null}
+        {canManage && ctx.canApp("rdv") ? <FreeSlotsButton member={memberFilter ?? ""} /> : null}
         {team.length > 1 ? (
           <div className="flex flex-wrap gap-2 sm:ml-auto sky:max-sm:-mx-4 sky:max-sm:basis-[calc(100%+2rem)] sky:max-sm:flex-nowrap sky:max-sm:overflow-x-auto sky:max-sm:px-4 sky:max-sm:py-1 sky:max-sm:[scrollbar-width:none] sky:max-sm:[&>*]:shrink-0" role="group" aria-label={t("Filtrer par membre")}>
             <Link href={qs({ membre: null })} className={pill(!memberFilter)}><LinkGlow />{t("Toute l'équipe")}</Link>

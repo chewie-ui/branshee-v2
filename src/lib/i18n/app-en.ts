@@ -5976,4 +5976,9 @@ export const EN: Record<string, string> = {
   "Utile avec une tablette graphique, ou pour écrire à la souris.": "Useful with a drawing tablet, or to write with the mouse.",
   "Affiché aussi sur ordinateur": "Also shown on a computer",
   "Affiché sur les écrans tactiles": "Shown on touch screens",
+  "Un message déjà écrit, à envoyer à un client ou à mettre en story.": "A ready-made message to send to a client or post in a story.",
+  "Ajoutez d'abord une prestation : ses créneaux libres s'afficheront ici.": "Add a service first: its free times will appear here.",
+  "Vous pouvez le modifier avant de l'envoyer.": "You can edit it before sending.",
+  "Plus aucune place dans les 14 prochains jours.": "No free times in the next 14 days.",
+  "La copie n'a pas marché. Sélectionnez le texte et copiez-le.": "Copying did not work. Select the text and copy it.",
 };
