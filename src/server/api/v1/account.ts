@@ -1,4 +1,5 @@
 import "server-only";
+import { currentBrand } from "@/server/brand";
 import { randomBytes } from "node:crypto";
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -11,7 +12,7 @@ import { deletePublicImage, savePublicImage } from "@/server/storage";
 import { disconnectCalendar, googleConfigured } from "@/server/google";
 import { currentContext } from "@/server/context";
 import { rateLimit } from "@/server/auth/rate-limit";
-import { PROFESSIONS, professionKey } from "@/lib/professions";
+import { BUSINESS_ACTIVITIES, PROFESSIONS, professionKey } from "@/lib/professions";
 import { readChallenge, signChallenge } from "@/server/api/tokens";
 import { bool, ensureOk, fail, has, invalid, str, type ApiRequest, type Route } from "@/server/api/http";
 import { PLACEHOLDER_AVATAR, siteUrl } from "@/server/api/v1/shared";
@@ -210,14 +211,16 @@ export const accountRoutes: Route[] = [
       return { ok: true };
     },
   },
-  { method: "POST", path: "/push/test", handler: async (r) => sendPush(r.auth!.userId, { title: "Branshee", body: "Les notifications fonctionnent sur cet appareil.", data: { type: "test" } }) },
+  { method: "POST", path: "/push/test", handler: async (r) => sendPush(r.auth!.userId, { title: (await currentBrand()).name, body: "Les notifications fonctionnent sur cet appareil.", data: { type: "test" } }) },
 
   {
     method: "GET",
     path: "/business-types",
     handler: async (r) => {
       const q = professionKey(str(r.query.get("q"), 80));
-      const list = q ? PROFESSIONS.filter((p) => professionKey(p).includes(q)) : [...PROFESSIONS];
+      // Comme sur le site : Skydev s'adresse à toutes les entreprises (friterie, restaurant…), Branshee aux métiers sur rendez-vous.
+      const all = (await currentBrand()).id === "skydev" ? [...PROFESSIONS.filter((p) => p !== "Autre"), ...BUSINESS_ACTIVITIES, "Autre"] : [...PROFESSIONS];
+      const list = q ? all.filter((p) => professionKey(p).includes(q)) : all;
       return { lang: "fr", count: list.length, businessTypes: list };
     },
   },

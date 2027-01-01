@@ -4,6 +4,7 @@ import { FRANCHISE_THRESHOLD, GRID, parsePeriod, periodKey, periodRange, vatBala
 import { todayIn } from "@/lib/planning";
 import { fail, forbidden, type ApiRequest, type Route } from "@/server/api/http";
 import { accountingFor, monthlySeries, receivables } from "@/server/accounting";
+import { comptaHome } from "@/server/compta-home";
 import { currentContext, type AppContext } from "@/server/context";
 import { getSellerSettings } from "@/server/invoicing";
 
@@ -24,11 +25,12 @@ async function overview(r: ApiRequest) {
   const range = periodRange(period);
   const regime = (await getSellerSettings(ctx.business.id)).vatRegime;
   const year = Number(today.slice(0, 4));
-  const [a, rec, series, ytd] = await Promise.all([
+  const [a, rec, series, ytd, home] = await Promise.all([
     accountingFor(ctx.business.id, range.from, range.to, regime, tz),
     receivables(ctx.business.id, today),
     monthlySeries(ctx.business.id, today, regime, tz),
     regime === "franchise" ? accountingFor(ctx.business.id, `${year}-01-01`, `${year}-12-31`, regime, tz) : Promise.resolve(null),
+    comptaHome(ctx, today),
   ]);
   const q = Math.ceil(Number(today.slice(5, 7)) / 3);
   const choices: [string, Period][] = [
@@ -60,6 +62,8 @@ async function overview(r: ApiRequest) {
         : null,
     franchise: regime === "franchise" ? { year, salesHt: ytd?.salesHt ?? 0, threshold: FRANCHISE_THRESHOLD } : null,
     series,
+    // « À mettre de côté » : même estimation que sur le site, toujours pour l'année en cours (centimes).
+    setAside: { total: home.aside, vat: Math.max(0, home.vatAside), vatLabel: home.vatRange.label, social: home.socialLeft, tax: home.tax?.taxCents ?? 0, complete: home.status !== null && home.tax !== null },
   };
 }
 

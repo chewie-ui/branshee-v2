@@ -13,7 +13,7 @@ import { currentBrand } from "@/server/brand";
 import { generateSecret, otpauthUrl, verifyTotp } from "@/lib/totp";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { rateLimit } from "@/server/auth/rate-limit";
-import { destroyAllSessions, destroySession, getSessionUser } from "@/server/auth/session";
+import { clearAdminTrust, destroyAllSessions, destroySession, getSessionUser } from "@/server/auth/session";
 import { adoptPhone } from "@/server/client-phone";
 import { linkCustomerRecords } from "@/server/client-account";
 import { consumeCode, issueCode } from "@/server/codes";
@@ -175,6 +175,7 @@ export async function changePassword(input: { current: string; next: string }): 
   await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, u.id));
   // Les autres appareils sont déconnectés ; celui-ci reste connecté.
   await destroyAllSessions(u.id, true);
+  await clearAdminTrust(u.id);
   return { ok: true, message: u.passwordHash ? "Mot de passe modifié. Vos autres appareils ont été déconnectés." : "Mot de passe défini." };
 }
 
@@ -197,6 +198,7 @@ export async function enableTwoFactor(input: { secret: string; code: string }): 
   if (!/^[A-Z2-7]{32}$/.test(input.secret ?? "")) return { ok: false, error: "Configuration invalide. Recommencez." };
   if (!verifyTotp(input.secret, String(input.code ?? ""))) return { ok: false, error: "Code incorrect. Vérifiez votre application." };
   await db.update(users).set({ twoFactorSecret: encrypt(input.secret) }).where(eq(users.id, u.id));
+  await clearAdminTrust(u.id);
   return { ok: true, message: "Double authentification activée." };
 }
 
@@ -209,6 +211,7 @@ export async function disableTwoFactor(code: string): Promise<Result> {
   const secret = decrypt(u.twoFactorSecret);
   if (!secret || !verifyTotp(secret, code)) return { ok: false, error: "Code incorrect." };
   await db.update(users).set({ twoFactorSecret: null }).where(eq(users.id, u.id));
+  await clearAdminTrust(u.id);
   return { ok: true, message: "Double authentification désactivée." };
 }
 

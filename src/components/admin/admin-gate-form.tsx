@@ -4,12 +4,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
+import { TRUST_DAYS } from "@/lib/admin-trust";
 import { cn } from "@/lib/cn";
 import { askAdminIpCode, confirmAdminCode, confirmAdminIp, finishAdminTwoFactor, startAdminTwoFactor } from "@/server/actions/admin-security";
 
 export function AdminGateForm({ step, email }: { step: "ip" | "setup" | "code"; email: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [trust, setTrust] = useState(false);
   const [setup, setSetup] = useState<{ secret: string; qr: string } | null>(null);
   const [sent, setSent] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -29,7 +31,7 @@ export function AdminGateForm({ step, email }: { step: "ip" | "setup" | "code"; 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const r = await (step === "ip" ? confirmAdminIp(code) : step === "setup" ? finishAdminTwoFactor(setup!.secret, code) : confirmAdminCode(code)).catch(() => FAIL);
+      const r = await (step === "ip" ? confirmAdminIp(code) : step === "setup" ? finishAdminTwoFactor(setup!.secret, code) : confirmAdminCode(code, trust)).catch(() => FAIL);
       setCode("");
       if (r.ok) router.refresh(); else setMsg({ ok: false, text: r.error });
     });
@@ -52,6 +54,12 @@ export function AdminGateForm({ step, email }: { step: "ip" | "setup" | "code"; 
           <Field label={step === "ip" ? `Code reçu sur ${email}` : "Code à 6 chiffres"} htmlFor="admin-code">
             <Input id="admin-code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className="h-12 text-center text-lg tracking-[0.4em]" />
           </Field>
+          {step === "code" ? (
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" checked={trust} onChange={(e) => setTrust(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-(--accent)" />
+              <span>Faire confiance à cet appareil pendant {TRUST_DAYS} jours<span className="block text-muted">Uniquement sur votre propre appareil, protégé par un code ou un mot de passe.</span></span>
+            </label>
+          ) : null}
           <Button type="submit" loading={pending} className="h-11 w-full">Valider</Button>
         </form>
       ) : <Button onClick={begin} loading={pending} className="h-11 w-full">{step === "ip" ? "Recevoir un code par e-mail" : "Activer avec Google Authenticator"}</Button>}

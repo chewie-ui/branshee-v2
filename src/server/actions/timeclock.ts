@@ -22,6 +22,14 @@ async function self() {
 
 const openOf = async (memberId: string) => (await db.select().from(clockEntries).where(and(eq(clockEntries.memberId, memberId), isNull(clockEntries.clockOut))).limit(1))[0] ?? null;
 
+/** Pour le rappel « Pensez à pointer » : en service, en pause, ou pas encore pointé. */
+export async function clockStatus(): Promise<"in" | "break" | "out" | "none"> {
+  const { ctx, error } = await self();
+  if (error) return "none";
+  const open = await openOf(ctx.member.id);
+  return !open ? "out" : open.breaks.some((b) => !b.end) ? "break" : "in";
+}
+
 /** Début de service. L'heure est celle du serveur, jamais celle envoyée par le téléphone. */
 export async function clockIn(): Promise<Result> {
   const { ctx, error } = await self();

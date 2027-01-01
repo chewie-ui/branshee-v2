@@ -7,6 +7,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { z } from "@/lib/zod";
 import { db } from "@/db";
 import { adminIps, sessions, users } from "@/db/schema";
+import { TRUST_DAYS, trustEnd } from "@/lib/admin-trust";
 import { clientIp } from "@/lib/client-ip";
 import { decrypt, encrypt } from "@/lib/field-crypto";
 import { deviceName, ipKey } from "@/lib/ip-key";
@@ -72,19 +73,34 @@ export async function finishAdminTwoFactor(secret: string, code: string): Promis
   return { ok: true };
 }
 
-export async function confirmAdminCode(code: string): Promise<Result> {
+export async function confirmAdminCode(code: string, trust = false): Promise<Result> {
   const g = await adminGate();
   if (g.step !== "code") return NO;
   const u = g.session.user;
   if (!rateLimit(`admin-code:${u.id}`, 6, 600_000).ok) return SLOW;
   const secret = decrypt(u.twoFactorSecret);
   if (!secret || !acceptTotp(u.id, secret, String(code ?? ""))) { await logSecurity("code_failed", { userId: u.id }); return { ok: false, error: "Code incorrect ou déjà utilisé. Attendez le code suivant." }; }
-  await db.update(sessions).set({ adminOkAt: new Date() }).where(eq(sessions.id, g.session.sessionId));
+  const until = trust === true ? trustEnd() : null;
+  await db.update(sessions).set({ adminOkAt: new Date(), adminTrustedUntil: until }).where(eq(sessions.id, g.session.sessionId));
   await logSecurity("admin_open", { userId: u.id });
+  if (until) {
+    await logSecurity("admin_trusted", { userId: u.id });
+    const h = await headers(), device = deviceName(h.get("user-agent"));
+    await alertAdmins("Nouvel appareil de confiance pour l'admin", `${u.fullName} ne devra plus saisir de code pendant ${TRUST_DAYS} jours sur ${device ?? "un appareil"} (${clientIp(h) ?? "adresse inconnue"}). Si ce n'est pas vous, retirez-le et changez votre mot de passe.`);
+  }
   return { ok: true };
 }
 
 /* ── Page Sécurité ── */
+
+/** Le code sera redemandé sur cet appareil. Il reste connecté à Skydev. */
+export async function removeTrustedDevice(id: string): Promise<Result> {
+  const admin = await requireSuperadmin();
+  await db.update(sessions).set({ adminTrustedUntil: null, adminOkAt: null }).where(and(eq(sessions.id, z.uuid().parse(id)), eq(sessions.userId, admin.id)));
+  await logSecurity("admin_untrusted", { userId: admin.id });
+  revalidatePath("/admin/securite");
+  return { ok: true, message: "Le code sera redemandé sur cet appareil." };
+}
 
 export async function removeAdminIp(id: string): Promise<Result> {
   const admin = await requireSuperadmin();

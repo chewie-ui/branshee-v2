@@ -135,6 +135,11 @@ export async function destroyAllSessions(userId: string, keepCurrent = false) {
   for (const s of all) if (s.tokenHash !== keep) await db.delete(sessions).where(eq(sessions.id, s.id));
 }
 
+/** Mot de passe ou double authentification changés : plus aucun appareil de confiance, le code de l'administration est redemandé. */
+export async function clearAdminTrust(userId: string) {
+  await db.update(sessions).set({ adminTrustedUntil: null, adminOkAt: null }).where(eq(sessions.userId, userId));
+}
+
 /* ── Supervision : le super-admin ouvre une session au nom d'un professionnel qui l'a accepté ── */
 
 export const ADMIN_BACKUP_COOKIE = "bs_admin";

@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { ClockBoard } from "@/components/timeclock/clock-board";
 import { ClockCard } from "@/components/timeclock/clock-card";
+import { ClockNudgeToggle } from "@/components/timeclock/clock-nudge";
 import { PageHeader } from "@/components/ui/page-header";
 import { addDays, isDay, mondayOf } from "@/lib/planning";
 import { dayIn } from "@/lib/timeclock";
@@ -27,7 +28,10 @@ export default async function PointagePage({ searchParams }: { searchParams: Pro
       <PageHeader title={t("Pointage")} description={t("Arrivée, pauses et départ, en un clic.")} />
       <div className="min-w-0 space-y-6">
         <div className="grid items-start gap-6 lg:grid-cols-2">
-          <ClockCard open={mine.open} entries={mine.entries} shift={mine.shift} tz={tz} />
+          <div className="min-w-0">
+            <ClockCard open={mine.open} entries={mine.entries} shift={mine.shift} tz={tz} />
+            <ClockNudgeToggle member={ctx.member.id} />
+          </div>
           {kiosk ? <KioskCard qr={qr} token={kiosk.token} origin={origin} people={kiosk.people} /> : null}
         </div>
         <ClockBoard monday={monday} today={today} team={range.team} entries={range.entries} planned={range.planned} tz={tz} canManage={rights.manage} showTeam={rights.viewTeam} />

@@ -39,6 +39,13 @@ export async function myClock(ctx: AppContext) {
   return { today, open: open ? view(open) : null, entries, minutesToday, shift: shift ? { start: shift.start.slice(0, 5), end: shift.end.slice(0, 5), label: shift.label } : null };
 }
 
+/** Le rappel « Pensez à pointer » ne concerne que les personnes qui pointent déjà (au moins une fois en 45 jours). */
+export async function usesClock(ctx: AppContext) {
+  if (ctx.impersonating || ctx.user.isDemo || !ctx.canApp("horaires")) return false;
+  const [r] = await db.select({ id: clockEntries.id }).from(clockEntries).where(and(eq(clockEntries.memberId, ctx.member.id), gte(clockEntries.clockIn, new Date(Date.now() - 45 * 86400_000)))).limit(1);
+  return !!r;
+}
+
 /** Pointages d'une période (tout le monde si on voit l'équipe, sinon les siens) avec les membres et le planning prévu. */
 export async function clockRange(ctx: AppContext, from: string, to: string) {
   const { viewTeam } = timeclockRights(ctx);

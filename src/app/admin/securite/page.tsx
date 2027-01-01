@@ -14,8 +14,8 @@ import { requireSuperadmin } from "@/server/admin";
 export const metadata: Metadata = { title: "Sécurité" };
 export const dynamic = "force-dynamic";
 
-const LABEL = { login_failed: "Mot de passe raté", login_blocked: "Bloqué : trop d'essais", code_failed: "Mauvais code", admin_open: "Admin ouvert", admin_new_ip: "Nouvelle adresse autorisée", admin_ip_asked: "Code d'adresse demandé" } as const;
-const TONE = { login_failed: "warning", login_blocked: "danger", code_failed: "warning", admin_open: "success", admin_new_ip: "accent", admin_ip_asked: "neutral" } as const;
+const LABEL = { login_failed: "Mot de passe raté", login_blocked: "Bloqué : trop d'essais", code_failed: "Mauvais code", admin_open: "Admin ouvert", admin_trusted: "Appareil de confiance ajouté", admin_untrusted: "Appareil de confiance retiré", admin_new_ip: "Nouvelle adresse autorisée", admin_ip_asked: "Code d'adresse demandé" } as const;
+const TONE = { login_failed: "warning", login_blocked: "danger", code_failed: "warning", admin_open: "success", admin_trusted: "accent", admin_untrusted: "neutral", admin_new_ip: "accent", admin_ip_asked: "neutral" } as const;
 const when = (d: Date | null) => (d ? new Intl.DateTimeFormat("fr-BE", { timeZone: "Europe/Brussels", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d) : "jamais");
 
 /** Qui peut entrer dans l'administration, et qui essaie. */
@@ -30,7 +30,7 @@ export default async function SecurityPage() {
     db.select({ e: securityEvents, name: users.fullName }).from(securityEvents).leftJoin(users, eq(users.id, securityEvents.userId)).orderBy(desc(securityEvents.createdAt)).limit(50),
     db.select({ id: users.id, name: users.fullName, email: users.email, tf: users.twoFactorSecret, last: users.lastLoginAt }).from(users).where(eq(users.isSuperadmin, true)),
     db.select().from(adminIps).where(eq(adminIps.userId, me.id)).orderBy(desc(adminIps.lastSeenAt)),
-    db.select({ id: sessions.id, ip: sessions.ip, ua: sessions.userAgent, at: sessions.createdAt }).from(sessions).where(sql`${sessions.userId} = ${me.id} and ${sessions.expiresAt} > now()`).orderBy(desc(sessions.createdAt)).limit(20),
+    db.select({ id: sessions.id, ip: sessions.ip, ua: sessions.userAgent, at: sessions.createdAt, trusted: sql<string | null>`case when ${sessions.adminTrustedUntil} > now() then ${sessions.adminTrustedUntil} end` }).from(sessions).where(sql`${sessions.userId} = ${me.id} and ${sessions.expiresAt} > now()`).orderBy(desc(sessions.createdAt)).limit(20),
   ]);
   const row = "flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm";
   return (
@@ -51,8 +51,8 @@ export default async function SecurityPage() {
           <ul className="divide-y divide-border">{ips.map((i) => <li key={i.id} className={row}><span className="min-w-0 flex-1"><span className="font-medium break-all">{i.ipKey}</span><span className="block text-muted">{i.device ?? "Appareil inconnu"} · vue {when(i.lastSeenAt)}</span></span>{i.ipKey === here ? <Badge tone="success">Ici</Badge> : null}<SecurityButton kind="ip" id={i.id} label="Retirer" /></li>)}</ul>
         </Card>
         <Card>
-          <CardHeader title="Vos appareils connectés" action={open.length > 1 ? <SecurityButton kind="sessions" id="all" label="Déconnecter les autres" /> : undefined} />
-          <ul className="divide-y divide-border">{open.map((s) => <li key={s.id} className={row}><span className="font-medium">{deviceName(s.ua) ?? "Appareil inconnu"}</span><span className="break-all text-muted">{s.ip ?? "—"} · depuis {when(s.at)}</span></li>)}</ul>
+          <CardHeader title="Vos appareils connectés" description="Sur un appareil de confiance, le code de votre téléphone n’est demandé que tous les 30 jours." action={open.length > 1 ? <SecurityButton kind="sessions" id="all" label="Déconnecter les autres" /> : undefined} />
+          <ul className="divide-y divide-border">{open.map((s) => <li key={s.id} className={row}><span className="min-w-0 flex-1"><span className="font-medium">{deviceName(s.ua) ?? "Appareil inconnu"}</span><span className="block break-all text-muted">{s.ip ?? "—"} · depuis {when(s.at)}</span></span>{s.trusted ? <><Badge tone="accent">De confiance jusqu&apos;au {when(new Date(s.trusted))}</Badge><SecurityButton kind="trust" id={s.id} label="Ne plus faire confiance" /></> : null}</li>)}</ul>
         </Card>
         {top.length ? <Card>
           <CardHeader title="Qui essaie le plus (7 jours)" />

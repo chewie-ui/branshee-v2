@@ -91,6 +91,8 @@ export const sessions = pgTable(
     kind: text("kind", { enum: ["web", "api"] }).notNull().default("web"),
     /** Dernier code d'application (A2F) saisi dans cette session : ouvre l'administration pour 12 heures. */
     adminOkAt: timestamp("admin_ok_at", { withTimezone: true }),
+    /** « Faire confiance à cet appareil » : jusqu'à cette date, le code n'est plus redemandé ici. */
+    adminTrustedUntil: timestamp("admin_trusted_until", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
@@ -127,7 +129,7 @@ export const adminIps = pgTable("admin_ips", {
 /** Journal de sécurité (90 jours) : essais ratés, blocages, accès à l'administration. Jamais de mot de passe ni de code. */
 export const securityEvents = pgTable("security_events", {
   id: id(),
-  kind: text("kind").$type<"login_failed" | "login_blocked" | "code_failed" | "admin_open" | "admin_new_ip" | "admin_ip_asked">().notNull(),
+  kind: text("kind").$type<"login_failed" | "login_blocked" | "code_failed" | "admin_open" | "admin_trusted" | "admin_untrusted" | "admin_new_ip" | "admin_ip_asked">().notNull(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   /** Adresse essayée quand aucun compte n'y correspond, masquée (q…@gmail.com). */
   emailHint: text("email_hint"),

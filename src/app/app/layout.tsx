@@ -30,6 +30,8 @@ import { clientWord, isPatientProfession } from "@/lib/terminology";
 import { PlanBanner } from "@/components/app/plan-banner";
 import { BrandNameProvider } from "@/components/brand-context";
 import { effectivePlan, hadOwnPlan } from "@/server/plan";
+import { ClockNudge } from "@/components/timeclock/clock-nudge";
+import { usesClock } from "@/server/timeclock";
 import { AssistancePanel } from "@/components/support/assistance-panel";
 import { AppLocaleProvider } from "@/components/app-locale";
 import { makeT } from "@/lib/i18n/app";
@@ -159,6 +161,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </SkydevShell>
         <AssistancePanel />
+        {(await usesClock(ctx)) ? <ClockNudge member={ctx.member.id} /> : null}
         <RegisterServiceWorker />
         <GuidedTour />
         </div>
