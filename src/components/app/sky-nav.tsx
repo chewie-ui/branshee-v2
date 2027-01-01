@@ -146,7 +146,7 @@ export function SkySidebar({ app, groups, extra = [], activeHref, badges, record
                 <ul className="space-y-0.5">
                   {g.items.map((n) => {
                     const on = n.key === record.active, Icon = NAV_ICONS[n.icon];
-                    return <li key={n.key}><Link href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}><Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{n.label}</span></Link></li>;
+                    return <li key={n.key} className={n.touch ? "touch-only" : undefined}><Link href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn(row, on ? "bg-surface-muted font-semibold text-text" : "font-medium text-muted hover:bg-surface-muted hover:text-text")}><Icon className={cn("size-5 shrink-0", on && "text-accent")} strokeWidth={1.75} aria-hidden="true" /><span className="min-w-0 py-1.5 leading-tight">{n.label}</span></Link></li>;
                   })}
                 </ul>
               </div>
@@ -178,7 +178,7 @@ export function SkyPhoneNav({ app, items, activeHref, badges, record = null }: {
       {/* Fiche ouverte : ses rubriques remplacent les pages de l'application ; la flèche ramène à la liste. */}
       {record ? (
         <nav ref={row} data-tour="customer-tabs" aria-label={record.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {record.groups.flatMap((g) => g.items).map((n) => { const on = n.key === record.active; return <Link key={n.key} href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted")}>{n.label}</Link>; })}
+          {record.groups.flatMap((g) => g.items).map((n) => { const on = n.key === record.active; return <Link key={n.key} href={n.href} prefetch={false} aria-current={on ? "page" : undefined} className={cn("flex h-11 shrink-0 items-center rounded-full px-4 text-base font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", on ? "bg-text text-background" : "bg-surface text-muted", n.touch && "touch-only")}>{n.label}</Link>; })}
         </nav>
       ) : items.length > 1 ? (
         <nav ref={row} aria-label={app.name} className="relative flex gap-2 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

@@ -17,7 +17,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { clientWord } from "@/lib/terminology";
 import { formatDay, formatPrice, formatTime, zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
-import { notebookRights } from "@/server/notebook";
+import { notebookShown } from "@/server/notebook";
 import { AddToMyGoogle } from "@/components/agenda/my-calendar";
 import { AddToCalendar } from "@/components/booking/add-to-calendar";
 import { calendarConnection } from "@/server/google";
@@ -60,6 +60,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const canManage = ctx.can("appointments.manage");
   // Dossier du client : ses dernières notes, ouvrables d'un clic depuis le rendez-vous.
   const canFile = !!a.customerId && ctx.can("customers.view") && ctx.canApp("clients");
+  const carnet = canFile && (await currentBrand()).id === "skydev" ? await notebookShown(ctx, a.customerId!) : null;
   const lastNotes = canFile
     ? await db.select({ id: customerNotes.id, date: customerNotes.date, title: customerNotes.title, noteEnc: customerNotes.noteEnc }).from(customerNotes).innerJoin(customers, eq(customers.id, customerNotes.customerId)).where(and(eq(customerNotes.customerId, a.customerId!), eq(customers.businessId, ctx.business.id))).orderBy(desc(customerNotes.date), desc(customerNotes.createdAt)).limit(3)
     : [];
@@ -122,7 +123,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             )}
             <div className="flex flex-wrap gap-2 border-t border-border px-5 py-4">
               <ButtonLink href={`/app/clients/${a.customerId}?onglet=dossier`} size="sm" icon={<FolderOpen className="size-4" aria-hidden="true" />}>{t("Ouvrir le dossier")}</ButtonLink>
-              {(await currentBrand()).id === "skydev" && notebookRights(ctx).view ? <ButtonLink href={`/app/clients/${a.customerId}/carnet`} size="sm" variant="secondary" icon={<NotebookPen className="size-4" aria-hidden="true" />}>{t("Écrire dans le carnet")}</ButtonLink> : null}
+              {carnet ? <ButtonLink href={`/app/clients/${a.customerId}/carnet`} size="sm" variant="secondary" className={carnet === "touch" ? "touch-only" : undefined} icon={<NotebookPen className="size-4" aria-hidden="true" />}>{t("Écrire dans le carnet")}</ButtonLink> : null}
               <ButtonLink href={`/app/clients/${a.customerId}`} size="sm" variant="secondary" icon={<UserRound className="size-4" aria-hidden="true" />}>Fiche du {term}</ButtonLink>
             </div>
           </Card>

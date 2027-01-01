@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { and, eq, isNull } from "drizzle-orm";
-import { Languages, LayoutGrid, LockKeyhole, Mail, Palette, ShieldCheck, Timer, Trash2 } from "lucide-react";
+import { Languages, LayoutGrid, LockKeyhole, Mail, NotebookPen, Palette, ShieldCheck, Timer, Trash2 } from "lucide-react";
 import { db } from "@/db";
 import { businesses, grades, members } from "@/db/schema";
 import { visibleApps } from "@/server/apps";
@@ -13,6 +13,10 @@ import { DeleteAccountCard, EmailCard, LanguageCard, PasswordCard, ProfileCard, 
 import { PageHeader } from "@/components/ui/page-header";
 import { requireContext } from "@/server/context";
 import { getSessionUser } from "@/server/auth/session";
+import { NotebookSetting } from "@/components/notebook/notebook-setting";
+import { cleanPrefs } from "@/lib/ui-prefs";
+import { currentBrand } from "@/server/brand";
+import { notebookRights } from "@/server/notebook";
 import { makeT } from "@/lib/i18n/app";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,6 +53,7 @@ export default async function AccountPage() {
         </Rows>
         <Rows title={t("Préférences")}>
           <EditRow id="langue" icon={<Languages />} title={t("Langue")} value={localeName(u.locale)}><LanguageCard locale={u.locale} /></EditRow>
+          {(await currentBrand()).id === "skydev" && notebookRights(ctx).view ? <EditRow id="carnet" icon={<NotebookPen />} title={t("Carnet manuscrit")} value={cleanPrefs(u.uiPrefs).notebookPc ? t("Affiché aussi sur ordinateur") : t("Affiché sur les écrans tactiles")}><NotebookSetting on={cleanPrefs(u.uiPrefs).notebookPc} /></EditRow> : null}
           <LinkRow href="/app/reglages/personnalisation" icon={<Palette />} title={t("Personnalisation")} value={t("Thème, couleur, curseur, notifications et sons")} />
           <EditRow wide id="acces" icon={<LayoutGrid />} title={t("Votre accès")} value={`${ctx.business.name} · ${ctx.member.isOwner ? t("Responsable : accès à tout") : me?.grade ? t("Grade : {grade}", { grade: me.grade }) : t("Membre de l'équipe")}`}>
           <div className="text-base">

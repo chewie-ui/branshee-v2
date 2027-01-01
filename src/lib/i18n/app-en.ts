@@ -5970,4 +5970,10 @@ export const EN: Record<string, string> = {
   "Ne plus me le rappeler": "Stop reminding me",
   "Me rappeler de pointer quand je travaille dans Skydev": "Remind me to clock in when I work in Skydev",
   "Après quelques minutes d'utilisation, sur cet appareil.": "After a few minutes of use, on this device.",
+  "Carnet manuscrit": "Handwritten notebook",
+  "Sur une tablette, un téléphone ou un écran tactile, le carnet est toujours affiché. Sur un ordinateur, il apparaît seulement si la fiche contient déjà des pages écrites.": "On a tablet, a phone or a touch screen, the notebook is always shown. On a computer, it only appears if the record already contains written pages.",
+  "Toujours l'afficher sur ordinateur": "Always show it on a computer",
+  "Utile avec une tablette graphique, ou pour écrire à la souris.": "Useful with a drawing tablet, or to write with the mouse.",
+  "Affiché aussi sur ordinateur": "Also shown on a computer",
+  "Affiché sur les écrans tactiles": "Shown on touch screens",
 };

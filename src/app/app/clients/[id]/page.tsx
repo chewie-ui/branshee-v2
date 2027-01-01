@@ -35,7 +35,6 @@ import { decrypt } from "@/lib/field-crypto";
 import { clientWord } from "@/lib/terminology";
 import { formatDay, formatPrice, formatTime, zoned } from "@/lib/time";
 import { requireContext } from "@/server/context";
-import { notebookRights } from "@/server/notebook";
 import { navHref } from "@/server/space-url";
 import { normalizeMsisdn } from "@/server/sms";
 import { currentBrand } from "@/server/brand";
@@ -81,6 +80,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const activity = skydev ? await customerActivity(ctx, { id: customer.id, email: customer.email }) : null;
   // Une rubrique que cette personne ne peut pas voir ramène à l'aperçu.
   const menu = await customerNav(ctx, customer, asked, { skydev, activity });
+  const carnet = menu.groups.flatMap((g) => g.items).find((i) => i.key === "carnet");
   const pages = menu.groups.flatMap((g) => g.items);
   const tab = pages.some((p) => p.key === asked) ? asked : "apercu";
   menu.active = tab;
@@ -239,8 +239,8 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
       {tab === "rdv" ? <AppointmentsTab summary={[[t("Terminés"), done], [t("Annulés"), cancelled], [t("Absences"), noShows], ...(paid ? [[t("Encaissé"), formatPrice(paid)] as [string, string]] : [])]} history={history} sp={sp} customerId={customer.id} tz={tz} Row={Row} /> : null}
 
-      {tab === "dossier" && skydev && notebookRights(ctx).view ? (
-        <Link href={`/app/clients/${customer.id}/carnet`} prefetch={false} className="mb-6 flex items-center gap-4 rounded-2xl bg-[#15123A] p-5 text-white transition-transform hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      {tab === "dossier" && carnet ? (
+        <Link href={`/app/clients/${customer.id}/carnet`} prefetch={false} className={cn("mb-6 flex items-center gap-4 rounded-2xl bg-[#15123A] p-5 text-white transition-transform hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", carnet.touch && "touch-only")}>
           <NotebookPen className="size-8 shrink-0 text-[#FFC83D]" aria-hidden="true" />
           <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{t("Carnet")}</span><span className="block text-sm text-white/75">{t("Écrivez à la main, au stylet ou au doigt, comme sur une feuille.")}</span></span>
           <ArrowRight className="size-5 shrink-0" aria-hidden="true" />

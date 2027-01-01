@@ -406,6 +406,11 @@ input::-webkit-datetime-edit { padding: 0; }
   :root:has([data-look="sky"]) [data-ai-launcher] > span:first-of-type { display: none; }
 }
 
+/* Carnet manuscrit : caché là où l'on ne peut écrire ni au doigt ni au stylet (ordinateur sans écran tactile). */
+@media not all and (any-pointer: coarse) {
+  .touch-only { display: none !important; }
+}
+
 /* Accueil au doigt : comme un écran de téléphone, l'appui long ne sélectionne pas de texte.
    Toute la page est concernée : sur iPhone, un bloc non sélectionnable fait sélectionner ce qui l'entoure. */
 @media (any-pointer: coarse) {

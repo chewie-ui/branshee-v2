@@ -1,11 +1,13 @@
 import "server-only";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, notebookPages } from "@/db/schema";
 import { decrypt, encrypt } from "@/lib/field-crypto";
 import { asPaper, MAX_PAGES, type Paper, type Stroke } from "@/lib/ink";
 import { todayIn } from "@/lib/planning";
 import { isPatientProfession } from "@/lib/terminology";
+import { cleanPrefs } from "@/lib/ui-prefs";
+import { getSessionUser } from "@/server/auth/session";
 import type { AppContext } from "@/server/context";
 import { logRecordAccess } from "@/server/physio";
 
@@ -17,6 +19,16 @@ export function notebookRights(ctx: AppContext) {
     manage: app && !ctx.impersonating && ctx.can(patient ? "records.manage" : "customers.manage"),
     export: app && ctx.can(patient ? "records.export" : "customers.view"),
   };
+}
+/**
+ * Où proposer le carnet d'une fiche : partout (« always »), ou seulement sur un écran tactile (« touch », classe CSS touch-only).
+ * Partout si la personne l'a demandé dans Mon compte, ou si la fiche a déjà des pages écrites : on doit pouvoir les relire sur ordinateur.
+ */
+export async function notebookShown(ctx: AppContext, customerId: string): Promise<"always" | "touch" | null> {
+  if (!notebookRights(ctx).view) return null;
+  if (cleanPrefs((await getSessionUser())?.user.uiPrefs).notebookPc) return "always";
+  const [p] = await db.select({ id: notebookPages.id }).from(notebookPages).where(and(eq(notebookPages.customerId, customerId), eq(notebookPages.businessId, ctx.business.id), isNotNull(notebookPages.inkEnc))).limit(1);
+  return p ? "always" : "touch";
 }
 const isId = (v: string) => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v);
 
